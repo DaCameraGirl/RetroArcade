@@ -1,0 +1,71 @@
+// Cabinet registry, achievements and prize counter stock. All names, characters
+// and art are original to RetroArcade.
+export const GAMES = [
+  { id: 'spore-runner', title: 'SPORE RUNNER', tag: 'Glow through the mushroom maze', a: '#39ff9a', b: '#ff4fd8', ticketRate: 400, music: 'g-spore',
+    controls: 'Move: arrows, WASD or stick. Eat every spore. Glow seeds let you chase the beetles.' },
+  { id: 'brick-blitz', title: 'BRICK BLITZ', tag: 'Synthwave paddle smash', a: '#ff3fb4', b: '#3ff6ff', ticketRate: 500, music: 'g-brick',
+    controls: 'Move: left and right or stick. Launch and lasers: Space or A.' },
+  { id: 'rock-drift', title: 'ROCK DRIFT', tag: 'Nebula asteroid run', a: '#ffb43f', b: '#7a5cff', ticketRate: 500, music: 'g-rock',
+    controls: 'Rotate: left and right. Thrust: up. Fire: Space or A. Warp: X or B.' },
+  { id: 'orbit-siege', title: 'ORBIT SIEGE', tag: 'Hold the lunar line', a: '#3fffd2', b: '#ff5a3f', ticketRate: 450, music: 'g-orbit',
+    controls: 'Move: left and right. Fire: Space or A.' },
+  { id: 'swarm-strike', title: 'SWARM STRIKE', tag: 'Beetle mechs dive from orbit', a: '#ffe23f', b: '#ff3f6a', ticketRate: 600, music: 'g-swarm',
+    controls: 'Move: left and right. Fire: Space or A. Rescue a captured fighter to fly twin ships.' },
+  { id: 'sky-shield', title: 'SKY SHIELD', tag: 'Guard the harbor city', a: '#3fb4ff', b: '#ffcf3f', ticketRate: 450, music: 'g-sky',
+    controls: 'Aim: mouse, touch or stick. Fire from the nearest battery: click, tap or Space.' },
+  { id: 'critter-crossing', title: 'CRITTER CROSSING', tag: 'One raccoon, rainy neon streets', a: '#ff8a3f', b: '#3fff6a', ticketRate: 350, music: 'g-critter',
+    controls: 'Hop: arrows, WASD, stick or swipe. Fill all five dens before the timer runs out.' },
+  { id: 'garden-wyrm', title: 'GARDEN WYRM', tag: 'Moonlit veggie patch defense', a: '#9aff3f', b: '#c13fff', ticketRate: 450, music: 'g-wyrm',
+    controls: 'Move: arrows, WASD or stick. Fire seeds: Space or A.' },
+  { id: 'pyramid-pogo', title: 'PYRAMID POGO', tag: 'Bounce the sky pyramid', a: '#ff6af0', b: '#3fe1ff', ticketRate: 400, music: 'g-pogo',
+    controls: 'Hop diagonally: arrows or WASD (up is up right, left is up left). Touch: tap a corner of the stick.' },
+  { id: 'burrow-blaster', title: 'BURROW BLASTER', tag: 'Dig deep, pump them up', a: '#ffa13f', b: '#3f9aff', ticketRate: 450, music: 'g-burrow',
+    controls: 'Dig: arrows, WASD or stick. Pump: hold Space or A.' },
+  { id: 'girder-gauntlet', title: 'GIRDER GAUNTLET', tag: 'Climb the crane tower', a: '#ff4a3f', b: '#ffe23f', ticketRate: 400, music: 'g-girder',
+    controls: 'Move and climb: arrows, WASD or stick. Jump: Space or A.' },
+];
+
+export const gameById = id => GAMES.find(g => g.id === id);
+
+// Per game: first play, score milestone, and one skill achievement reported
+// by the game through ctx.achieve(key).
+const perGame = {
+  'spore-runner': [['score', 10000, 'Spore Hoarder', 'Score 10,000 in Spore Runner'], ['chain', null, 'Beetle Banquet', 'Eat all four beetles on one glow seed']],
+  'brick-blitz': [['score', 15000, 'Brick Breaker', 'Score 15,000 in Brick Blitz'], ['clear', null, 'Wall Down', 'Clear a full Brick Blitz wall']],
+  'rock-drift': [['score', 20000, 'Space Miner', 'Score 20,000 in Rock Drift'], ['saucer', null, 'Saucer Sniper', 'Destroy a saucer in Rock Drift']],
+  'orbit-siege': [['score', 8000, 'Lunar Guardian', 'Score 8,000 in Orbit Siege'], ['mystery', null, 'Mystery Solved', 'Shoot down the mystery cruiser']],
+  'swarm-strike': [['score', 25000, 'Swarm Breaker', 'Score 25,000 in Swarm Strike'], ['twin', null, 'Twin Fighters', 'Rescue a captured fighter']],
+  'sky-shield': [['score', 12000, 'City Defender', 'Score 12,000 in Sky Shield'], ['perfect', null, 'Not One Lost', 'Finish a Sky Shield wave with every city standing']],
+  'critter-crossing': [['score', 5000, 'Night Crawler', 'Score 5,000 in Critter Crossing'], ['dens', null, 'Full House', 'Fill all five dens in one round']],
+  'garden-wyrm': [['score', 12000, 'Pest Control', 'Score 12,000 in Garden Wyrm'], ['spider', null, 'Spider Swatter', 'Shoot a spider up close']],
+  'pyramid-pogo': [['score', 10000, 'Pogo Pro', 'Score 10,000 in Pyramid Pogo'], ['disc', null, 'Disc Jockey', 'Lure the coil chaser off the edge']],
+  'burrow-blaster': [['score', 10000, 'Deep Digger', 'Score 10,000 in Burrow Blaster'], ['rock', null, 'Rock Bottom', 'Crush an enemy with a falling rock']],
+  'girder-gauntlet': [['score', 8000, 'Steel Climber', 'Score 8,000 in Girder Gauntlet'], ['rescue', null, 'Kitten Rescued', 'Reach the top of the crane tower']],
+};
+
+export const ACHIEVEMENTS = [];
+for (const g of GAMES) {
+  ACHIEVEMENTS.push({ id: `${g.id}:play`, game: g.id, name: `${g.title.split(' ').map(w => w[0] + w.slice(1).toLowerCase()).join(' ')} Rookie`, desc: `Play ${g.title}` });
+  for (const [kind, val, name, desc] of perGame[g.id]) ACHIEVEMENTS.push({ id: `${g.id}:${kind}`, game: g.id, kind, val, name, desc });
+}
+ACHIEVEMENTS.push(
+  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 11 cabinets' },
+  { id: 'lobby:dj', name: 'House DJ', desc: 'Pick a song on the jukebox' },
+  { id: 'lobby:prize', name: 'Prize Winner', desc: 'Redeem your first prize' },
+  { id: 'lobby:collector', name: 'Collector', desc: 'Own five prizes' },
+  { id: 'lobby:tickets', name: 'Ticket Tycoon', desc: 'Earn 1,000 tickets in total' },
+  { id: 'lobby:fame', name: 'Hall of Fame', desc: 'Get a top score on any leaderboard' },
+);
+
+// Prizes appear on the counter shelves once redeemed. Some unlock music.
+export const PRIZES = [
+  { id: 'duck', name: 'Rubber Duck', desc: 'A squeaky sidekick for the shelf', cost: 40, model: 'duck', h: 0.22 },
+  { id: 'rabbit', name: 'Bunny Mascot', desc: 'Waves at you from the counter', cost: 90, model: 'rabbit', h: 0.38 },
+  { id: 'chicken', name: 'Clucky Figure', desc: 'Pecks when you walk by', cost: 120, model: 'chicken', h: 0.3 },
+  { id: 'cat', name: 'Arcade Cat', desc: 'Naps beside the jukebox', cost: 160, model: 'cat', h: 0.3, spot: 'jukebox' },
+  { id: 'birb', name: 'Birb Plush', desc: 'Round, fluffy and judgmental', cost: 200, model: 'birb', h: 0.3 },
+  { id: 'track-heart', name: 'Song: High Score Heart', desc: 'Unlocks a jukebox song', cost: 150, track: 'high-score-heart' },
+  { id: 'track-midnight', name: 'Song: Midnight Joystick', desc: 'Unlocks a jukebox song', cost: 250, track: 'midnight-joystick' },
+  { id: 'dragon', name: 'Dragon Trophy', desc: 'The grand prize. Hovers over the counter', cost: 600, model: 'dragon', h: 0.6, spot: 'top' },
+  { id: 'neon-gold', name: 'Gold Neon Trim', desc: 'Turns every cabinet edge gold', cost: 400, trim: '#ffd23f' },
+];

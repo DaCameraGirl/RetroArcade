@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07020f">
+<title>RetroArcade 3D | Neon Nights Arcade</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="css/arcade.css?v=1">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl" aria-label="3D arcade view"></canvas>
+<div id="crt-overlay" class="hidden"></div>
+<div id="flash"></div>
+
+<!-- Boot / title -->
+<section id="boot" class="screen">
+  <div class="boot-inner">
+    <div class="boot-logo"><span class="neon-pink">NEON</span> <span class="neon-cyan">NIGHTS</span><small>ARCADE &middot; EST. 1984</small></div>
+    <div id="boot-bar"><i></i></div>
+    <p id="boot-status">Warming up the tubes...</p>
+    <button id="boot-start" class="big-btn" disabled>INSERT COIN</button>
+    <p class="boot-help">Desktop: WASD to walk, mouse to look, E to use a machine.<br>Touch: left stick to walk, drag right side to look, tap USE.</p>
+    <a class="boot-link" href="../index.html">Back to the Casino Floor</a>
+  </div>
+</section>
+
+<section id="nogl" class="screen hidden">
+  <div class="boot-inner">
+    <h2>3D needs WebGL</h2>
+    <p>This browser could not start WebGL, so the 3D arcade cannot load here. The casino games still work.</p>
+    <a class="big-btn" href="../index.html">Go to the Casino Floor</a>
+  </div>
+</section>
+
+<!-- Lobby HUD -->
+<div id="lobby-hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="prompt" class="hidden"></div>
+  <div class="hud-top">
+    <div class="pill"><span class="ticket-ico"></span><b id="ticket-count">0</b> tickets</div>
+    <div class="pill" id="now-playing">Jukebox off</div>
+    <button class="pill btn" id="menu-btn" aria-label="Menu">MENU</button>
+  </div>
+  <div id="hint" class="hint">Walk up to a cabinet and press <b>E</b></div>
+</div>
+
+<!-- Game HUD (positioned over the screen area) -->
+<div id="game-hud" class="hidden">
+  <div class="gh-row">
+    <div><small>SCORE</small><b id="gh-score">0</b></div>
+    <div class="gh-mid"><small id="gh-title">GAME</small><b id="gh-level">LEVEL 1</b></div>
+    <div class="gh-right"><small>HIGH</small><b id="gh-hi">0</b></div>
+  </div>
+  <div id="gh-lives"></div>
+  <div id="gh-banner" class="hidden"></div>
+  <button id="gh-pause" class="touch-only round-btn" aria-label="Pause">II</button>
+</div>
+
+<!-- Touch controls -->
+<div id="touch" class="hidden">
+  <div id="stick"><div id="stick-knob"></div></div>
+  <div id="look-zone"></div>
+  <button id="btn-a" class="tbtn">A</button>
+  <button id="btn-b" class="tbtn">B</button>
+  <button id="btn-use" class="tbtn use hidden">USE</button>
+</div>
+
+<!-- Menus -->
+<div id="modal" class="hidden"><div class="modal-box" id="modal-box"></div></div>
+<div id="toasts"></div>
+
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

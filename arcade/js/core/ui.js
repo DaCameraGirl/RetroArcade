@@ -1,0 +1,246 @@
+import { Save } from './save.js';
+import { Audio, TRACKS } from './audio.js';
+import { GAMES, ACHIEVEMENTS, PRIZES, gameById } from '../data.js';
+import { PRESET_NAMES } from './renderer.js';
+
+const $ = s => document.querySelector(s);
+const modal = $('#modal'), box = $('#modal-box');
+let onCloseFn = null;
+let keyHandler = null;
+
+export const UI = {
+  app: null,
+  get open() { return !modal.classList.contains('hidden'); },
+  show(html, { onClose = null, keys = null } = {}) {
+    box.innerHTML = html; modal.classList.remove('hidden'); onCloseFn = onClose; keyHandler = keys;
+    const first = box.querySelector('button, input'); if (first) setTimeout(() => first.focus({ preventScroll: true }), 30);
+  },
+  close(silent = false) {
+    if (modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden'); box.innerHTML = ''; keyHandler = null;
+    const fn = onCloseFn; onCloseFn = null; if (fn && !silent) fn();
+  },
+  toast(title, sub = '') {
+    const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ''}`;
+    $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3900);
+  },
+  banner(text, sub = '') {
+    const b = $('#gh-banner');
+    if (!text) { b.classList.add('hidden'); return; }
+    b.innerHTML = text + (sub ? `<small>${sub}</small>` : ''); b.classList.remove('hidden');
+  },
+  hud({ score, hi, level, lives, title }) {
+    if (score !== undefined) $('#gh-score').textContent = Math.floor(score).toLocaleString();
+    if (hi !== undefined) $('#gh-hi').textContent = Math.floor(hi).toLocaleString();
+    if (level !== undefined) $('#gh-level').textContent = level;
+    if (title !== undefined) $('#gh-title').textContent = title;
+    if (lives !== undefined) $('#gh-lives').textContent = lives;
+  },
+  tickets(n) { $('#ticket-count').textContent = n.toLocaleString(); },
+  nowPlaying(text) { $('#now-playing').textContent = text; },
+  prompt(text) { const p = $('#prompt'); if (!text) p.classList.add('hidden'); else { p.innerHTML = text; p.classList.remove('hidden'); } },
+
+  // ---------- Menus ----------
+  settingsHtml(gameId) {
+    const s = Save.settings, v = Save.volume(gameId || 'lobby');
+    const seg = (name, opts, cur) => `<div class="seg" data-seg="${name}">${opts.map(o => `<button class="${o === cur ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
+    return `
+      <h3>${gameId ? 'SOUND FOR THIS GAME' : 'ARCADE SOUND'}</h3>
+      <div class="row">Music <input type="range" min="0" max="1" step="0.05" value="${v.music}" data-vol="music"></div>
+      <div class="row">Effects <input type="range" min="0" max="1" step="0.05" value="${v.sfx}" data-vol="sfx"></div>
+      <h3>GRAPHICS</h3>
+      <div class="row">Preset ${seg('preset', PRESET_NAMES, this.app.renderer.presetName)}</div>
+      <div class="row">CRT filter ${seg('crt', ['on', 'off'], s.crt ? 'on' : 'off')}</div>
+      <div class="row">Game view ${seg('view', ['cabinet', 'full'], this.app.viewMode())}</div>
+      <div class="row">Camera ${seg('cam', ['first', 'third'], s.cam)}</div>
+      <div class="row">Look speed <input type="range" min="0.3" max="2.5" step="0.1" value="${s.sens}" data-sens></div>
+      <div class="row">Fullscreen <button class="mbtn" data-act="fs" style="padding:8px 12px">TOGGLE</button></div>
+      <p class="muted" id="perf-line"></p>`;
+  },
+  bindSettings(gameId) {
+    box.querySelectorAll('[data-vol]').forEach(el => el.addEventListener('input', () => {
+      Save.setVolume(gameId || 'lobby', el.dataset.vol, parseFloat(el.value)); Audio.setVolumes(Save.volume(gameId || 'lobby'));
+    }));
+    box.querySelector('[data-sens]')?.addEventListener('input', e => Save.setSetting('sens', parseFloat(e.target.value)));
+    box.querySelectorAll('[data-seg]').forEach(seg => seg.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      const v = b.dataset.v, name = seg.dataset.seg;
+      Audio.sfx('select');
+      if (name === 'preset') { Save.setSetting('preset', v); this.app.setPreset(v); }
+      if (name === 'crt') { Save.setSetting('crt', v === 'on'); this.app.applyCrt(); }
+      if (name === 'view') { Save.setSetting('view', v); this.app.setViewMode(v); }
+      if (name === 'cam') { Save.setSetting('cam', v); this.app.setCamMode(v); }
+    }));
+    box.querySelector('[data-act=fs]')?.addEventListener('click', () => this.app.toggleFullscreen());
+    const perf = box.querySelector('#perf-line');
+    if (perf) { const st = this.app.renderer.stats; perf.textContent = `Running at about ${st.fps || '?'} fps, render scale ${this.app.renderer.dpr.toFixed(2)}.`; }
+  },
+  lobbyMenu() {
+    Audio.sfx('select');
+    this.show(`<h2>NEON NIGHTS</h2>
+      <div class="menu-list">
+        <button class="mbtn primary" data-a="resume">BACK TO THE FLOOR</button>
+        <button class="mbtn" data-a="boards">HIGH SCORES</button>
+        <button class="mbtn" data-a="ach">ACHIEVEMENTS</button>
+        <button class="mbtn" data-a="jukebox">JUKEBOX</button>
+        <button class="mbtn" data-a="settings">SETTINGS</button>
+        <button class="mbtn" data-a="help">HOW TO PLAY</button>
+        <button class="mbtn" data-a="casino">GO TO THE CASINO FLOOR</button>
+      </div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'resume') this.close();
+      if (a === 'boards') this.boards();
+      if (a === 'ach') this.achievements();
+      if (a === 'jukebox') this.jukebox();
+      if (a === 'settings') { this.show(`<h2>SETTINGS</h2>${this.settingsHtml(null)}<div class="menu-list" style="margin-top:16px"><button class="mbtn primary" data-a="back">DONE</button></div>`, { onClose: () => this.app.lobbyResume() }); this.bindSettings(null); box.onclick = ev => { if (ev.target.closest('[data-a=back]')) this.lobbyMenu(); }; }
+      if (a === 'help') this.help();
+      if (a === 'casino') location.href = '../index.html';
+    };
+  },
+  help() {
+    this.show(`<h2>HOW TO PLAY</h2>
+      <p>Walk the floor with <b>WASD</b> and the mouse. Click the screen to grab the mouse, and press <b>Esc</b> to let go. On touch screens, use the left stick and drag the right side to look.</p>
+      <p>Walk up to a cabinet and press <b>E</b> or tap <b>USE</b> to play. Every game pauses with <b>P</b>, <b>Esc</b> or the pause button.</p>
+      <p>Finishing a game pays out tickets. Spend them at the prize counter by the door. Press <b>V</b> on the floor to switch between first and third person.</p>
+      <div class="menu-list"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => { if (e.target.closest('[data-a=back]')) this.lobbyMenu(); };
+  },
+  boardTable(id) {
+    const b = Save.board(id);
+    if (!b.length) return '<p class="muted center">No scores yet. Be the first.</p>';
+    return `<table class="board">${b.map((e, i) => `<tr><td>${i + 1}.</td><td>${e.n}</td><td>${e.d || ''}</td><td>${e.s.toLocaleString()}</td></tr>`).join('')}</table>`;
+  },
+  boards(sel = GAMES[0].id) {
+    this.show(`<h2>HIGH SCORES</h2>
+      <div class="seg" style="justify-content:center;margin-bottom:12px">${GAMES.map(g => `<button class="${g.id === sel ? 'on' : ''}" data-g="${g.id}">${g.title}</button>`).join('')}</div>
+      ${this.boardTable(sel)}
+      <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const g = e.target.closest('[data-g]'); if (g) { Audio.sfx('select'); this.boards(g.dataset.g); }
+      if (e.target.closest('[data-a=back]')) this.lobbyMenu();
+    };
+  },
+  achievements() {
+    const got = ACHIEVEMENTS.filter(a => Save.hasAch(a.id)).length;
+    this.show(`<h2>ACHIEVEMENTS</h2><p class="center muted">${got} of ${ACHIEVEMENTS.length} unlocked</p>
+      ${ACHIEVEMENTS.map(a => `<div class="ach ${Save.hasAch(a.id) ? 'got' : ''}"><i></i><div><b>${a.name}</b><span>${a.desc}</span></div></div>`).join('')}
+      <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => { if (e.target.closest('[data-a=back]')) this.lobbyMenu(); };
+  },
+  jukebox() {
+    const cur = Save.settings.track, on = Save.settings.jukeboxOn;
+    const tracks = TRACKS.filter(t => t.jukebox);
+    this.show(`<h2>JUKEBOX</h2><p class="center muted">Original chiptune songs made for Neon Nights</p>
+      ${tracks.map(t => {
+        const locked = t.prize && !Save.ownsPrize(t.prize);
+        return `<div class="track ${t.id === cur && on ? 'on' : ''} ${locked ? 'locked' : ''}" data-t="${locked ? '' : t.id}"><b>${t.title}</b><span>${locked ? 'Prize counter' : t.bpm + ' bpm'}</span></div>`;
+      }).join('')}
+      <div class="menu-list" style="margin-top:14px"><button class="mbtn" data-a="off">${on ? 'TURN JUKEBOX OFF' : 'TURN JUKEBOX ON'}</button><button class="mbtn primary" data-a="close">DONE</button></div>`,
+      { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const t = e.target.closest('[data-t]');
+      if (t && t.dataset.t) {
+        Save.setSetting('track', t.dataset.t); Save.setSetting('jukeboxOn', true); this.app.playJukebox(); this.app.achieve('lobby:dj'); this.jukebox(); return;
+      }
+      if (e.target.closest('[data-a=off]')) { Save.setSetting('jukeboxOn', !on); this.app.playJukebox(); this.jukebox(); }
+      if (e.target.closest('[data-a=close]')) this.close();
+    };
+  },
+  prizes() {
+    const t = Save.data.tickets;
+    this.show(`<h2>PRIZE COUNTER</h2><p class="center"><span class="ticket-ico"></span><b style="color:var(--yellow)">${t.toLocaleString()}</b> tickets</p>
+      ${PRIZES.map(p => {
+        const own = Save.ownsPrize(p.id);
+        return `<div class="prize"><div><b>${p.name}</b><span>${p.desc}</span></div>
+          <button class="mbtn ${own ? '' : (t >= p.cost ? 'primary' : '')}" data-p="${p.id}" ${own ? 'disabled' : ''} style="min-width:110px">${own ? 'OWNED' : p.cost + ' TIX'}</button></div>`;
+      }).join('')}
+      <p class="muted center">Earn tickets by finishing games. Higher scores pay more.</p>
+      <div class="menu-list"><button class="mbtn primary" data-a="close">DONE</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const b = e.target.closest('[data-p]');
+      if (b) {
+        const p = PRIZES.find(x => x.id === b.dataset.p);
+        if (Save.ownsPrize(p.id)) return;
+        if (!Save.spendTickets(p.cost)) { Audio.sfx('denied'); this.toast('NOT ENOUGH TICKETS', `${p.cost - Save.data.tickets} more to go`); return; }
+        Save.addPrize(p.id); Audio.sfx('cheer'); this.toast('PRIZE REDEEMED', p.name);
+        this.app.onPrize(p); this.prizes(); return;
+      }
+      if (e.target.closest('[data-a=close]')) this.close();
+    };
+  },
+  pauseMenu(game) {
+    const g = gameById(game.id);
+    this.show(`<h2>PAUSED</h2><p class="center muted">${g.title}</p>
+      <div class="menu-list">
+        <button class="mbtn primary" data-a="resume">RESUME</button>
+        <button class="mbtn" data-a="restart">RESTART</button>
+        <button class="mbtn" data-a="exit">LEAVE CABINET</button>
+      </div>
+      <h3>CONTROLS</h3><p class="muted">${g.controls}</p>
+      ${this.settingsHtml(game.id)}
+      <h3>TOP SCORES</h3>${this.boardTable(game.id)}`, { onClose: () => this.app.resumeGame() });
+    this.bindSettings(game.id);
+    box.onclick = e => {
+      const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'resume') this.close();
+      if (a === 'restart') { this.close(true); this.app.restartGame(); }
+      if (a === 'exit') { this.close(true); this.app.exitCabinet(); }
+    };
+  },
+  // Three letter initials picker that works with keyboard, gamepad and touch.
+  initials(score, rank) {
+    return new Promise(resolve => {
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '.split('');
+      const last = (localStorage.getItem('retroarcade3d_initials') || 'AAA').padEnd(3, 'A').slice(0, 3);
+      const idx = last.split('').map(c => Math.max(0, letters.indexOf(c)));
+      let slot = 0;
+      const render = () => {
+        box.querySelector('.initials').innerHTML = idx.map((v, i) => `<div class="${i === slot ? 'on' : ''}"><button data-up="${i}">&#9650;</button><b>${letters[v]}</b><button data-dn="${i}">&#9660;</button></div>`).join('');
+      };
+      const done = () => { const n = idx.map(i => letters[i]).join('').trim() || 'YOU'; localStorage.setItem('retroarcade3d_initials', n); this.close(true); resolve(n); };
+      this.show(`<h2>NEW HIGH SCORE</h2><p class="center" style="font-size:28px;color:var(--yellow)">${score.toLocaleString()}</p>
+        <p class="center muted">Rank ${rank}. Enter your initials.</p><div class="initials"></div>
+        <div class="menu-list"><button class="mbtn primary" data-a="ok">SAVE</button></div>`, {
+        keys: e => {
+          if (e.code === 'ArrowUp' || e.code === 'KeyW') idx[slot] = (idx[slot] + 1) % letters.length;
+          else if (e.code === 'ArrowDown' || e.code === 'KeyS') idx[slot] = (idx[slot] + letters.length - 1) % letters.length;
+          else if (e.code === 'ArrowRight' || e.code === 'KeyD') slot = Math.min(2, slot + 1);
+          else if (e.code === 'ArrowLeft' || e.code === 'KeyA') slot = Math.max(0, slot - 1);
+          else if (/^Key[A-Z]$/.test(e.code) && e.key.length === 1 && !['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) { idx[slot] = letters.indexOf(e.key.toUpperCase()); slot = Math.min(2, slot + 1); }
+          else if (e.code === 'Enter' || e.code === 'Space') { if (slot < 2) slot++; else done(); }
+          else return;
+          e.preventDefault(); Audio.sfx('tick'); render();
+        },
+      });
+      render();
+      box.onclick = e => {
+        const up = e.target.closest('[data-up]'), dn = e.target.closest('[data-dn]');
+        if (up) { slot = +up.dataset.up; idx[slot] = (idx[slot] + 1) % letters.length; Audio.sfx('tick'); render(); }
+        if (dn) { slot = +dn.dataset.dn; idx[slot] = (idx[slot] + letters.length - 1) % letters.length; Audio.sfx('tick'); render(); }
+        if (e.target.closest('[data-a=ok]')) done();
+      };
+    });
+  },
+  gameOver(game, score, tickets, rank) {
+    return new Promise(resolve => {
+      this.show(`<h2>GAME OVER</h2><p class="center" style="font-size:30px;color:var(--yellow)">${score.toLocaleString()}</p>
+        ${rank >= 0 ? `<p class="center" style="color:var(--cyan)">Leaderboard rank ${rank + 1}</p>` : ''}
+        <p class="center"><span class="ticket-ico"></span> You won <b style="color:var(--pink)">${tickets}</b> tickets</p>
+        <h3>TOP SCORES</h3>${this.boardTable(game.id)}
+        <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="again">PLAY AGAIN</button><button class="mbtn" data-a="exit">LEAVE CABINET</button></div>`,
+        { onClose: () => resolve('exit') });
+      box.onclick = e => {
+        const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+        this.close(true); resolve(a);
+      };
+    });
+  },
+};
+
+window.addEventListener('keydown', e => {
+  if (!UI.open) return;
+  if (keyHandler) { keyHandler(e); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); UI.close(); }
+}, true);
