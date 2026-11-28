@@ -1,0 +1,175 @@
+import * as THREE from 'three';
+import { createRenderer } from './core/renderer.js';
+import { Input, bindTouch, isTouch } from './core/input.js';
+import { Save } from './core/save.js';
+import { Audio, TRACKS } from './core/audio.js';
+import { UI } from './core/ui.js';
+import { createRoom } from './lobby/room.js';
+import { createPlayer } from './lobby/player.js';
+import { createGame } from './games/engine.js';
+import { arcadeHDR } from './core/assets.js';
+import { GAMES, PRIZES } from './data.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('gl');
+let renderer, room, player, game = null, mode = 'boot', activeCabinet = null;
+let last = performance.now(), time = 0, transition = null, paused = false;
+
+function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
+function webglAvailable() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+function cameraTarget(cabinet) {
+  const p = cabinet.screen.getWorldPosition(new THREE.Vector3());
+  const normal = cabinet.screenNormal.clone().applyQuaternion(cabinet.group.quaternion);
+  return { point: p.clone().addScaledVector(normal, .72), look: p };
+}
+function animateTransition(to, duration, done) {
+  const fromPos = player.camera.position.clone();
+  const fromQ = player.camera.quaternion.clone();
+  const dummy = new THREE.Object3D(); dummy.position.copy(to.point); dummy.lookAt(to.look);
+  transition = { fromPos, fromQ, toPos: to.point, toQ: dummy.quaternion, start: time, duration, done };
+}
+function switchHud() {
+  show('boot', mode === 'boot'); show('lobby-hud', mode === 'lobby'); show('game-hud', mode === 'playing');
+  document.body.classList.toggle('game-mode', mode === 'playing');
+  document.body.classList.toggle('lobby-mode', mode === 'lobby');
+  show('touch', isTouch() && (mode === 'lobby' || mode === 'playing'));
+  show('btn-use', mode === 'lobby');
+  $('touch').classList.toggle('sky', game?.id === 'sky-shield');
+}
+function playJukebox() {
+  if (mode === 'playing' && game) return;
+  if (Save.settings.jukeboxOn) Audio.playMusic(Save.settings.track);
+  else Audio.stopMusic();
+  const name = TRACKS.find(t => t.id === Save.settings.track)?.title || 'Jukebox';
+  UI.nowPlaying(Save.settings.jukeboxOn ? `♫ ${name}` : 'Jukebox off');
+}
+function achieve(id, score = 0) {
+  const key = id.endsWith(':score') ? id : id;
+  if (key.endsWith(':score')) {
+    const target = { 'spore-runner': 10000, 'brick-blitz': 15000, 'rock-drift': 20000 }[key.split(':')[0]] || 8000;
+    if (score < target) return;
+  }
+  if (Save.unlockAch(key)) UI.toast('ACHIEVEMENT UNLOCKED', key.replace(':', ' · '));
+}
+async function finishGame(score) {
+  if (!game || mode !== 'playing') return;
+  game.pause(); paused = true;
+  const id = game.id, data = GAMES.find(g => g.id === id);
+  const tickets = Save.addTickets(Math.min(250, Math.floor(score / data.ticketRate) + 5));
+  UI.tickets(Save.data.tickets);
+  if (Save.data.ticketsEarned >= 1000) achieve('lobby:tickets');
+  let rank = -1;
+  if (Save.qualifies(id, score)) {
+    const initials = await UI.initials(score, Save.board(id).filter(e => e.s > score).length + 1);
+    rank = Save.submitScore(id, score, initials); achieve('lobby:fame');
+  }
+  const choice = await UI.gameOver(game, score, tickets, rank);
+  if (choice === 'again') restartGame(); else exitCabinet();
+}
+function enterCabinet(cabinet) {
+  if (mode !== 'lobby' || UI.open) return;
+  activeCabinet = cabinet; mode = 'entering'; Input.clear(); UI.prompt('');
+  Audio.sfx('coin'); Audio.stopMusic(.25);
+  animateTransition(cameraTarget(cabinet), .48, () => {
+    game = createGame(cabinet.game.id, { renderer, hud: v => UI.hud(v), achieve, gameOver: finishGame });
+    game.start(); mode = 'playing'; paused = false;
+    Audio.setVolumes(Save.volume(game.id)); Audio.playMusic(cabinet.game.music);
+    renderer.crt = Save.settings.crt; switchHud();
+    if (Object.keys(Save.data.plays).length === GAMES.length) achieve('lobby:all');
+  });
+}
+function exitCabinet() {
+  if (!game) return;
+  game.dispose(); game = null; paused = false;
+  Input.clear(); renderer.crt = false; mode = 'exiting';
+  Audio.stopMusic(.25); Audio.setVolumes(Save.volume('lobby'));
+  const away = player.position.clone().add(new THREE.Vector3(0, 1.65, 0));
+  animateTransition({ point: away, look: away.clone().add(new THREE.Vector3(0, 0, -1)) }, .42, () => {
+    mode = 'lobby'; activeCabinet = null; switchHud(); playJukebox();
+  });
+}
+function pauseGame() {
+  if (!game || paused) return;
+  paused = true; game.pause(); Audio.suspend(); UI.pauseMenu(game);
+}
+function resumeGame() { if (!game) return; paused = false; game.resume(); Audio.resume(); }
+function restartGame() { if (!game) return; paused = false; game.restart(); Audio.resume(); }
+function begin() {
+  Audio.unlock(); mode = 'lobby'; switchHud(); playJukebox();
+  $('boot-start').blur();
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, .05); last = now; time += dt;
+  Input.poll();
+  if (mode === 'lobby' && !UI.open) {
+    player.update(dt); room.update(time);
+    const near = player.nearest(room.cabinets);
+    const dPrize = player.position.distanceTo(new THREE.Vector3(3.5, 0, 9.2));
+    const dJuke = player.position.distanceTo(new THREE.Vector3(-3.6, 0, 9.2));
+    if (near) UI.prompt(`<b>${near.game.title}</b> · E / USE to play`);
+    else if (dPrize < 2.7) UI.prompt('PRIZE COUNTER · E / USE');
+    else if (dJuke < 2.7) UI.prompt('JUKEBOX · E / USE');
+    else UI.prompt('');
+    if (Input.pressed('view')) player.toggleView();
+    if (Input.pressed('pause')) UI.lobbyMenu();
+    if (Input.pressed('interact')) {
+      if (near) enterCabinet(near);
+      else if (dPrize < 2.7) UI.prizes();
+      else if (dJuke < 2.7) UI.jukebox();
+      else if (player.position.z > 9) location.href = '../index.html';
+    }
+  } else if (mode === 'playing' && game) {
+    if (Input.pressed('pause')) pauseGame();
+    if (!paused && !UI.open) game.update(dt);
+  }
+  if (transition) {
+    const t = Math.min(1, (time - transition.start) / transition.duration), e = t * t * (3 - 2 * t);
+    player.camera.position.lerpVectors(transition.fromPos, transition.toPos, e);
+    player.camera.quaternion.copy(transition.fromQ).slerp(transition.toQ, e);
+    if (t >= 1) { const done = transition.done; transition = null; done(); }
+  }
+  const scene = mode === 'playing' && game ? game.scene : room.scene;
+  const camera = mode === 'playing' && game ? game.camera : player.camera;
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.frame(scene, camera, time); renderer.measure(dt * 1000);
+  Input.endFrame();
+}
+function boot() {
+  if (!webglAvailable()) { show('boot', false); show('nogl', true); return; }
+  try {
+    renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
+    room = createRoom(); player = createPlayer(room.scene);
+    arcadeHDR(renderer.renderer).then(hdr => {
+      if (hdr) { renderer.hdrEnv = hdr.env; if (renderer.preset.reflect) room.scene.environment = hdr.env; }
+    });
+    UI.app = { renderer, lobbyResume() {}, playJukebox, achieve,
+      onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
+      resumeGame, restartGame, exitCabinet,
+      setPreset(v) { renderer.setPreset(v); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
+      viewMode() { return Save.settings.view || 'full'; }, setViewMode(v) { Save.setSetting('view', v); },
+      setCamMode(v) { Save.setSetting('cam', v); }, toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
+    };
+    Save.data.prizes.forEach(id => { const p = PRIZES.find(x => x.id === id); if (p) room.addPrize(p); });
+    Save.onChange(() => UI.tickets(Save.data.tickets)); UI.tickets(Save.data.tickets);
+    bindTouch($('touch')); $('boot-bar').firstElementChild.style.width = '100%';
+    document.body.classList.toggle('touch', isTouch());
+    $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false;
+    $('boot-start').addEventListener('click', begin);
+    $('menu-btn').addEventListener('click', () => UI.lobbyMenu());
+    $('gh-pause').addEventListener('click', pauseGame);
+    canvas.addEventListener('click', () => { if (mode === 'lobby' && !isTouch() && !UI.open) canvas.requestPointerLock?.(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'playing') pauseGame(); });
+    window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); });
+    window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); });
+    if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
+      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), nearest: player.nearest(room.cabinets)?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id); if (c) enterCabinet(c); },
+      exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score),
+    };
+    requestAnimationFrame(frame);
+  } catch (err) { console.error(err); $('boot-status').textContent = `Unable to start arcade: ${err.message}`; }
+}
+boot();

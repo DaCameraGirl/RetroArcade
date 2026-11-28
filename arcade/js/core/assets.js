@@ -97,10 +97,10 @@ export function pbr(set, { repeat = 1, color = 0xffffff, map = true, rough = tru
 }
 
 let hdrPromise = null;
-export function nightHDR(renderer) {
+export function arcadeHDR(renderer) {
   if (!hdrPromise) {
     hdrPromise = new Promise(resolve => {
-      new RGBELoader().load(BASE + 'hdri/night.hdr', tex => {
+      new RGBELoader().load(BASE + 'hdri/neon_photostudio_1k.hdr', tex => {
         tex.mapping = THREE.EquirectangularReflectionMapping;
         const pm = new THREE.PMREMGenerator(renderer);
         const env = pm.fromEquirectangular(tex).texture;

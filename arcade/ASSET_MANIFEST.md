@@ -1,0 +1,29 @@
+# Arcade asset licensing manifest
+
+The files in `assets/models/` are catalogued individually in [`models.json`](assets/models/models.json): each `.glb` entry gives its title, creator, CC0 license, Poly Pizza listing and exact download URL. Poly Pizza hosts work credited to Quaternius, Kenney, Polygonal Mind and CreativeTrio. The original files are kept intact. Models currently used in the lobby and games are listed below; the remaining downloaded files are retained for the planned visual pass.
+
+| Model files | Current use |
+| --- | --- |
+| `avatar.glb` | Third person lobby visitor |
+| `ship_a.glb`, `ship_b.glb`, `speeder.glb` | Rock Drift, Swarm Strike and Orbit Siege player craft |
+| `raccoon.glb` | Critter Crossing player |
+| `gnome.glb` | Garden Wyrm player |
+| `rabbit.glb` | Pyramid Pogo player and prize |
+| `robot.glb` | Burrow Blaster and Girder Gauntlet player |
+| `spiky.glb`, `mushnub.glb`, `mech.glb`, `spider.glb`, `blob.glb` | Game enemies |
+| `car.glb`, `sports.glb`, `taxi.glb`, `truck.glb` | Critter Crossing traffic |
+| `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles |
+| `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
+
+The texture sets in `assets/textures/` are catalogued individually in [`textures.json`](assets/textures/textures.json). Each map file (`*_color.jpg`, `*_normal.jpg`, `*_rough.jpg`, `*_metal.jpg`, `*_ao.jpg`) inherits its set's ambientCG source page and CC0 1.0 license. The lobby uses carpet, brick, ceiling, laminate and brushed metal. Game floors use moss, soil, asphalt and rock. The other sets are held for further scene work.
+
+| Font file | Source | License | Use |
+| --- | --- | --- | --- |
+| `fonts/PressStart2P-Regular.ttf` | [Google Fonts, Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) | SIL Open Font License 1.1 | Arcade UI |
+| `fonts/VT323-Regular.ttf` | [Google Fonts, VT323](https://fonts.google.com/specimen/VT323) | SIL Open Font License 1.1 | Arcade UI |
+
+| HDRI file | Source | Creator | License | Use |
+| --- | --- | --- | --- | --- |
+| `hdri/neon_photostudio_1k.hdr` | [Poly Haven Neon Photostudio](https://polyhaven.com/a/neon_photostudio), [exact 1K download](https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/neon_photostudio_1k.hdr), MD5 `df19f0735e91abfb02558d898114efd3` | Sergej Majboroda | CC0 | Medium and higher reflections |
+
+`hdri/night.hdr` was present in the handoff. Its Radiance header has no creator or source metadata. It is **not loaded by the current app**; its origin and license need verification before use or inclusion in a public preview. The procedural cabinet art and synthesized audio are original to this project. Three.js code is loaded from jsDelivr at version 0.160.0; its source package carries the MIT license.

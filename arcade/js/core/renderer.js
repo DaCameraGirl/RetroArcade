@@ -11,7 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // postprocessing and shadows, and pixel ratio adapts to measured frame time.
 export const PRESETS = {
   Low:    { maxDpr: 1.0, minDpr: 0.55, post: false, shadows: false, particles: 0.5, reflect: false, screenRT: 512, glow: 1.0 },
-  Medium: { maxDpr: 1.5, minDpr: 0.7,  post: false, shadows: false, particles: 0.8, reflect: false, screenRT: 768, glow: 1.0 },
+  Medium: { maxDpr: 1.5, minDpr: 0.7,  post: false, shadows: false, particles: 0.8, reflect: true, screenRT: 768, glow: 1.0 },
   High:   { maxDpr: 2.0, minDpr: 0.8,  post: true,  shadows: false, particles: 1.0, reflect: true,  screenRT: 1024, glow: 0.55 },
   Ultra:  { maxDpr: 3.0, minDpr: 1.0,  post: true,  shadows: true,  particles: 1.0, reflect: true,  screenRT: 1280, glow: 0.55 },
 };
@@ -39,6 +39,9 @@ const CRTShader = {
 
 export function createRenderer(canvas, initialPreset = 'Medium') {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+  const gl = renderer.getContext();
+  const gpuInfo = gl.getExtension('WEBGL_debug_renderer_info');
+  const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -50,7 +53,7 @@ export function createRenderer(canvas, initialPreset = 'Medium') {
   const R = {
     THREE, renderer, envMap, presetName: initialPreset, preset: PRESETS[initialPreset] || PRESETS.Medium,
     dpr: 1, crt: false, width: 1, height: 1,
-    stats: { fps: 0, frameMs: 0, samples: [] },
+    stats: { fps: 0, frameMs: 0, gpuMs: null, gpuRenderer: gpuInfo ? gl.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), gpuVendor: gpuInfo ? gl.getParameter(gpuInfo.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR), gpuTimerSupported: !!timerExt, samples: [] },
     composer: null, bloom: null, crtPass: null, renderPass: null,
     listeners: new Set(),
   };
@@ -119,7 +122,14 @@ export function createRenderer(canvas, initialPreset = 'Medium') {
   };
 
   // Draw a scene to the screen, through the composer when the preset has one.
+  let pendingQuery = null;
   R.frame = (scene, camera, time = 0) => {
+    if (pendingQuery && gl.getQueryParameter(pendingQuery, gl.QUERY_RESULT_AVAILABLE)) {
+      if (!gl.getParameter(timerExt.GPU_DISJOINT_EXT)) R.stats.gpuMs = gl.getQueryParameter(pendingQuery, gl.QUERY_RESULT) / 1e6;
+      gl.deleteQuery(pendingQuery); pendingQuery = null;
+    }
+    const query = timerExt && !pendingQuery ? gl.createQuery() : null;
+    if (query) gl.beginQuery(timerExt.TIME_ELAPSED_EXT, query);
     if (R.composer) {
       R.renderPass.scene = scene; R.renderPass.camera = camera;
       R.crtPass.enabled = R.crt;
@@ -129,6 +139,7 @@ export function createRenderer(canvas, initialPreset = 'Medium') {
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     }
+    if (query) { gl.endQuery(timerExt.TIME_ELAPSED_EXT); pendingQuery = query; }
   };
 
   R.setPreset(R.presetName);

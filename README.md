@@ -1,5 +1,7 @@
 # 🕹️ RetroArcade
 
+> **3D arcade development:** The `arcade-3d` branch contains a playable prototype at [`arcade/`](arcade/). Its 11 cabinet games are still being expanded to the approved full designs. See [`ARCADE_3D_HANDOFF.md`](ARCADE_3D_HANDOFF.md) for test evidence and remaining work. The production casino on `main` is unchanged.
+
 <div align="center">
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-64.6%25-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
