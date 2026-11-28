@@ -123,6 +123,7 @@ export function canvasTexture(w, h, draw) {
 
 export function disposeTree(obj) {
   obj.traverse(o => {
+    if (o.userData.sharedAsset) return;
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {

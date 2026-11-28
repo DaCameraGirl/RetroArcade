@@ -3,7 +3,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
-import { pbr } from '../core/assets.js';
+import { pbr, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 const palette = ['#ff3fb4','#ff6d8b','#ffa65f','#ffe65c','#6af6ff','#7979ff'];
@@ -123,7 +123,7 @@ export function createBrickBlitz(ctx) {
     start(){state='playing';Save.countPlay('brick-blitz');ctx.achieve('brick-blitz:play');build();},
     update,render(){},pause(){state='paused';},resume(){if(state==='paused')state='playing';},
     restart(){score=0;lives=3;level=1;shotsFired=0;state='playing';build();},
-    dispose(){fx.dispose();if(bricksMesh)bricksMesh.geometry.dispose();scene.traverse(o=>{if(o.geometry&&o!==bricksMesh&&o!==floor)o.geometry.dispose();});},
+    dispose(){fx.dispose();disposeTree(scene);ballGeo.dispose();ballMat.dispose();},
     qa(){return{id:'brick-blitz',score,lives,level,state,bricks:bricks.filter(b=>b.alive).length,balls:balls.length,shotsFired,bullets:balls.length,player:paddle.position.toArray(),elapsed:time};},
   };
 }

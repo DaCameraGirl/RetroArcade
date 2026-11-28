@@ -7,6 +7,8 @@ import { Fx } from '../core/fx.js';
 import { model, Animator, pbr } from '../core/assets.js';
 import { createSporeRunner } from './spore_runner.js';
 import { createBrickBlitz } from './brick_blitz.js';
+import { createOrbitSiege } from './orbit_siege.js';
+import { createSkyShield } from './sky_shield.js';
 
 const clamp = THREE.MathUtils.clamp;
 const themes = {
@@ -22,6 +24,9 @@ const sphere = (r, color, detail = 12) => new THREE.Mesh(new THREE.SphereGeometr
 export function createGame(id, ctx) {
   if (id === 'spore-runner') return createSporeRunner(ctx);
   if (id === 'brick-blitz') return createBrickBlitz(ctx);
+  if (id === 'orbit-siege') return createOrbitSiege(ctx);
+  if (id === 'swarm-strike') return createOrbitSiege(ctx, id);
+  if (id === 'sky-shield') return createSkyShield(ctx);
   const game = GAMES.find(g => g.id === id), config = themes[id];
   if (!game) throw new Error(`Unknown cabinet ${id}`);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(id === 'critter-crossing' ? '#080d19' : '#07091c');
