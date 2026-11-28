@@ -139,6 +139,8 @@ export const TRACKS = [
   { id: 'g-pogo', bpm: 132, root: 52, scale: 'major', prog: [0, 5, 3, 4], lead: 'pulse25', bass: 'octave', drum: 'four', seed: 139 },
   { id: 'g-burrow', bpm: 116, root: 42, scale: 'mixolydian', prog: [0, 6, 0, 4], lead: 'square', bass: 'walk', drum: 'half', seed: 149 },
   { id: 'g-girder', bpm: 126, root: 46, scale: 'minor', prog: [0, 3, 6, 4], lead: 'pulse25', bass: 'driving', drum: 'four', seed: 151 },
+  { id: 'g-feather', bpm: 138, root: 49, scale: 'mixolydian', prog: [0, 5, 3, 4], lead: 'saw', bass: 'driving', drum: 'fast', seed: 157 },
+  { id: 'g-doom', bpm: 118, root: 42, scale: 'harmonic', prog: [0, 3, 4, 0], lead: 'pulse12', bass: 'octave', drum: 'four', seed: 163 },
 ];
 
 function renderTrack(def) {

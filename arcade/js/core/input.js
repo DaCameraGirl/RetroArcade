@@ -32,12 +32,25 @@ function updatePointer(e) {
   pointer.ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
   pointer.moved = true;
 }
+let dragLook = false, dragX = 0, dragY = 0;
 window.addEventListener('mousemove', e => {
   updatePointer(e);
   if (document.pointerLockElement) { look.dx += e.movementX; look.dy += e.movementY; }
+  else if (dragLook && (e.buttons & 1 || e.buttons & 2)) {
+    const dx = Number.isFinite(e.movementX) && e.movementX !== 0 ? e.movementX : e.clientX - dragX;
+    const dy = Number.isFinite(e.movementY) && e.movementY !== 0 ? e.movementY : e.clientY - dragY;
+    look.dx += dx * 1.4; look.dy += dy * 1.4;
+  }
+  dragX = e.clientX; dragY = e.clientY;
 });
-window.addEventListener('mousedown', e => { if (e.button === 0) { updatePointer(e); pointer.down = true; pointer.clicked = true; } });
-window.addEventListener('mouseup', e => { if (e.button === 0) pointer.down = false; });
+window.addEventListener('mousedown', e => {
+  if (e.button === 0) { updatePointer(e); pointer.down = true; pointer.clicked = true; }
+  const walkMode = document.body.classList.contains('lobby-mode') || document.body.classList.contains('lounge-page');
+  if (walkMode && (e.button === 0 || e.button === 2) && !e.target.closest('button, a, input, select, #modal, #lounge-play')) {
+    dragLook = true; dragX = e.clientX; dragY = e.clientY;
+  }
+});
+window.addEventListener('mouseup', e => { if (e.button === 0) pointer.down = false; if (!(e.buttons & 3)) dragLook = false; });
 
 function gamepadState() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];

@@ -180,6 +180,41 @@ export const MOTIFS = {
     g.beginPath(); g.arc(dx, y + s * 0.15, s * 0.06, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#c9d6e8'; g.fillRect(x - s * 0.65, y + s * 0.38, s * 0.1, s * 0.12); g.fillStyle = '#3ff6ff'; g.fillRect(x - s * 0.63, y + s * 0.4, s * 0.06, s * 0.03);
   },
+  'feather-fury'(g, x, y, s, t = 0) {
+    // Lava horizon
+    g.fillStyle = '#dd4820'; g.fillRect(x - s, y + s * 0.42, s * 2, s * 0.25);
+    // Floating platform
+    g.fillStyle = '#5a4878'; g.fillRect(x - s * 0.45, y + s * 0.2, s * 0.9, s * 0.08);
+    g.fillStyle = '#ffe478'; g.fillRect(x - s * 0.45, y + s * 0.19, s * 0.9, s * 0.02);
+    // Flapping bird-knight
+    const by = y - s * 0.12 + Math.sin(t * 4) * s * 0.08;
+    g.fillStyle = '#62c8ff'; g.beginPath(); g.ellipse(x, by, s * 0.18, s * 0.13, 0, 0, 7); g.fill();
+    // Wing
+    const flap = Math.sin(t * 10) * s * 0.12;
+    g.fillStyle = '#3fa8ff'; g.beginPath(); g.moveTo(x - s * 0.05, by); g.lineTo(x - s * 0.35, by - s * 0.12 + flap); g.lineTo(x - s * 0.15, by + s * 0.08); g.fill();
+    // Head + crest + beak + lance
+    g.fillStyle = '#62c8ff'; g.beginPath(); g.arc(x + s * 0.14, by - s * 0.14, s * 0.08, 0, 7); g.fill();
+    g.fillStyle = '#ff4a6a'; g.beginPath(); g.moveTo(x + s * 0.1, by - s * 0.21); g.lineTo(x + s * 0.15, by - s * 0.32); g.lineTo(x + s * 0.2, by - s * 0.21); g.fill();
+    g.fillStyle = '#ffb84a'; g.beginPath(); g.moveTo(x + s * 0.21, by - s * 0.15); g.lineTo(x + s * 0.32, by - s * 0.12); g.lineTo(x + s * 0.21, by - s * 0.09); g.fill();
+    g.strokeStyle = '#e4e8ff'; g.lineWidth = Math.max(2, s * 0.02); g.beginPath(); g.moveTo(x - s * 0.05, by); g.lineTo(x + s * 0.48, by - s * 0.03); g.stroke();
+  },
+  'garden-of-doom'(g, x, y, s, t = 0) {
+    // Soil + lane lines
+    g.fillStyle = '#3ea84a'; g.fillRect(x - s, y - s * 0.25, s * 2, s * 0.8);
+    g.strokeStyle = '#78ff9a'; g.lineWidth = Math.max(1.5, s * 0.015);
+    for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x - s, y + i * s * 0.22); g.lineTo(x + s, y + i * s * 0.22); g.stroke(); }
+    // Seed turret
+    g.fillStyle = '#b5684a'; g.fillRect(x - s * 0.42, y + s * 0.02, s * 0.16, s * 0.16);
+    g.fillStyle = '#3bbb48'; g.fillRect(x - s * 0.36, y - s * 0.12, s * 0.04, s * 0.14);
+    g.fillStyle = '#ff6a8a'; g.beginPath(); g.arc(x - s * 0.34, y - s * 0.16, s * 0.1, 0, 7); g.fill();
+    // Flying seed
+    const sx = x - s * 0.15 + ((t * 0.6) % 0.4) * s;
+    g.fillStyle = '#ffe478'; g.beginPath(); g.arc(sx, y - s * 0.14, s * 0.04, 0, 7); g.fill();
+    // Doom bug
+    const bx = x + s * 0.35 - Math.sin(t * 2) * s * 0.08;
+    g.fillStyle = '#c858ff'; g.beginPath(); g.ellipse(bx, y + s * 0.05, s * 0.15, s * 0.11, 0, 0, 7); g.fill();
+    g.fillStyle = '#ffe478'; g.beginPath(); g.arc(bx - s * 0.08, y + s * 0.01, s * 0.025, 0, 7); g.fill();
+  },
 };
 
 function grad(g, w, h, a, b) {

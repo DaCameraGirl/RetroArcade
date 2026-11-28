@@ -1,42 +1,72 @@
 import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Save } from '../core/save.js';
-import { model } from '../core/assets.js';
+import { model, Animator } from '../core/assets.js';
+
+function shortestAngle(a, b) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
 
 // Looking around does not force the visitor to turn in place.
-export function createPlayer(scene, cabinets = []) {
+export function createPlayer(scene, obstacles = [], options = {}) {
+  const bounds = options.bounds || { x: 8.55, z: 10.55 };
+  const extraBoxes = options.extraBoxes || [[3.5, 9.2, 1.75, .7], [-3.6, 9.2, .8, .7]];
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 100);
-  const position = new THREE.Vector3(0, 0, 7);
+  const position = new THREE.Vector3(0, 0, options.startZ ?? 7);
   const avatar = new THREE.Group();
   scene.add(avatar);
-  let yaw = 0, pitch = -.13, facing = Math.PI, figure = null, stride = 0;
+  let yaw = 0, pitch = -.13, facing = Math.PI, figure = null, animator = null, ready = false;
   let initialized = false;
   const pivot = new THREE.Vector3();
   const desired = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const ray = new THREE.Ray();
   const hitPoint = new THREE.Vector3();
-  const cameraObstacles = cabinets.map(c => {
+
+  const colliderData = obstacles.map(c => {
     c.group.updateMatrixWorld(true);
-    return new THREE.Box3().setFromObject(c.group).expandByScalar(.08);
+    const box = new THREE.Box3().setFromObject(c.group);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    return {
+      box: box.clone().expandByScalar(.08),
+      cx: center.x,
+      cz: center.z,
+      hx: Math.max(.75, size.x * .5 + .32),
+      hz: Math.max(.72, size.z * .5 + .32),
+    };
   });
-  model('avatar_static', { height: 1.7 }).then(loaded => {
+  const cameraObstacles = colliderData.map(d => d.box);
+
+  model('avatar', { height: 1.7 }).then(loaded => {
     figure = loaded;
     avatar.add(figure);
-  }).catch(err => console.warn('Visitor model unavailable', err));
+    animator = new Animator(figure);
+    animator.play('Idle', { fade: 0 });
+    animator.update(0.01);
+    ready = true;
+  }).catch(() => {
+    model('avatar_static', { height: 1.7 }).then(loaded => {
+      figure = loaded;
+      avatar.add(figure);
+      ready = true;
+    }).catch(err => console.warn('Visitor model unavailable', err));
+  });
 
   function walkCollision(next) {
-    next.x = THREE.MathUtils.clamp(next.x, -8.55, 8.55);
-    next.z = THREE.MathUtils.clamp(next.z, -10.55, 10.55);
-    for (const c of cabinets) {
-      const p = c.group.position;
-      const dx = next.x - p.x, dz = next.z - p.z;
-      if (Math.abs(dx) < .85 && Math.abs(dz) < .76) {
-        if (Math.abs(dx) / .85 > Math.abs(dz) / .76) next.x = p.x + Math.sign(dx || 1) * .85;
-        else next.z = p.z + Math.sign(dz || 1) * .76;
+    next.x = THREE.MathUtils.clamp(next.x, -bounds.x, bounds.x);
+    next.z = THREE.MathUtils.clamp(next.z, -bounds.z, bounds.z);
+    for (const c of colliderData) {
+      const dx = next.x - c.cx, dz = next.z - c.cz;
+      if (Math.abs(dx) < c.hx && Math.abs(dz) < c.hz) {
+        if (Math.abs(dx) / c.hx > Math.abs(dz) / c.hz) next.x = c.cx + Math.sign(dx || 1) * c.hx;
+        else next.z = c.cz + Math.sign(dz || 1) * c.hz;
       }
     }
-    for (const [cx, cz, hx, hz] of [[3.5, 9.2, 1.75, .7], [-3.6, 9.2, .8, .7]]) {
+    for (const [cx, cz, hx, hz] of extraBoxes) {
       const dx = next.x - cx, dz = next.z - cz;
       if (Math.abs(dx) < hx && Math.abs(dz) < hz) {
         if (Math.abs(dx) / hx > Math.abs(dz) / hz) next.x = cx + Math.sign(dx || 1) * hx;
@@ -49,7 +79,8 @@ export function createPlayer(scene, cabinets = []) {
     yaw -= Input.look.dx * .0024 * Save.settings.sens;
     pitch = THREE.MathUtils.clamp(pitch - Input.look.dy * .0024 * Save.settings.sens, -1.25, 1.25);
     const axes = Input.axis();
-    const speed = Input.down('run') ? 7 : 4.3;
+    const running = Input.down('run');
+    const speed = running ? 7 : 4.3;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const motion = forward.multiplyScalar(axes.y).addScaledVector(right, axes.x);
@@ -58,13 +89,15 @@ export function createPlayer(scene, cabinets = []) {
     walkCollision(next);
     const moved = next.distanceToSquared(position) > .000001;
     position.copy(next);
-    if (moved) facing = Math.atan2(-motion.x, -motion.z);
+    if (moved) {
+      const targetFacing = Math.atan2(motion.x, motion.z);
+      facing += shortestAngle(facing, targetFacing) * Math.min(1, dt * 14);
+    }
     avatar.position.copy(position);
     avatar.rotation.y = facing;
-    if (figure) {
-      stride += dt * (moved ? (Input.down('run') ? 13 : 9) : 2);
-      figure.position.y = moved ? Math.abs(Math.sin(stride)) * .045 : Math.sin(stride) * .008;
-      figure.rotation.z = moved ? Math.sin(stride) * .025 : 0;
+    if (animator) {
+      animator.play(moved ? (running ? 'Running' : 'Walking') : 'Idle', { fade: .15, speed: moved && running ? 1.15 : 1 });
+      animator.update(dt);
     }
 
     const third = Save.settings.cam === 'third';
@@ -82,8 +115,8 @@ export function createPlayer(scene, cabinets = []) {
         if (ray.intersectBox(box, hitPoint)) clear = Math.min(clear, pivot.distanceTo(hitPoint) - .22);
       }
       if (clear < distance) desired.copy(pivot).addScaledVector(direction, Math.max(.35, clear));
-      desired.x = THREE.MathUtils.clamp(desired.x, -8.7, 8.7);
-      desired.z = THREE.MathUtils.clamp(desired.z, -10.7, 10.7);
+      desired.x = THREE.MathUtils.clamp(desired.x, -(bounds.x + .15), bounds.x + .15);
+      desired.z = THREE.MathUtils.clamp(desired.z, -(bounds.z + .15), bounds.z + .15);
     } else desired.copy(pivot);
     if (!initialized) { camera.position.copy(desired); initialized = true; }
     else camera.position.lerp(desired, 1 - Math.exp(-dt * 13));
@@ -93,6 +126,8 @@ export function createPlayer(scene, cabinets = []) {
   update(0);
   return { camera, position, avatar, update,
     get look() { return { yaw, pitch }; },
+    get animState() { return animator?.name || (ready ? 'Static' : 'Loading'); },
+    get modelReady() { return ready; },
     toggleView() { Save.setSetting('cam', Save.settings.cam === 'third' ? 'first' : 'third'); initialized = false; },
     nearest(cabinetsToCheck) {
       let best = null, distance = Infinity;

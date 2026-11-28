@@ -1,23 +1,22 @@
 # RetroArcade 3D implementation status
 
-## 2026-11-28 reference-driven checkpoint
+## 2026-11-28 13-cabinet & lounge checkpoint
 
-The user's six images in `OneDrive/Desktop/GAME ASSETS` were reviewed individually. See `docs/arcade-reference-direction.md` for the visual cues and the remaining quality work. The reference images themselves are not included in the game.
-
-The lobby now starts in third person with a visible CC0 human mesh baked in Blender from Quaternius's licensed avatar. Mouse or touch look rotates horizontally through 360 degrees, pitches up and down, and orbits independently of movement. Camera collision uses cabinet bounds. A patterned carpet replaces the plain floor texture. The human currently has a subtle movement sway, not a finished walk animation.
-
-Spore Runner now has a darker floor, blue maze walls, white pellets, pink power pickups, four original colored lantern spirits, and a timed cherry bonus. It is still an early playable scene; the visual result needs more detailed art, designed paths, and gameplay balancing before being described as polished. The focused camera and maze check produces `qa/arcade3d/lobby-camera.png`, `maze-checkpoint.png`, and `camera-and-maze.webm`.
-
-Focused check: `ARCADE_URL=http://127.0.0.1:8877 node tests/arcade3d-camera.mjs` passed 6 checks (third person, full turn, vertical look, walking, maze entry, no browser errors). The recorded headless lobby sample was 25 FPS and 23.59 ms GPU on ANGLE / AMD Radeon graphics while video capture ran; this is below the target and needs profiling on the intended hardware. The full regression entered all 11 games and found no page errors, but its Girder Gauntlet mechanic assertion failed in this run; investigate before release. The original casino Frog Crossing launch passed.
+- **New games added**: `Feather Fury` (`arcade/js/games/feather_fury.js` — Joust-style flapping bird-knight aerial combat above a lava floor with floating platforms, rival bird-knights, and collectible eggs) and `Garden of Doom` (`arcade/js/games/garden_of_doom.js` — 5-lane garden tower defense with selectable seed turrets, sun energy, and marching doom bugs). Both are registered in `arcade/js/games/engine.js`, `arcade/js/data.js`, `arcade/js/lobby/art.js`, `arcade/js/core/audio.js`, and `arcade/js/main.js`, and the arcade room layout in `arcade/js/lobby/room.js` now seats 13 cabinets (7 left, 6 right).
+- **Offline lounge & mobile fixes**: `arcade/lounge/table.css` was generated from `style.css` without external Google Fonts or Unsplash URLs so `arcade/lounge/table.html` makes zero external requests. Inline data favicons were added to `arcade/lounge.html` and `arcade/lounge/table.html` to eliminate 404s. `arcade/js/games/critter_crossing.js` now supports hopping forward on `fire` (`Space` / `A`) so mobile touch controls work on every cabinet.
+- **Verification**:
+  - `tests/arcade3d.mjs` passed all checks across all **13** cabinets (0 errors, 0 external requests, 60 FPS across all 13 games, all 8 mechanic checks passing including `girder-gauntlet`, `feather-fury`, and `garden-of-doom`, geometry stable at 693, mobile touch entry/fire/exit passing, WebGL fallback, corrupt save recovery, and original casino Frog Crossing launch passing).
+  - `tests/arcade3d-camera.mjs` passed all 9 checks (third-person default, avatar model & Idle/Walking animations, 360° yaw, vertical pitch, walking, Spore Runner maze entry, 0 errors; 33 FPS / 37.81 ms GPU during video capture).
+  - `tests/lounge3d.mjs` passed (`pass: true`, 0 errors, 0 external requests, 60 FPS / 4.76 ms GPU, all 5 slots + Video Poker + Blackjack + Roulette + return to arcade).
 
 Branch: `arcade-3d`. The original `main` branch and the nested `spades-online/` checkout have not been edited.
 
 ## Implemented
 
 - One shared Three.js renderer with four graphics presets, adaptive pixel ratio, bloom/CRT on higher presets and nonblocking WebGL GPU timer queries.
-- Walkable neon arcade floor, 11 cabinet models with animated attract screens, first and third person visitor camera, keyboard and touch controls, cabinet camera transition, jukebox and prize counter interfaces.
-- Shared 3D game runtime for 11 themed cabinets with scoring, lives, levels, bullets or movement, pause, restart, sound, high scores, tickets and achievements.
-- WebGL fallback, corrupt save recovery, browser regression harness and gameplay screenshots in `qa/arcade3d/`.
+- Walkable neon arcade floor, 13 cabinet models with animated attract screens, first and third person visitor camera, keyboard and touch controls, cabinet camera transition, jukebox, prize counter, and walkable 3D Casino Lounge (`arcade/lounge.html`).
+- Shared 3D game runtime for 13 themed cabinets with scoring, lives, levels, bullets or movement, pause, restart, sound, high scores, tickets and achievements.
+- WebGL fallback, corrupt save recovery, browser regression harness and gameplay screenshots in `qa/arcade3d/` and `qa/lounge3d/`.
 - A 3D arcade entry on the casino floor; the existing casino games remain in their original modules.
 
 ## Work still needed before this meets the approved full specification

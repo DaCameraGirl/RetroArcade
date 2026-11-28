@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { GAMES, PRIZES } from '../data.js';
-import { pbr, model, canvasTexture } from '../core/assets.js';
+import { pbr, model, canvasTexture, Animator } from '../core/assets.js';
 import { buildCabinet } from './cabinet.js';
 import { glowSprite } from '../core/fx.js';
-import { sideArtTexture } from './art.js';
+import { sideArtTexture, drawAttract } from './art.js';
+import { Save } from '../core/save.js';
 
 const box = (scene, size, pos, mat) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
@@ -28,22 +29,47 @@ function arcadeCarpet() {
   return new THREE.MeshStandardMaterial({ map: tex, roughness: .94, color: 0xaaa4c6 });
 }
 
+function checkerTileMaterial() {
+  const tex = canvasTexture(256, 256, (g, w, h) => {
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+      g.fillStyle = (x + y) % 2 ? '#161124' : '#e6e8f4';
+      g.fillRect(x * 64, y * 64, 64, 64);
+    }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 1.5);
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: .35, metalness: .15 });
+}
+
+function buildWavyTube(xOffset, phase, color) {
+  const pts = [];
+  for (let i = 0; i <= 32; i++) {
+    const z = -9.6 + (i / 32) * 19.2;
+    const x = xOffset + Math.sin(i * .78 + phase) * .72;
+    pts.push(new THREE.Vector3(x, 4.92, z));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, 96, .042, 8, false), neon(color));
+}
+
 export function createRoom() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#080416');
-  scene.fog = new THREE.FogExp2('#100720', 0.024);
-  scene.add(new THREE.HemisphereLight(0x9e95e8, 0x251326, 1.55));
-  const fill = new THREE.DirectionalLight(0xffbdd9, .8); fill.position.set(5, 10, 3); scene.add(fill);
+  scene.fog = new THREE.FogExp2('#100720', 0.022);
+  scene.add(new THREE.HemisphereLight(0x9e95e8, 0x251326, 1.45));
+  const fill = new THREE.DirectionalLight(0xffbdd9, .75); fill.position.set(5, 10, 3); scene.add(fill);
   for (const [x, z, color] of [[-5,-5,0xff52c7],[5,-5,0x4defff],[-5,4,0x4defff],[5,4,0xff52c7],[0,-9,0xffc34d],[0,8,0xffc34d]]) {
     const light = new THREE.PointLight(color, 10, 9, 2); light.position.set(x, 3.1, z); scene.add(light);
   }
   const carpet = arcadeCarpet();
   box(scene, [18, .16, 22], [0, -.08, 0], carpet);
-  const wall = pbr('bricks', { repeat: 5, color: 0x3b2b60 });
+  // Retro checkered stage apron under the front video wall.
+  box(scene, [7.2, .02, 2.5], [0, .012, -9.65], checkerTileMaterial());
+  const wall = pbr('bricks', { repeat: 5, color: 0x352558 });
   box(scene, [18, 5, .25], [0, 2.5, -11], wall);
   box(scene, [18, 5, .25], [0, 2.5, 11], wall);
   box(scene, [.25, 5, 22], [-9, 2.5, 0], wall);
   box(scene, [.25, 5, 22], [9, 2.5, 0], wall);
-  box(scene, [18, .15, 22], [0, 5.08, 0], pbr('ceiling', { repeat: 5, color: 0x64627d }));
+  box(scene, [18, .15, 22], [0, 5.08, 0], pbr('ceiling', { repeat: 5, color: 0x1e1830 }));
   const brass = new THREE.MeshStandardMaterial({ color: 0x9f6f39, metalness: .85, roughness: .3 });
   const pillar = pbr('brushed', { color: 0x4b4465, metal: true });
   for (const x of [-8.8, 8.8]) {
@@ -54,59 +80,99 @@ export function createRoom() {
       const sconce = glowSprite(z % 2 ? '#ff4bb6' : '#42eaff', .75, .65); sconce.position.set(x * .98, 2.9, z); scene.add(sconce);
     }
   }
-  for (let z = -8.5; z <= 8.5; z += 1.7) {
+  for (let z = -7.5; z <= 8.5; z += 1.7) {
     box(scene, [2.35, .014, .035], [0, .018, z], neon(z % 3 ? '#2dbfdb' : '#f95ac9'));
   }
-  for (let x of [-2.9, 2.9]) {
+  for (let x of [-3.6, 3.6]) {
     box(scene, [.06, 4.7, .06], [x, 2.36, -10.77], neon('#fb57bc'));
     box(scene, [.06, 4.7, .06], [x, 2.36, 10.77], neon('#48ebff'));
   }
-  for (let z = -8; z <= 8; z += 4) {
-    for (let x of [-5.4, 0, 5.4]) {
-      const c = (Math.round(z + x) % 2) ? '#ff4fd8' : '#43eaff';
-      box(scene, [3.8, .055, .08], [x, 4.98, z], neon(c));
-      const g = glowSprite(c, 3.5, .28); g.position.set(x, 4.8, z); scene.add(g);
-    }
+  // Wavy 1980s neon ceiling tubes (cyan and magenta twin ribbons).
+  for (const [x, phase, c] of [[-5.0, 0, '#3cf2ff'], [-3.9, 1.3, '#ff48d8'], [3.9, 0, '#ff48d8'], [5.0, 1.3, '#3cf2ff']]) {
+    scene.add(buildWavyTube(x, phase, c));
   }
+  for (let z = -8; z <= 8; z += 4) {
+    const gL = glowSprite('#3cf2ff', 2.8, .2); gL.position.set(-4.5, 4.75, z); scene.add(gL);
+    const gR = glowSprite('#ff48d8', 2.8, .2); gR.position.set(4.5, 4.75, z); scene.add(gR);
+    box(scene, [2.6, .045, .06], [0, 4.96, z], neon(z % 8 ? '#43eaff' : '#ff4fd8'));
+  }
+
+  // Front retro video monitor wall (4x2 screen grid).
+  const videoCanvas = document.createElement('canvas'); videoCanvas.width = 512; videoCanvas.height = 256;
+  const videoTex = new THREE.CanvasTexture(videoCanvas); videoTex.colorSpace = THREE.SRGBColorSpace;
+  box(scene, [5.9, 2.65, .24], [0, 1.65, -10.76], pbr('brushed', { color: 0x1a152b, metal: true }));
+  const videoWall = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 2.3), new THREE.MeshBasicMaterial({ map: videoTex, toneMapped: false }));
+  videoWall.position.set(0, 1.65, -10.62); scene.add(videoWall);
+
   // Cabinets face the center aisle in two long banks.
   const cabinets = GAMES.map((game, i) => {
     const cabinet = buildCabinet(game);
-    const side = i < 6 ? -1 : 1;
-    const lane = i < 6 ? i : i - 6;
-    cabinet.group.position.set(side * 6.5, 0, -6.8 + lane * 2.65);
+    const side = i < 7 ? -1 : 1;
+    const lane = i < 7 ? i : i - 7;
+    cabinet.group.position.set(side * 6.5, 0, -7.6 + lane * 2.4);
     cabinet.group.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     scene.add(cabinet.group);
-    const platform = box(scene, [1.6, .055, 1.55], [side * 6.5, .02, -6.8 + lane * 2.65], neon(game.a));
+    const platform = box(scene, [1.6, .055, 1.55], [side * 6.5, .02, -7.6 + lane * 2.4], neon(game.a));
     platform.material = new THREE.MeshBasicMaterial({ color: game.a, transparent: true, opacity: .15 });
-    const posterTex=sideArtTexture(game);
-    const poster=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.65),new THREE.MeshStandardMaterial({map:posterTex,emissiveMap:posterTex,emissive:0xffffff,emissiveIntensity:.3,roughness:.38,side:THREE.DoubleSide}));
-    poster.position.set(side*8.74,3.55,-6.8+lane*2.65);poster.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(poster);
-    box(scene,[.06,1.79,1.34],[side*8.81,3.55,-6.8+lane*2.65],brass);
+    const posterTex = sideArtTexture(game);
+    const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.65), new THREE.MeshStandardMaterial({ map: posterTex, emissiveMap: posterTex, emissive: 0xffffff, emissiveIntensity: .3, roughness: .38, side: THREE.DoubleSide }));
+    poster.position.set(side * 8.74, 3.55, -7.6 + lane * 2.4); poster.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(poster);
+    box(scene, [.06, 1.79, 1.34], [side * 8.81, 3.55, -7.6 + lane * 2.4], brass);
     return cabinet;
   });
-  for(let i=0;i<GAMES.length;i++){
-    const side=i<6?-1:1,lane=i<6?i:i-6,z=-6.8+lane*2.65;
-    model('stool',{height:.65}).then(figure=>{figure.position.set(side*4.8,0,z);figure.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(figure);}).catch(()=>{});
+  for (let i = 0; i < GAMES.length; i++) {
+    const side = i < 7 ? -1 : 1, lane = i < 7 ? i : i - 7, z = -7.6 + lane * 2.4;
+    model('stool', { height: .65 }).then(figure => { figure.position.set(side * 4.8, 0, z); figure.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(figure); }).catch(() => {});
   }
-  for(const [x,z] of [[-7.8,-9.4],[7.8,-9.4],[-7.8,9.3],[7.8,9.3],[-8.1,0],[8.1,0]]){
-    model('plant',{height:1.45}).then(figure=>{figure.position.set(x,0,z);scene.add(figure);}).catch(()=>{});
-    const lamp=glowSprite('#87ffe3',1.25,.18);lamp.position.set(x,1.5,z);scene.add(lamp);
+  for (const [x, z] of [[-7.8, -9.4], [7.8, -9.4], [-7.8, 9.3], [7.8, 9.3], [-8.1, 0], [8.1, 0]]) {
+    model('plant', { height: 1.45 }).then(figure => { figure.position.set(x, 0, z); scene.add(figure); }).catch(() => {});
+    const lamp = glowSprite('#87ffe3', 1.25, .18); lamp.position.set(x, 1.5, z); scene.add(lamp);
   }
-  const sign = (text, pos, color) => {
+
+  // Animated CC0 arcade patrons so the room feels lively.
+  const npcs = [];
+  const spawnNpc = (asset, h, x, z, ry, clip) => {
+    model(asset, { height: h }).then(figure => {
+      figure.position.set(x, 0, z); figure.rotation.y = ry; scene.add(figure);
+      const anim = new Animator(figure); anim.play(clip, { fade: 0 }); npcs.push(anim);
+    }).catch(() => {});
+  };
+  spawnNpc('astronaut', 1.62, -5.2, 1.15, -Math.PI / 2, 'Idle');
+  spawnNpc('robot', 1.5, -3.5, 7.8, Math.PI * .75, 'Dance');
+  spawnNpc('rabbit', 1.35, 3.4, 7.9, -Math.PI * .15, 'Wave');
+
+  const sign = (text, pos, color, w = 5.5, h = 1.03) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
     const g = c.getContext('2d'); g.fillStyle = '#09041c'; g.fillRect(0, 0, 1024, 192);
     g.strokeStyle = color; g.lineWidth = 9; g.strokeRect(8, 8, 1008, 176);
-    g.fillStyle = color; g.font = 'bold 86px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 96);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.03), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), toneMapped: false }));
+    g.fillStyle = color; g.font = 'bold 84px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 96);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), toneMapped: false }));
     m.position.set(...pos); scene.add(m); return m;
   };
-  sign('NEON NIGHTS', [0, 3.35, -10.84], '#ff53ce');
-  sign('CASINO FLOOR', [0, 2.6, 10.84], '#ffe35a').rotation.y = Math.PI;
+  sign('NEON NIGHTS', [0, 3.65, -10.82], '#ff53ce');
+
+  // Glowing Casino Lounge doorway portal at the rear wall.
+  box(scene, [3.1, 2.75, .18], [0, 1.375, 10.82], new THREE.MeshStandardMaterial({ color: 0x160a22, emissive: 0x3b124d, emissiveIntensity: .6, roughness: .25 }));
+  box(scene, [.16, 2.85, .26], [-1.62, 1.42, 10.78], neon('#ffe35a'));
+  box(scene, [.16, 2.85, .26], [1.62, 1.42, 10.78], neon('#ffe35a'));
+  box(scene, [3.4, .16, .26], [0, 2.85, 10.78], neon('#ff4fd8'));
+  const portalGlow = glowSprite('#ffe35a', 3.4, .28); portalGlow.position.set(0, 1.4, 10.5); scene.add(portalGlow);
+  sign('CASINO LOUNGE', [0, 3.45, 10.82], '#ffe35a', 4.6, .88).rotation.y = Math.PI;
+
+  // Prize counter with illuminated glass display top.
   box(scene, [3.2, 1.1, 1], [3.5, .55, 9.2], pbr('laminate', { color: 0x84567c }));
-  sign('PRIZES', [3.5, 2.4, 10.82], '#ffe35a').rotation.y = Math.PI;
+  const glassCase = new THREE.Mesh(new THREE.BoxGeometry(3.05, .72, .85), new THREE.MeshPhysicalMaterial({ color: 0xa6f4ff, transparent: true, opacity: .16, roughness: .08, metalness: .1 }));
+  glassCase.position.set(3.5, 1.48, 9.2); scene.add(glassCase);
+  box(scene, [3.1, .04, .9], [3.5, 1.85, 9.2], neon('#ffe35a'));
+  sign('PRIZES', [3.5, 2.5, 10.82], '#ffe35a', 4.2, .85).rotation.y = Math.PI;
+
+  // Classic curved-top jukebox.
   box(scene, [1.3, 1.8, .8], [-3.6, .9, 9.2], pbr('brushed', { color: 0x604a8b, metal: true }));
-  const j = sign('JUKEBOX', [-3.6, 2.25, 8.72], '#50f5ff'); j.rotation.y = Math.PI;
-  const prizes = new THREE.Group(); prizes.position.set(3.5, 1.18, 8.9); scene.add(prizes);
+  const jukeArch = new THREE.Mesh(new THREE.TorusGeometry(.61, .08, 10, 24, Math.PI), neon('#50f5ff'));
+  jukeArch.position.set(-3.6, 1.8, 8.81); scene.add(jukeArch);
+  const j = sign('JUKEBOX', [-3.6, 2.55, 10.8], '#50f5ff', 3.8, .82); j.rotation.y = Math.PI;
+
+  const prizes = new THREE.Group(); prizes.position.set(3.5, 1.14, 9.15); scene.add(prizes);
   const addPrize = async prize => {
     if (!prize.model) return;
     try {
@@ -115,18 +181,41 @@ export function createRoom() {
       prizes.add(figure);
     } catch (err) { console.warn('Prize model unavailable', prize.id, err); }
   };
+
+  let lastT = 0, nextCab = 0, lastVideo = -1;
   return { scene, cabinets, addPrize,
     update(time) {
-      cabinets.forEach((c, i) => {
-        if (Math.floor(time * 3 + i) % 3) return;
+      const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
+      for (const n of npcs) n.update(dt);
+      // Stagger attract-screen updates (3 cabinets per frame) for smooth 60 FPS.
+      for (let k = 0; k < 3; k++) {
+        const c = cabinets[nextCab % cabinets.length];
+        nextCab = (nextCab + 1) % cabinets.length;
         const g = c.attractCanvas.getContext('2d');
-        g.fillStyle = '#080516'; g.fillRect(0, 0, 256, 192);
-        g.fillStyle = c.game.a; g.font = 'bold 19px sans-serif'; g.textAlign = 'center';
-        g.fillText(c.game.title, 128, 55); g.fillStyle = c.game.b;
-        for (let n = 0; n < 12; n++) g.fillRect(20 + n * 19, 115 + Math.sin(time * 3 + n) * 21, 9, 9);
-        g.fillStyle = '#fff'; g.font = '12px sans-serif'; g.fillText('PRESS E TO PLAY', 128, 163);
+        drawAttract(g, c.game, time, 256, 192, Save.hi(c.game.id));
         c.attractTex.needsUpdate = true;
+      }
+      // Subtle animated joystick & video monitor wall.
+      cabinets.forEach((c, i) => {
+        c.stick.rotation.z = Math.sin(time * 2.4 + i) * .12;
       });
+      const vTick = Math.floor(time * 8);
+      if (vTick !== lastVideo) {
+        lastVideo = vTick;
+        const vg = videoCanvas.getContext('2d');
+        vg.fillStyle = '#070312'; vg.fillRect(0, 0, 512, 256);
+        for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
+          const px = col * 128 + 4, py = row * 128 + 4;
+          vg.fillStyle = '#120826'; vg.fillRect(px, py, 120, 120);
+          vg.strokeStyle = (row + col) % 2 ? '#3cf2ff' : '#ff48d8'; vg.lineWidth = 3; vg.strokeRect(px + 2, py + 2, 116, 116);
+          for (let b = 0; b < 8; b++) {
+            const h = 18 + Math.abs(Math.sin(time * 4 + b * .7 + col + row * 2)) * 78;
+            vg.fillStyle = b % 2 ? '#3cf2ff' : '#ff48d8';
+            vg.fillRect(px + 12 + b * 12, py + 108 - h, 8, h);
+          }
+        }
+        videoTex.needsUpdate = true;
+      }
     },
   };
 }

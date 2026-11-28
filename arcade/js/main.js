@@ -48,7 +48,7 @@ function playJukebox() {
 function achieve(id, score = 0) {
   const key = id.endsWith(':score') ? id : id;
   if (key.endsWith(':score')) {
-    const target = { 'spore-runner': 10000, 'brick-blitz': 15000, 'rock-drift': 20000 }[key.split(':')[0]] || 8000;
+    const target = { 'spore-runner': 10000, 'brick-blitz': 15000, 'rock-drift': 20000, 'feather-fury': 15000, 'garden-of-doom': 10000 }[key.split(':')[0]] || 8000;
     if (score < target) return;
   }
   if (Save.unlockAch(key)) UI.toast('ACHIEVEMENT UNLOCKED', key.replace(':', ' · '));
@@ -112,6 +112,7 @@ function frame(now) {
     if (near) UI.prompt(`<b>${near.game.title}</b> · E / USE to play`);
     else if (dPrize < 2.7) UI.prompt('PRIZE COUNTER · E / USE');
     else if (dJuke < 2.7) UI.prompt('JUKEBOX · E / USE');
+    else if (player.position.z > 8.8 && Math.abs(player.position.x) < 2.1) UI.prompt('CASINO LOUNGE · E / USE to enter');
     else UI.prompt('');
     if (Input.pressed('view')) player.toggleView();
     if (Input.pressed('pause')) UI.lobbyMenu();
@@ -119,7 +120,7 @@ function frame(now) {
       if (near) enterCabinet(near);
       else if (dPrize < 2.7) UI.prizes();
       else if (dJuke < 2.7) UI.jukebox();
-      else if (player.position.z > 9) location.href = '../index.html';
+      else if (player.position.z > 8.8 && Math.abs(player.position.x) < 2.1) location.href = 'lounge.html' + (location.search || '');
     }
   } else if (mode === 'playing' && game) {
     if (Input.pressed('pause')) pauseGame();
@@ -165,7 +166,7 @@ function boot() {
     window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); });
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); });
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
-      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, nearest: player.nearest(room.cabinets)?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: player.nearest(room.cabinets)?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id); if (c) enterCabinet(c); },
       exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),
       hammer: () => game?.qaHammer?.(), barrel: () => game?.qaBarrel?.(),

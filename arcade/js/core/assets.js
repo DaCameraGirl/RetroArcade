@@ -18,12 +18,48 @@ export function loadModel(name) {
   if (!models.has(name)) {
     models.set(name, new Promise((resolve, reject) => {
       gltf.load(BASE + 'models/' + name + '.glb', g => {
-        g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.envMapIntensity = 0.8; } });
+        g.scene.traverse(o => {
+          if (o.isMesh) {
+            o.castShadow = true; o.receiveShadow = true;
+            if (o.isSkinnedMesh) o.frustumCulled = false;
+            if (o.material) o.material.envMapIntensity = 0.8;
+          }
+        });
         resolve(g);
       }, undefined, reject);
     }));
   }
   return models.get(name);
+}
+
+const _v = new THREE.Vector3();
+function posedBox(root, animations) {
+  let mixer = null;
+  if (animations?.length) {
+    mixer = new THREE.AnimationMixer(root);
+    const idle = animations.find(c => c.name.toLowerCase().includes('idle')) || animations[0];
+    if (idle) mixer.clipAction(idle).play();
+    mixer.update(0.05);
+  }
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    if (o.isSkinnedMesh) {
+      o.frustumCulled = false;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        _v.fromBufferAttribute(pos, i);
+        o.applyBoneTransform(i, _v);
+        _v.applyMatrix4(o.matrixWorld);
+        box.expandByPoint(_v);
+      }
+    } else {
+      box.expandByObject(o);
+    }
+  });
+  if (mixer) mixer.stopAllAction();
+  return box;
 }
 
 export async function model(name, { height = null, center = true } = {}) {
@@ -32,12 +68,12 @@ export async function model(name, { height = null, center = true } = {}) {
   const wrap = new THREE.Group();
   wrap.add(root);
   if (height) {
-    const box = new THREE.Box3().setFromObject(root);
+    const box = g.animations?.length ? posedBox(root, g.animations) : new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3());
     const s = height / (size.y || 1);
     root.scale.setScalar(s);
     if (center) {
-      const b2 = new THREE.Box3().setFromObject(root);
+      const b2 = g.animations?.length ? posedBox(root, g.animations) : new THREE.Box3().setFromObject(root);
       const c = b2.getCenter(new THREE.Vector3());
       root.position.x -= c.x; root.position.z -= c.z; root.position.y -= b2.min.y;
     }
@@ -47,7 +83,7 @@ export async function model(name, { height = null, center = true } = {}) {
 }
 
 // Animation helper with crossfades between named clips (matched loosely, so
-// "Walk" finds "CharacterArmature|Walk").
+// "Walk" finds "CharacterArmature|Walk" or "Armature|Walking").
 export class Animator {
   constructor(obj) {
     this.mixer = new THREE.AnimationMixer(obj);
@@ -56,7 +92,18 @@ export class Animator {
   }
   find(name) {
     const n = name.toLowerCase();
-    return this.clips.find(c => c.name.toLowerCase().split('|').pop() === n) || this.clips.find(c => c.name.toLowerCase().includes(n));
+    const tail = c => c.name.toLowerCase().split('|').pop();
+    const aliases = { walk: ['walking', 'robot_walking'], run: ['running', 'robot_running'], idle: ['robot_idle', 'idle_neutral', 'sitidle'], sit: ['sitting', 'sitidle'], jump: ['robot_jump', 'jump_start'], wave: ['robot_wave', 'hello'], dance: ['robot_dance'] };
+    const list = [n, ...(aliases[n] || [])];
+    for (const q of list) {
+      const exact = this.clips.find(c => tail(c) === q);
+      if (exact) return exact;
+    }
+    for (const q of list) {
+      const partial = this.clips.find(c => tail(c).includes(q) || c.name.toLowerCase().includes(q));
+      if (partial) return partial;
+    }
+    return null;
   }
   play(name, { fade = 0.2, once = false, speed = 1 } = {}) {
     if (this.name === name && this.current) { this.current.timeScale = speed; return this.current; }

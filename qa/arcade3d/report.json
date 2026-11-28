@@ -1,16 +1,16 @@
 {
   "base": "http://127.0.0.1:8765",
-  "date": "2026-11-28T05:16:31.887Z",
+  "date": "2026-11-28T23:04:35.145Z",
   "browser": "158.0.8127.88",
   "bootStatus": "The floor is open.",
   "corruptSaveBoot": true,
   "hiddenPaused": true,
   "geometrySamples": [
-    569,
-    569,
-    569,
-    569,
-    569
+    693,
+    693,
+    693,
+    693,
+    693
   ],
   "geometryStable": true,
   "skyBatterySwitch": true,
@@ -38,6 +38,14 @@
     {
       "id": "girder-gauntlet",
       "pass": true
+    },
+    {
+      "id": "feather-fury",
+      "pass": true
+    },
+    {
+      "id": "garden-of-doom",
+      "pass": true
     }
   ],
   "externalRequests": [],
@@ -47,130 +55,137 @@
     "mode": "playing",
     "paused": false,
     "game": {
-      "id": "sky-shield",
+      "id": "critter-crossing",
       "score": 0,
-      "lives": 6,
+      "lives": 3,
       "level": 1,
       "state": "playing",
       "player": [
         0,
-        0.12,
-        6.25
+        0.14,
+        5.75
       ],
+      "modelLoaded": true,
+      "frogLoaded": true,
+      "homes": 0,
+      "roundTimer": 44.95,
+      "rides": 0,
       "shotsFired": 0,
-      "missiles": 0,
-      "blasts": 0,
-      "splitCount": 0,
-      "intercepted": 0,
-      "selected": 1,
-      "ammo": [
-        14,
-        14,
-        14
-      ],
+      "occupiedDens": 0,
+      "traffic": 12,
+      "logs": 12,
       "elapsed": 0.05
     },
     "lobbyPosition": [
-      -3.716428571428567,
+      -3.7160907142857167,
       0,
       7
     ],
-    "nearest": "sky-shield",
+    "lobbyLook": {
+      "yaw": 0,
+      "pitch": -0.13
+    },
+    "cameraPosition": [
+      -5.721527562948824,
+      1.4714716603677656,
+      6.799999999999999
+    ],
+    "avatarVisible": true,
+    "animState": "Idle",
+    "modelReady": true,
+    "nearest": "critter-crossing",
     "audio": {
       "musicSources": 1,
-      "musicId": "g-sky",
+      "musicId": "g-critter",
       "state": "running"
     },
     "renderer": {
-      "fps": 38,
-      "frameMs": 26.66500000000001,
-      "gpuMs": 25.97289,
+      "fps": 33,
+      "frameMs": 30.376470588235378,
+      "gpuMs": 2.00728,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuVendor": "Google Inc. (AMD)",
       "gpuTimerSupported": true,
       "samples": [
         50,
         50,
-        50,
-        50,
-        50,
-        50,
-        16.699999999999818,
-        16.699999999999818,
-        50,
-        33.29999999999973,
-        50,
-        16.699999999999818,
-        16.600000000000364,
-        16.699999999999818,
-        50,
-        50,
-        16.5,
-        16.799999999999727,
-        16.700000000000273,
-        16.699999999999818,
-        16.700000000000273,
-        16.5,
-        16.699999999999818,
-        50,
-        50,
-        16.800000000000182,
         16.59999999999991,
         50,
         50,
         50,
         50,
+        50,
+        50,
+        16.800000000000182,
+        50,
+        33.30000000000018,
+        50,
+        16.59999999999991,
+        16.700000000000273,
         16.699999999999818,
-        16.599999999999454,
-        16.700000000000728,
+        33.30000000000018,
+        33.29999999999973,
+        33.30000000000018,
+        50,
+        16.700000000000273,
+        16.699999999999818,
+        16.699999999999818,
+        33.20000000000027,
+        16.699999999999818,
+        16.700000000000273,
+        33.399999999999636,
+        33.30000000000018,
+        16.699999999999818,
+        33.30000000000018,
+        16.699999999999818,
+        16.600000000000364,
+        33.5,
         33.19999999999982,
-        16.599999999999454,
-        16.700000000000728,
-        33.19999999999982,
-        16.899999999999636,
         16.600000000000364,
         33.399999999999636,
         16.699999999999818,
-        33.20000000000073,
-        16.599999999999454,
-        16.699999999999818,
-        16.800000000000182,
-        16.600000000000364,
+        33.19999999999982,
+        33.400000000000546,
         16.699999999999818,
         16.699999999999818,
-        50,
-        16.799999999999272,
-        50,
         33.30000000000018,
+        33.30000000000018,
+        16.699999999999818,
+        33.399999999999636,
+        33.30000000000018,
+        16.699999999999818,
+        33.30000000000018,
+        33.30000000000018,
+        16.800000000000182,
         33.19999999999982,
         16.800000000000182,
-        16.699999999999818,
-        16.600000000000364,
-        33.30000000000018,
-        16.800000000000182,
-        33.29999999999927,
-        16.700000000000728,
-        16.599999999999454,
-        16.600000000000364,
-        16.800000000000182,
-        16.599999999999454,
-        16.600000000000364,
-        16.699999999999818,
-        16.699999999999818,
-        50,
-        50,
-        50,
-        50,
-        50,
         16.5,
-        16.600000000000364,
         50,
+        33.20000000000073,
+        16.799999999999272,
+        16.700000000000728,
+        33.19999999999982,
+        50,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.800000000000182,
+        50,
+        33.400000000000546,
+        49.899999999999636,
+        50,
+        50,
+        16.599999999999454,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
         50
       ],
       "dpr": 0.8,
       "info": {
-        "geometries": 363,
-        "textures": 83
+        "geometries": 589,
+        "textures": 128
       }
     }
   },
@@ -223,6 +238,14 @@
     {
       "id": "girder-gauntlet",
       "gameplayChanged": true
+    },
+    {
+      "id": "feather-fury",
+      "gameplayChanged": true
+    },
+    {
+      "id": "garden-of-doom",
+      "gameplayChanged": true
     }
   ],
   "errors": [],
@@ -236,7 +259,9 @@
         "level": 1,
         "state": "playing",
         "enemies": 4,
-        "remaining": 76,
+        "remaining": 79,
+        "fruitVisible": false,
+        "chompAngle": 0.3,
         "shotsFired": 0,
         "bullets": 0,
         "player": [
@@ -254,25 +279,27 @@
         "level": 1,
         "state": "playing",
         "enemies": 4,
-        "remaining": 74,
+        "remaining": 77,
+        "fruitVisible": true,
+        "chompAngle": 0.22064627045883062,
         "shotsFired": 0,
         "bullets": 0,
         "player": [
           0,
-          0.3898942743123616,
-          1.7200000005286968
+          0.37637247392284,
+          1.7200000002444968
         ],
-        "elapsed": 2.3509999999999995,
-        "power": -2.3509999999999995
+        "elapsed": 2.266700000000001,
+        "power": -2.266700000000001
       },
-      "frameMs": 16.666666666666668,
+      "frameMs": 16.670000000000012,
       "fps": 60,
-      "gpuMs": 3.63756,
+      "gpuMs": 7.31388,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 397,
-      "textures": 93
+      "geometries": 578,
+      "textures": 131
     },
     {
       "id": "brick-blitz",
@@ -295,7 +322,7 @@
       },
       "after": {
         "id": "brick-blitz",
-        "score": 100,
+        "score": 110,
         "lives": 3,
         "level": 1,
         "state": "playing",
@@ -308,16 +335,16 @@
           0.29,
           5.7
         ],
-        "elapsed": 1.850000000000001
+        "elapsed": 1.833400000000004
       },
-      "frameMs": 16.68666666666674,
+      "frameMs": 16.66451612903227,
       "fps": 60,
-      "gpuMs": 2.45831,
+      "gpuMs": 1.34604,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 412,
-      "textures": 99
+      "geometries": 603,
+      "textures": 136
     },
     {
       "id": "rock-drift",
@@ -327,64 +354,46 @@
         "lives": 3,
         "level": 1,
         "state": "playing",
-        "enemies": 18,
+        "enemies": 6,
         "bullets": 0,
         "enemyBolts": 0,
         "shotsFired": 0,
         "saucers": 1,
         "saucerShotsFired": 0,
-        "homes": 0,
-        "escapeUses": 0,
-        "availableDiscs": 0,
-        "pogoRow": 0,
-        "pogoCol": 0,
-        "pogoHops": 0,
-        "tunnelsDug": 0,
-        "soilCells": 0,
-        "fallingRocks": 0,
         "player": [
           0,
-          0.4,
-          5.8
+          0.35,
+          0
         ],
         "elapsed": 0.05
       },
       "after": {
         "id": "rock-drift",
-        "score": 300,
-        "lives": 3,
+        "score": 50,
+        "lives": 2,
         "level": 1,
         "state": "playing",
-        "enemies": 19,
+        "enemies": 7,
         "bullets": 0,
-        "enemyBolts": 1,
+        "enemyBolts": 0,
         "shotsFired": 5,
         "saucers": 1,
         "saucerShotsFired": 1,
-        "homes": 0,
-        "escapeUses": 0,
-        "availableDiscs": 0,
-        "pogoRow": 0,
-        "pogoCol": 0,
-        "pogoHops": 0,
-        "tunnelsDug": 0,
-        "soilCells": 0,
-        "fallingRocks": 0,
         "player": [
           0,
-          0.4,
-          5.8
+          0.35,
+          0
         ],
-        "elapsed": 2.866900000000003
+        "elapsed": 2.8670000000000004
       },
-      "frameMs": 16.673333333333357,
+      "frameMs": 16.666666666666668,
       "fps": 60,
-      "gpuMs": 2.34526,
+      "gpuMs": 1.75427,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 439,
-      "textures": 105
+      "geometries": 610,
+      "textures": 139
     },
     {
       "id": "orbit-siege",
@@ -399,11 +408,6 @@
         "bullets": 0,
         "enemyBullets": 0,
         "shotsFired": 0,
-        "twin": false,
-        "captured": false,
-        "captiveVisible": false,
-        "diving": 0,
-        "leadModels": 0,
         "player": [
           0,
           0.36,
@@ -413,7 +417,7 @@
       },
       "after": {
         "id": "orbit-siege",
-        "score": 130,
+        "score": 145,
         "lives": 3,
         "level": 1,
         "state": "playing",
@@ -422,26 +426,21 @@
         "bullets": 0,
         "enemyBullets": 1,
         "shotsFired": 4,
-        "twin": false,
-        "captured": false,
-        "captiveVisible": false,
-        "diving": 0,
-        "leadModels": 0,
         "player": [
           0,
           0.36,
           5.8
         ],
-        "elapsed": 1.9334000000000027
+        "elapsed": 1.9167000000000032
       },
-      "frameMs": 16.666666666666668,
+      "frameMs": 16.66451612903221,
       "fps": 60,
-      "gpuMs": 7.44709,
+      "gpuMs": 2.45711,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 427,
-      "textures": 108
+      "geometries": 611,
+      "textures": 142
     },
     {
       "id": "swarm-strike",
@@ -452,7 +451,6 @@
         "level": 1,
         "state": "playing",
         "enemies": 32,
-        "bunkers": 0,
         "bullets": 0,
         "enemyBullets": 0,
         "shotsFired": 0,
@@ -463,42 +461,41 @@
         "leadModels": 0,
         "player": [
           0,
-          0.36,
+          0.4,
           5.8
         ],
-        "elapsed": 0
+        "elapsed": 0.05
       },
       "after": {
         "id": "swarm-strike",
-        "score": 580,
+        "score": 320,
         "lives": 2,
         "level": 1,
         "state": "playing",
-        "enemies": 28,
-        "bunkers": 0,
+        "enemies": 30,
         "bullets": 0,
-        "enemyBullets": 2,
+        "enemyBullets": 1,
         "shotsFired": 4,
-        "twin": true,
-        "captured": false,
+        "twin": false,
+        "captured": true,
         "captiveVisible": true,
         "diving": 1,
         "leadModels": 8,
         "player": [
           0,
-          0.36,
+          0.4,
           5.8
         ],
-        "elapsed": 3.1169000000000042
+        "elapsed": 2.500200000000002
       },
-      "frameMs": 16.658064516128963,
+      "frameMs": 16.666666666666668,
       "fps": 60,
-      "gpuMs": 2.28116,
+      "gpuMs": 0.55684,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 431,
-      "textures": 113
+      "geometries": 718,
+      "textures": 142
     },
     {
       "id": "sky-shield",
@@ -524,7 +521,7 @@
           14,
           14
         ],
-        "elapsed": 0
+        "elapsed": 0.05
       },
       "after": {
         "id": "sky-shield",
@@ -548,16 +545,16 @@
           8,
           14
         ],
-        "elapsed": 2.1169000000000002
+        "elapsed": 2.1168000000000053
       },
-      "frameMs": 16.666666666666668,
+      "frameMs": 16.658064516128963,
       "fps": 60,
-      "gpuMs": 2.25764,
+      "gpuMs": 2.30039,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 437,
-      "textures": 117
+      "geometries": 622,
+      "textures": 148
     },
     {
       "id": "critter-crossing",
@@ -569,11 +566,11 @@
         "state": "playing",
         "player": [
           0,
-          0.35183249825157287,
-          5.7
+          0.14,
+          5.75
         ],
-        "modelLoaded": false,
-        "modelBounds": null,
+        "modelLoaded": true,
+        "frogLoaded": true,
         "homes": 0,
         "roundTimer": 44.95,
         "rides": 0,
@@ -586,44 +583,33 @@
       "after": {
         "id": "critter-crossing",
         "score": 0,
-        "lives": 3,
+        "lives": 1,
         "level": 1,
         "state": "playing",
         "player": [
           0,
-          0.18998056703304853,
-          2.34
+          0.14,
+          3.51
         ],
         "modelLoaded": true,
-        "modelBounds": [
-          [
-            -0.5993975401593692,
-            -0.06001943296695147,
-            0.9782349338379561
-          ],
-          [
-            0.5993975401593692,
-            1.1399805670330485,
-            3.701765066162044
-          ]
-        ],
+        "frogLoaded": true,
         "homes": 0,
-        "roundTimer": 42.5831999999999,
+        "roundTimer": 43.86659999999993,
         "rides": 0,
-        "shotsFired": 0,
+        "shotsFired": 4,
         "occupiedDens": 0,
         "traffic": 12,
         "logs": 12,
-        "elapsed": 2.416799999999993
+        "elapsed": 2.4668000000000023
       },
-      "frameMs": 16.65806451612908,
+      "frameMs": 16.666666666666668,
       "fps": 60,
-      "gpuMs": 2.30092,
+      "gpuMs": 2.82003,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 601,
-      "textures": 138
+      "geometries": 752,
+      "textures": 159
     },
     {
       "id": "garden-wyrm",
@@ -661,16 +647,16 @@
         "worms": 2,
         "segments": 14,
         "mushrooms": 25,
-        "elapsed": 2.016499999999992
+        "elapsed": 2.000099999999997
       },
-      "frameMs": 16.666666666666668,
+      "frameMs": 16.673333333333478,
       "fps": 60,
-      "gpuMs": 2.53548,
+      "gpuMs": 2.44188,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 549,
-      "textures": 143
+      "geometries": 842,
+      "textures": 171
     },
     {
       "id": "pyramid-pogo",
@@ -680,25 +666,17 @@
         "lives": 3,
         "level": 1,
         "state": "playing",
-        "enemies": 4,
-        "bullets": 0,
-        "enemyBolts": 0,
+        "enemies": 0,
         "shotsFired": 0,
-        "saucers": 0,
-        "saucerShotsFired": 0,
-        "homes": 0,
-        "escapeUses": 0,
         "availableDiscs": 2,
+        "escapeUses": 0,
         "pogoRow": 0,
         "pogoCol": 0,
         "pogoHops": 0,
-        "tunnelsDug": 0,
-        "soilCells": 0,
-        "fallingRocks": 0,
         "player": [
           0,
-          1.3900000000000001,
-          -5
+          3.1799999999999997,
+          -4.4
         ],
         "elapsed": 0.05
       },
@@ -708,36 +686,28 @@
         "lives": 3,
         "level": 1,
         "state": "playing",
-        "enemies": 4,
-        "bullets": 0,
-        "enemyBolts": 0,
+        "enemies": 1,
         "shotsFired": 0,
-        "saucers": 0,
-        "saucerShotsFired": 0,
-        "homes": 0,
-        "escapeUses": 0,
         "availableDiscs": 2,
+        "escapeUses": 0,
         "pogoRow": 2,
         "pogoCol": 2,
         "pogoHops": 2,
-        "tunnelsDug": 0,
-        "soilCells": 0,
-        "fallingRocks": 0,
         "player": [
-          1.6,
-          1.21,
-          -1.9
+          1.48,
+          1.7399999999999998,
+          -1.5000000000000004
         ],
-        "elapsed": 2.116800000000001
+        "elapsed": 2.2334999999999994
       },
-      "frameMs": 16.666666666666668,
+      "frameMs": 16.664516129032446,
       "fps": 60,
-      "gpuMs": 1.49268,
+      "gpuMs": 1.56604,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 576,
-      "textures": 144
+      "geometries": 691,
+      "textures": 173
     },
     {
       "id": "burrow-blaster",
@@ -747,64 +717,48 @@
         "lives": 3,
         "level": 1,
         "state": "playing",
-        "enemies": 12,
+        "enemies": 5,
         "bullets": 0,
-        "enemyBolts": 0,
         "shotsFired": 0,
-        "saucers": 0,
-        "saucerShotsFired": 0,
-        "homes": 0,
-        "escapeUses": 0,
-        "availableDiscs": 0,
-        "pogoRow": 0,
-        "pogoCol": 0,
-        "pogoHops": 0,
         "tunnelsDug": 0,
-        "soilCells": 90,
+        "soilCells": 87,
         "fallingRocks": 0,
+        "inflatedEnemies": 0,
         "player": [
           0,
-          0.4,
-          5.8
+          0.3,
+          3.8
         ],
         "elapsed": 0.05
       },
       "after": {
         "id": "burrow-blaster",
-        "score": 315,
-        "lives": 2,
+        "score": 20,
+        "lives": 3,
         "level": 1,
         "state": "playing",
-        "enemies": 10,
+        "enemies": 5,
         "bullets": 0,
-        "enemyBolts": 0,
-        "shotsFired": 3,
-        "saucers": 0,
-        "saucerShotsFired": 0,
-        "homes": 0,
-        "escapeUses": 0,
-        "availableDiscs": 0,
-        "pogoRow": 0,
-        "pogoCol": 0,
-        "pogoHops": 0,
-        "tunnelsDug": 3,
-        "soilCells": 87,
-        "fallingRocks": 2,
+        "shotsFired": 1,
+        "tunnelsDug": 4,
+        "soilCells": 83,
+        "fallingRocks": 0,
+        "inflatedEnemies": 0,
         "player": [
-          0,
-          0.4,
-          5.1047599999999775
+          3.3324999999999996,
+          0.3,
+          0.4654999999999942
         ],
-        "elapsed": 3.2834
+        "elapsed": 3.233499999999998
       },
-      "frameMs": 16.683333333333334,
+      "frameMs": 16.66774193548378,
       "fps": 60,
-      "gpuMs": 3.18377,
+      "gpuMs": 2.15249,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 587,
-      "textures": 153
+      "geometries": 702,
+      "textures": 183
     },
     {
       "id": "girder-gauntlet",
@@ -815,8 +769,8 @@
         "level": 1,
         "state": "playing",
         "player": [
-          -5.3,
-          0.15,
+          -5.1,
+          0.08680000000000002,
           0.55
         ],
         "shotsFired": 0,
@@ -837,29 +791,125 @@
         "level": 1,
         "state": "playing",
         "player": [
-          -4.904227510443962,
-          1.2465099999999967,
+          -4.603031788218542,
+          1.2535500000000106,
           0.55
         ],
         "shotsFired": 1,
         "jumpCount": 1,
-        "climbDistance": 1.0965099999999965,
+        "climbDistance": 1.1667500000000106,
         "onGround": false,
         "climbing": true,
         "barrels": 1,
         "hammerTime": 0,
         "hammerHits": 0,
         "catVisible": true,
-        "elapsed": 2.416800000000002
+        "elapsed": 2.4167999999999945
       },
-      "frameMs": 16.666666666666668,
+      "frameMs": 16.669999999999952,
       "fps": 60,
-      "gpuMs": 2.52592,
+      "gpuMs": 1.40524,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "gpuTimerSupported": true,
       "dpr": 0.8,
-      "geometries": 668,
-      "textures": 164
+      "geometries": 812,
+      "textures": 198
+    },
+    {
+      "id": "feather-fury",
+      "before": {
+        "id": "feather-fury",
+        "score": 0,
+        "lives": 3,
+        "level": 1,
+        "state": "playing",
+        "enemies": 1,
+        "eggs": 0,
+        "shotsFired": 0,
+        "bullets": 0,
+        "player": [
+          -4,
+          1.9725,
+          0
+        ],
+        "elapsed": 0.05
+      },
+      "after": {
+        "id": "feather-fury",
+        "score": 0,
+        "lives": 3,
+        "level": 1,
+        "state": "playing",
+        "enemies": 3,
+        "eggs": 0,
+        "shotsFired": 1,
+        "bullets": 0,
+        "player": [
+          -4,
+          0.62,
+          0
+        ],
+        "elapsed": 1.8166000000000055
+      },
+      "frameMs": 16.65806451612908,
+      "fps": 60,
+      "gpuMs": 1.4106,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "gpuTimerSupported": true,
+      "dpr": 0.8,
+      "geometries": 764,
+      "textures": 198
+    },
+    {
+      "id": "garden-of-doom",
+      "before": {
+        "id": "garden-of-doom",
+        "score": 0,
+        "lives": 5,
+        "level": 1,
+        "state": "playing",
+        "enemies": 0,
+        "plants": 0,
+        "seeds": 0,
+        "shotsFired": 0,
+        "bullets": 0,
+        "bugsKilled": 0,
+        "sun_energy": 50,
+        "player": [
+          0,
+          0.05,
+          0
+        ],
+        "elapsed": 0
+      },
+      "after": {
+        "id": "garden-of-doom",
+        "score": 0,
+        "lives": 5,
+        "level": 1,
+        "state": "playing",
+        "enemies": 0,
+        "plants": 1,
+        "seeds": 0,
+        "shotsFired": 1,
+        "bullets": 0,
+        "bugsKilled": 0,
+        "sun_energy": 25,
+        "player": [
+          -2.56,
+          0.05,
+          -0.56
+        ],
+        "elapsed": 1.8667000000000038
+      },
+      "frameMs": 16.669999999999952,
+      "fps": 60,
+      "gpuMs": 2.32678,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "gpuTimerSupported": true,
+      "dpr": 0.8,
+      "geometries": 717,
+      "textures": 198
     }
   ]
 }
