@@ -69,10 +69,15 @@ export function createGame(id, ctx) {
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(stars, 3));
     scene.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xaacbff, size: .055, sizeAttenuation: true })));
   }
-  const enemies = [], bullets = [], decorations = [], escapeDiscs = [], fallingRocks = [];
+  const enemies = [], bullets = [], enemyBolts = [], decorations = [], escapeDiscs = [], fallingRocks = [];
   let digSoil = null, digCells = new Map(), tunnelsDug = 0;
   let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, shotTimer = 0, spawnTimer = 0, invincible = 0;
-  let vx = 0, vz = 0, facing = 0, targetCount = 0, powerTime = 0, homes = 0, roundTimer = 45, shotsFired = 0, escapeUses = 0;
+  let vx = 0, vz = 0, facing = 0, targetCount = 0, powerTime = 0, homes = 0, roundTimer = 45, shotsFired = 0, escapeUses = 0, saucerFireTimer = 2, saucerShotsFired = 0;
+  let pogoRow = 0, pogoCol = 0, pogoHops = 0;
+  function placePogo(row, col) {
+    pogoRow = row; pogoCol = col;
+    player.position.set((col - row / 2) * 1.6, .76 + (7 - row) * .09, -5 + row * 1.55);
+  }
   const addEnemy = (x, z, size = .4, health = 1, color = game.a) => {
     const m = sphere(size, color); m.position.set(x, size, z); scene.add(m);
     const e = { mesh: m, x, z, health, size, phase: Math.random() * 6.28, speed: .6 + level * .16,
@@ -82,13 +87,13 @@ export function createGame(id, ctx) {
   const enemyModels = { 'spore-runner': 'spiky_static', 'rock-drift': 'asteroid', 'orbit-siege': 'mech',
     'swarm-strike': 'spider_static', 'garden-wyrm': 'spider_static', 'burrow-blaster': 'blob_static', 'girder-gauntlet': 'mech' };
   function dressEnemy(e, index) {
-    const asset = id === 'critter-crossing' ? (e.z < 0 ? null : ['car','sports','taxi','truck'][index % 4]) : enemyModels[id];
+    const asset = e.saucer ? 'ship_b' : id === 'critter-crossing' ? (e.z < 0 ? null : ['car','sports','taxi','truck'][index % 4]) : enemyModels[id];
     if (!asset || index > (id === 'rock-drift' ? 100 : id === 'critter-crossing' ? 7 : 2) || e.size < .25) return;
     model(asset, { height: e.size * 2.1 }).then(figure => {
       if (disposed || !enemies.includes(e)) return;
       figure.traverse(o => { o.userData.sharedAsset = true; });
       figure.position.y = -e.size; if (id === 'critter-crossing') figure.rotation.y = Math.PI / 2;
-      if (id === 'rock-drift') figure.rotation.set(e.phase, e.phase * .7, e.phase * .3);
+      if (id === 'rock-drift' && !e.saucer) figure.rotation.set(e.phase, e.phase * .7, e.phase * .3);
       e.mesh.add(figure); e.mesh.material.visible = false;
       if (figure.userData.animations?.length) { e.animator = new Animator(figure); e.animator.play('Idle'); }
     }).catch(() => {});
@@ -102,7 +107,8 @@ export function createGame(id, ctx) {
   const hurt = () => {
     if (invincible > 0) return;
     lives--; invincible = 1.5; Audio.sfx('die'); fx.explosion(player.position, game.b, .7);
-    player.position.set(0, .4, 5.8); vx = vz = 0;
+    if (kind === 'pogo') placePogo(0, 0); else player.position.set(0, .4, 5.8);
+    vx = vz = 0;
     if (lives <= 0) { state = 'over'; ctx.gameOver(score); }
   };
   const shoot = (dx = 0, dz = -1, speed = 9) => {
@@ -115,11 +121,12 @@ export function createGame(id, ctx) {
   function buildLevel() {
     for (const e of enemies) scene.remove(e.mesh); enemies.length = 0;
     for (const b of bullets) scene.remove(b.mesh); bullets.length = 0;
+    for (const b of enemyBolts) scene.remove(b.mesh); enemyBolts.length = 0;
     for (const d of decorations) scene.remove(d); decorations.length = 0;
     for (const d of escapeDiscs) scene.remove(d); escapeDiscs.length = 0;
     if (digSoil) { scene.remove(digSoil); digSoil.geometry.dispose(); digSoil.material.dispose(); digSoil = null; }
     for (const rock of fallingRocks) { scene.remove(rock.mesh); rock.mesh.geometry.dispose(); rock.mesh.material.dispose(); } fallingRocks.length = 0; digCells.clear();
-    targetCount = 0; player.position.set(0, .4, 5.8); vx = vz = 0; powerTime = 0;
+    targetCount = 0; player.position.set(0, .4, 5.8); vx = vz = 0; powerTime = 0; saucerFireTimer = 2;
     const kind = config.kind;
     if (kind === 'maze') {
       for (let z = -5; z <= 5; z += 1.2) for (let x = -6; x <= 6; x += 1.2) {
@@ -137,6 +144,8 @@ export function createGame(id, ctx) {
         for (let i = 0; i < 3; i++) dressEnemy(addEnemy(-5 + i * 4, z, .42, 1, z < 0 ? '#a78147' : '#ff5747'), i + Math.round(z * 3));
       }
     } else if (kind === 'pogo') {
+      placePogo(0, 0); spawnTimer = .3;
+      floor.visible = false; grid.visible = false;
       for (let row = 0; row < 7; row++) for (let col = 0; col <= row; col++) {
         const x = (col - row / 2) * 1.6, z = -5 + row * 1.55;
         const block = addBlock(x, z, 1.28, 1.25, row % 2 ? '#4277b5' : '#633da8', .4 + (7 - row) * .09);
@@ -145,7 +154,7 @@ export function createGame(id, ctx) {
       for (let i = 0; i < 3 + level; i++) addEnemy(-2 + i, -3, .33, 1, '#ff5588');
       for (const x of [-5.55, 5.55]) {
         const disc = new THREE.Mesh(new THREE.TorusGeometry(.48, .11, 10, 24), new THREE.MeshStandardMaterial({ color: 0xffda77, emissive: 0x9e4c17, emissiveIntensity: .9, metalness: .5 }));
-        disc.rotation.x = Math.PI / 2; disc.position.set(x, .3, .85); scene.add(disc); escapeDiscs.push(disc);
+        disc.rotation.x = Math.PI / 2; disc.position.set(x, .3, 4.3); scene.add(disc); escapeDiscs.push(disc);
       }
     } else if (kind === 'climb') {
       for (let row = 0; row < 5; row++) {
@@ -171,6 +180,11 @@ export function createGame(id, ctx) {
       for (let i = 0; i < 14 + level * 3; i++) {
         const x = -5.3 + (i % 8) * 1.5, z = -5.5 + Math.floor(i / 8) * 1.2;
         dressEnemy(addEnemy(x, z, kind === 'rocks' ? .36 + Math.random() * .45 : .36, kind === 'rocks' ? 2 : 1), i);
+      }
+      if (kind === 'rocks') {
+        const saucer = addEnemy(-6.3, -3.6, .43, 2, '#ffb986');
+        saucer.saucer = true; saucer.vx = 2.3 + level * .2; saucer.vz = 0;
+        dressEnemy(saucer, 0);
       }
       if (kind === 'missiles') for (let i = 0; i < 5; i++) addBlock(-5 + i * 2.5, 6, 1.2, .8, '#55baff', .4);
       if (kind === 'worm') for (let i = 0; i < 35; i++) addBlock(Math.random() * 12 - 6, Math.random() * 9 - 4, .45, .45, '#9a6fbd', .38);
@@ -199,13 +213,16 @@ export function createGame(id, ctx) {
       if (Input.down('fire')) shoot(Math.sin(facing), -Math.cos(facing));
     } else if (kind === 'pogo') {
       if (spawnTimer <= 0 && Input.dir4()) {
-        const d = Input.dir4(); player.position.x += d === 'left' || d === 'down' ? -.8 : .8;
-        player.position.z += d === 'up' || d === 'left' ? -1.55 : 1.55;
-        spawnTimer = .2; Audio.sfx('hop');
+        const d = Input.dir4();
+        const row = pogoRow + (d === 'left' || d === 'right' ? 1 : -1);
+        const col = pogoCol + (d === 'right' ? 1 : d === 'down' ? -1 : 0);
+        if (row < 0 || row > 6 || col < 0 || col > row) hurt();
+        else { placePogo(row, col); pogoHops++; Audio.sfx('hop'); }
+        spawnTimer = .2;
       }
       if (Input.pressed('alt')) {
         const disc = escapeDiscs.find(d => d.visible && Math.abs(d.position.x - player.position.x) < 1.4 && Math.abs(d.position.z - player.position.z) < 1.8);
-        if (disc) { disc.visible = false; player.position.set(0, .4, -5); escapeUses++; Audio.sfx('power'); fx.ring(player.position, 0xffdf83, 1.5); ctx.achieve(`${id}:escape`); }
+        if (disc) { disc.visible = false; placePogo(0, 0); escapeUses++; Audio.sfx('power'); fx.ring(player.position, 0xffdf83, 1.5); ctx.achieve(`${id}:escape`); }
       }
     } else {
       player.position.x += a.x * dt * (kind === 'crossing' ? 5.5 : 6);
@@ -276,6 +293,7 @@ export function createGame(id, ctx) {
         if (kind === 'crossing' && e.mesh.position.x > 7) e.mesh.position.x = -7;
       } else if (kind === 'rocks') {
         e.mesh.position.x += e.vx * dt; e.mesh.position.z += e.vz * dt;
+        if (e.saucer) e.mesh.position.z = -3.6 + Math.sin(elapsed * 1.7) * .55;
         if (e.mesh.position.x > 7) e.mesh.position.x = -7;
         if (e.mesh.position.x < -7) e.mesh.position.x = 7;
         if (e.mesh.position.z > 7) e.mesh.position.z = -7;
@@ -300,6 +318,21 @@ export function createGame(id, ctx) {
         hurt();
       }
     }
+    if (kind === 'rocks') {
+      saucerFireTimer -= dt;
+      const saucer = enemies.find(e => e.saucer);
+      if (saucer && saucerFireTimer <= 0) {
+        const origin = saucer.mesh.position, dx = player.position.x - origin.x, dz = player.position.z - origin.z, len = Math.hypot(dx, dz) || 1;
+        const mesh = sphere(.14, 0xff8a55, 8); mesh.position.copy(origin); scene.add(mesh);
+        enemyBolts.push({ mesh, dx: dx / len, dz: dz / len, life: 3 });
+        saucerShotsFired++; saucerFireTimer = Math.max(.8, 2.5 - level * .12); Audio.sfx('pew', { vol: .4 });
+      }
+      for (let i = enemyBolts.length - 1; i >= 0; i--) {
+        const b = enemyBolts[i]; b.mesh.position.x += b.dx * dt * 4.5; b.mesh.position.z += b.dz * dt * 4.5; b.life -= dt;
+        if (b.mesh.position.distanceTo(player.position) < .42) { hurt(); b.life = 0; }
+        if (b.life <= 0 || Math.abs(b.mesh.position.x) > 7 || Math.abs(b.mesh.position.z) > 7) { scene.remove(b.mesh); enemyBolts.splice(i, 1); }
+      }
+    }
     if(kind==='dig')for(let i=fallingRocks.length-1;i>=0;i--){
       const rock=fallingRocks[i];if(!rock.falling&&!digCells.has(`${rock.col},${rock.row+1}`)){rock.delay-=dt;if(rock.delay<=0)rock.falling=true;}
       if(!rock.falling)continue;rock.mesh.position.z+=dt*(2.8+level*.2);rock.mesh.rotation.x+=dt*2.2;
@@ -322,8 +355,8 @@ export function createGame(id, ctx) {
   return { id, title: game.title, scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); buildLevel(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
-    restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = 0; tunnelsDug = 0; state = 'playing'; buildLevel(); },
+    restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = 0; saucerShotsFired = 0; pogoHops = 0; tunnelsDug = 0; state = 'playing'; buildLevel(); },
     dispose() { disposed = true; fx.dispose(); scene.traverse(o => { if (o.userData.sharedAsset) return; o.geometry?.dispose(); if (o.material && !Array.isArray(o.material) && o.material !== floor.material) o.material.dispose(); }); },
-    qa() { return { id, score, lives, level, state, enemies: enemies.length, bullets: bullets.length, shotsFired, homes, escapeUses, availableDiscs: escapeDiscs.filter(d => d.visible).length, tunnelsDug, soilCells: digCells.size, fallingRocks: fallingRocks.filter(r=>r.falling).length, player: player.position.toArray(), elapsed }; },
+    qa() { return { id, score, lives, level, state, enemies: enemies.length, bullets: bullets.length, enemyBolts: enemyBolts.length, shotsFired, saucers: enemies.filter(e => e.saucer).length, saucerShotsFired, homes, escapeUses, availableDiscs: escapeDiscs.filter(d => d.visible).length, pogoRow, pogoCol, pogoHops, tunnelsDug, soilCells: digCells.size, fallingRocks: fallingRocks.filter(r=>r.falling).length, player: player.position.toArray(), elapsed }; },
   };
 }

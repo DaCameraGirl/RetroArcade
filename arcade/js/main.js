@@ -167,7 +167,8 @@ function boot() {
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
       state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), nearest: player.nearest(room.cabinets)?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id); if (c) enterCabinet(c); },
-      exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score),
+      exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),
+      hammer: () => game?.qaHammer?.(), barrel: () => game?.qaBarrel?.(),
     };
     requestAnimationFrame(frame);
   } catch (err) { console.error(err); $('boot-status').textContent = `Unable to start arcade: ${err.message}`; }

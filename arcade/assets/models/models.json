@@ -38,6 +38,16 @@
   "animations": [],
   "skins": 0
  },
+ "hammer": {
+  "title": "Sledge Hammer",
+  "author": "CreativeTrio",
+  "license": "CC0",
+  "page": "https://poly.pizza/m/yfAhQ8PECT",
+  "file": "https://static.poly.pizza/a1b4c095-befd-4c14-a36a-cb87bd409f0d.glb",
+  "bytes": 46932,
+  "animations": [],
+  "skins": 0
+ },
  "plant": {
   "title": "Plant",
   "author": "Quaternius",
@@ -55,6 +65,16 @@
   "page": "https://poly.pizza/m/QCm7qe9uNJ",
   "file": "tools/build_raccoon_static.py -- robot (source robot.glb)",
   "bytes": 210208,
+  "animations": [],
+  "skins": 0
+ },
+ "cat_static": {
+  "title": "Cat, Blender baked static mesh",
+  "author": "Quaternius; static conversion by RetroArcade",
+  "license": "CC0",
+  "page": "https://poly.pizza/m/qKICY6xla2",
+  "file": "tools/build_raccoon_static.py -- cat (source cat.glb)",
+  "bytes": 120372,
   "animations": [],
   "skins": 0
  },

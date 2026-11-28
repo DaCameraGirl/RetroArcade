@@ -30,9 +30,10 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
   const bunkerGeo=new THREE.BoxGeometry(.28,.28,.28),bunkerMat=new THREE.MeshStandardMaterial({color:0x5aefcf,emissive:0x126f66,emissiveIntensity:.5,metalness:.3,roughness:.28});
   const boltGeo=new THREE.SphereGeometry(.09,10,8),boltMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
   const enemyBoltMat=new THREE.MeshBasicMaterial({color:0xff8869,toneMapped:false});
+  const beamGeo=new THREE.ConeGeometry(.72,2.8,20),beamMat=new THREE.MeshBasicMaterial({color:0x8cf8ff,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide});
   let drones=[],bunkers=[],shots=[],enemyShots=[],mystery=null;
   let waveToken=0;
-  let score=0,lives=3,level=1,state='ready',elapsed=0,fireCooldown=0,enemyCooldown=1.2,formationX=0,formationZ=0,formationDir=1,mysteryTimer=12,invulnerable=0,shotsFired=0,diveTimer=4,twin=false;
+  let score=0,lives=3,level=1,state='ready',elapsed=0,fireCooldown=0,enemyCooldown=1.2,formationX=0,formationZ=0,formationDir=1,mysteryTimer=12,invulnerable=0,shotsFired=0,diveTimer=4,twin=false,captured=false;
   function clearArray(array){for(const item of array)scene.remove(item.mesh);array.length=0;}
   function addBunkers(){
     clearArray(bunkers);
@@ -48,7 +49,7 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
     for(const drone of drones)drone.mesh.material.dispose();
     clearArray(drones);clearArray(shots);clearArray(enemyShots);
     if(mystery){scene.remove(mystery.mesh);mystery=null;}
-    formationX=0;formationZ=0;formationDir=1;mysteryTimer=11;enemyCooldown=1;diveTimer=3;
+    formationX=0;formationZ=0;formationDir=1;mysteryTimer=11;enemyCooldown=1;diveTimer=3;captured=false;
     const rows=swarm?4:5,cols=swarm?8:9;
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       const mesh=new THREE.Mesh(droneGeo,droneMat.clone());
@@ -56,7 +57,10 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
       mesh.material.emissive.copy(mesh.material.color).multiplyScalar(.4);
       const baseX=(col-(cols-1)/2)*1.12;
       mesh.position.set(baseX,.5,-5.6+row*.77);scene.add(mesh);
-      drones.push({mesh,x:baseX,z:-5.6+row*.77,row,alive:true,diving:0,captor:swarm&&row===0&&col===3});
+      const captor=swarm&&row===0&&col===3;
+      const drone={mesh,x:baseX,z:-5.6+row*.77,row,alive:true,diving:0,captor,beam:null};
+      if(captor){const beam=new THREE.Mesh(beamGeo,beamMat);beam.rotation.x=Math.PI/2;beam.position.z=1.4;beam.visible=false;mesh.add(beam);drone.beam=beam;}
+      drones.push(drone);
       if(swarm&&row===0){
         model('spider_static',{height:.62}).then(figure=>{
           if(disposed||token!==waveToken)return;
@@ -97,6 +101,16 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
     ctx.hud({lives:'♥'.repeat(Math.max(lives,0))});
     if(lives<=0){state='over';ctx.gameOver(score);}
   }
+  function capture(drone){
+    if(!swarm||captured||!drone?.alive||state!=='playing')return false;
+    if(lives<=1){hurt();return false;}
+    lives--;captured=true;twin=false;invulnerable=2;Audio.sfx('ufo');fx.ring(tank.position,0x8cf8ff,1.2);
+    ctx.hud({lives:'♥'.repeat(lives)});ctx.achieve('swarm-strike:captured');
+    const captive=new THREE.Group();captive.position.set(0,.05,.6);drone.mesh.add(captive);drone.captive=captive;
+    const token=waveToken;
+    model('ship_b',{height:.35}).then(figure=>{if(disposed||token!==waveToken||!drone.alive||!captured)return;figure.traverse(o=>{o.userData.sharedAsset=true;});captive.add(figure);}).catch(()=>{});
+    return true;
+  }
   function update(dt){
     if(state!=='playing')return;
     dt=Math.min(dt,.05);elapsed+=dt;fireCooldown-=dt;enemyCooldown-=dt;mysteryTimer-=dt;invulnerable-=dt;diveTimer-=dt;
@@ -108,15 +122,16 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
     formationX+=formationDir*speed*dt;
     if(Math.abs(formationX)>Math.max(.5,6-(alive.length?Math.max(...alive.map(d=>Math.abs(d.x))):0))){formationDir*=-1;formationZ+=.15;Audio.sfx('march0',{vol:.28});}
     if(swarm&&diveTimer<=0&&alive.length){
-      const diver=alive[Math.floor(Math.random()*alive.length)];diver.diving=2.6;diver.diveX=diver.mesh.position.x;diver.divePhase=0;
+      const diver=!captured&&alive.find(d=>d.captor)||alive[Math.floor(Math.random()*alive.length)];diver.diving=2.6;diver.diveX=diver.mesh.position.x;diver.divePhase=0;
       diveTimer=level%4===0?.75:2.2-Math.min(1,level*.08);Audio.sfx('dive');
     }
     for(const d of alive){
       if(swarm&&d.diving>0){d.diving-=dt;d.divePhase+=dt*2.6;
         d.mesh.position.x=d.diveX+Math.sin(d.divePhase*2.4)*2.1+Math.sin(d.divePhase*.9)*(tank.position.x-d.diveX)*.35;
         d.mesh.position.z=-5.6+d.divePhase*4.5;
-        if(d.mesh.position.z>5.2){if(Math.abs(d.mesh.position.x-tank.position.x)<.6)hurt();d.diving=0;d.mesh.position.z=d.z+formationZ;}
+        if(d.mesh.position.z>5.2){if(Math.abs(d.mesh.position.x-tank.position.x)<.6){if(d.captor&&!captured)capture(d);else hurt();}d.diving=0;d.mesh.position.z=d.z+formationZ;}
       }else{d.mesh.position.x=d.x+formationX;d.mesh.position.z=d.z+formationZ;}
+      if(d.beam)d.beam.visible=d.diving>0&&d.mesh.position.z>1&&!captured;
       d.mesh.rotation.y+=dt*(swarm?3:.6+d.row*.1);
       d.mesh.position.y=.5+Math.sin(elapsed*3+d.x)*.07;
       if(!swarm&&d.mesh.position.z>3.25){state='over';ctx.gameOver(score);return;}
@@ -132,7 +147,7 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
       if(mystery&&shot.mesh.position.distanceTo(mystery.mesh.position)<.68){score+=500;ctx.achieve('orbit-siege:mystery');fx.explosion(mystery.mesh.position,0xffd45a,.7);scene.remove(mystery.mesh);mystery=null;mysteryTimer=12;scene.remove(shot.mesh);shots.splice(i,1);Audio.sfx('explode');continue;}
       const hit=alive.find(d=>d.alive&&shot.mesh.position.distanceTo(d.mesh.position)<.43);
       if(hit){hit.alive=false;hit.mesh.visible=false;score+=swarm?100+(3-hit.row)*30:50+(4-hit.row)*10;
-        if(swarm&&hit.captor){twin=true;ctx.achieve('swarm-strike:twin');Audio.sfx('cheer');}
+        if(swarm&&hit.captor){if(captured){captured=false;ctx.achieve('swarm-strike:rescue');}twin=true;ctx.achieve('swarm-strike:twin');Audio.sfx('cheer');}
         fx.burst(hit.mesh.position,hit.mesh.material.color,16,{speed:3});Audio.sfx('hit');ctx.hud({score});
         if(score>=(swarm?25000:8000))ctx.achieve(`${id}:score`);
         scene.remove(shot.mesh);shots.splice(i,1);}
@@ -147,8 +162,9 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
   return{id,title:swarm?'SWARM STRIKE':'ORBIT SIEGE',scene,camera,
     start(){state='playing';Save.countPlay(id);ctx.achieve(`${id}:play`);newWave();},
     update,render(){},pause(){state='paused';},resume(){if(state==='paused')state='playing';},
-    restart(){score=0;lives=3;level=1;shotsFired=0;twin=false;state='playing';newWave();},
-    dispose(){disposed=true;waveToken++;fx.dispose();disposeTree(scene);clearArray(drones);clearArray(shots);clearArray(enemyShots);clearArray(bunkers);if(mystery)scene.remove(mystery.mesh);droneGeo.dispose();droneMat.dispose();bunkerGeo.dispose();boltGeo.dispose();},
-    qa(){return{id,score,lives,level,state,enemies:drones.filter(d=>d.alive).length,bunkers:bunkers.length,bullets:shots.length,enemyBullets:enemyShots.length,shotsFired,twin,diving:drones.filter(d=>d.alive&&d.diving>0).length,leadModels:swarm?drones.filter(d=>d.row===0&&d.mesh.children.length>0).length:0,player:tank.position.toArray(),elapsed};},
+    restart(){score=0;lives=3;level=1;shotsFired=0;twin=false;captured=false;state='playing';newWave();},
+    dispose(){disposed=true;waveToken++;fx.dispose();disposeTree(scene);clearArray(drones);clearArray(shots);clearArray(enemyShots);clearArray(bunkers);if(mystery)scene.remove(mystery.mesh);droneGeo.dispose();droneMat.dispose();bunkerGeo.dispose();boltGeo.dispose();beamGeo.dispose();beamMat.dispose();},
+    qaCapture(){return capture(drones.find(d=>d.captor&&d.alive));},
+    qa(){return{id,score,lives,level,state,enemies:drones.filter(d=>d.alive).length,bunkers:bunkers.length,bullets:shots.length,enemyBullets:enemyShots.length,shotsFired,twin,captured,captiveVisible:drones.some(d=>d.captive?.children.length>0),diving:drones.filter(d=>d.alive&&d.diving>0).length,leadModels:swarm?drones.filter(d=>d.row===0&&d.mesh.children.some(c=>c.userData.sharedAsset)).length:0,player:tank.position.toArray(),elapsed};},
   };
 }

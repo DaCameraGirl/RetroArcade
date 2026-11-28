@@ -1,14 +1,30 @@
 {
   "base": "https://dacameragirl.github.io/RetroArcade-3D-Preview",
-  "date": "2026-11-28T04:27:18.465Z",
+  "date": "2026-11-28T04:59:36.609Z",
   "games": [
     {
       "id": "rock-drift",
       "mode": "playing",
-      "shotsFired": 4,
+      "shotsFired": 5,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 56,
-      "gpuMs": 1.92972
+      "gpuMs": 3.0852
+    },
+    {
+      "id": "spore-runner",
+      "mode": "playing",
+      "shotsFired": 0,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fps": 60,
+      "gpuMs": 4.61297
+    },
+    {
+      "id": "brick-blitz",
+      "mode": "playing",
+      "shotsFired": 1,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fps": 60,
+      "gpuMs": 2.09783
     },
     {
       "id": "orbit-siege",
@@ -16,7 +32,7 @@
       "shotsFired": 4,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 60,
-      "gpuMs": 3.28369
+      "gpuMs": 2.76673
     },
     {
       "id": "swarm-strike",
@@ -24,7 +40,7 @@
       "shotsFired": 10,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 60,
-      "gpuMs": 1.2594
+      "gpuMs": 2.43903
     },
     {
       "id": "sky-shield",
@@ -32,7 +48,7 @@
       "shotsFired": 6,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 60,
-      "gpuMs": 15.92531
+      "gpuMs": 3.07704
     },
     {
       "id": "critter-crossing",
@@ -41,9 +57,42 @@
       "modelLoaded": true,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 60,
-      "gpuMs": 1.36032
+      "gpuMs": 2.71628
+    },
+    {
+      "id": "garden-wyrm",
+      "mode": "playing",
+      "shotsFired": 7,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fps": 60,
+      "gpuMs": 2.754
+    },
+    {
+      "id": "girder-gauntlet",
+      "mode": "playing",
+      "shotsFired": 1,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fps": 60,
+      "gpuMs": 2.43036
+    },
+    {
+      "id": "pyramid-pogo",
+      "mode": "playing",
+      "shotsFired": 0,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fps": 60,
+      "gpuMs": 2.66203
+    },
+    {
+      "id": "burrow-blaster",
+      "mode": "playing",
+      "shotsFired": 4,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fps": 60,
+      "gpuMs": 4.2205
     }
   ],
   "unknownHdrStatus": 404,
+  "externalRequests": [],
   "errors": []
 }

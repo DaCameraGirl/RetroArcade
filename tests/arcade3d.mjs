@@ -28,6 +28,11 @@ for (const id of ids) {
   await page.evaluate(id => window.arcadeQA.enter(id), id);
   await page.waitForFunction(id => window.arcadeQA.state().game?.id === id, id, { timeout: 15000 });
   const before = await page.evaluate(() => window.arcadeQA.state());
+  if (id === 'swarm-strike') {
+    await page.waitForFunction(() => window.arcadeQA.state().mode === 'playing');
+    const captured = await page.evaluate(() => { const before = window.arcadeQA.state().game.lives; const triggered = window.arcadeQA.capture(); const game = window.arcadeQA.state().game; return triggered && game.captured && game.lives === before - 1; });
+    mechanicChecks.push({ id, pass: captured });
+  }
   await page.evaluate(() => window.arcadeQA.input.press('fire'));
   await page.waitForTimeout(900);
   await page.evaluate(() => window.arcadeQA.input.release('fire'));
@@ -37,9 +42,9 @@ for (const id of ids) {
     await page.screenshot({ path: path.join(out, `${id}.png`) });
   }
   if (['spore-runner', 'critter-crossing', 'pyramid-pogo', 'girder-gauntlet'].includes(id)) {
-    await page.evaluate(() => window.arcadeQA.input.press('up'));
+    await page.evaluate(id => window.arcadeQA.input.press(id === 'pyramid-pogo' ? 'right' : 'up'), id);
     await page.waitForTimeout(id === 'pyramid-pogo' ? 350 : 450);
-    await page.evaluate(() => window.arcadeQA.input.release('up'));
+    await page.evaluate(id => window.arcadeQA.input.release(id === 'pyramid-pogo' ? 'right' : 'up'), id);
   }
   await page.waitForTimeout(750);
   if (id === 'burrow-blaster') {
@@ -49,6 +54,7 @@ for (const id of ids) {
     await page.waitForTimeout(650);
     await page.evaluate(() => window.arcadeQA.input.release('up'));
   }
+  if (id === 'rock-drift') await page.waitForTimeout(1100);
   if (id === 'swarm-strike') {
     await page.waitForFunction(() => window.arcadeQA.state().game?.leadModels > 0, undefined, { timeout: 8000 });
     await page.waitForFunction(() => window.arcadeQA.state().game?.diving > 0, undefined, { timeout: 8000 });
@@ -57,9 +63,17 @@ for (const id of ids) {
   if (id !== 'critter-crossing') await page.screenshot({ path: path.join(out, `${id}.png`) });
   const after = await page.evaluate(() => window.arcadeQA.state());
   if (id === 'garden-wyrm') mechanicChecks.push({ id, pass: after.game.worms >= 1 && after.game.segments >= 6 && after.game.mushrooms >= 1 });
-  if (id === 'pyramid-pogo') mechanicChecks.push({ id, pass: after.game.availableDiscs === 2 });
+  if (id === 'rock-drift') mechanicChecks.push({ id, pass: after.game.saucers > 0 && after.game.saucerShotsFired > 0 });
+  if (id === 'pyramid-pogo') mechanicChecks.push({ id, pass: after.game.availableDiscs === 2 && after.game.pogoHops > 0 && after.game.pogoRow > 0 });
   if (id === 'burrow-blaster') mechanicChecks.push({ id, pass: after.game.tunnelsDug > 0 && after.game.soilCells < 90 });
-  if (id === 'girder-gauntlet') mechanicChecks.push({ id, pass: after.game.jumpCount > 0 && after.game.climbDistance > 0 && after.game.barrels > 0 });
+  if (id === 'girder-gauntlet') {
+    await page.waitForFunction(() => window.arcadeQA.state().game?.catVisible, undefined, { timeout: 8000 });
+    const beforeLives = after.game.lives;
+    await page.evaluate(() => { window.arcadeQA.hammer(); window.arcadeQA.barrel(); });
+    await page.waitForFunction(() => window.arcadeQA.state().game?.hammerHits > 0, undefined, { timeout: 2000 });
+    const powered = await page.evaluate(() => window.arcadeQA.state().game);
+    mechanicChecks.push({ id, pass: after.game.jumpCount > 0 && after.game.climbDistance > 0 && after.game.barrels > 0 && powered.catVisible && powered.hammerHits > 0 && powered.lives === beforeLives });
+  }
   if (id === 'sky-shield') {
     await page.evaluate(() => window.arcadeQA.input.tap('alt'));
     await page.waitForFunction(() => window.arcadeQA.state().game?.selected === 2, undefined, { timeout: 2000 });

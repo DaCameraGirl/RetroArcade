@@ -5,17 +5,19 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 | Model files | Current use |
 | --- | --- |
 | `avatar.glb` | Third person lobby visitor |
-| `ship_a.glb`, `ship_b.glb`, `speeder.glb` | Rock Drift, Swarm Strike and Orbit Siege player craft |
+| `ship_a.glb`, `ship_b.glb`, `speeder.glb` | Rock Drift and Swarm Strike ships, the Rock Drift saucer and Orbit Siege craft |
 | `raccoon_static.glb` | Critter Crossing player; Blender baked from the original Quaternius CC0 raccoon with armature removed |
 | `raccoon.glb` | Original animated Quaternius raccoon retained as the documented source |
 | `gnome.glb` | Garden Wyrm player |
 | `rabbit_static.glb`, `robot_static.glb` | Pyramid Pogo, Burrow Blaster and Girder Gauntlet player meshes baked from the original CC0 assets |
+| `cat_static.glb` | Girder Gauntlet rescue kitten, Blender baked from the original [Quaternius CC0 cat](https://poly.pizza/m/qKICY6xla2) |
+| `hammer.glb` | Girder Gauntlet power up, [CreativeTrio CC0 Sledge Hammer](https://poly.pizza/m/yfAhQ8PECT) |
 | `rabbit.glb`, `robot.glb` | Original animated CC0 sources retained for future rig work |
 | `asteroid.glb`, `spiky_static.glb`, `mech.glb`, `spider_static.glb`, `blob_static.glb`, `worm.glb` | Game enemies; Worm is Quaternius CC0 from [Poly Pizza](https://poly.pizza/m/KiNAaBa4cK) |
 | `spiky.glb`, `spider.glb`, `blob.glb` | Original animated CC0 sources retained for future rig work |
 | `car.glb`, `sports.glb`, `taxi.glb`, `truck.glb` | Critter Crossing traffic |
 | `stool.glb`, `plant.glb` | Lobby seating and greenery; [Kenney bar stool](https://poly.pizza/m/2do92chR2k) and [Quaternius plant](https://poly.pizza/m/RptHDDjUGW), both CC0 |
-| `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles |
+| `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles; `cat.glb` is also the source for the Girder rescue kitten |
 | `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `mushnub.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
 
 The static conversions are reproducible with [`tools/build_raccoon_static.py`](../tools/build_raccoon_static.py); they retain the original materials and mesh geometry. The original rigged models were not reliably visible in the browser scene. The static versions are a visual reliability fix; animation polish remains open.
