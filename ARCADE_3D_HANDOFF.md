@@ -1,5 +1,15 @@
 # RetroArcade 3D implementation status
 
+## 2026-11-28 reference-driven checkpoint
+
+The user's six images in `OneDrive/Desktop/GAME ASSETS` were reviewed individually. See `docs/arcade-reference-direction.md` for the visual cues and the remaining quality work. The reference images themselves are not included in the game.
+
+The lobby now starts in third person with a visible CC0 human mesh baked in Blender from Quaternius's licensed avatar. Mouse or touch look rotates horizontally through 360 degrees, pitches up and down, and orbits independently of movement. Camera collision uses cabinet bounds. A patterned carpet replaces the plain floor texture. The human currently has a subtle movement sway, not a finished walk animation.
+
+Spore Runner now has a darker floor, blue maze walls, white pellets, pink power pickups, four original colored lantern spirits, and a timed cherry bonus. It is still an early playable scene; the visual result needs more detailed art, designed paths, and gameplay balancing before being described as polished. The focused camera and maze check produces `qa/arcade3d/lobby-camera.png`, `maze-checkpoint.png`, and `camera-and-maze.webm`.
+
+Focused check: `ARCADE_URL=http://127.0.0.1:8877 node tests/arcade3d-camera.mjs` passed 6 checks (third person, full turn, vertical look, walking, maze entry, no browser errors). The recorded headless lobby sample was 25 FPS and 23.59 ms GPU on ANGLE / AMD Radeon graphics while video capture ran; this is below the target and needs profiling on the intended hardware. The full regression entered all 11 games and found no page errors, but its Girder Gauntlet mechanic assertion failed in this run; investigate before release. The original casino Frog Crossing launch passed.
+
 Branch: `arcade-3d`. The original `main` branch and the nested `spades-online/` checkout have not been edited.
 
 ## Implemented

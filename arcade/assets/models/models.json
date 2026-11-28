@@ -221,6 +221,16 @@
   "animations": [],
   "skins": 0
  },
+ "avatar_static": {
+  "title": "Animated Woman, Blender baked visible visitor mesh",
+  "author": "Quaternius; static conversion by RetroArcade",
+  "license": "CC0",
+  "page": "https://poly.pizza/m/9kF7eTDbhO",
+  "file": "tools/build_raccoon_static.py -- avatar (source avatar.glb)",
+  "bytes": 196248,
+  "animations": [],
+  "skins": 0
+ },
  "avatar": {
   "title": "Animated Woman",
   "author": "Quaternius",

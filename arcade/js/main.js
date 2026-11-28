@@ -141,7 +141,7 @@ function boot() {
   if (!webglAvailable()) { show('boot', false); show('nogl', true); return; }
   try {
     renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
-    room = createRoom(); player = createPlayer(room.scene);
+    room = createRoom(); player = createPlayer(room.scene, room.cabinets);
     arcadeHDR(renderer.renderer).then(hdr => {
       if (hdr) { renderer.hdrEnv = hdr.env; if (renderer.preset.reflect) room.scene.environment = hdr.env; }
     });
@@ -165,7 +165,7 @@ function boot() {
     window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); });
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); });
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
-      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), nearest: player.nearest(room.cabinets)?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, nearest: player.nearest(room.cabinets)?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id); if (c) enterCabinet(c); },
       exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),
       hammer: () => game?.qaHammer?.(), barrel: () => game?.qaBarrel?.(),

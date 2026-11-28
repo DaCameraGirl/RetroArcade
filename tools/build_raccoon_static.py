@@ -10,7 +10,7 @@ from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
 name = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'raccoon'
-if name not in {'raccoon', 'robot', 'rabbit', 'spider', 'blob', 'spiky', 'cat'}:
+if name not in {'raccoon', 'robot', 'rabbit', 'spider', 'blob', 'spiky', 'cat', 'avatar'}:
     raise SystemExit('Unsupported source model')
 source = root / f'arcade/assets/models/{name}.glb'
 target = root / f'arcade/assets/models/{name}_static.glb'

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GAMES, PRIZES } from '../data.js';
-import { pbr, model } from '../core/assets.js';
+import { pbr, model, canvasTexture } from '../core/assets.js';
 import { buildCabinet } from './cabinet.js';
 import { glowSprite } from '../core/fx.js';
 import { sideArtTexture } from './art.js';
@@ -11,6 +11,23 @@ const box = (scene, size, pos, mat) => {
 };
 const neon = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 
+function arcadeCarpet() {
+  const tex = canvasTexture(512, 512, (g, w, h) => {
+    g.fillStyle = '#24133b'; g.fillRect(0, 0, w, h);
+    for (let row = -1; row < 7; row++) for (let col = -1; col < 7; col++) {
+      const x = col * 84 + (row % 2) * 42, y = row * 84;
+      for (const [radius, color, width] of [[37, '#aa28d8', 6], [30, '#2cdff2', 4], [21, '#604ca9', 3]]) {
+        g.beginPath(); g.arc(x, y, radius, Math.PI * .04, Math.PI * .96);
+        g.strokeStyle = color; g.lineWidth = width; g.stroke();
+      }
+      g.fillStyle = '#e669e9'; g.fillRect(x - 2, y + 25, 4, 4);
+    }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3.2, 4);
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: .94, color: 0xaaa4c6 });
+}
+
 export function createRoom() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#080416');
   scene.fog = new THREE.FogExp2('#100720', 0.024);
@@ -19,7 +36,7 @@ export function createRoom() {
   for (const [x, z, color] of [[-5,-5,0xff52c7],[5,-5,0x4defff],[-5,4,0x4defff],[5,4,0xff52c7],[0,-9,0xffc34d],[0,8,0xffc34d]]) {
     const light = new THREE.PointLight(color, 10, 9, 2); light.position.set(x, 3.1, z); scene.add(light);
   }
-  const carpet = pbr('carpet', { repeat: 8, color: 0x655379 });
+  const carpet = arcadeCarpet();
   box(scene, [18, .16, 22], [0, -.08, 0], carpet);
   const wall = pbr('bricks', { repeat: 5, color: 0x3b2b60 });
   box(scene, [18, 5, .25], [0, 2.5, -11], wall);

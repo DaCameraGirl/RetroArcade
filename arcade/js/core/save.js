@@ -4,7 +4,7 @@ const KEY = 'retroarcade3d_v1';
 
 const DEFAULT = () => ({
   boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], plays: {},
-  settings: { preset: null, cam: 'first', crt: true, view: null, sens: 1, volumes: {}, track: 'neon-drive', jukeboxOn: true },
+  settings: { preset: null, cam: 'third', crt: true, view: null, sens: 1, volumes: {}, track: 'neon-drive', jukeboxOn: true },
 });
 
 function load() {
@@ -26,7 +26,7 @@ function load() {
   const s = obj(raw.settings);
   Object.assign(d.settings, {
     preset: typeof s.preset === 'string' ? s.preset : null,
-    cam: s.cam === 'third' ? 'third' : 'first',
+    cam: s.cam === 'first' ? 'first' : 'third',
     crt: s.crt !== false,
     view: s.view === 'full' || s.view === 'cabinet' ? s.view : null,
     sens: Math.min(3, Math.max(0.2, num(s.sens, 1))),

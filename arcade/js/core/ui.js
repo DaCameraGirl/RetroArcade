@@ -101,7 +101,7 @@ export const UI = {
   },
   help() {
     this.show(`<h2>HOW TO PLAY</h2>
-      <p>Walk the floor with <b>WASD</b> and the mouse. Click the screen to grab the mouse, and press <b>Esc</b> to let go. On touch screens, use the left stick and drag the right side to look.</p>
+      <p>Walk the floor with <b>WASD</b>; hold <b>Shift</b> to run. Click the screen to capture the mouse. Move it to look left, right, up, down and behind you. Press <b>Esc</b> to release it. Press <b>V</b> to switch between third and first person. On touch screens, use the left stick and drag the right side to look.</p>
       <p>Walk up to a cabinet and press <b>E</b> or tap <b>USE</b> to play. Every game pauses with <b>P</b>, <b>Esc</b> or the pause button.</p>
       <p>Finishing a game pays out tickets. Spend them at the prize counter by the door. Press <b>V</b> on the floor to switch between first and third person.</p>
       <div class="menu-list"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
