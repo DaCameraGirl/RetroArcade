@@ -1,12 +1,12 @@
 {
   "base": "https://dacameragirl.github.io/RetroArcade-3D-Preview",
-  "date": "2026-11-28T03:21:03.223Z",
+  "date": "2026-11-28T03:27:32.840Z",
   "mode": "playing",
   "game": "rock-drift",
-  "shotsFired": 7,
+  "shotsFired": 6,
   "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-  "fps": 58,
-  "gpuMs": 2.7214,
+  "fps": 54,
+  "gpuMs": 2.24156,
   "unknownHdrStatus": 404,
   "errors": []
 }
