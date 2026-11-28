@@ -1,11 +1,19 @@
-"""Bake the CC0 Quaternius raccoon GLB to a browser-friendly static mesh."""
+"""Bake a bundled CC0 GLB's visible meshes to a browser-friendly static mesh.
+
+Usage: blender --background --python tools/build_raccoon_static.py -- robot
+Without a model argument, bakes raccoon for reproducibility of the first fix.
+"""
 import bpy
+import sys
 from pathlib import Path
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
-source = root / 'arcade/assets/models/raccoon.glb'
-target = root / 'arcade/assets/models/raccoon_static.glb'
+name = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'raccoon'
+if name not in {'raccoon', 'robot', 'rabbit', 'spider', 'blob', 'spiky'}:
+    raise SystemExit('Unsupported source model')
+source = root / f'arcade/assets/models/{name}.glb'
+target = root / f'arcade/assets/models/{name}_static.glb'
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 bpy.ops.import_scene.gltf(filepath=str(source))

@@ -10,6 +10,8 @@ import { createBrickBlitz } from './brick_blitz.js';
 import { createOrbitSiege } from './orbit_siege.js';
 import { createSkyShield } from './sky_shield.js';
 import { createCritterCrossing } from './critter_crossing.js';
+import { createGardenWyrm } from './garden_wyrm.js';
+import { createGirderGauntlet } from './girder_gauntlet.js';
 
 const clamp = THREE.MathUtils.clamp;
 const themes = {
@@ -29,6 +31,8 @@ export function createGame(id, ctx) {
   if (id === 'swarm-strike') return createOrbitSiege(ctx, id);
   if (id === 'sky-shield') return createSkyShield(ctx);
   if (id === 'critter-crossing') return createCritterCrossing(ctx);
+  if (id === 'garden-wyrm') return createGardenWyrm(ctx);
+  if (id === 'girder-gauntlet') return createGirderGauntlet(ctx);
   const game = GAMES.find(g => g.id === id), config = themes[id];
   if (!game) throw new Error(`Unknown cabinet ${id}`);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(id === 'critter-crossing' ? '#080d19' : '#07091c');
@@ -50,8 +54,8 @@ export function createGame(id, ctx) {
   const player = sphere(.36, game.b); player.position.set(0, .4, 5.8); scene.add(player);
   let disposed = false, animator = null;
   const playerModels = { 'rock-drift': 'ship_a', 'orbit-siege': 'speeder', 'swarm-strike': 'ship_b',
-    'critter-crossing': 'raccoon', 'garden-wyrm': 'gnome', 'pyramid-pogo': 'rabbit',
-    'burrow-blaster': 'robot', 'girder-gauntlet': 'robot' };
+    'critter-crossing': 'raccoon_static', 'garden-wyrm': 'gnome', 'pyramid-pogo': 'rabbit_static',
+    'burrow-blaster': 'robot_static', 'girder-gauntlet': 'robot_static' };
   const pModel = playerModels[id];
   if (pModel) model(pModel, { height: ['rock-drift','orbit-siege','swarm-strike'].includes(id) ? .55 : .85 }).then(figure => {
     if (disposed) return;
@@ -65,17 +69,18 @@ export function createGame(id, ctx) {
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(stars, 3));
     scene.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xaacbff, size: .055, sizeAttenuation: true })));
   }
-  const enemies = [], bullets = [], decorations = [];
+  const enemies = [], bullets = [], decorations = [], escapeDiscs = [], fallingRocks = [];
+  let digSoil = null, digCells = new Map(), tunnelsDug = 0;
   let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, shotTimer = 0, spawnTimer = 0, invincible = 0;
-  let vx = 0, vz = 0, facing = 0, targetCount = 0, powerTime = 0, homes = 0, roundTimer = 45, shotsFired = 0;
+  let vx = 0, vz = 0, facing = 0, targetCount = 0, powerTime = 0, homes = 0, roundTimer = 45, shotsFired = 0, escapeUses = 0;
   const addEnemy = (x, z, size = .4, health = 1, color = game.a) => {
     const m = sphere(size, color); m.position.set(x, size, z); scene.add(m);
     const e = { mesh: m, x, z, health, size, phase: Math.random() * 6.28, speed: .6 + level * .16,
       vx: (Math.random() - .5) * 2.4, vz: (Math.random() - .5) * 2.4 };
     enemies.push(e); targetCount++; return e;
   };
-  const enemyModels = { 'spore-runner': 'spiky', 'rock-drift': 'asteroid', 'orbit-siege': 'mech',
-    'swarm-strike': 'spider', 'garden-wyrm': 'spider', 'burrow-blaster': 'blob', 'girder-gauntlet': 'mech' };
+  const enemyModels = { 'spore-runner': 'spiky_static', 'rock-drift': 'asteroid', 'orbit-siege': 'mech',
+    'swarm-strike': 'spider_static', 'garden-wyrm': 'spider_static', 'burrow-blaster': 'blob_static', 'girder-gauntlet': 'mech' };
   function dressEnemy(e, index) {
     const asset = id === 'critter-crossing' ? (e.z < 0 ? null : ['car','sports','taxi','truck'][index % 4]) : enemyModels[id];
     if (!asset || index > (id === 'rock-drift' ? 100 : id === 'critter-crossing' ? 7 : 2) || e.size < .25) return;
@@ -111,6 +116,9 @@ export function createGame(id, ctx) {
     for (const e of enemies) scene.remove(e.mesh); enemies.length = 0;
     for (const b of bullets) scene.remove(b.mesh); bullets.length = 0;
     for (const d of decorations) scene.remove(d); decorations.length = 0;
+    for (const d of escapeDiscs) scene.remove(d); escapeDiscs.length = 0;
+    if (digSoil) { scene.remove(digSoil); digSoil.geometry.dispose(); digSoil.material.dispose(); digSoil = null; }
+    for (const rock of fallingRocks) { scene.remove(rock.mesh); rock.mesh.geometry.dispose(); rock.mesh.material.dispose(); } fallingRocks.length = 0; digCells.clear();
     targetCount = 0; player.position.set(0, .4, 5.8); vx = vz = 0; powerTime = 0;
     const kind = config.kind;
     if (kind === 'maze') {
@@ -135,6 +143,10 @@ export function createGame(id, ctx) {
         block.userData.flipped = false;
       }
       for (let i = 0; i < 3 + level; i++) addEnemy(-2 + i, -3, .33, 1, '#ff5588');
+      for (const x of [-5.55, 5.55]) {
+        const disc = new THREE.Mesh(new THREE.TorusGeometry(.48, .11, 10, 24), new THREE.MeshStandardMaterial({ color: 0xffda77, emissive: 0x9e4c17, emissiveIntensity: .9, metalness: .5 }));
+        disc.rotation.x = Math.PI / 2; disc.position.set(x, .3, .85); scene.add(disc); escapeDiscs.push(disc);
+      }
     } else if (kind === 'climb') {
       for (let row = 0; row < 5; row++) {
         addBlock(0, 5 - row * 2.5, 12, .45, '#db6840', .28 + row * .07);
@@ -142,8 +154,17 @@ export function createGame(id, ctx) {
       }
     } else if (kind === 'dig') {
       floor.material.color.set('#594130'); grid.material.color.set('#a77c40');
-      for (let z = -5; z <= 5; z += 1.4) for (let x = -5.5; x <= 5.5; x += 1.4) {
-        if (Math.random() < .23) addBlock(x, z, 1, 1, '#765138', .5);
+      const geo = new THREE.BoxGeometry(.91,.42,.91),mat=pbr('soil',{repeat:2,color:0xb2876a});
+      digSoil = new THREE.InstancedMesh(geo,mat,120);const dummy=new THREE.Object3D();let instance=0;
+      for(let row=0;row<10;row++)for(let col=0;col<12;col++){
+        const x=-5.5+col,z=-5+row*1.1,open=(col===5||col===6)||(row===8&&col>=3&&col<=8)||(row===3&&col>=2&&col<=9);
+        dummy.position.set(x,.22,z);dummy.scale.setScalar(open ? .001 : 1);dummy.updateMatrix();digSoil.setMatrixAt(instance,dummy.matrix);
+        if(!open)digCells.set(`${col},${row}`,instance);instance++;
+      }
+      digSoil.instanceMatrix.needsUpdate=true;scene.add(digSoil);
+      for(let i=0;i<5;i++){
+        const col=1+i*2,row=i%2?2:4,x=-5.5+col,z=-5+row*1.1;
+        const mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(.49,1),pbr('rock',{color:0x938778}));mesh.position.set(x,.55,z);scene.add(mesh);fallingRocks.push({mesh,col,row,falling:false,delay:.45});
       }
       for (let i = 0; i < 10 + level * 2; i++) dressEnemy(addEnemy(Math.random() * 11 - 5.5, Math.random() * 9 - 5, .36, 3, '#ed6b53'), i);
     } else {
@@ -156,6 +177,13 @@ export function createGame(id, ctx) {
     }
     if (kind !== 'paddle') player.scale.setScalar(1);
     ctx.hud({ score, hi: Save.hi(id), level: `LEVEL ${level}`, lives: '♥'.repeat(lives), title: game.title });
+  }
+  function digAt(x,z) {
+    if (!digSoil) return;
+    const col=Math.round(x+5.5),row=Math.round((z+5)/1.1),key=`${col},${row}`,index=digCells.get(key);
+    if(index===undefined)return;
+    const dummy=new THREE.Object3D();dummy.position.set(-5.5+col,.22,-5+row*1.1);dummy.scale.setScalar(.001);dummy.updateMatrix();digSoil.setMatrixAt(index,dummy.matrix);digSoil.instanceMatrix.needsUpdate=true;
+    digCells.delete(key);tunnelsDug++;score+=5;ctx.hud({score});fx.burst(new THREE.Vector3(x,.3,z),0xb28157,5,{speed:1.2});
   }
   function update(dt) {
     if (state !== 'playing') return;
@@ -174,6 +202,10 @@ export function createGame(id, ctx) {
         const d = Input.dir4(); player.position.x += d === 'left' || d === 'down' ? -.8 : .8;
         player.position.z += d === 'up' || d === 'left' ? -1.55 : 1.55;
         spawnTimer = .2; Audio.sfx('hop');
+      }
+      if (Input.pressed('alt')) {
+        const disc = escapeDiscs.find(d => d.visible && Math.abs(d.position.x - player.position.x) < 1.4 && Math.abs(d.position.z - player.position.z) < 1.8);
+        if (disc) { disc.visible = false; player.position.set(0, .4, -5); escapeUses++; Audio.sfx('power'); fx.ring(player.position, 0xffdf83, 1.5); ctx.achieve(`${id}:escape`); }
       }
     } else {
       player.position.x += a.x * dt * (kind === 'crossing' ? 5.5 : 6);
@@ -199,6 +231,7 @@ export function createGame(id, ctx) {
       player.position.x = clamp(player.position.x, -6.6, 6.6);
       player.position.z = clamp(player.position.z, -6.6, 6.6);
     }
+    if(kind==='dig')digAt(player.position.x,player.position.z);
     player.visible = invincible <= 0 || Math.floor(elapsed * 14) % 2 === 0;
     if (animator) { animator.play(Math.abs(a.x) + Math.abs(a.y) > .1 ? 'Walk' : 'Idle'); animator.update(dt); }
     for (let i = bullets.length - 1; i >= 0; i--) {
@@ -223,6 +256,7 @@ export function createGame(id, ctx) {
       for (let j = enemies.length - 1; j >= 0; j--) {
         const e = enemies[j]; if (b.mesh.position.distanceTo(e.mesh.position) < e.size + .2) {
           e.health--; if (kind === 'paddle') b.dz *= -1; else remove(bullets, i); Audio.sfx('hit');
+          if(kind==='dig'&&e.health>0)e.mesh.scale.multiplyScalar(1.2);
           if (e.health <= 0) {
             const p = e.mesh.position.clone(), size = e.size;
             point(kind === 'maze' ? 10 : 100, p); remove(enemies, j);
@@ -246,7 +280,11 @@ export function createGame(id, ctx) {
         if (e.mesh.position.x < -7) e.mesh.position.x = 7;
         if (e.mesh.position.z > 7) e.mesh.position.z = -7;
         if (e.mesh.position.z < -7) e.mesh.position.z = 7;
-      } else if (kind !== 'paddle' && kind !== 'pogo') {
+      } else if (kind === 'pogo') {
+        e.mesh.position.z += dt * (1.1 + level * .18);
+        e.mesh.position.x += Math.sin(elapsed * 2 + e.phase) * dt * .65;
+        if (e.mesh.position.z > 7) { e.mesh.position.z = -5.3; e.mesh.position.x = Math.random() * 8 - 4; }
+      } else if (kind !== 'paddle') {
         e.mesh.position.z += dt * (.12 + level * .04);
         e.mesh.position.x += Math.sin(elapsed * 2 + e.phase) * dt * .35;
       }
@@ -261,6 +299,13 @@ export function createGame(id, ctx) {
         if (kind === 'crossing' && e.z < 0) continue;
         hurt();
       }
+    }
+    if(kind==='dig')for(let i=fallingRocks.length-1;i>=0;i--){
+      const rock=fallingRocks[i];if(!rock.falling&&!digCells.has(`${rock.col},${rock.row+1}`)){rock.delay-=dt;if(rock.delay<=0)rock.falling=true;}
+      if(!rock.falling)continue;rock.mesh.position.z+=dt*(2.8+level*.2);rock.mesh.rotation.x+=dt*2.2;
+      for(let j=enemies.length-1;j>=0;j--)if(rock.mesh.position.distanceTo(enemies[j].mesh.position)<.65){point(200,enemies[j].mesh.position,0xffd078);remove(enemies,j);}
+      if(rock.mesh.position.distanceTo(player.position)<.65)hurt();
+      if(rock.mesh.position.z>7){scene.remove(rock.mesh);rock.mesh.geometry.dispose();rock.mesh.material.dispose();fallingRocks.splice(i,1);}
     }
     if (kind === 'pogo') for (const d of decorations) if (!d.userData.flipped && d.position.distanceTo(player.position) < 1.05) { d.userData.flipped = true; d.material.color.set('#ffe88c'); point(50, d.position); }
     if (kind === 'crossing' && player.position.z < -5.8) {
@@ -277,8 +322,8 @@ export function createGame(id, ctx) {
   return { id, title: game.title, scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); buildLevel(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
-    restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = 0; state = 'playing'; buildLevel(); },
+    restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = 0; tunnelsDug = 0; state = 'playing'; buildLevel(); },
     dispose() { disposed = true; fx.dispose(); scene.traverse(o => { if (o.userData.sharedAsset) return; o.geometry?.dispose(); if (o.material && !Array.isArray(o.material) && o.material !== floor.material) o.material.dispose(); }); },
-    qa() { return { id, score, lives, level, state, enemies: enemies.length, bullets: bullets.length, shotsFired, homes, player: player.position.toArray(), elapsed }; },
+    qa() { return { id, score, lives, level, state, enemies: enemies.length, bullets: bullets.length, shotsFired, homes, escapeUses, availableDiscs: escapeDiscs.filter(d => d.visible).length, tunnelsDug, soilCells: digCells.size, fallingRocks: fallingRocks.filter(r=>r.falling).length, player: player.position.toArray(), elapsed }; },
   };
 }

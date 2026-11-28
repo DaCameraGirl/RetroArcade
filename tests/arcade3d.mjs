@@ -10,9 +10,10 @@ const out = path.resolve('qa/arcade3d');
 await fs.mkdir(out, { recursive: true });
 const chromePath = process.env.ARCADE_CHROME || (process.platform === 'win32' && existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
 const browser = await chromium.launch({ executablePath: chromePath, headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist', ...(process.env.ARCADE_SWIFTSHADER ? ['--use-gl=angle', '--use-angle=swiftshader'] : [])] });
-const errors = [], results = [], assertions = [];
+const errors = [], results = [], assertions = [], mechanicChecks = [], externalRequests = [];
 let skyBatterySwitch = false;
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+page.on('request', r => { if (r.url().startsWith('http') && !r.url().startsWith(base)) externalRequests.push(r.url()); });
 page.on('pageerror', e => errors.push(e.stack || String(e)));
 page.on('console', m => { if (m.type() === 'error') errors.push(`${m.text()} (${m.location().url})`); });
 await page.goto(`${base}/arcade/?qa=1`, { waitUntil: 'domcontentloaded' });
@@ -41,6 +42,13 @@ for (const id of ids) {
     await page.evaluate(() => window.arcadeQA.input.release('up'));
   }
   await page.waitForTimeout(750);
+  if (id === 'burrow-blaster') {
+    await page.evaluate(() => window.arcadeQA.input.press('right'));
+    await page.waitForTimeout(650);
+    await page.evaluate(() => { window.arcadeQA.input.release('right'); window.arcadeQA.input.press('up'); });
+    await page.waitForTimeout(650);
+    await page.evaluate(() => window.arcadeQA.input.release('up'));
+  }
   if (id === 'swarm-strike') {
     await page.waitForFunction(() => window.arcadeQA.state().game?.leadModels > 0, undefined, { timeout: 8000 });
     await page.waitForFunction(() => window.arcadeQA.state().game?.diving > 0, undefined, { timeout: 8000 });
@@ -48,6 +56,10 @@ for (const id of ids) {
   await page.evaluate(() => document.querySelectorAll('#toasts .toast').forEach(t => t.remove()));
   if (id !== 'critter-crossing') await page.screenshot({ path: path.join(out, `${id}.png`) });
   const after = await page.evaluate(() => window.arcadeQA.state());
+  if (id === 'garden-wyrm') mechanicChecks.push({ id, pass: after.game.worms >= 1 && after.game.segments >= 6 && after.game.mushrooms >= 1 });
+  if (id === 'pyramid-pogo') mechanicChecks.push({ id, pass: after.game.availableDiscs === 2 });
+  if (id === 'burrow-blaster') mechanicChecks.push({ id, pass: after.game.tunnelsDug > 0 && after.game.soilCells < 90 });
+  if (id === 'girder-gauntlet') mechanicChecks.push({ id, pass: after.game.jumpCount > 0 && after.game.climbDistance > 0 && after.game.barrels > 0 });
   if (id === 'sky-shield') {
     await page.evaluate(() => window.arcadeQA.input.tap('alt'));
     await page.waitForFunction(() => window.arcadeQA.state().game?.selected === 2, undefined, { timeout: 2000 });
@@ -132,8 +144,8 @@ await casino.locator('[data-room=classics]').click();
 await casino.locator('[data-game=frog-crossing]').click();
 const casinoFrogOpens = await casino.locator('#frogCanvas').count() > 0 && await casino.locator('#play-area').isVisible();
 const previewEntry = await casino.locator('a.arcade-3d-entry').getAttribute('href');
-const report = { base, date: new Date().toISOString(), browser: await browser.version(), bootStatus, corruptSaveBoot, hiddenPaused, geometrySamples, geometryStable, skyBatterySwitch, ticketAfterGame, prizeOwned, mobileState, mobileDidFire: !!mobileDidFire, mobileExited: !!mobileExited, webglFallback, casinoFrogOpens, previewEntry, assertions, errors, results };
+const report = { base, date: new Date().toISOString(), browser: await browser.version(), bootStatus, corruptSaveBoot, hiddenPaused, geometrySamples, geometryStable, skyBatterySwitch, mechanicChecks, externalRequests, ticketAfterGame, prizeOwned, mobileState, mobileDidFire: !!mobileDidFire, mobileExited: !!mobileExited, webglFallback, casinoFrogOpens, previewEntry, assertions, errors, results };
 await fs.writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 await browser.close();
-console.log(JSON.stringify({ errors: errors.length, corruptSaveBoot, hiddenPaused, geometrySamples, geometryStable, skyBatterySwitch, webglFallback, casinoFrogOpens, ticketAfterGame, prizeOwned, mobileMode: mobileState.mode, mobileDidFire: !!mobileDidFire, mobileExited: !!mobileExited, mobilePosition: mobileState.lobbyPosition, gameplayChanged: assertions.filter(a => a.gameplayChanged).length, games: results.length, gpuRenderer: results[0]?.gpuRenderer, fps: results.map(x => x.fps) }, null, 2));
-if (errors.length || !corruptSaveBoot || !hiddenPaused || !geometryStable || !skyBatterySwitch || !webglFallback || !casinoFrogOpens || ticketAfterGame <= 0 || !prizeOwned || results.length !== 11 || assertions.some(a => !a.gameplayChanged) || mobileState.mode !== 'playing' || !mobileDidFire || !mobileExited) process.exitCode = 1;
+console.log(JSON.stringify({ errors: errors.length, externalRequests: externalRequests.length, corruptSaveBoot, hiddenPaused, geometrySamples, geometryStable, skyBatterySwitch, mechanicChecks, webglFallback, casinoFrogOpens, ticketAfterGame, prizeOwned, mobileMode: mobileState.mode, mobileDidFire: !!mobileDidFire, mobileExited: !!mobileExited, mobilePosition: mobileState.lobbyPosition, gameplayChanged: assertions.filter(a => a.gameplayChanged).length, games: results.length, gpuRenderer: results[0]?.gpuRenderer, fps: results.map(x => x.fps) }, null, 2));
+if (errors.length || externalRequests.length || !corruptSaveBoot || !hiddenPaused || !geometryStable || !skyBatterySwitch || mechanicChecks.some(x=>!x.pass) || !webglFallback || !casinoFrogOpens || ticketAfterGame <= 0 || !prizeOwned || results.length !== 11 || assertions.some(a => !a.gameplayChanged) || mobileState.mode !== 'playing' || !mobileDidFire || !mobileExited) process.exitCode = 1;

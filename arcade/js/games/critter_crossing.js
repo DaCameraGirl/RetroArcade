@@ -10,7 +10,7 @@ export function createCritterCrossing(ctx){
   const id='critter-crossing',scene=new THREE.Scene();scene.background=new THREE.Color('#0b1630');scene.fog=new THREE.Fog('#0b1630',15,36);
   scene.add(new THREE.HemisphereLight(0x8db8dd,0x16355d,2.2));
   const moon=new THREE.DirectionalLight(0xc8dfff,1.8);moon.position.set(-5,10,4);scene.add(moon);
-  const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,70);camera.position.set(0,11.5,16.5);camera.lookAt(0,0,0);
+  const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,70);camera.position.set(0,10.5,14.7);camera.lookAt(0,0,0);
   const fx=new Fx(scene,ctx.renderer.preset.particles,500);
   const roadMat=pbr('asphalt',{repeat:3,color:0x697c9c}),waterMat=new THREE.MeshPhysicalMaterial({color:0x0c446d,metalness:.4,roughness:.2,clearcoat:1}),woodMat=pbr('wood',{repeat:2,color:0x938076});
   const ground=new THREE.Mesh(new THREE.BoxGeometry(15,.23,15),pbr('moss',{repeat:5,color:0x4a7a68}));ground.position.y=-.17;scene.add(ground);

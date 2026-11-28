@@ -3,6 +3,7 @@ import { GAMES, PRIZES } from '../data.js';
 import { pbr, model } from '../core/assets.js';
 import { buildCabinet } from './cabinet.js';
 import { glowSprite } from '../core/fx.js';
+import { sideArtTexture } from './art.js';
 
 const box = (scene, size, pos, mat) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
@@ -13,12 +14,12 @@ const neon = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 export function createRoom() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#080416');
   scene.fog = new THREE.FogExp2('#100720', 0.024);
-  scene.add(new THREE.HemisphereLight(0x9e95e8, 0x251326, 2.3));
-  const fill = new THREE.DirectionalLight(0xffbdd9, 1.1); fill.position.set(5, 10, 3); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0x9e95e8, 0x251326, 1.55));
+  const fill = new THREE.DirectionalLight(0xffbdd9, .8); fill.position.set(5, 10, 3); scene.add(fill);
   for (const [x, z, color] of [[-5,-5,0xff52c7],[5,-5,0x4defff],[-5,4,0x4defff],[5,4,0xff52c7],[0,-9,0xffc34d],[0,8,0xffc34d]]) {
-    const light = new THREE.PointLight(color, 14, 9, 2); light.position.set(x, 3.1, z); scene.add(light);
+    const light = new THREE.PointLight(color, 10, 9, 2); light.position.set(x, 3.1, z); scene.add(light);
   }
-  const carpet = pbr('carpet', { repeat: 8, color: 0x8c78b1 });
+  const carpet = pbr('carpet', { repeat: 8, color: 0x655379 });
   box(scene, [18, .16, 22], [0, -.08, 0], carpet);
   const wall = pbr('bricks', { repeat: 5, color: 0x3b2b60 });
   box(scene, [18, 5, .25], [0, 2.5, -11], wall);
@@ -60,8 +61,20 @@ export function createRoom() {
     scene.add(cabinet.group);
     const platform = box(scene, [1.6, .055, 1.55], [side * 6.5, .02, -6.8 + lane * 2.65], neon(game.a));
     platform.material = new THREE.MeshBasicMaterial({ color: game.a, transparent: true, opacity: .15 });
+    const posterTex=sideArtTexture(game);
+    const poster=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.65),new THREE.MeshStandardMaterial({map:posterTex,emissiveMap:posterTex,emissive:0xffffff,emissiveIntensity:.3,roughness:.38,side:THREE.DoubleSide}));
+    poster.position.set(side*8.74,3.55,-6.8+lane*2.65);poster.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(poster);
+    box(scene,[.06,1.79,1.34],[side*8.81,3.55,-6.8+lane*2.65],brass);
     return cabinet;
   });
+  for(let i=0;i<GAMES.length;i++){
+    const side=i<6?-1:1,lane=i<6?i:i-6,z=-6.8+lane*2.65;
+    model('stool',{height:.65}).then(figure=>{figure.position.set(side*4.8,0,z);figure.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(figure);}).catch(()=>{});
+  }
+  for(const [x,z] of [[-7.8,-9.4],[7.8,-9.4],[-7.8,9.3],[7.8,9.3],[-8.1,0],[8.1,0]]){
+    model('plant',{height:1.45}).then(figure=>{figure.position.set(x,0,z);scene.add(figure);}).catch(()=>{});
+    const lamp=glowSprite('#87ffe3',1.25,.18);lamp.position.set(x,1.5,z);scene.add(lamp);
+  }
   const sign = (text, pos, color) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
     const g = c.getContext('2d'); g.fillStyle = '#09041c'; g.fillRect(0, 0, 1024, 192);

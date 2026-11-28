@@ -9,14 +9,16 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 | `raccoon_static.glb` | Critter Crossing player; Blender baked from the original Quaternius CC0 raccoon with armature removed |
 | `raccoon.glb` | Original animated Quaternius raccoon retained as the documented source |
 | `gnome.glb` | Garden Wyrm player |
-| `rabbit.glb` | Pyramid Pogo player and prize |
-| `robot.glb` | Burrow Blaster and Girder Gauntlet player |
-| `asteroid.glb`, `spiky.glb`, `mech.glb`, `spider.glb`, `blob.glb` | Game enemies |
+| `rabbit_static.glb`, `robot_static.glb` | Pyramid Pogo, Burrow Blaster and Girder Gauntlet player meshes baked from the original CC0 assets |
+| `rabbit.glb`, `robot.glb` | Original animated CC0 sources retained for future rig work |
+| `asteroid.glb`, `spiky_static.glb`, `mech.glb`, `spider_static.glb`, `blob_static.glb`, `worm.glb` | Game enemies; Worm is Quaternius CC0 from [Poly Pizza](https://poly.pizza/m/KiNAaBa4cK) |
+| `spiky.glb`, `spider.glb`, `blob.glb` | Original animated CC0 sources retained for future rig work |
 | `car.glb`, `sports.glb`, `taxi.glb`, `truck.glb` | Critter Crossing traffic |
+| `stool.glb`, `plant.glb` | Lobby seating and greenery; [Kenney bar stool](https://poly.pizza/m/2do92chR2k) and [Quaternius plant](https://poly.pizza/m/RptHDDjUGW), both CC0 |
 | `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles |
 | `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `mushnub.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
 
-The static raccoon conversion is reproducible with [`tools/build_raccoon_static.py`](../tools/build_raccoon_static.py); it retains the original atlas material and mesh geometry.
+The static conversions are reproducible with [`tools/build_raccoon_static.py`](../tools/build_raccoon_static.py); they retain the original materials and mesh geometry. The original rigged models were not reliably visible in the browser scene. The static versions are a visual reliability fix; animation polish remains open.
 
 The texture sets in `assets/textures/` are catalogued individually in [`textures.json`](assets/textures/textures.json). Each map file (`*_color.jpg`, `*_normal.jpg`, `*_rough.jpg`, `*_metal.jpg`, `*_ao.jpg`) inherits its set's ambientCG source page and CC0 1.0 license. The lobby uses carpet, brick, ceiling, laminate and brushed metal. Game floors use moss, soil, asphalt and rock. The other sets are held for further scene work.
 
@@ -29,4 +31,4 @@ The texture sets in `assets/textures/` are catalogued individually in [`textures
 | --- | --- | --- | --- | --- |
 | `hdri/neon_photostudio_1k.hdr` | [Poly Haven Neon Photostudio](https://polyhaven.com/a/neon_photostudio), [exact 1K download](https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/neon_photostudio_1k.hdr), MD5 `df19f0735e91abfb02558d898114efd3` | Sergej Majboroda | CC0 | Medium and higher reflections |
 
-`hdri/night.hdr` was present in the handoff. Its Radiance header has no creator or source metadata. It is **not loaded by the current app**; its origin and license need verification before use or inclusion in a public preview. The procedural cabinet art and synthesized audio are original to this project. Three.js code is loaded from jsDelivr at version 0.160.0; its source package carries the MIT license.
+`hdri/night.hdr` was present in the handoff. Its Radiance header has no creator or source metadata. It is **not loaded by the current app**; its origin and license need verification before use or inclusion in a public preview. The procedural cabinet art and synthesized audio are original to this project. Three.js 0.160.0 is bundled in `vendor/three/` from the official npm tarball (SHA-1 `cd1e4dbd01aee0719280a9086d75545db52b7a8f`) under its included MIT `LICENSE`.

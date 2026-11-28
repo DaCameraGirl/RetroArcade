@@ -124,7 +124,7 @@ export function createSporeRunner(ctx) {
       const shell=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshStandardMaterial({color:0x673083,emissive:0x5d1889,emissiveIntensity:.6})); root.add(shell);
       root.position.copy(pos(bx,by)); scene.add(root);
       const bug={x:bx,y:by,mesh:root,home:[bx,by],active:true}; beetles.push(bug);
-      model('spiky',{height:.5}).then(figure=>{ if(disposed||!bug.active) return; shell.visible=false; figure.position.y=-.24; root.add(figure); }).catch(()=>{});
+      model('spiky_static',{height:.5}).then(figure=>{ if(disposed||!bug.active) return; shell.visible=false; figure.position.y=-.24; root.add(figure); }).catch(()=>{});
     }
     // Original forest scenery outside the maze footprint.
     for (const [dx,dz] of [[-7.1,-4.5],[7.1,-4.5],[-7.1,4.5],[7.1,4.5]]) {

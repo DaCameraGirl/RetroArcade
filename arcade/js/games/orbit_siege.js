@@ -58,7 +58,7 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
       mesh.position.set(baseX,.5,-5.6+row*.77);scene.add(mesh);
       drones.push({mesh,x:baseX,z:-5.6+row*.77,row,alive:true,diving:0,captor:swarm&&row===0&&col===3});
       if(swarm&&row===0){
-        model('spider',{height:.62}).then(figure=>{
+        model('spider_static',{height:.62}).then(figure=>{
           if(disposed||token!==waveToken)return;
           figure.traverse(o=>{o.userData.sharedAsset=true;if(o.isSkinnedMesh)o.frustumCulled=false;});
           figure.position.y=-.3;

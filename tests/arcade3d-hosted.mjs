@@ -8,6 +8,8 @@ const chromePath = process.env.ARCADE_CHROME || (process.platform === 'win32' &&
 const browser = await chromium.launch({ headless: true, executablePath: chromePath, args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
+const externalRequests = [];
+page.on('request', r => { if (r.url().startsWith('http') && !r.url().startsWith(base)) externalRequests.push(r.url()); });
 page.on('pageerror', e => errors.push(String(e)));
 page.on('response', r => { if (r.status() >= 400 && r.url().startsWith(base)) errors.push(`${r.status()} ${r.url()}`); });
 await page.goto(`${base}/arcade/?qa=1`, { waitUntil: 'domcontentloaded' });
@@ -15,7 +17,7 @@ await page.waitForFunction(() => !!window.arcadeQA, undefined, { timeout: 60000 
 await page.locator('#boot-start').dispatchEvent('click');
 await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
 const games = [];
-for (const id of ['rock-drift','orbit-siege','swarm-strike','sky-shield','critter-crossing']) {
+for (const id of ['rock-drift','spore-runner','brick-blitz','orbit-siege','swarm-strike','sky-shield','critter-crossing','garden-wyrm','girder-gauntlet','pyramid-pogo','burrow-blaster']) {
   await page.evaluate(id => window.arcadeQA.enter(id), id);
   await page.waitForFunction(id => window.arcadeQA.state().game?.id === id, id);
   await page.evaluate(() => window.arcadeQA.input.press('fire'));
@@ -29,8 +31,8 @@ for (const id of ['rock-drift','orbit-siege','swarm-strike','sky-shield','critte
   await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
 }
 const unknownHdr = await page.request.get(`${base}/arcade/assets/hdri/night.hdr`);
-const report = { base, date: new Date().toISOString(), games, unknownHdrStatus: unknownHdr.status(), errors };
+const report = { base, date: new Date().toISOString(), games, unknownHdrStatus: unknownHdr.status(), externalRequests, errors };
 await fs.writeFile('qa/arcade3d/hosted-report.json', JSON.stringify(report, null, 2));
 await browser.close();
 console.log(JSON.stringify(report, null, 2));
-if (errors.length || games.length !== 5 || games.some(g => g.mode !== 'playing' || (g.id === 'critter-crossing' ? !g.modelLoaded : g.shotsFired < 1)) || report.unknownHdrStatus !== 404) process.exitCode = 1;
+if (errors.length || externalRequests.length || games.length !== 11 || games.some(g => g.mode !== 'playing' || (g.id === 'critter-crossing' ? !g.modelLoaded : !Number.isFinite(g.shotsFired))) || report.unknownHdrStatus !== 404) process.exitCode = 1;

@@ -1,14 +1,14 @@
 {
   "base": "https://dacameragirl.github.io/RetroArcade-3D-Preview",
-  "date": "2026-11-28T04:05:43.428Z",
+  "date": "2026-11-28T04:27:18.465Z",
   "games": [
     {
       "id": "rock-drift",
       "mode": "playing",
-      "shotsFired": 5,
+      "shotsFired": 4,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 56,
-      "gpuMs": 4.13058
+      "gpuMs": 1.92972
     },
     {
       "id": "orbit-siege",
@@ -16,7 +16,7 @@
       "shotsFired": 4,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 60,
-      "gpuMs": 2.50654
+      "gpuMs": 3.28369
     },
     {
       "id": "swarm-strike",
@@ -24,7 +24,7 @@
       "shotsFired": 10,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 60,
-      "gpuMs": 2.35976
+      "gpuMs": 1.2594
     },
     {
       "id": "sky-shield",
@@ -32,7 +32,16 @@
       "shotsFired": 6,
       "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 60,
-      "gpuMs": 5.87231
+      "gpuMs": 15.92531
+    },
+    {
+      "id": "critter-crossing",
+      "mode": "playing",
+      "shotsFired": 0,
+      "modelLoaded": true,
+      "gpuRenderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001506) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fps": 60,
+      "gpuMs": 1.36032
     }
   ],
   "unknownHdrStatus": 404,
