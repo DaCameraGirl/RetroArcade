@@ -1,11 +1,15 @@
-import { chromium } from 'file:///C:/Users/enter/node_modules/playwright/index.mjs';
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
 
 const base = process.env.ARCADE_URL || 'http://127.0.0.1:8765';
 const out = path.resolve('qa/arcade3d');
 await fs.mkdir(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist', ...(process.env.ARCADE_SWIFTSHADER ? ['--use-gl=angle', '--use-angle=swiftshader'] : [])] });
+const chromePath = process.env.ARCADE_CHROME || (process.platform === 'win32' && existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
+const browser = await chromium.launch({ executablePath: chromePath, headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist', ...(process.env.ARCADE_SWIFTSHADER ? ['--use-gl=angle', '--use-angle=swiftshader'] : [])] });
 const errors = [], results = [], assertions = [];
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 page.on('pageerror', e => errors.push(e.stack || String(e)));
