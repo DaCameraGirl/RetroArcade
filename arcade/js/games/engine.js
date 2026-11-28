@@ -5,6 +5,8 @@ import { Save } from '../core/save.js';
 import { Audio } from '../core/audio.js';
 import { Fx } from '../core/fx.js';
 import { model, Animator, pbr } from '../core/assets.js';
+import { createSporeRunner } from './spore_runner.js';
+import { createBrickBlitz } from './brick_blitz.js';
 
 const clamp = THREE.MathUtils.clamp;
 const themes = {
@@ -18,6 +20,8 @@ const themes = {
 const sphere = (r, color, detail = 12) => new THREE.Mesh(new THREE.SphereGeometry(r, detail, 8), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .25, roughness: .38 }));
 
 export function createGame(id, ctx) {
+  if (id === 'spore-runner') return createSporeRunner(ctx);
+  if (id === 'brick-blitz') return createBrickBlitz(ctx);
   const game = GAMES.find(g => g.id === id), config = themes[id];
   if (!game) throw new Error(`Unknown cabinet ${id}`);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(id === 'critter-crossing' ? '#080d19' : '#07091c');
