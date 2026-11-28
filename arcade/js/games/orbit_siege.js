@@ -60,10 +60,9 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
       if(swarm&&row===0){
         model('spider',{height:.62}).then(figure=>{
           if(disposed||token!==waveToken)return;
-          figure.traverse(o=>{o.userData.sharedAsset=true;});
+          figure.traverse(o=>{o.userData.sharedAsset=true;if(o.isSkinnedMesh)o.frustumCulled=false;});
           figure.position.y=-.3;
           mesh.add(figure);
-          mesh.material.visible=false;
         }).catch(()=>{});
       }
     }
@@ -150,6 +149,6 @@ export function createOrbitSiege(ctx,id='orbit-siege'){
     update,render(){},pause(){state='paused';},resume(){if(state==='paused')state='playing';},
     restart(){score=0;lives=3;level=1;shotsFired=0;twin=false;state='playing';newWave();},
     dispose(){disposed=true;waveToken++;fx.dispose();disposeTree(scene);clearArray(drones);clearArray(shots);clearArray(enemyShots);clearArray(bunkers);if(mystery)scene.remove(mystery.mesh);droneGeo.dispose();droneMat.dispose();bunkerGeo.dispose();boltGeo.dispose();},
-    qa(){return{id,score,lives,level,state,enemies:drones.filter(d=>d.alive).length,bunkers:bunkers.length,bullets:shots.length,enemyBullets:enemyShots.length,shotsFired,twin,diving:drones.filter(d=>d.alive&&d.diving>0).length,player:tank.position.toArray(),elapsed};},
+    qa(){return{id,score,lives,level,state,enemies:drones.filter(d=>d.alive).length,bunkers:bunkers.length,bullets:shots.length,enemyBullets:enemyShots.length,shotsFired,twin,diving:drones.filter(d=>d.alive&&d.diving>0).length,leadModels:swarm?drones.filter(d=>d.row===0&&d.mesh.children.length>0).length:0,player:tank.position.toArray(),elapsed};},
   };
 }

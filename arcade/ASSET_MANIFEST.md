@@ -6,7 +6,8 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 | --- | --- |
 | `avatar.glb` | Third person lobby visitor |
 | `ship_a.glb`, `ship_b.glb`, `speeder.glb` | Rock Drift, Swarm Strike and Orbit Siege player craft |
-| `raccoon.glb` | Critter Crossing player |
+| `raccoon_static.glb` | Critter Crossing player; Blender baked from the original Quaternius CC0 raccoon with armature removed |
+| `raccoon.glb` | Original animated Quaternius raccoon retained as the documented source |
 | `gnome.glb` | Garden Wyrm player |
 | `rabbit.glb` | Pyramid Pogo player and prize |
 | `robot.glb` | Burrow Blaster and Girder Gauntlet player |
@@ -14,6 +15,8 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 | `car.glb`, `sports.glb`, `taxi.glb`, `truck.glb` | Critter Crossing traffic |
 | `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles |
 | `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `mushnub.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
+
+The static raccoon conversion is reproducible with [`tools/build_raccoon_static.py`](../tools/build_raccoon_static.py); it retains the original atlas material and mesh geometry.
 
 The texture sets in `assets/textures/` are catalogued individually in [`textures.json`](assets/textures/textures.json). Each map file (`*_color.jpg`, `*_normal.jpg`, `*_rough.jpg`, `*_metal.jpg`, `*_ao.jpg`) inherits its set's ambientCG source page and CC0 1.0 license. The lobby uses carpet, brick, ceiling, laminate and brushed metal. Game floors use moss, soil, asphalt and rock. The other sets are held for further scene work.
 

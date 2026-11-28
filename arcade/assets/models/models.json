@@ -28,6 +28,16 @@
   ],
   "skins": 1
  },
+ "raccoon_static": {
+  "title": "Raccoon, Blender baked static mesh",
+  "author": "Quaternius; static conversion by RetroArcade",
+  "license": "CC0",
+  "page": "https://poly.pizza/m/xMmx6VQP3r",
+  "file": "tools/build_raccoon_static.py (source arcade/assets/models/raccoon.glb)",
+  "bytes": 123912,
+  "animations": [],
+  "skins": 0
+ },
  "robot": {
   "title": "Animated Robot",
   "author": "Quaternius",

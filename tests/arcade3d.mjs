@@ -14,7 +14,7 @@ const errors = [], results = [], assertions = [];
 let skyBatterySwitch = false;
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 page.on('pageerror', e => errors.push(e.stack || String(e)));
-page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('console', m => { if (m.type() === 'error') errors.push(`${m.text()} (${m.location().url})`); });
 await page.goto(`${base}/arcade/?qa=1`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => !!window.arcadeQA || document.querySelector('#boot-status')?.textContent.includes('Unable'), { timeout: 45000 });
 const bootStatus = await page.locator('#boot-status').innerText();
@@ -30,15 +30,23 @@ for (const id of ids) {
   await page.evaluate(() => window.arcadeQA.input.press('fire'));
   await page.waitForTimeout(900);
   await page.evaluate(() => window.arcadeQA.input.release('fire'));
+  if (id === 'critter-crossing') {
+    await page.waitForFunction(() => window.arcadeQA.state().game?.modelLoaded, undefined, { timeout: 8000 });
+    await page.evaluate(() => document.querySelectorAll('#toasts .toast').forEach(t => t.remove()));
+    await page.screenshot({ path: path.join(out, `${id}.png`) });
+  }
   if (['spore-runner', 'critter-crossing', 'pyramid-pogo', 'girder-gauntlet'].includes(id)) {
     await page.evaluate(() => window.arcadeQA.input.press('up'));
     await page.waitForTimeout(id === 'pyramid-pogo' ? 350 : 450);
     await page.evaluate(() => window.arcadeQA.input.release('up'));
   }
   await page.waitForTimeout(750);
-  if (id === 'swarm-strike') await page.waitForFunction(() => window.arcadeQA.state().game?.diving > 0, undefined, { timeout: 8000 });
+  if (id === 'swarm-strike') {
+    await page.waitForFunction(() => window.arcadeQA.state().game?.leadModels > 0, undefined, { timeout: 8000 });
+    await page.waitForFunction(() => window.arcadeQA.state().game?.diving > 0, undefined, { timeout: 8000 });
+  }
   await page.evaluate(() => document.querySelectorAll('#toasts .toast').forEach(t => t.remove()));
-  await page.screenshot({ path: path.join(out, `${id}.png`) });
+  if (id !== 'critter-crossing') await page.screenshot({ path: path.join(out, `${id}.png`) });
   const after = await page.evaluate(() => window.arcadeQA.state());
   if (id === 'sky-shield') {
     await page.evaluate(() => window.arcadeQA.input.tap('alt'));
@@ -84,12 +92,12 @@ const prizeOwned = await page.evaluate(async () => (await import('/arcade/js/cor
 await page.locator('#modal [data-a=close]').dispatchEvent('click');
 await page.evaluate(() => localStorage.setItem('retroarcade3d_v1', '{broken'));
 await page.reload();
-await page.waitForFunction(() => !!window.arcadeQA, { timeout: 45000 });
+await page.waitForFunction(() => !!window.arcadeQA, undefined, { timeout: 45000 });
 const corruptSaveBoot = await page.evaluate(() => window.arcadeQA.state().mode === 'boot');
 const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 mobile.on('pageerror', e => errors.push('mobile: ' + String(e)));
 await mobile.goto(`${base}/arcade/?qa=1`);
-await mobile.waitForFunction(() => !!window.arcadeQA, { timeout: 45000 });
+await mobile.waitForFunction(() => !!window.arcadeQA, undefined, { timeout: 45000 });
 await mobile.locator('#boot-start').dispatchEvent('click');
 const stickBox = await mobile.locator('#stick').boundingBox();
 await mobile.mouse.move(stickBox.x + 15, stickBox.y + stickBox.height / 2);
