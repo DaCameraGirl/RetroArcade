@@ -59,20 +59,22 @@ export function createGame(id, ctx) {
   let vx = 0, vz = 0, facing = 0, targetCount = 0, powerTime = 0, homes = 0, roundTimer = 45, shotsFired = 0;
   const addEnemy = (x, z, size = .4, health = 1, color = game.a) => {
     const m = sphere(size, color); m.position.set(x, size, z); scene.add(m);
-    const e = { mesh: m, x, z, health, size, phase: Math.random() * 6.28, speed: .6 + level * .16 };
+    const e = { mesh: m, x, z, health, size, phase: Math.random() * 6.28, speed: .6 + level * .16,
+      vx: (Math.random() - .5) * 2.4, vz: (Math.random() - .5) * 2.4 };
     enemies.push(e); targetCount++; return e;
   };
-  const enemyModels = { 'spore-runner': 'spiky', 'rock-drift': 'mushnub', 'orbit-siege': 'mech',
+  const enemyModels = { 'spore-runner': 'spiky', 'rock-drift': 'asteroid', 'orbit-siege': 'mech',
     'swarm-strike': 'spider', 'garden-wyrm': 'spider', 'burrow-blaster': 'blob', 'girder-gauntlet': 'mech' };
   function dressEnemy(e, index) {
     const asset = id === 'critter-crossing' ? (e.z < 0 ? null : ['car','sports','taxi','truck'][index % 4]) : enemyModels[id];
-    if (!asset || index > (id === 'critter-crossing' ? 7 : 2) || e.size < .25) return;
+    if (!asset || index > (id === 'rock-drift' ? 100 : id === 'critter-crossing' ? 7 : 2) || e.size < .25) return;
     model(asset, { height: e.size * 2.1 }).then(figure => {
       if (disposed || !enemies.includes(e)) return;
       figure.traverse(o => { o.userData.sharedAsset = true; });
       figure.position.y = -e.size; if (id === 'critter-crossing') figure.rotation.y = Math.PI / 2;
+      if (id === 'rock-drift') figure.rotation.set(e.phase, e.phase * .7, e.phase * .3);
       e.mesh.add(figure); e.mesh.material.visible = false;
-      e.animator = new Animator(figure); e.animator.play('Idle');
+      if (figure.userData.animations?.length) { e.animator = new Animator(figure); e.animator.play('Idle'); }
     }).catch(() => {});
   }
   const addBlock = (x, z, w, d, color = game.a, h = .36) => {
@@ -177,12 +179,25 @@ export function createGame(id, ctx) {
         }
       } else if (!['crossing', 'pogo'].includes(kind) && Input.down('fire')) shoot(0, -1);
     }
-    player.position.x = clamp(player.position.x, -6.6, 6.6);
-    player.position.z = clamp(player.position.z, -6.6, 6.6);
+    if (kind === 'rocks') {
+      if (player.position.x > 6.8) player.position.x = -6.8;
+      if (player.position.x < -6.8) player.position.x = 6.8;
+      if (player.position.z > 6.8) player.position.z = -6.8;
+      if (player.position.z < -6.8) player.position.z = 6.8;
+    } else {
+      player.position.x = clamp(player.position.x, -6.6, 6.6);
+      player.position.z = clamp(player.position.z, -6.6, 6.6);
+    }
     player.visible = invincible <= 0 || Math.floor(elapsed * 14) % 2 === 0;
     if (animator) { animator.play(Math.abs(a.x) + Math.abs(a.y) > .1 ? 'Walk' : 'Idle'); animator.update(dt); }
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i]; b.mesh.position.x += b.dx * b.speed * dt; b.mesh.position.z += b.dz * b.speed * dt; b.life -= dt;
+      if (kind === 'rocks') {
+        if (b.mesh.position.x > 7) b.mesh.position.x = -7;
+        if (b.mesh.position.x < -7) b.mesh.position.x = 7;
+        if (b.mesh.position.z > 7) b.mesh.position.z = -7;
+        if (b.mesh.position.z < -7) b.mesh.position.z = 7;
+      }
       if (kind === 'paddle') {
         if (Math.abs(b.mesh.position.x) > 6.6) { b.dx *= -1; b.mesh.position.x = clamp(b.mesh.position.x, -6.6, 6.6); Audio.sfx('bounce'); }
         if (b.mesh.position.z < -6.4) { b.dz = Math.abs(b.dz); Audio.sfx('bounce'); }
@@ -197,7 +212,15 @@ export function createGame(id, ctx) {
       for (let j = enemies.length - 1; j >= 0; j--) {
         const e = enemies[j]; if (b.mesh.position.distanceTo(e.mesh.position) < e.size + .2) {
           e.health--; if (kind === 'paddle') b.dz *= -1; else remove(bullets, i); Audio.sfx('hit');
-          if (e.health <= 0) { point(kind === 'maze' ? 10 : 100, e.mesh.position); remove(enemies, j); }
+          if (e.health <= 0) {
+            const p = e.mesh.position.clone(), size = e.size;
+            point(kind === 'maze' ? 10 : 100, p); remove(enemies, j);
+            if (kind === 'rocks' && size > .48) for (let n = 0; n < 2; n++) {
+              const child = addEnemy(p.x + (n ? .25 : -.25), p.z, size * .58, 1, '#a1a2a7');
+              child.vx = (n ? 1 : -1) * (1.7 + level * .1); child.vz = -child.vz;
+              dressEnemy(child, 0);
+            }
+          }
           break;
         }
       }
@@ -206,6 +229,12 @@ export function createGame(id, ctx) {
       if (kind === 'maze' || kind === 'crossing') {
         e.mesh.position.x += Math.sin(elapsed * e.speed + e.phase) * dt * (kind === 'maze' ? .7 : 2.8);
         if (kind === 'crossing' && e.mesh.position.x > 7) e.mesh.position.x = -7;
+      } else if (kind === 'rocks') {
+        e.mesh.position.x += e.vx * dt; e.mesh.position.z += e.vz * dt;
+        if (e.mesh.position.x > 7) e.mesh.position.x = -7;
+        if (e.mesh.position.x < -7) e.mesh.position.x = 7;
+        if (e.mesh.position.z > 7) e.mesh.position.z = -7;
+        if (e.mesh.position.z < -7) e.mesh.position.z = 7;
       } else if (kind !== 'paddle' && kind !== 'pogo') {
         e.mesh.position.z += dt * (.12 + level * .04);
         e.mesh.position.x += Math.sin(elapsed * 2 + e.phase) * dt * .35;

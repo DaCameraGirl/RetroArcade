@@ -1,6 +1,6 @@
 # Arcade asset licensing manifest
 
-The files in `assets/models/` are catalogued individually in [`models.json`](assets/models/models.json): each `.glb` entry gives its title, creator, CC0 license, Poly Pizza listing and exact download URL. Poly Pizza hosts work credited to Quaternius, Kenney, Polygonal Mind and CreativeTrio. The original files are kept intact. Models currently used in the lobby and games are listed below; the remaining downloaded files are retained for the planned visual pass.
+The files in `assets/models/` are catalogued individually in [`models.json`](assets/models/models.json): each downloaded `.glb` entry gives its title, creator, CC0 license, Poly Pizza listing and exact download URL. Poly Pizza hosts work credited to Quaternius, Kenney, Polygonal Mind and CreativeTrio. The original downloads are kept intact. `asteroid.glb` is a custom mesh made in Blender 5.1 using the ambientCG Rock030 CC0 maps; [`tools/build_asteroid.py`](../tools/build_asteroid.py) reproduces it. Models currently used in the lobby and games are listed below; the remaining downloaded files are retained for the planned visual pass.
 
 | Model files | Current use |
 | --- | --- |
@@ -10,10 +10,10 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 | `gnome.glb` | Garden Wyrm player |
 | `rabbit.glb` | Pyramid Pogo player and prize |
 | `robot.glb` | Burrow Blaster and Girder Gauntlet player |
-| `spiky.glb`, `mushnub.glb`, `mech.glb`, `spider.glb`, `blob.glb` | Game enemies |
+| `asteroid.glb`, `spiky.glb`, `mech.glb`, `spider.glb`, `blob.glb` | Game enemies |
 | `car.glb`, `sports.glb`, `taxi.glb`, `truck.glb` | Critter Crossing traffic |
 | `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles |
-| `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
+| `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `mushnub.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
 
 The texture sets in `assets/textures/` are catalogued individually in [`textures.json`](assets/textures/textures.json). Each map file (`*_color.jpg`, `*_normal.jpg`, `*_rough.jpg`, `*_metal.jpg`, `*_ao.jpg`) inherits its set's ambientCG source page and CC0 1.0 license. The lobby uses carpet, brick, ceiling, laminate and brushed metal. Game floors use moss, soil, asphalt and rock. The other sets are held for further scene work.
 
