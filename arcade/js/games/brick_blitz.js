@@ -68,14 +68,19 @@ export function createBrickBlitz(ctx) {
   function build() {
     if (bricksMesh) { scene.remove(bricksMesh); bricksMesh.geometry.dispose(); }
     bricks = []; bricksBroken = 0; combo = 0;
-    const rows = Math.min(9, 5 + level), cols = 11;
+    const rows = Math.min(9, 5 + level), cols = 11, pattern = (level - 1) % 5;
     const geo = new THREE.BoxGeometry(1.06, .42, .56);
     bricksMesh = new THREE.InstancedMesh(geo, new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .4, roughness: .2, clearcoat: .8 }), rows * cols);
     for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
       const i = row * cols + col, x = (col - 5) * 1.16, z = -5.75 + row * .8;
+      const active = pattern === 0 ? true
+        : pattern === 1 ? (row + col) % 2 === 0
+        : pattern === 2 ? col !== 3 && col !== 7
+        : pattern === 3 ? Math.abs(col - 5) + Math.abs(row - Math.floor(rows / 2)) <= 5
+        : (row === 0 || row === rows - 1 || col === 0 || col === cols - 1 || (row === 2 && col >= 3 && col <= 7));
       const hp = 1 + (row < 2 ? 1 : 0) + (level > 3 && row === 0 ? 1 : 0);
-      bricks.push({ x, z, hp, maxHp: hp, alive: true });
-      dummy.position.set(x, .32, z); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); bricksMesh.setMatrixAt(i, dummy.matrix);
+      bricks.push({ x, z, hp, maxHp: hp, alive: active });
+      dummy.position.set(x, active ? .32 : -5, z); dummy.scale.setScalar(active ? 1 : .001); dummy.updateMatrix(); bricksMesh.setMatrixAt(i, dummy.matrix);
       bricksMesh.setColorAt(i, new THREE.Color(hp > 1 ? '#cfd6ea' : palette[row % palette.length]));
     }
     bricksMesh.instanceMatrix.needsUpdate = true; bricksMesh.instanceColor.needsUpdate = true; scene.add(bricksMesh);

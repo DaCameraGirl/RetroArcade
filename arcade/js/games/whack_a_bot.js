@@ -1,0 +1,193 @@
+import * as THREE from 'three';
+import { Input } from '../core/input.js';
+import { Audio } from '../core/audio.js';
+import { Save } from '../core/save.js';
+import { Fx, glowSprite } from '../core/fx.js';
+import { model, pbr, disposeTree, Animator } from '../core/assets.js';
+
+const clamp = THREE.MathUtils.clamp;
+
+const BOARD_CONFIGS = [
+  { name: 'CLASSIC 3×3', coords: [[-2.4, -2.4], [0, -2.4], [2.4, -2.4], [-2.4, 0], [0, 0], [2.4, 0], [-2.4, 2.4], [0, 2.4], [2.4, 2.4]] },
+  { name: 'TWIN BANKS 3×4', coords: [[-3.3, -2.2], [-1.3, -2.2], [1.3, -2.2], [3.3, -2.2], [-3.3, 0], [-1.3, 0], [1.3, 0], [3.3, 0], [-3.3, 2.2], [-1.3, 2.2], [1.3, 2.2], [3.3, 2.2]] },
+  { name: 'DIAMOND RING', coords: [[0, -3.2], [-2.2, -1.6], [2.2, -1.6], [-3.4, 0], [0, 0], [3.4, 0], [-2.2, 1.6], [2.2, 1.6], [0, 3.2]] },
+  { name: 'OVERDRIVE 4×4', coords: [[-3.0, -3.0], [-1.0, -3.0], [1.0, -3.0], [3.0, -3.0], [-3.0, -1.0], [-1.0, -1.0], [1.0, -1.0], [3.0, -1.0], [-3.0, 1.0], [-1.0, 1.0], [1.0, 1.0], [3.0, 1.0], [-3.0, 3.0], [-1.0, 3.0], [1.0, 3.0], [3.0, 3.0]] },
+];
+
+function buildBotVisual(kind) {
+  const g = new THREE.Group();
+  const color = kind === 'gold' ? 0xffe048 : kind === 'bomb' ? 0xff3b52 : kind === 'boss' ? 0xc84bff : 0x48d8ff;
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .35, metalness: .6, roughness: .22, clearcoat: .8 });
+  const r = kind === 'boss' ? .52 : .35;
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(r * .85, r, r * 1.3, 12), bodyMat);
+  torso.position.y = r * .65; g.add(torso);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(r * 1.2, r * .9, r * 1.0), bodyMat);
+  head.position.y = r * 1.65; g.add(head);
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xffe448 : 0xffffff }));
+    eye.position.set(sx * r * .3, r * 1.7, r * .48); g.add(eye);
+  }
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, r * .7, 6), new THREE.MeshStandardMaterial({ color: 0xd0d8e8, metalness: .8 }));
+  ant.position.y = r * 2.35; g.add(ant);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(r * .18, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xff2840 : 0x78ff9a }));
+  bulb.position.y = r * 2.75; g.add(bulb);
+  return g;
+}
+
+export function createWhackABot(ctx) {
+  const id = 'whack-a-bot';
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0c051c'); scene.fog = new THREE.Fog('#0c051c', 16, 40);
+  scene.add(new THREE.HemisphereLight(0xc2d8ff, 0x241038, 2.3));
+  const key = new THREE.DirectionalLight(0xffd4ff, 2.1); key.position.set(-5, 11, 7); scene.add(key);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
+  camera.position.set(0, 9.8, 10.6); camera.lookAt(0, .2, 0);
+
+  // Neon arcade Whack-A-Bot table cabinet surface
+  const table = new THREE.Mesh(new THREE.BoxGeometry(9.2, .45, 9.2), pbr('laminate', { repeat: 3, color: 0x2b1b4a }));
+  table.position.y = -.24; scene.add(table);
+  for (const [bx, bz, w, d, c] of [[0, -4.6, 9.4, .22, 0xff4fd8], [0, 4.6, 9.4, .22, 0x3ff6ff], [-4.6, 0, .22, 9.4, 0xff4fd8], [4.6, 0, .22, 9.4, 0x3ff6ff]]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w, .32, d), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+    rail.position.set(bx, .12, bz); scene.add(rail);
+  }
+
+  const fx = new Fx(scene, ctx.renderer.preset.particles, 650);
+  const boardGroup = new THREE.Group(); scene.add(boardGroup);
+
+  // Mechanical mallet cursor
+  const mallet = new THREE.Group(); mallet.position.set(0, 1.4, 0); scene.add(mallet);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 1.4, 10), new THREE.MeshStandardMaterial({ color: 0xffe048, metalness: .6, roughness: .25 }));
+  handle.rotation.x = Math.PI / 2; handle.position.z = .7; mallet.add(handle);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .85, 14), new THREE.MeshPhysicalMaterial({ color: 0xff3fb4, emissive: 0x620842, emissiveIntensity: .5, metalness: .55, roughness: .2, clearcoat: 1 }));
+  head.rotation.z = Math.PI / 2; mallet.add(head);
+  mallet.add(glowSprite('#ff4fd8', 1.2, .35));
+
+  const ringGeo = new THREE.TorusGeometry(.68, .08, 8, 22);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
+  const pitGeo = new THREE.CylinderGeometry(.62, .62, .1, 20);
+  const pitMat = new THREE.MeshBasicMaterial({ color: 0x05020a });
+
+  let holes = [], round = 1, score = 0, lives = 3, combo = 0, timeLeft = 35, state = 'ready', elapsed = 0, spawnClock = .6, swing = 0, shotsFired = 0, whacks = 0, cursorX = 0, cursorZ = 0, disposed = false;
+
+  const diffMult = () => Save.settings.difficulty === 'hard' ? 1.35 : Save.settings.difficulty === 'normal' ? .8 : 1.0;
+
+  function hud() {
+    ctx.hud({ score, hi: Save.hi(id), level: `ROUND ${round} · ${Math.ceil(timeLeft)}s · ×${Math.min(5, 1 + Math.floor(combo / 3))}`, lives: '♥'.repeat(Math.max(0, lives)), title: 'WHACK-A-BOT' });
+  }
+
+  function buildBoard() {
+    while (boardGroup.children.length) boardGroup.remove(boardGroup.children[0]);
+    holes = [];
+    const cfg = BOARD_CONFIGS[(round - 1) % BOARD_CONFIGS.length];
+    for (const [x, z] of cfg.coords) {
+      const pit = new THREE.Mesh(pitGeo, pitMat); pit.position.set(x, .01, z); boardGroup.add(pit);
+      const rim = new THREE.Mesh(ringGeo, ringMat); rim.rotation.x = Math.PI / 2; rim.position.set(x, .04, z); boardGroup.add(rim);
+      const holder = new THREE.Group(); holder.position.set(x, -.8, z); holder.visible = false; boardGroup.add(holder);
+      holes.push({ x, z, holder, active: false, kind: 'std', hp: 1, timer: 0, rise: 0 });
+    }
+    timeLeft = 35;
+    spawnClock = .45;
+    hud();
+    Audio.sfx('levelup');
+  }
+
+  function popBot(hole) {
+    while (hole.holder.children.length) hole.holder.remove(hole.holder.children[0]);
+    const isBoss = round % 3 === 0 && !holes.some(h => h.active && h.kind === 'boss') && Math.random() < .25;
+    const r = Math.random();
+    const kind = isBoss ? 'boss' : r < .16 ? 'gold' : r < .32 ? 'bomb' : 'std';
+    hole.kind = kind;
+    hole.hp = kind === 'boss' ? 3 : 1;
+    hole.active = true;
+    hole.rise = 0;
+    hole.timer = (kind === 'gold' ? 1.15 : kind === 'boss' ? 3.2 : 1.75) / diffMult() / (1 + round * .06);
+    hole.holder.add(buildBotVisual(kind));
+    hole.holder.visible = true;
+    Audio.sfx('pop', { vol: .35 });
+  }
+
+  function whackAt(wx, wz) {
+    swing = 1; shotsFired++;
+    Audio.sfx('whoosh', { vol: .5 });
+    const target = holes.filter(h => h.active).sort((a, b) => Math.hypot(a.x - wx, a.z - wz) - Math.hypot(b.x - wx, b.z - wz))[0];
+    if (target && Math.hypot(target.x - wx, target.z - wz) < 1.35) {
+      if (target.kind === 'bomb') {
+        target.active = false; target.holder.visible = false;
+        combo = 0; lives--; Audio.sfx('explode');
+        fx.explosion(new THREE.Vector3(target.x, .5, target.z), 0xff3b52, 1.0);
+        hud();
+        if (lives <= 0) { state = 'over'; ctx.gameOver(score); }
+        return;
+      }
+      target.hp--;
+      whacks++;
+      if (target.hp > 0) {
+        Audio.sfx('brick'); fx.burst(new THREE.Vector3(target.x, .7, target.z), 0xc84bff, 10);
+        return;
+      }
+      target.active = false; target.holder.visible = false;
+      combo++;
+      const mult = Math.min(5, 1 + Math.floor(combo / 3));
+      const pts = (target.kind === 'gold' ? 350 : target.kind === 'boss' ? 600 : 100) * mult;
+      score += pts;
+      if (target.kind === 'gold') timeLeft += 2;
+      if (combo >= 10) ctx.achieve(`${id}:combo`);
+      if (score >= 12000) ctx.achieve(`${id}:score`);
+      fx.burst(new THREE.Vector3(target.x, .6, target.z), target.kind === 'gold' ? 0xffe048 : 0x3ff6ff, 18);
+      fx.ring(new THREE.Vector3(target.x, .1, target.z), 0xff4fd8, 1.1);
+      Audio.sfx(target.kind === 'gold' ? 'power' : 'hit');
+      hud();
+    } else {
+      combo = 0;
+      hud();
+    }
+  }
+
+  function update(dt) {
+    if (state !== 'playing') return;
+    dt = Math.min(dt, .05); elapsed += dt; timeLeft -= dt; spawnClock -= dt;
+    swing = Math.max(0, swing - dt * 7);
+
+    const a = Input.axis();
+    if (Math.abs(a.x) + Math.abs(a.y) > .1) {
+      cursorX = clamp(cursorX + a.x * dt * 8.5, -3.8, 3.8);
+      cursorZ = clamp(cursorZ - a.y * dt * 8.5, -3.8, 3.8);
+    } else if (Input.pointer.moved || Input.pointer.down) {
+      cursorX = clamp(Input.pointer.ndcX * 4.5, -3.8, 3.8);
+      cursorZ = clamp(-Input.pointer.ndcY * 4.5, -3.8, 3.8);
+    }
+    mallet.position.set(cursorX, 1.25 - Math.sin(swing * Math.PI) * .85, cursorZ);
+    mallet.rotation.x = -Math.sin(swing * Math.PI) * .95;
+
+    if (Input.pressed('fire') || Input.pointer.clicked) whackAt(cursorX, cursorZ);
+
+    if (spawnClock <= 0) {
+      const free = holes.filter(h => !h.active);
+      if (free.length) popBot(free[Math.floor(Math.random() * free.length)]);
+      spawnClock = Math.max(.28, (.95 - round * .08) / diffMult());
+    }
+
+    for (const h of holes) {
+      if (!h.active) continue;
+      h.rise = Math.min(1, h.rise + dt * 7);
+      h.holder.position.y = -.8 + h.rise * .85;
+      h.holder.rotation.y = Math.sin(elapsed * 5 + h.x) * .25;
+      h.timer -= dt;
+      if (h.timer <= 0) { h.active = false; h.holder.visible = false; }
+    }
+
+    if (timeLeft <= 0) {
+      round++;
+      buildBoard();
+    }
+    fx.update(dt, camera);
+    hud();
+  }
+
+  return { id, title: 'WHACK-A-BOT', scene, camera,
+    start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); buildBoard(); },
+    update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
+    restart() { score = 0; lives = 3; round = 1; combo = 0; elapsed = 0; shotsFired = whacks = 0; state = 'playing'; buildBoard(); },
+    dispose() { disposed = true; fx.dispose(); disposeTree(scene); ringGeo.dispose(); ringMat.dispose(); pitGeo.dispose(); pitMat.dispose(); },
+    qa() { return { id, score, lives, level: round, state, holes: holes.length, activeBots: holes.filter(h => h.active).length, shotsFired, whacks, bullets: 0, player: [cursorX, 0, cursorZ], elapsed }; },
+  };
+}

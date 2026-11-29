@@ -145,15 +145,14 @@ export function createSkyJoust(ctx) {
 
   const rockMat = pbr('rock', { repeat: 2, color: 0x625a78 });
   const grassMat = pbr('grass', { repeat: 2, color: 0x4ca858 });
-  const platData = [
-    { x: -4, y: .4, w: 3.3 }, { x: 3.6, y: .4, w: 3.1 },
-    { x: 0, y: 2.6, w: 2.9, fall: true }, { x: -3.2, y: 4.5, w: 2.5 },
-    { x: 4.1, y: 4.3, w: 2.7 }, { x: 0, y: -1.1, w: 4.2 },
+  const WAVE_LAYOUTS = [
+    [{ x: -4, y: .4, w: 3.3 }, { x: 3.6, y: .4, w: 3.1 }, { x: 0, y: 2.6, w: 2.9, fall: true }, { x: -3.2, y: 4.5, w: 2.5 }, { x: 4.1, y: 4.3, w: 2.7 }, { x: 0, y: -1.1, w: 4.2 }],
+    [{ x: 0, y: 3.8, w: 3.2, fall: true }, { x: -4.4, y: 1.8, w: 3.0 }, { x: 4.4, y: 1.8, w: 3.0 }, { x: -2.2, y: -.4, w: 2.6 }, { x: 2.2, y: -.4, w: 2.6 }],
+    [{ x: -4.8, y: 3.6, w: 2.8 }, { x: 4.8, y: 3.6, w: 2.8 }, { x: 0, y: 1.5, w: 4.4, fall: true }, { x: -3.8, y: -.9, w: 2.6 }, { x: 3.8, y: -.9, w: 2.6 }],
+    [{ x: -2.5, y: 4.4, w: 2.4 }, { x: 2.5, y: 4.4, w: 2.4 }, { x: -4.6, y: 1.2, w: 2.6 }, { x: 0, y: 2.0, w: 2.2, fall: true }, { x: 4.6, y: 1.2, w: 2.6 }, { x: 0, y: -1.0, w: 3.6 }],
   ];
-  for (const p of platData) {
-    const mesh = buildStoneIsland(p.w, rockMat, grassMat, !!p.fall);
-    mesh.position.set(p.x, p.y, 0); scene.add(mesh);
-  }
+  const islandGroup = new THREE.Group(); scene.add(islandGroup);
+  let platData = WAVE_LAYOUTS[0];
 
   const enemyPalettes = [
     [0xff5478, 0x523448, 0xff2850], [0xc658ff, 0x3b2a58, 0xe862ff],
@@ -182,6 +181,12 @@ export function createSkyJoust(ctx) {
   function build() {
     for (const e of enemies) scene.remove(e.mesh); enemies = [];
     for (const e of eggs) scene.remove(e.mesh); eggs = [];
+    while (islandGroup.children.length) islandGroup.remove(islandGroup.children[0]);
+    platData = WAVE_LAYOUTS[(level - 1) % WAVE_LAYOUTS.length];
+    for (const p of platData) {
+      const mesh = buildStoneIsland(p.w, rockMat, grassMat, !!p.fall);
+      mesh.position.set(p.x, p.y, 0); islandGroup.add(mesh);
+    }
     const count = Math.min(8, 3 + level);
     for (let i = 0; i < count; i++) setTimeout(() => { if (state === 'playing') spawnEnemy(level % 3 === 0 && i === count - 1); }, i * 650);
     hud(); Audio.sfx('levelup');

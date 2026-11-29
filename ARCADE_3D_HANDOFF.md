@@ -1,5 +1,15 @@
 # RetroArcade 3D implementation status
 
+## 2026-11-28 Phase 4 Level Diversity & 15th Cabinet (Whack-A-Bot) Checkpoint
+
+- **Whack-A-Bot (15th Cabinet)** (`arcade/js/games/whack_a_bot.js`): Added 3D whack-a-mole arcade table with 4 rotating board layouts (`Classic 3×3`, `Twin Banks 3×4`, `Diamond Ring`, `Overdrive 4×4`), standard/gold/bomb/boss bots, mechanical neon mallet swings, combo multipliers (`×1`–`×5`), difficulty scaling, `g-whack` soundtrack, and cabinet side/marquee art (`qa/arcade3d/whack-a-bot.png`).
+- **Level Diversity Overhaul**:
+  - **Girder Gauntlet** (`arcade/js/games/girder_gauntlet.js`): Replaced the single repeating stage with 4 distinct floor configurations (`Crane Tower`, `Rivet Gaps & Lifts`, `Foundry Criss-Cross`, `Boss Summit`) featuring broken girder jumping gaps, moving vertical elevators, varied ladder positions, and patrolling flame-spark hazards.
+  - **Feather Fury** (`arcade/js/games/feather_fury.js`): 30 unique fortress configurations across 8 architectural archetypes, varied materials (`wood`, `ice`, `stone`), elevations, and curated bird squads.
+  - **Garden of Doom** (`arcade/js/games/garden_of_doom.js`): 30 unique layouts with per-level environmental obstacles (mossy boulders, garden ponds, midnight gravestones), varied starting sun, and wave counts.
+  - **Brick Blitz, Orbit Siege, Swarm Strike, Sky Joust, Burrow Blaster**: Added distinct multi-pattern brick walls, invader/swarm formations, island layouts, and pre-dug tunnel chambers per level/wave.
+- **Automated Diversity & Visual Contact Sheet** (`tests/arcade3d-diversity.mjs`): Verified `30/30` unique Feather Fury configurations, `30/30` unique Garden of Doom configurations, and `4/4` unique Girder Gauntlet floors, and generated `qa/arcade3d/level-diversity-contact-sheet.png` (18 thumbnails).
+
 ## 2026-11-28 Phase 3 Character Quality, Gameplay Depth & 60-Level Verification
 
 - **Garden of Doom** (`arcade/js/games/garden_of_doom.js`): Expressive 3D plant characters (eyes, eyebrows, leaves, stems, silhouettes, idle/attack-recoil/hurt animations), 3-tier plant upgrades on occupied tiles (`75`/`150` sun, golden crown + faster/twin/triple fire), larger animated GLB creatures (`monster`, `emperor_scorpion`, `gator`) with floating HP bars, icy frost shells when chilled, spin-shrink defeat animations, custom crowned bosses every 5th level with minion summons, and 3 10-level biomes (Sunny Meadow, Sunset Patio, Midnight Graveyard).

@@ -81,23 +81,111 @@ function buildTargetMesh(isBoss) {
 
 function levelBlueprint(lv) {
   const blocks = [], targets = [];
-  const baseX = 2.6, towerCount = 1 + Math.min(2, Math.floor((lv - 1) / 8));
-  for (let t = 0; t < towerCount; t++) {
-    const cx = baseX + t * 2.35;
-    const floors = 1 + Math.min(3, Math.floor((lv + t) / 4));
-    const matA = lv % 3 === 0 ? 'stone' : lv % 2 === 0 ? 'ice' : 'wood';
-    const matB = lv > 10 ? 'stone' : 'wood';
+  const arch = (lv - 1) % 8;
+  const matA = lv % 3 === 0 ? 'stone' : lv % 2 === 0 ? 'ice' : 'wood';
+  const matB = lv > 15 ? 'stone' : lv > 7 ? 'wood' : 'ice';
+  const baseX = 1.3 + ((lv * 7) % 11) * .16;
+
+  if (arch === 0) {
+    // Classic Tower + Side Guard
+    const floors = 1 + Math.min(3, Math.floor((lv + 2) / 6));
     for (let f = 0; f < floors; f++) {
       const y0 = f * 1.15;
-      blocks.push({ x: cx - .62, y: y0 + .45, w: .24, h: .9, mat: f === 0 ? matB : matA });
-      blocks.push({ x: cx + .62, y: y0 + .45, w: .24, h: .9, mat: f === 0 ? matB : matA });
-      blocks.push({ x: cx, y: y0 + 1.0, w: 1.55, h: .2, mat: matA });
-      if (f === 0 || (lv > 6 && f === floors - 1)) {
-        targets.push({ x: cx, y: y0 + .32, boss: lv % 5 === 0 && t === 0 && f === floors - 1 });
-      }
+      blocks.push({ x: baseX - .65, y: y0 + .45, w: .24, h: .9, mat: f === 0 ? matB : matA });
+      blocks.push({ x: baseX + .65, y: y0 + .45, w: .24, h: .9, mat: f === 0 ? matB : matA });
+      blocks.push({ x: baseX, y: y0 + 1.0, w: 1.6, h: .2, mat: matA });
+      targets.push({ x: baseX, y: y0 + .32, boss: lv % 5 === 0 && f === floors - 1 });
     }
+    if (lv > 1) {
+      blocks.push({ x: baseX + 2.2, y: .55, w: .32, h: 1.1, mat: 'stone' });
+      targets.push({ x: baseX + 3.0, y: .32, boss: false });
+    }
+  } else if (arch === 1) {
+    // Twin Keeps with Bridge
+    for (const dx of [0, 2.6]) {
+      blocks.push({ x: baseX + dx - .55, y: .45, w: .24, h: .9, mat: matB });
+      blocks.push({ x: baseX + dx + .55, y: .45, w: .24, h: .9, mat: matB });
+      blocks.push({ x: baseX + dx, y: 1.0, w: 1.35, h: .2, mat: matA });
+      targets.push({ x: baseX + dx, y: .32, boss: false });
+    }
+    blocks.push({ x: baseX + 1.3, y: 1.2, w: 2.2, h: .2, mat: 'wood' });
+    targets.push({ x: baseX + 1.3, y: 1.55, boss: lv % 5 === 0 });
+  } else if (arch === 2) {
+    // Stepped Pyramid
+    for (let step = 0; step < 3; step++) {
+      const cx = baseX + step * 1.15, h = 1 + (step === 1 ? 1 : 0);
+      for (let f = 0; f < h; f++) {
+        blocks.push({ x: cx - .45, y: f * 1.1 + .45, w: .22, h: .9, mat: step === 1 ? matB : matA });
+        blocks.push({ x: cx + .45, y: f * 1.1 + .45, w: .22, h: .9, mat: step === 1 ? matB : matA });
+        blocks.push({ x: cx, y: f * 1.1 + 1.0, w: 1.15, h: .2, mat: matA });
+      }
+      targets.push({ x: cx, y: .32, boss: step === 1 && lv % 5 === 0 });
+    }
+  } else if (arch === 3) {
+    // Ice Vault & Stone Shield Wall
+    blocks.push({ x: baseX - .8, y: .75, w: .28, h: 1.5, mat: 'stone' });
+    blocks.push({ x: baseX + .8, y: .45, w: .24, h: .9, mat: 'ice' });
+    blocks.push({ x: baseX + 2.0, y: .45, w: .24, h: .9, mat: 'ice' });
+    blocks.push({ x: baseX + 1.4, y: 1.0, w: 1.5, h: .2, mat: 'ice' });
+    blocks.push({ x: baseX + 1.4, y: 1.55, w: .24, h: .9, mat: 'wood' });
+    targets.push({ x: baseX + 1.4, y: .32, boss: false });
+    targets.push({ x: baseX + 1.4, y: 2.2, boss: lv % 5 === 0 });
+  } else if (arch === 4) {
+    // Elevated Sky Archway
+    for (const dx of [-.7, .7, 2.2]) {
+      blocks.push({ x: baseX + dx, y: .6, w: .26, h: 1.2, mat: 'stone' });
+    }
+    blocks.push({ x: baseX + .75, y: 1.3, w: 3.3, h: .22, mat: 'wood' });
+    blocks.push({ x: baseX + .2, y: 1.85, w: .22, h: .9, mat: matA });
+    blocks.push({ x: baseX + 1.3, y: 1.85, w: .22, h: .9, mat: matA });
+    blocks.push({ x: baseX + .75, y: 2.4, w: 1.4, h: .2, mat: matB });
+    targets.push({ x: baseX, y: .32, boss: false });
+    targets.push({ x: baseX + .75, y: 1.65, boss: lv % 5 === 0 });
+  } else if (arch === 5) {
+    // Triple Pillar Gauntlet
+    for (let i = 0; i < 3; i++) {
+      const cx = baseX + i * 1.45;
+      blocks.push({ x: cx, y: .55 + i * .25, w: .32, h: 1.1 + i * .5, mat: i === 0 ? 'stone' : i === 1 ? 'wood' : 'ice' });
+      targets.push({ x: cx + .55, y: .32, boss: i === 2 && lv % 5 === 0 });
+    }
+  } else if (arch === 6) {
+    // Bunker & Lookout Tower
+    blocks.push({ x: baseX, y: .45, w: .26, h: .9, mat: 'stone' });
+    blocks.push({ x: baseX + 1.2, y: .45, w: .26, h: .9, mat: 'stone' });
+    blocks.push({ x: baseX + .6, y: 1.0, w: 1.55, h: .22, mat: 'stone' });
+    targets.push({ x: baseX + .6, y: .32, boss: false });
+    for (let f = 0; f < 2; f++) {
+      blocks.push({ x: baseX + 2.4, y: f * 1.1 + .45, w: .24, h: .9, mat: 'wood' });
+      blocks.push({ x: baseX + 3.4, y: f * 1.1 + .45, w: .24, h: .9, mat: 'wood' });
+      blocks.push({ x: baseX + 2.9, y: f * 1.1 + 1.0, w: 1.3, h: .2, mat: 'ice' });
+    }
+    targets.push({ x: baseX + 2.9, y: 1.45, boss: lv % 5 === 0 });
+  } else {
+    // Citadel Fortress
+    for (let f = 0; f < 3; f++) {
+      const y0 = f * 1.1;
+      blocks.push({ x: baseX - .8, y: y0 + .45, w: .26, h: .9, mat: f === 0 ? 'stone' : matA });
+      blocks.push({ x: baseX + .8, y: y0 + .45, w: .26, h: .9, mat: f === 0 ? 'stone' : matA });
+      blocks.push({ x: baseX, y: y0 + 1.0, w: 1.9, h: .2, mat: matB });
+    }
+    blocks.push({ x: baseX + 2.3, y: .45, w: .26, h: .9, mat: 'ice' });
+    blocks.push({ x: baseX + 3.3, y: .45, w: .26, h: .9, mat: 'ice' });
+    blocks.push({ x: baseX + 2.8, y: 1.0, w: 1.3, h: .2, mat: 'wood' });
+    targets.push({ x: baseX, y: .32, boss: false });
+    targets.push({ x: baseX, y: 2.55, boss: true });
+    targets.push({ x: baseX + 2.8, y: .32, boss: false });
   }
-  return { blocks, targets };
+
+  // Distinct bird squads per level
+  const squads = [
+    [0, 1, 2, 3],
+    [1, 1, 2, 3],
+    [2, 2, 0, 3],
+    [3, 0, 1, 2],
+    [0, 2, 3, 3],
+  ];
+  const birdOrder = squads[(lv - 1) % squads.length];
+  return { blocks, targets, birdOrder, arch };
 }
 
 export function createFeatherFury(ctx) {
@@ -243,7 +331,7 @@ export function createFeatherFury(ctx) {
       mesh.position.set(td.x, td.y, 0); scene.add(mesh);
       targets.push({ mesh, hp: td.boss ? 5 : 2, vy: 0, alive: true, boss: td.boss });
     }
-    queue = [BIRD_TYPES[0], BIRD_TYPES[1], BIRD_TYPES[2], BIRD_TYPES[3]];
+    queue = (bp.birdOrder || [0, 1, 2, 3]).map(idx => BIRD_TYPES[idx]);
     aimAngle = .62; aimPower = 13.8; settleTimer = 0;
     loadNextBird();
     Audio.sfx('levelup');
@@ -429,6 +517,6 @@ export function createFeatherFury(ctx) {
     resume() { if (state === 'paused') { state = 'playing'; renderDock(); } },
     restart() { score = 0; elapsed = 0; shotsFired = 0; state = 'playing'; build(); },
     dispose() { dock.remove(); document.getElementById('feather-levels')?.remove(); fx.dispose(); disposeTree(scene); dotGeo.dispose(); dotMat.dispose(); },
-    qa() { return { id, score, lives: queue.length + activeBirds.length, level: currentLevel, state, enemies: targets.filter(t => t.alive).length, blocks: blocks.length, shotsFired, bullets: activeBirds.length, aimAngle, aimPower, player: [SLING_X, SLING_Y, 0], elapsed }; },
+    qa() { return { id, score, lives: queue.length + activeBirds.length, level: currentLevel, state, enemies: targets.filter(t => t.alive).length, blocks: blocks.length, sig: `${blocks.length}:${targets.length}:${queue.map(b=>b.id[0]).join('')}:${blocks.map(b=>b.x.toFixed(2)+b.mat[0]).join(',')}`, shotsFired, bullets: activeBirds.length, aimAngle, aimPower, player: [SLING_X, SLING_Y, 0], elapsed }; },
   };
 }

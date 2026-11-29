@@ -107,21 +107,21 @@ export function createRoom() {
   // Cabinets face the center aisle in two long banks.
   const cabinets = GAMES.map((game, i) => {
     const cabinet = buildCabinet(game);
-    const side = i < 7 ? -1 : 1;
-    const lane = i < 7 ? i : i - 7;
-    cabinet.group.position.set(side * 6.5, 0, -7.6 + lane * 2.4);
+    const side = i < 8 ? -1 : 1;
+    const lane = i < 8 ? i : i - 8;
+    cabinet.group.position.set(side * 6.5, 0, -7.8 + lane * 2.2);
     cabinet.group.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     scene.add(cabinet.group);
-    const platform = box(scene, [1.6, .055, 1.55], [side * 6.5, .02, -7.6 + lane * 2.4], neon(game.a));
+    const platform = box(scene, [1.6, .055, 1.55], [side * 6.5, .02, -7.8 + lane * 2.2], neon(game.a));
     platform.material = new THREE.MeshBasicMaterial({ color: game.a, transparent: true, opacity: .15 });
     const posterTex = sideArtTexture(game);
     const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.65), new THREE.MeshStandardMaterial({ map: posterTex, emissiveMap: posterTex, emissive: 0xffffff, emissiveIntensity: .3, roughness: .38, side: THREE.DoubleSide }));
-    poster.position.set(side * 8.74, 3.55, -7.6 + lane * 2.4); poster.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(poster);
-    box(scene, [.06, 1.79, 1.34], [side * 8.81, 3.55, -7.6 + lane * 2.4], brass);
+    poster.position.set(side * 8.74, 3.55, -7.8 + lane * 2.2); poster.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(poster);
+    box(scene, [.06, 1.79, 1.34], [side * 8.81, 3.55, -7.8 + lane * 2.2], brass);
     return cabinet;
   });
   for (let i = 0; i < GAMES.length; i++) {
-    const side = i < 7 ? -1 : 1, lane = i < 7 ? i : i - 7, z = -7.6 + lane * 2.4;
+    const side = i < 8 ? -1 : 1, lane = i < 8 ? i : i - 8, z = -7.8 + lane * 2.2;
     model('stool', { height: .65 }).then(figure => { figure.position.set(side * 4.8, 0, z); figure.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(figure); }).catch(() => {});
   }
   for (const [x, z] of [[-7.8, -9.4], [7.8, -9.4], [-7.8, 9.3], [7.8, 9.3], [-8.1, 0], [8.1, 0]]) {

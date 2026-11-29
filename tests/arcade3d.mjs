@@ -23,7 +23,7 @@ if (!await page.evaluate(() => !!window.arcadeQA)) throw new Error(`Boot failed:
 await page.locator('#boot-start').dispatchEvent('click');
 await page.waitForTimeout(2200);
 await page.screenshot({ path: path.join(out, 'lobby.png') });
-const ids = ['spore-runner','brick-blitz','rock-drift','orbit-siege','swarm-strike','sky-shield','critter-crossing','garden-wyrm','pyramid-pogo','burrow-blaster','girder-gauntlet','feather-fury','sky-joust','garden-of-doom'];
+const ids = ['spore-runner','brick-blitz','rock-drift','orbit-siege','swarm-strike','sky-shield','critter-crossing','garden-wyrm','pyramid-pogo','burrow-blaster','girder-gauntlet','feather-fury','sky-joust','garden-of-doom','whack-a-bot'];
 for (const id of ids) {
   await page.evaluate(id => window.arcadeQA.enter(id), id);
   await page.waitForFunction(id => window.arcadeQA.state().game?.id === id, id, { timeout: 15000 });
@@ -84,6 +84,7 @@ for (const id of ids) {
   if (id === 'feather-fury') mechanicChecks.push({ id, pass: after.game.shotsFired > 0 && after.game.blocks >= 1 });
   if (id === 'sky-joust') mechanicChecks.push({ id, pass: after.game.shotsFired > 0 && after.game.enemies >= 1 });
   if (id === 'garden-of-doom') mechanicChecks.push({ id, pass: after.game.plants >= 1 && after.game.shotsFired >= 1 });
+  if (id === 'whack-a-bot') mechanicChecks.push({ id, pass: after.game.holes >= 9 && after.game.shotsFired >= 1 });
   const changed = after.game.score !== before.game.score || after.game.bullets !== before.game.bullets || after.game.shotsFired !== before.game.shotsFired ||
     after.game.player.some((v, i) => Math.abs(v - before.game.player[i]) > .05) || after.game.lives !== before.game.lives;
   assertions.push({ id, gameplayChanged: changed });
@@ -167,4 +168,4 @@ const report = { base, date: new Date().toISOString(), browser: await browser.ve
 await fs.writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 await browser.close();
 console.log(JSON.stringify({ errors: errors.length, externalRequests: externalRequests.length, corruptSaveBoot, hiddenPaused, geometrySamples, geometryStable, skyBatterySwitch, audioAllRunning: audioChecks.every(a => a.running && a.music), mechanicChecks, webglFallback, casinoFrogOpens, ticketAfterGame, prizeOwned, mobileMode: mobileState.mode, mobileDidFire: !!mobileDidFire, mobileExited: !!mobileExited, mobilePosition: mobileState.lobbyPosition, gameplayChanged: assertions.filter(a => a.gameplayChanged).length, games: results.length, gpuRenderer: results[0]?.gpuRenderer, fps: results.map(x => x.fps) }, null, 2));
-if (errors.length || externalRequests.length || !corruptSaveBoot || !hiddenPaused || !geometryStable || !skyBatterySwitch || audioChecks.some(a => !a.running || !a.music) || mechanicChecks.some(x=>!x.pass) || !webglFallback || !casinoFrogOpens || ticketAfterGame <= 0 || !prizeOwned || results.length !== 14 || assertions.some(a => !a.gameplayChanged) || mobileState.mode !== 'playing' || !mobileDidFire || !mobileExited) process.exitCode = 1;
+if (errors.length || externalRequests.length || !corruptSaveBoot || !hiddenPaused || !geometryStable || !skyBatterySwitch || audioChecks.some(a => !a.running || !a.music) || mechanicChecks.some(x=>!x.pass) || !webglFallback || !casinoFrogOpens || ticketAfterGame <= 0 || !prizeOwned || results.length !== 15 || assertions.some(a => !a.gameplayChanged) || mobileState.mode !== 'playing' || !mobileDidFire || !mobileExited) process.exitCode = 1;

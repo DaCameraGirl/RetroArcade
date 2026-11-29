@@ -193,8 +193,26 @@ export function createGardenOfDoom(ctx) {
   const progress = loadProgress();
   let currentLevel = progress.unlocked;
   let selectedCard = 0, cursorLane = 2, cursorCol = 2;
-  let plants = [], enemies = [], shots = [], sunOrbs = [], mowers = [], cooldowns = PLANTS.map(() => 0);
+  let plants = [], enemies = [], shots = [], sunOrbs = [], mowers = [], obstacles = [], cooldowns = PLANTS.map(() => 0);
   let score = 0, lives = 1, sun = 100, state = 'ready', elapsed = 0, spawnTimer = 1, skySunTimer = 4, spawnedCount = 0, totalWave = 10, shotsFired = 0, disposed = false;
+
+  function levelConfig(lv) {
+    const obs = [];
+    const count = lv === 1 ? 0 : 1 + ((lv - 2) % 4);
+    for (let i = 0; i < count; i++) {
+      const col = 3 + ((lv * 2 + i * 3) % 5);
+      const lane = (lv + i * 2) % LANES;
+      if (!obs.some(o => o.col === col && o.lane === lane)) {
+        obs.push({ col, lane, kind: lv > 20 ? 'grave' : (lv + i) % 2 ? 'boulder' : 'pond' });
+      }
+    }
+    return {
+      obstacles: obs,
+      startSun: 100 + ((lv % 3) * 25) + Math.min(75, Math.floor(lv / 3) * 15),
+      waveCount: 6 + lv * 2,
+      spawnInterval: Math.max(.65, 3.0 - lv * .07),
+    };
+  }
 
   const ENEMY_TYPES = [
     { id: 'zombie', asset: 'monster', hp: 5, speed: .45, dmg: 1, height: 1.25, score: 80, tint: 0x68c47a },
@@ -267,6 +285,7 @@ export function createGardenOfDoom(ctx) {
   }
 
   function plantOrUpgradeAt(col, lane) {
+    if (obstacles.some(o => o.col === col && o.lane === lane)) { Audio.sfx('hit', { vol: .25 }); return false; }
     const existing = plants.find(p => p.col === col && p.lane === lane);
     if (existing) {
       if (existing.tier >= 3) return false;
@@ -345,20 +364,37 @@ export function createGardenOfDoom(ctx) {
     for (const s of shots) scene.remove(s.mesh); shots = [];
     for (const o of sunOrbs) scene.remove(o.mesh); sunOrbs = [];
     for (const m of mowers) scene.remove(m.mesh); mowers = [];
+    for (const ob of obstacles) scene.remove(ob.mesh); obstacles = [];
   }
 
   function build() {
     clearBoard();
-    // Biome theme per 10-level chapter
     const biome = currentLevel <= 10 ? { sky: '#28649e', fog: '#28649e' } : currentLevel <= 20 ? { sky: '#7a3852', fog: '#7a3852' } : { sky: '#0e1430', fog: '#161438' };
     scene.background.set(biome.sky); scene.fog.color.set(biome.fog);
 
-    sun = 100 + Math.min(100, currentLevel * 5);
+    const lc = levelConfig(currentLevel);
+    sun = lc.startSun;
     cooldowns = PLANTS.map(() => 0);
     spawnedCount = 0;
-    totalWave = 6 + currentLevel * 2;
+    totalWave = lc.waveCount;
     spawnTimer = 0.8;
     skySunTimer = 3.5;
+
+    for (const ob of lc.obstacles) {
+      let mesh;
+      if (ob.kind === 'pond') {
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(.52, .52, .05, 16), new THREE.MeshPhysicalMaterial({ color: 0x2288dd, roughness: .1, clearcoat: 1 }));
+        mesh.position.set(colX(ob.col), .04, laneZ(ob.lane));
+      } else if (ob.kind === 'grave') {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(.55, .85, .28), pbr('rock', { color: 0x565a6a }));
+        mesh.position.set(colX(ob.col), .42, laneZ(ob.lane));
+      } else {
+        mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(.46, 1), pbr('rock', { color: 0x76726a }));
+        mesh.position.set(colX(ob.col), .38, laneZ(ob.lane));
+      }
+      scene.add(mesh);
+      obstacles.push({ ...ob, mesh });
+    }
     for (let lane = 0; lane < LANES; lane++) {
       const m = buildMower();
       m.position.set(-5.7, 0, laneZ(lane));
@@ -545,6 +581,6 @@ export function createGardenOfDoom(ctx) {
     resume() { if (state === 'paused') { state = 'playing'; renderDock(); } },
     restart() { score = 0; lives = 1; elapsed = 0; shotsFired = 0; state = 'playing'; build(); },
     dispose() { disposed = true; dock.remove(); document.getElementById('doom-levels')?.remove(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); peaMat.dispose(); frostMat.dispose(); sunGeo.dispose(); sunMat.dispose(); },
-    qa() { return { id, score, lives, level: currentLevel, state, enemies: enemies.length, plants: plants.length, shots: shots.length, shotsFired, bullets: shots.length, sun, mowersLeft: mowers.filter(m => !m.used).length, player: cursor.position.toArray(), elapsed }; },
+    qa() { return { id, score, lives, level: currentLevel, state, enemies: enemies.length, plants: plants.length, obstacles: obstacles.length, sig: `${totalWave}:${sun}:${obstacles.map(o=>o.col+'-'+o.lane+o.kind[0]).join(',')}`, shots: shots.length, shotsFired, bullets: shots.length, sun, mowersLeft: mowers.filter(m => !m.used).length, player: cursor.position.toArray(), elapsed }; },
   };
 }

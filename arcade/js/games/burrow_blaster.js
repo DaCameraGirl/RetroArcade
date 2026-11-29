@@ -73,9 +73,13 @@ export function createBurrowBlaster(ctx) {
 
     digSoil = new THREE.InstancedMesh(soilGeo, soilMat, 120);
     let instance = 0;
+    const layout = (level - 1) % 4;
     for (let row = 0; row < 10; row++) for (let col = 0; col < 12; col++) {
       const x = -5.5 + col, z = -5 + row * 1.1;
-      const open = (col === 5 || col === 6) || (row === 8 && col >= 3 && col <= 8) || (row === 3 && col >= 2 && col <= 9) || (row === 5 && col <= 2);
+      const open = layout === 0 ? ((col === 5 || col === 6) || (row === 8 && col >= 3 && col <= 8) || (row === 3 && col >= 2 && col <= 9) || (row === 5 && col <= 2))
+        : layout === 1 ? ((col === 2 || col === 9) || (row === 4 && col >= 2 && col <= 9) || (row === 8 && col >= 4 && col <= 7))
+        : layout === 2 ? ((row === 5) || (col === 5 && row >= 2 && row <= 8) || (row === 2 && col <= 4))
+        : ((col === 3 || col === 8) && row >= 1 && row <= 8) || (row === 6 && col >= 3 && col <= 8);
       dummy.position.set(x, .22, z); dummy.scale.setScalar(open ? .001 : 1); dummy.updateMatrix();
       digSoil.setMatrixAt(instance, dummy.matrix);
       digSoil.setColorAt(instance, new THREE.Color(STRATA[Math.min(3, Math.floor(row / 2.6))]));

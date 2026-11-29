@@ -103,10 +103,13 @@ export function createOrbitSiege(ctx) {
     clearArray(drones); clearArray(shots); clearArray(enemyShots);
     if (mystery) { scene.remove(mystery.mesh); mystery = null; }
     formationX = 0; formationZ = 0; formationDir = 1; mysteryTimer = 10; enemyCooldown = 1; marchBeat = 0;
-    const rows = 5, cols = 9;
+    const rows = 5, cols = 9, form = (level - 1) % 4;
     for (let row = 0; row < rows; row++) {
       const type = row === 0 ? 0 : row < 3 ? 1 : 2;
       for (let col = 0; col < cols; col++) {
+        if (form === 1 && row > 2 && Math.abs(col - 4) > 4 - (row - 2)) continue;
+        if (form === 2 && col === 4) continue;
+        if (form === 3 && Math.abs(col - 4) + Math.abs(row - 2) > 4) continue;
         const mesh = new THREE.Mesh(invaderGeos[type][0], rowMats[row]);
         const baseX = (col - (cols - 1) / 2) * 1.15;
         mesh.position.set(baseX, .58, -5.6 + row * .8);

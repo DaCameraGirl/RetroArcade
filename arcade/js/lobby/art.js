@@ -226,6 +226,19 @@ export const MOTIFS = {
     g.fillStyle = '#c858ff'; g.beginPath(); g.ellipse(bx, y + s * 0.05, s * 0.15, s * 0.11, 0, 0, 7); g.fill();
     g.fillStyle = '#ffe478'; g.beginPath(); g.arc(bx - s * 0.08, y + s * 0.01, s * 0.025, 0, 7); g.fill();
   },
+  'whack-a-bot'(g, x, y, s, t = 0) {
+    // 3x3 hole grid + popping robot + mallet
+    g.fillStyle = '#2b1b4a'; g.fillRect(x - s * 0.65, y - s * 0.1, s * 1.3, s * 0.55);
+    g.fillStyle = '#05020a'; g.strokeStyle = '#3ff6ff'; g.lineWidth = Math.max(2, s * 0.02);
+    for (const ox of [-0.35, 0, 0.35]) {
+      g.beginPath(); g.ellipse(x + ox * s, y + s * 0.18, s * 0.12, s * 0.06, 0, 0, 7); g.fill(); g.stroke();
+    }
+    const pop = Math.abs(Math.sin(t * 3.5)) * s * 0.22;
+    g.fillStyle = '#48d8ff'; g.fillRect(x - s * 0.08, y - pop, s * 0.16, s * 0.18);
+    g.fillStyle = '#ffe048'; g.fillRect(x - s * 0.14, y - s * 0.35, s * 0.22, s * 0.14);
+    g.strokeStyle = '#ff4fd8'; g.lineWidth = Math.max(3, s * 0.035);
+    g.beginPath(); g.moveTo(x + s * 0.08, y - s * 0.28); g.lineTo(x + s * 0.42, y - s * 0.45); g.stroke();
+  },
 };
 
 function grad(g, w, h, a, b) {

@@ -142,6 +142,7 @@ export const TRACKS = [
   { id: 'g-feather', bpm: 138, root: 49, scale: 'mixolydian', prog: [0, 5, 3, 4], lead: 'saw', bass: 'driving', drum: 'fast', seed: 157 },
   { id: 'g-joust', bpm: 142, root: 45, scale: 'minor', prog: [0, 3, 5, 4], lead: 'square', bass: 'driving', drum: 'fast', seed: 161 },
   { id: 'g-doom', bpm: 118, root: 42, scale: 'harmonic', prog: [0, 3, 4, 0], lead: 'pulse12', bass: 'octave', drum: 'four', seed: 163 },
+  { id: 'g-whack', bpm: 146, root: 48, scale: 'mixolydian', prog: [0, 4, 5, 3], lead: 'square', bass: 'walk', drum: 'fast', seed: 169 },
   { id: 'lounge-jazz', title: 'Velvet Chip Lounge', bpm: 92, root: 41, scale: 'dorian', prog: [0, 3, 5, 2], lead: 'tri', bass: 'walk', drum: 'half', seed: 173 },
 ];
 

@@ -29,6 +29,8 @@ export const GAMES = [
     controls: 'Move: left and right. Flap: Space or A. Lance enemies from above, collect eggs.' },
   { id: 'garden-of-doom', title: 'GARDEN OF DOOM', tag: 'Plant, defend, survive', a: '#78ff9a', b: '#c858ff', ticketRate: 400, music: 'g-doom',
     controls: 'Cursor: arrows or WASD. Plant: Space or A. Switch card: X or B.' },
+  { id: 'whack-a-bot', title: 'WHACK-A-BOT', tag: 'Bash the rogue bots', a: '#ff4fd8', b: '#3ff6ff', ticketRate: 380, music: 'g-whack',
+    controls: 'Aim: mouse, touch or arrows. Whack: click, tap or Space.' },
 ];
 
 export const gameById = id => GAMES.find(g => g.id === id);
@@ -50,6 +52,7 @@ const perGame = {
   'feather-fury': [['score', 15000, 'Slingshot Ace', 'Score 15,000 in Feather Fury'], ['stars', null, 'Three-Star Siege', 'Earn 3 stars on a Feather Fury level']],
   'sky-joust': [['score', 15000, 'Sky Lancer', 'Score 15,000 in Sky Joust'], ['egg', null, 'Egg Collector', 'Collect 10 eggs in one run']],
   'garden-of-doom': [['score', 10000, 'Garden Guardian', 'Score 10,000 in Garden of Doom'], ['wave', null, 'Doom Repelled', 'Survive a full wave']],
+  'whack-a-bot': [['score', 12000, 'Mallet Master', 'Score 12,000 in Whack-A-Bot'], ['combo', null, 'Bot Basher', 'Reach a 10-whack combo']],
 };
 
 export const ACHIEVEMENTS = [];
@@ -58,7 +61,7 @@ for (const g of GAMES) {
   for (const [kind, val, name, desc] of perGame[g.id]) ACHIEVEMENTS.push({ id: `${g.id}:${kind}`, game: g.id, kind, val, name, desc });
 }
 ACHIEVEMENTS.push(
-  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 14 cabinets' },
+  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 15 cabinets' },
   { id: 'lobby:dj', name: 'House DJ', desc: 'Pick a song on the jukebox' },
   { id: 'lobby:prize', name: 'Prize Winner', desc: 'Redeem your first prize' },
   { id: 'lobby:collector', name: 'Collector', desc: 'Own five prizes' },

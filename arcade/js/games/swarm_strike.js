@@ -82,8 +82,11 @@ export function createSwarmStrike(ctx) {
     lionAnims.length = 0;
     clearArray(drones); clearArray(shots); clearArray(enemyShots);
     formationX = 0; enemyCooldown = 1.1; diveTimer = 2.4; captured = false;
-    const rows = 4, cols = 8;
+    const rows = 4, cols = 8, form = (level - 1) % 4;
     for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+      if (form === 1 && (col === 3 || col === 4) && row > 0) continue;
+      if (form === 2 && Math.abs(col - 3.5) + row > 5) continue;
+      if (form === 3 && (row + col) % 2 === 1 && row > 0) continue;
       const tier = row === 0 ? 0 : row === 1 ? 1 : 2;
       const mesh = buildInsectAlien(tier);
       const baseX = (col - (cols - 1) / 2) * 1.18, baseZ = -5.4 + row * .84;

@@ -12,6 +12,7 @@ import { createGirderGauntlet } from './girder_gauntlet.js';
 import { createFeatherFury } from './feather_fury.js';
 import { createSkyJoust } from './sky_joust.js';
 import { createGardenOfDoom } from './garden_of_doom.js';
+import { createWhackABot } from './whack_a_bot.js';
 
 const REGISTRY = {
   'spore-runner': createSporeRunner,
@@ -28,6 +29,7 @@ const REGISTRY = {
   'feather-fury': createFeatherFury,
   'sky-joust': createSkyJoust,
   'garden-of-doom': createGardenOfDoom,
+  'whack-a-bot': createWhackABot,
 };
 
 export function createGame(id, ctx) {
