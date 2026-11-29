@@ -31,6 +31,10 @@ export const GAMES = [
     controls: 'Cursor: arrows or WASD. Plant: Space or A. Switch card: X or B.' },
   { id: 'whack-a-bot', title: 'WHACK-A-BOT', tag: 'Bash the rogue bots', a: '#ff4fd8', b: '#3ff6ff', ticketRate: 380, music: 'g-whack',
     controls: 'Aim: mouse, touch or arrows. Whack: click, tap or Space.' },
+  { id: 'neon-pool', title: '3D NEON POOL', tag: '2-Player or Bot billiards', a: '#3ff6ff', b: '#ffe448', ticketRate: 350, music: 'neon-drive',
+    controls: 'Aim: mouse or A/D. Power: W/S. Shoot: Space or click. Switch VS BOT / 2 PLAYERS anytime.' },
+  { id: 'neon-pong', title: '3D PING PONG', tag: '2-Player or Bot table tennis', a: '#ff4fd8', b: '#3ff6ff', ticketRate: 350, music: 'g-brick',
+    controls: 'VS BOT: Mouse or WASD/Arrows. 2 PLAYERS: P1 WASD, P2 Arrow Keys.' },
 ];
 
 export const gameById = id => GAMES.find(g => g.id === id);
@@ -53,6 +57,8 @@ const perGame = {
   'sky-joust': [['score', 15000, 'Sky Lancer', 'Score 15,000 in Sky Joust'], ['egg', null, 'Egg Collector', 'Collect 10 eggs in one run']],
   'garden-of-doom': [['score', 10000, 'Garden Guardian', 'Score 10,000 in Garden of Doom'], ['wave', null, 'Doom Repelled', 'Survive a full wave']],
   'whack-a-bot': [['score', 12000, 'Mallet Master', 'Score 12,000 in Whack-A-Bot'], ['combo', null, 'Bot Basher', 'Reach a 10-whack combo']],
+  'neon-pool': [['score', 1200, 'Pool Shark', 'Score 1,200 in 3D Neon Pool'], ['clear', null, 'Table Run', 'Clear a rack in 3D Neon Pool']],
+  'neon-pong': [['score', 1000, 'Paddle Pro', 'Score 1,000 in 3D Ping Pong'], ['win', null, 'Match Point', 'Win a 3D Ping Pong match']],
 };
 
 export const ACHIEVEMENTS = [];

@@ -13,6 +13,8 @@ import { createFeatherFury } from './feather_fury.js';
 import { createSkyJoust } from './sky_joust.js';
 import { createGardenOfDoom } from './garden_of_doom.js';
 import { createWhackABot } from './whack_a_bot.js';
+import { createNeonPool } from './neon_pool.js';
+import { createNeonPong } from './neon_pong.js';
 
 const REGISTRY = {
   'spore-runner': createSporeRunner,
@@ -30,6 +32,8 @@ const REGISTRY = {
   'sky-joust': createSkyJoust,
   'garden-of-doom': createGardenOfDoom,
   'whack-a-bot': createWhackABot,
+  'neon-pool': createNeonPool,
+  'neon-pong': createNeonPong,
 };
 
 export function createGame(id, ctx) {

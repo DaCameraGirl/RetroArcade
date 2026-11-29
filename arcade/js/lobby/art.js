@@ -239,6 +239,21 @@ export const MOTIFS = {
     g.strokeStyle = '#ff4fd8'; g.lineWidth = Math.max(3, s * 0.035);
     g.beginPath(); g.moveTo(x + s * 0.08, y - s * 0.28); g.lineTo(x + s * 0.42, y - s * 0.45); g.stroke();
   },
+  'neon-pool': (g, x, y, s, t) => {
+    g.fillStyle = '#126b48'; g.fillRect(x - s * 0.6, y - s * 0.35, s * 1.2, s * 0.7);
+    g.strokeStyle = '#3ff6ff'; g.lineWidth = Math.max(2, s * 0.03); g.strokeRect(x - s * 0.6, y - s * 0.35, s * 1.2, s * 0.7);
+    for (const [bx, by, col] of [[-0.25, 0, '#ffffff'], [0.1, -0.08, '#ffe048'], [0.22, 0.06, '#ff3b52'], [0.22, -0.1, '#2a6bff']]) {
+      g.fillStyle = col; g.beginPath(); g.arc(x + bx * s + Math.sin(t * 2) * 3, y + by * s, s * 0.08, 0, 7); g.fill();
+    }
+  },
+  'neon-pong': (g, x, y, s, t) => {
+    g.fillStyle = '#164a8a'; g.fillRect(x - s * 0.6, y - s * 0.32, s * 1.2, s * 0.64);
+    g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, s * 0.02);
+    g.beginPath(); g.moveTo(x, y - s * 0.32); g.lineTo(x, y + s * 0.32); g.stroke();
+    g.fillStyle = '#3ff6ff'; g.beginPath(); g.arc(x - s * 0.42, y + Math.sin(t * 3) * s * 0.15, s * 0.1, 0, 7); g.fill();
+    g.fillStyle = '#ff4fd8'; g.beginPath(); g.arc(x + s * 0.42, y - Math.sin(t * 3) * s * 0.15, s * 0.1, 0, 7); g.fill();
+    g.fillStyle = '#ffe448'; g.beginPath(); g.arc(x + Math.sin(t * 4) * s * 0.3, y, s * 0.05, 0, 7); g.fill();
+  },
 };
 
 function grad(g, w, h, a, b) {
