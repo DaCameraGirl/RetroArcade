@@ -13,7 +13,12 @@ function shortestAngle(a, b) {
 // Looking around does not force the visitor to turn in place.
 export function createPlayer(scene, obstacles = [], options = {}) {
   const bounds = options.bounds || { x: 8.55, z: 10.55 };
-  const extraBoxes = options.extraBoxes || [[3.5, 9.2, 1.75, .7], [-3.6, 9.2, .8, .7]];
+  const recRoom = options.recRoom || { minX: 8.55, maxX: 20.4, minZ: -6.5, maxZ: 10.0, archMinZ: 6.1, archMaxZ: 9.1 };
+  const extraBoxes = options.extraBoxes || [
+    [3.5, 9.2, 1.75, .7], [-3.6, 9.2, .8, .7],
+    [14.5, -2.2, 1.55, 2.4], [15.2, 4.2, 1.4, 2.1],
+    [11.2, -2.2, .65, 1.35], [19.4, 4.2, .65, 1.35], [19.4, -5.2, .65, .65],
+  ];
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 100);
   const position = new THREE.Vector3(0, 0, options.startZ ?? 7);
   const avatar = new THREE.Group();
@@ -65,8 +70,21 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   rebuildAvatar();
 
   function walkCollision(next) {
-    next.x = THREE.MathUtils.clamp(next.x, -bounds.x, bounds.x);
-    next.z = THREE.MathUtils.clamp(next.z, -bounds.z, bounds.z);
+    next.x = Math.max(-bounds.x, next.x);
+    if (options.bounds) {
+      next.x = Math.min(bounds.x, next.x);
+      next.z = THREE.MathUtils.clamp(next.z, -bounds.z, bounds.z);
+    } else if (next.x > bounds.x) {
+      if (position.x <= bounds.x && (next.z < recRoom.archMinZ || next.z > recRoom.archMaxZ)) {
+        next.x = bounds.x;
+      } else {
+        next.x = THREE.MathUtils.clamp(next.x, bounds.x, recRoom.maxX);
+        next.z = THREE.MathUtils.clamp(next.z, recRoom.minZ, recRoom.maxZ);
+        if (next.x < 9.3 && (next.z < recRoom.archMinZ || next.z > recRoom.archMaxZ)) next.x = 9.3;
+      }
+    } else {
+      next.z = THREE.MathUtils.clamp(next.z, -bounds.z, bounds.z);
+    }
     for (const c of colliderData) {
       const dx = next.x - c.cx, dz = next.z - c.cz;
       if (Math.abs(dx) < c.hx && Math.abs(dz) < c.hz) {
@@ -123,7 +141,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
         if (ray.intersectBox(box, hitPoint)) clear = Math.min(clear, pivot.distanceTo(hitPoint) - .22);
       }
       if (clear < distance) desired.copy(pivot).addScaledVector(direction, Math.max(.35, clear));
-      desired.x = THREE.MathUtils.clamp(desired.x, -(bounds.x + .15), bounds.x + .15);
+      desired.x = THREE.MathUtils.clamp(desired.x, -(bounds.x + .15), options.bounds ? bounds.x + .15 : recRoom.maxX + .15);
       desired.z = THREE.MathUtils.clamp(desired.z, -(bounds.z + .15), bounds.z + .15);
       desired.y = Math.max(.25, desired.y);
     } else desired.copy(pivot);

@@ -64,6 +64,8 @@
   </div>
   <div id="gh-lives"></div>
   <div id="gh-banner" class="hidden"></div>
+  <button id="gh-help" class="pill btn" style="position:fixed;right:16px;bottom:14px;pointer-events:auto;z-index:25" aria-label="Controls">CONTROLS (H)</button>
+  <div id="gh-controls" class="hidden" style="position:fixed;right:16px;bottom:54px;max-width:340px;background:rgba(10,14,28,.95);border:1px solid #3ff6ff;border-radius:12px;padding:12px 14px;font-family:monospace;font-size:12px;color:#e2e8f0;pointer-events:auto;z-index:25;box-shadow:0 0 24px rgba(63,246,255,.25)"></div>
   <button id="gh-pause" class="touch-only round-btn" aria-label="Pause">II</button>
 </div>
 
@@ -81,5 +83,6 @@
 <div id="toasts"></div>
 
 <script type="module" src="js/main.js?v=1"></script>
+<script async src="pulse.js" data-app="retroarcade-3d" data-endpoint="https://cheetah-pulse.dacameragirl-studio.workers.dev"></script>
 </body>
 </html>

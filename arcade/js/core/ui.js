@@ -102,6 +102,7 @@ export const UI = {
       <div class="menu-list">
         <button class="mbtn primary" data-a="resume">BACK TO THE FLOOR</button>
         <button class="mbtn" data-a="daily">DAILY CHALLENGE</button>
+        <button class="mbtn" data-a="prizes">3D PRIZE SHOP</button>
         <button class="mbtn" data-a="trophy">TROPHY ROOM</button>
         <button class="mbtn" data-a="boards">HIGH SCORES</button>
         <button class="mbtn" data-a="ach">ACHIEVEMENTS</button>
@@ -115,6 +116,7 @@ export const UI = {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       if (a === 'resume') this.close();
       if (a === 'daily') this.dailyChallenge();
+      if (a === 'prizes') this.prizes();
       if (a === 'trophy') this.trophyRoom();
       if (a === 'boards') this.boards();
       if (a === 'ach') this.achievements();
@@ -285,21 +287,41 @@ export const UI = {
       if (e.target.closest('[data-a=close]')) this.close();
     };
   },
-  prizes() {
+  prizes(cat = 'all') {
     const t = Save.data.tickets;
-    this.show(`<h2>PRIZE COUNTER</h2><p class="center"><span class="ticket-ico"></span><b style="color:var(--yellow)">${t.toLocaleString()}</b> tickets</p>
-      ${PRIZES.map(p => {
+    const cats = [['all', 'ALL'], ['trophy', 'TROPHIES'], ['collectible', 'COLLECTIBLES'], ['gear', 'AVATAR GEAR'], ['music', 'MUSIC & TRIM']];
+    const items = cat === 'all' ? PRIZES : PRIZES.filter(p => p.cat === cat);
+    const av = Save.settings.avatar || {};
+    this.show(`<h2>3D PRIZE SHOP</h2><p class="center"><span class="ticket-ico"></span><b style="color:var(--yellow)">${t.toLocaleString()}</b> tickets · Owned: ${Save.data.prizes.length}/${PRIZES.length}</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px">
+        ${cats.map(([id, lbl]) => `<button class="mbtn ${cat === id ? 'primary' : ''}" data-cat="${id}" style="padding:5px 9px;font-size:11px">${lbl}</button>`).join('')}
+      </div>
+      ${items.map(p => {
         const own = Save.ownsPrize(p.id);
+        const equipped = own && p.gear && Object.entries(p.gear).every(([k, v]) => av[k] === v);
+        const btnTxt = own ? (p.gear ? (equipped ? 'EQUIPPED' : 'EQUIP') : 'OWNED') : `${p.cost} TIX`;
         return `<div class="prize"><div><b>${p.name}</b><span>${p.desc}</span></div>
-          <button class="mbtn ${own ? '' : (t >= p.cost ? 'primary' : '')}" data-p="${p.id}" ${own ? 'disabled' : ''} style="min-width:110px">${own ? 'OWNED' : p.cost + ' TIX'}</button></div>`;
+          <button class="mbtn ${own ? (p.gear && !equipped ? 'primary' : '') : (t >= p.cost ? 'primary' : '')}" data-p="${p.id}" ${own && !p.gear ? 'disabled' : ''} style="min-width:110px">${btnTxt}</button></div>`;
       }).join('')}
-      <p class="muted center">Earn tickets by finishing games. Higher scores pay more.</p>
-      <div class="menu-list"><button class="mbtn primary" data-a="close">DONE</button></div>`, { onClose: () => this.app.lobbyResume() });
+      <p class="muted center">Earn tickets across all 17 cabinets. Trophies appear in 3D on the counter &amp; Trophy Room.</p>
+      <div class="menu-list"><button class="mbtn" data-a="trophy">TROPHY ROOM</button><button class="mbtn primary" data-a="close">DONE</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
+      const c = e.target.closest('[data-cat]')?.dataset.cat;
+      if (c) { this.prizes(c); return; }
+      if (e.target.closest('[data-a=trophy]')) { this.trophyRoom(); return; }
       const b = e.target.closest('[data-p]');
       if (b) {
         const p = PRIZES.find(x => x.id === b.dataset.p);
-        if (!p || Save.ownsPrize(p.id)) return;
+        if (!p) return;
+        if (Save.ownsPrize(p.id)) {
+          if (p.gear) {
+            const nextAv = { ...Save.settings.avatar, ...p.gear };
+            Save.setSetting('avatar', nextAv);
+            this.app.updateAvatar?.(nextAv);
+            Audio.sfx('power'); this.toast('GEAR EQUIPPED', p.name); this.prizes(cat);
+          }
+          return;
+        }
         if (!Save.redeemPrize(p)) { Audio.sfx('denied'); this.toast('NOT ENOUGH TICKETS', `${p.cost - Save.data.tickets} more to go`); return; }
         if (p.gear) {
           const nextAv = { ...Save.settings.avatar, ...p.gear };
@@ -307,14 +329,20 @@ export const UI = {
           this.app.updateAvatar?.(nextAv);
         }
         Audio.sfx('cheer'); this.toast('PRIZE REDEEMED', p.name);
-        this.app.onPrize(p); this.prizes(); return;
+        this.app.onPrize(p); this.prizes(cat); return;
       }
       if (e.target.closest('[data-a=close]')) this.close();
     };
   },
   pauseMenu(game) {
     const g = gameById(game.id);
+    const c = g.ctrl || {};
     this.show(`<h2>PAUSED</h2><p class="center muted">${g.title}</p>
+      <div style="background:rgba(15,23,42,.8);border:1px solid rgba(63,246,255,.35);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12px;line-height:1.5">
+        <div><b style="color:var(--cyan)">KEYBOARD:</b> ${c.kb || g.controls}</div>
+        <div><b style="color:var(--yellow)">MOUSE:</b> ${c.mouse || 'N/A'}</div>
+        <div><b style="color:var(--pink)">TOUCH:</b> ${c.touch || 'Virtual Stick &amp; A/B Buttons'}</div>
+      </div>
       <div class="menu-list">
         <button class="mbtn primary" data-a="resume">RESUME</button>
         <button class="mbtn" data-a="restart">RESTART</button>

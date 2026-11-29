@@ -20,6 +20,7 @@ const MAT_INFO = {
   wood: { color: 0xb8763e, hp: 3, score: 60 },
   ice: { color: 0x80e8ff, hp: 2, score: 50 },
   stone: { color: 0x7b8090, hp: 6, score: 100 },
+  metal: { color: 0x475569, hp: 9, score: 140 },
   tnt: { color: 0xff3b28, hp: 1, score: 150 },
 };
 
@@ -43,14 +44,19 @@ function buildBirdMesh(type) {
   belly.position.set(.05, -r * .25, 0); g.add(belly);
   const beak = new THREE.Mesh(new THREE.ConeGeometry(r * .34, r * .8, 6), new THREE.MeshStandardMaterial({ color: 0xffb838, roughness: .4 }));
   beak.rotation.z = -Math.PI / 2; beak.position.set(r * .98, -r * .06, 0); g.add(beak);
+  const wings = [];
   for (const sz of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .23, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .24, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     eye.position.set(r * .65, r * .22, sz * r * .36); g.add(eye);
     const pup = new THREE.Mesh(new THREE.SphereGeometry(r * .12, 6, 4), new THREE.MeshBasicMaterial({ color: 0x111 }));
-    pup.position.set(r * .82, r * .22, sz * r * .39); g.add(pup);
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(r * .9, r * .14, r * .45), new THREE.MeshStandardMaterial({ color: type.color }));
+    pup.position.set(r * .83, r * .22, sz * r * .39); g.add(pup);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(r * .38, r * .09, r * .1), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+    brow.position.set(r * .74, r * .44, sz * r * .36); brow.rotation.x = sz * -.28; g.add(brow);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(r * .95, r * .14, r * .48), new THREE.MeshStandardMaterial({ color: type.color }));
     wing.position.set(-r * .1, 0, sz * r * .95); wing.rotation.y = sz * -.3; g.add(wing);
+    wings.push(wing);
   }
+  g.userData.wings = wings;
   const crest = new THREE.Mesh(new THREE.ConeGeometry(r * .24, r * .7, 6), new THREE.MeshStandardMaterial({ color: type.accent }));
   crest.position.set(-r * .1, r * 1.08, 0); g.add(crest);
   const tail = new THREE.Mesh(new THREE.BoxGeometry(r * .7, r * .12, r * .4), new THREE.MeshStandardMaterial({ color: 0x1b1d28 }));
@@ -82,9 +88,9 @@ function buildTargetMesh(isBoss) {
 
 function levelBlueprint(lv) {
   const blocks = [], targets = [];
-  const arch = (lv - 1) % 8;
+  const arch = (lv - 1) % 10;
   const matA = lv % 3 === 0 ? 'stone' : lv % 2 === 0 ? 'ice' : 'wood';
-  const matB = lv > 15 ? 'stone' : lv > 7 ? 'wood' : 'ice';
+  const matB = lv > 20 ? 'metal' : lv > 12 ? 'stone' : lv > 6 ? 'wood' : 'ice';
   const baseX = 1.3 + ((lv * 7) % 11) * .16;
 
   if (arch === 0) {
@@ -161,12 +167,30 @@ function levelBlueprint(lv) {
       blocks.push({ x: baseX + 2.9, y: f * 1.1 + 1.0, w: 1.3, h: .2, mat: 'ice' });
     }
     targets.push({ x: baseX + 2.9, y: 1.45, boss: lv % 5 === 0 });
+  } else if (arch === 7) {
+    // Suspension Bridge + TNT Underbelly
+    blocks.push({ x: baseX - .9, y: .75, w: .3, h: 1.5, mat: 'metal' });
+    blocks.push({ x: baseX + 2.5, y: .75, w: .3, h: 1.5, mat: 'metal' });
+    blocks.push({ x: baseX + .8, y: 1.6, w: 3.7, h: .22, mat: 'wood' });
+    blocks.push({ x: baseX + .8, y: .32, w: .55, h: .55, mat: 'tnt' });
+    targets.push({ x: baseX + .1, y: 1.95, boss: false });
+    targets.push({ x: baseX + 1.5, y: 1.95, boss: lv % 5 === 0 });
+  } else if (arch === 8) {
+    // Domino Pillars & Watchtower
+    for (let d = 0; d < 4; d++) {
+      blocks.push({ x: baseX - .5 + d * .65, y: .65, w: .22, h: 1.3, mat: d === 0 ? 'wood' : matA });
+    }
+    blocks.push({ x: baseX + 2.6, y: .45, w: .26, h: .9, mat: 'stone' });
+    blocks.push({ x: baseX + 3.6, y: .45, w: .26, h: .9, mat: 'stone' });
+    blocks.push({ x: baseX + 3.1, y: 1.0, w: 1.4, h: .2, mat: 'wood' });
+    targets.push({ x: baseX + 3.1, y: .32, boss: false });
+    targets.push({ x: baseX + 3.1, y: 1.4, boss: lv % 5 === 0 });
   } else {
     // Citadel Fortress
     for (let f = 0; f < 3; f++) {
       const y0 = f * 1.1;
-      blocks.push({ x: baseX - .8, y: y0 + .45, w: .26, h: .9, mat: f === 0 ? 'stone' : matA });
-      blocks.push({ x: baseX + .8, y: y0 + .45, w: .26, h: .9, mat: f === 0 ? 'stone' : matA });
+      blocks.push({ x: baseX - .8, y: y0 + .45, w: .26, h: .9, mat: f === 0 ? 'metal' : matA });
+      blocks.push({ x: baseX + .8, y: y0 + .45, w: .26, h: .9, mat: f === 0 ? 'metal' : matA });
       blocks.push({ x: baseX, y: y0 + 1.0, w: 1.9, h: .2, mat: matB });
     }
     blocks.push({ x: baseX + 2.3, y: .45, w: .26, h: .9, mat: 'ice' });
@@ -429,7 +453,12 @@ export function createFeatherFury(ctx) {
       b.vy += GRAV * dt;
       b.mesh.position.x += b.vx * dt;
       b.mesh.position.y += b.vy * dt;
-      b.mesh.rotation.z -= dt * 4;
+      b.mesh.rotation.z -= dt * 3.5;
+      if (b.mesh.userData.wings) {
+        const flap = Math.sin(b.age * 22) * .45;
+        b.mesh.userData.wings[0].rotation.z = flap;
+        b.mesh.userData.wings[1].rotation.z = -flap;
+      }
       if (b.age < 1.5 && Math.random() < .45) fx.trail(b.mesh.position, b.type.color, .18, .22);
 
       if (b.mesh.position.y <= b.type.radius) {
@@ -440,12 +469,20 @@ export function createFeatherFury(ctx) {
 
       for (let j = blocks.length - 1; j >= 0; j--) {
         const blk = blocks[j];
-        if (Math.abs(b.mesh.position.x - blk.mesh.position.x) < blk.w * .5 + b.type.radius &&
-            Math.abs(b.mesh.position.y - blk.mesh.position.y) < blk.h * .5 + b.type.radius) {
+        const dx = b.mesh.position.x - blk.mesh.position.x;
+        const dy = b.mesh.position.y - blk.mesh.position.y;
+        if (Math.abs(dx) < blk.w * .5 + b.type.radius && Math.abs(dy) < blk.h * .5 + b.type.radius) {
           const speed = Math.hypot(b.vx, b.vy);
-          const dmg = Math.max(1, Math.round(speed * b.type.mass * .28));
+          const dmg = Math.max(1, Math.round(speed * b.type.mass * .32));
           blk.hp -= dmg;
-          b.vx *= .55; b.vy = Math.abs(b.vy) * .35;
+          blk.vx = (blk.vx || 0) + b.vx * .22;
+          // Realistic normal-based bounce
+          if (Math.abs(dx) / (blk.w * .5) > Math.abs(dy) / (blk.h * .5)) {
+            b.vx = -b.vx * .42;
+          } else {
+            b.vy = -b.vy * .42; b.vx *= .7;
+          }
+          if (blk.mesh.material?.color) blk.mesh.material.color.lerp(new THREE.Color(0x1f2937), .22);
           Audio.sfx('brick');
           if (b.type.ability === 'explode' && !abilityUsed) { abilityUsed = true; explodeAt(b.mesh.position, 2.2, 7); }
           if (blk.hp <= 0) {
@@ -480,6 +517,12 @@ export function createFeatherFury(ctx) {
     }
 
     for (const blk of blocks) {
+      if (blk.vx) {
+        blk.mesh.position.x += blk.vx * dt;
+        blk.mesh.rotation.z -= blk.vx * dt * .6;
+        blk.vx *= Math.pow(.08, dt);
+        if (Math.abs(blk.vx) < .05) blk.vx = 0;
+      }
       const minY = blk.h * .5;
       let support = minY;
       for (const other of blocks) {

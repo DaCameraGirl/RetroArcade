@@ -47,9 +47,9 @@ const CHORUS_LYRICS = [
 ];
 
 function playSunflowerChorus() {
+  const line = CHORUS_LYRICS[Math.floor(Math.random() * CHORUS_LYRICS.length)];
   try {
     if (typeof speechSynthesis !== 'undefined' && !Save.settings.muted) {
-      const line = CHORUS_LYRICS[Math.floor(Math.random() * CHORUS_LYRICS.length)];
       const u = new SpeechSynthesisUtterance(line);
       u.pitch = 1.25; u.rate = 1.05;
       speechSynthesis.speak(u);
@@ -57,7 +57,7 @@ function playSunflowerChorus() {
   } catch {}
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx || Save.settings.muted) return;
+    if (!Ctx || Save.settings.muted) return line;
     const ac = playSunflowerChorus._ac || (playSunflowerChorus._ac = new Ctx());
     if (ac.state === 'suspended') ac.resume();
     const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 880, 1046.5];
@@ -74,6 +74,7 @@ function playSunflowerChorus() {
       osc.start(now + i * 0.14); osc.stop(now + i * 0.14 + 0.14);
     });
   } catch {}
+  return line;
 }
 
 export function createGardenOfDoom(ctx) {
@@ -250,18 +251,22 @@ export function createGardenOfDoom(ctx) {
 
   function activateChorus() {
     if (state !== 'playing' || chorusCd > 0 || sun < 100) { Audio.sfx('hit', { vol: .25 }); return false; }
-    sun -= 100; chorusCd = 14; singTimer = 2.6;
-    playSunflowerChorus();
-    fx.ring(giantSun.position, 0xffe448, 2.4);
+    sun -= 100; chorusCd = 14; singTimer = 2.8;
+    const lyric = playSunflowerChorus();
+    fx.ring(giantSun.position, 0xffe448, 2.6);
+    fx.burst(giantSun.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xffe448, 18);
     for (const p of plants) {
       p.hp = Math.min(p.maxHp, p.hp + 3);
       p.timer = Math.min(p.timer, 0.1);
       fx.burst(p.mesh.position, 0x78ff9a, 6);
     }
     for (const e of enemies) {
-      if (e.alive) damageEnemy(e, 7);
+      if (e.alive) {
+        damageEnemy(e, 8);
+        e.chill = Math.max(e.chill, 2.2);
+      }
     }
-    ui.showWave('🌻 "I\'M A GIANT SUNFLOWER, WATCH THOSE ZOMBIES COWER!" 🎵', 2600);
+    ui.showWave(`🌻 "${lyric.toUpperCase()}" 🎵`, 2800);
     if (tutorialActive && tutStep === 4) advanceTutorial(5);
     hud();
     return true;
@@ -517,6 +522,9 @@ export function createGardenOfDoom(ctx) {
 
   function update(dt) {
     giantSun.userData.updateSing?.(elapsed, singTimer > 0);
+    if (singTimer > 0 && Math.random() < .25) {
+      fx.burst(giantSun.position.clone().add(new THREE.Vector3((Math.random() - .5) * .9, 1.9, (Math.random() - .5) * .5)), 0xffe448, 2);
+    }
     singTimer = Math.max(0, singTimer - dt);
 
     if (state !== 'playing') return;
@@ -721,9 +729,17 @@ export function createGardenOfDoom(ctx) {
       e.chill = Math.max(0, e.chill - dt); e.rooted = Math.max(0, e.rooted - dt); e.iceShell.visible = e.chill > 0;
       if (e.poison > 0) { e.poison -= dt; damageEnemy(e, dt * 1.2); }
       if (e.type.boss) {
+        if (!e.enraged && e.hp < e.maxHp * 0.5) {
+          e.enraged = true;
+          e.speed *= 1.28;
+          fx.ring(e.mesh.position, 0xff3b52, 2.4);
+          Audio.sfx('siren');
+          ui.showWave(`👑 ${lc.world.bossName.toUpperCase()} ENRAGED! 👑`, 2400);
+        }
         e.bossClock -= dt;
         if (e.bossClock <= 0) {
-          e.bossClock = 7.0; fx.ring(e.mesh.position, lc.world.bossColor, 1.6); Audio.sfx('ufo');
+          e.bossClock = e.enraged ? 5.2 : 7.0;
+          fx.ring(e.mesh.position, lc.world.bossColor, 1.8); Audio.sfx('ufo');
           spawnZombie(false, Math.max(0, e.lane - 1)); spawnZombie(false, Math.min(LANES - 1, e.lane + 1)); totalWave += 2;
         }
       }

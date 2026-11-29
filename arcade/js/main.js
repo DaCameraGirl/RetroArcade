@@ -8,7 +8,7 @@ import { createRoom } from './lobby/room.js';
 import { createPlayer } from './lobby/player.js';
 import { createGame } from './games/engine.js';
 import { arcadeHDR } from './core/assets.js';
-import { GAMES, PRIZES, getDailyChallenge } from './data.js';
+import { GAMES, PRIZES, ACHIEVEMENTS, getDailyChallenge } from './data.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('gl');
@@ -22,6 +22,9 @@ function webglAvailable() {
 function cameraTarget(cabinet) {
   const p = cabinet.screen.getWorldPosition(new THREE.Vector3());
   const normal = cabinet.screenNormal.clone().applyQuaternion(cabinet.group.quaternion);
+  if (normal.y > 0.7) {
+    return { point: p.clone().add(new THREE.Vector3(0, 2.2, 2.4)), look: p };
+  }
   return { point: p.clone().addScaledVector(normal, .72), look: p };
 }
 function animateTransition(to, duration, done) {
@@ -48,7 +51,7 @@ function playJukebox() {
 function achieve(id, score = 0) {
   const key = id.endsWith(':score') ? id : id;
   if (key.endsWith(':score')) {
-    const target = { 'spore-runner': 10000, 'brick-blitz': 15000, 'rock-drift': 20000, 'feather-fury': 15000, 'garden-of-doom': 10000, 'whack-a-bot': 12000 }[key.split(':')[0]] || 8000;
+    const target = ACHIEVEMENTS.find(a => a.id === key)?.val || 8000;
     if (score < target) return;
   }
   if (Save.unlockAch(key)) UI.toast('ACHIEVEMENT UNLOCKED', key.replace(':', ' · '));
@@ -72,6 +75,21 @@ async function finishGame(score) {
   }
   const choice = await UI.gameOver(game, score, tickets, rank);
   if (choice === 'again') restartGame(); else exitCabinet();
+}
+function updateControlsCard(g) {
+  const box = $('gh-controls');
+  if (!box || !g) return;
+  const c = g.ctrl || {};
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#3ff6ff">${g.title} CONTROLS</b><span style="color:#94a3b8;font-size:10px">Press H</span></div>
+    <div><b style="color:#3ff6ff">KB:</b> ${c.kb || g.controls}</div>
+    <div style="margin-top:3px"><b style="color:#ffe448">MOUSE:</b> ${c.mouse || 'N/A'}</div>
+    <div style="margin-top:3px"><b style="color:#ff4fd8">TOUCH:</b> ${c.touch || 'Virtual Stick & A/B'}</div>`;
+}
+function toggleControlsCard(force) {
+  const box = $('gh-controls');
+  if (!box) return;
+  const next = typeof force === 'boolean' ? force : box.classList.contains('hidden');
+  box.classList.toggle('hidden', !next);
 }
 function syncMuteBtn() {
   const b = $('mute-btn');
@@ -98,11 +116,14 @@ function enterCabinet(cabinet) {
     Audio.setVolumes({ ...Save.volume(game.id), master: Save.settings.master, muted: Save.settings.muted });
     Audio.playMusic(cabinet.game.music);
     renderer.crt = Save.settings.crt; switchHud();
+    updateControlsCard(cabinet.game); toggleControlsCard(false);
+    window.pulse?.track?.('play:' + cabinet.game.id);
     if (Object.keys(Save.data.plays).length === GAMES.length) achieve('lobby:all');
   });
 }
 function exitCabinet() {
   if (!game) return;
+  toggleControlsCard(false);
   game.dispose(); game = null; paused = false;
   Input.clear(); renderer.crt = false; mode = 'exiting';
   Audio.resume(); Audio.stopMusic(.25);
@@ -130,7 +151,7 @@ function frame(now) {
   Input.poll();
   if (mode === 'lobby' && !UI.open) {
     player.update(dt); room.update(time);
-    const near = player.nearest(room.cabinets);
+    const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []);
     const dPrize = player.position.distanceTo(new THREE.Vector3(3.5, 0, 9.2));
     const dJuke = player.position.distanceTo(new THREE.Vector3(-3.6, 0, 9.2));
     if (near) UI.prompt(`<b>${near.game.title}</b> · E / USE to play`);
@@ -188,7 +209,11 @@ function boot() {
     $('boot-start').addEventListener('click', begin);
     $('cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCamBtn(); });
     $('mute-btn')?.addEventListener('click', toggleMute);
-    window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !UI.open && mode !== 'boot') toggleMute(); });
+    $('gh-help')?.addEventListener('click', () => toggleControlsCard());
+    window.addEventListener('keydown', e => {
+      if (e.code === 'KeyM' && !UI.open && mode !== 'boot') toggleMute();
+      if (e.code === 'KeyH' && mode === 'playing' && !UI.open) toggleControlsCard();
+    });
     $('menu-btn').addEventListener('click', () => UI.lobbyMenu());
     $('gh-pause').addEventListener('click', pauseGame);
     canvas.addEventListener('click', () => { if (mode === 'lobby' && !isTouch() && !UI.open) canvas.requestPointerLock?.(); });

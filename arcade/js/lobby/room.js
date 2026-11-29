@@ -68,13 +68,24 @@ export function createRoom() {
   box(scene, [18, 5, .25], [0, 2.5, -11], wall);
   box(scene, [18, 5, .25], [0, 2.5, 11], wall);
   box(scene, [.25, 5, 22], [-9, 2.5, 0], wall);
-  box(scene, [.25, 5, 22], [9, 2.5, 0], wall);
+  // East wall with 3.6m archway (z = 5.8..9.4) leading to the Recreation Room
+  box(scene, [.25, 5, 16.8], [9, 2.5, -2.6], wall);
+  box(scene, [.25, 5, 1.6], [9, 2.5, 10.2], wall);
+  box(scene, [.25, 1.4, 3.6], [9, 4.3, 7.6], wall);
+  box(scene, [.3, 3.6, .18], [9, 1.8, 5.8], neon('#3ff6ff'));
+  box(scene, [.3, 3.6, .18], [9, 1.8, 9.4], neon('#ff4fd8'));
+  box(scene, [.3, .18, 3.75], [9, 3.6, 7.6], neon('#ffe448'));
   box(scene, [18, .15, 22], [0, 5.08, 0], pbr('ceiling', { repeat: 5, color: 0x1e1830 }));
   const brass = new THREE.MeshStandardMaterial({ color: 0x9f6f39, metalness: .85, roughness: .3 });
   const pillar = pbr('brushed', { color: 0x4b4465, metal: true });
   for (const x of [-8.8, 8.8]) {
-    box(scene, [.08, .08, 22], [x, 1.45, 0], neon('#ff4bb6'));
-    box(scene, [.1, .1, 22], [x, .25, 0], brass);
+    if (x < 0) {
+      box(scene, [.08, .08, 22], [x, 1.45, 0], neon('#ff4bb6'));
+      box(scene, [.1, .1, 22], [x, .25, 0], brass);
+    } else {
+      box(scene, [.08, .08, 16.8], [x, 1.45, -2.6], neon('#ff4bb6'));
+      box(scene, [.1, .1, 16.8], [x, .25, -2.6], brass);
+    }
     for (let z = -9; z <= 9; z += 3) {
       box(scene, [.32, 4.5, .32], [x, 2.25, z], pillar);
       const sconce = glowSprite(z % 2 ? '#ff4bb6' : '#42eaff', .75, .65); sconce.position.set(x * .98, 2.9, z); scene.add(sconce);
@@ -152,11 +163,11 @@ export function createRoom() {
   spawnWalker('avatar_male', 1.68, -2.3, -6.5, 5.5, 1.45);
   spawnWalker('cat', 1.15, 2.3, -5.5, 4.5, 1.25);
 
-  // Concession vending machine & snack stand in rear corners
+  // Concession vending machine & snack stand
   box(scene, [1.2, 2.1, .85], [-7.7, 1.05, 7.5], pbr('brushed', { color: 0x203258, metal: true }));
   box(scene, [.95, 1.2, .06], [-7.7, 1.25, 7.05], neon('#3ff6ff'));
-  box(scene, [1.3, 1.0, .9], [7.7, .5, 7.5], pbr('laminate', { color: 0x7c2d50 }));
-  box(scene, [1.3, .08, .95], [7.7, 1.04, 7.5], neon('#ffe448'));
+  box(scene, [1.3, 1.0, .9], [7.7, .5, 10.1], pbr('laminate', { color: 0x7c2d50 }));
+  box(scene, [1.3, .08, .95], [7.7, 1.04, 10.1], neon('#ffe448'));
 
   const sign = (text, pos, color, w = 5.5, h = 1.03) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
@@ -167,8 +178,77 @@ export function createRoom() {
     m.position.set(...pos); scene.add(m); return m;
   };
   sign('NEON NIGHTS', [0, 3.65, -10.82], '#ff53ce');
-  sign('SNACKS', [7.7, 2.0, 8.1], '#ffe448', 1.5, .42).rotation.y = Math.PI;
+  sign('SNACKS', [7.7, 2.0, 10.7], '#ffe448', 1.5, .42).rotation.y = Math.PI;
   sign('SODA', [-7.7, 2.35, 7.5], '#3ff6ff', 1.2, .35).rotation.y = Math.PI;
+  sign('REC ROOM', [8.84, 4.15, 7.6], '#3ff6ff', 3.1, .65).rotation.y = -Math.PI / 2;
+
+  // Dedicated Billiards & Table Tennis Recreation Room (x = 9..21, z = -7..10.5)
+  const recFloor = box(scene, [12, .16, 17.5], [15, -.08, 1.75], pbr('wood', { color: 0x4b2e1e, repeat: 4 }));
+  box(scene, [12, .15, 17.5], [15, 5.08, 1.75], pbr('ceiling', { repeat: 4, color: 0x1a152a }));
+  box(scene, [12, 5, .25], [15, 2.5, -7.0], wall);
+  box(scene, [12, 5, .25], [15, 2.5, 10.5], wall);
+  box(scene, [.25, 5, 17.5], [21, 2.5, 1.75], wall);
+
+  // Overhead realistic lighting in Recreation Room
+  const poolLamp = new THREE.PointLight(0xfff0cc, 12, 11, 1.8); poolLamp.position.set(14.5, 3.6, -2.2); scene.add(poolLamp);
+  const pongLamp = new THREE.PointLight(0xc8f4ff, 12, 11, 1.8); pongLamp.position.set(15.2, 3.6, 4.2); scene.add(pongLamp);
+  box(scene, [2.2, .14, .7], [14.5, 3.85, -2.2], new THREE.MeshStandardMaterial({ color: 0x166534, emissive: 0x22c55e, emissiveIntensity: .35 }));
+  box(scene, [2.2, .12, .6], [15.2, 3.85, 4.2], new THREE.MeshStandardMaterial({ color: 0x1e3a8a, emissive: 0x38bdf8, emissiveIntensity: .4 }));
+
+  // Interactive 3D Pool Table in Recreation Room
+  const recPoolGroup = new THREE.Group(); recPoolGroup.position.set(14.5, 0, -2.2);
+  const rpFelt = new THREE.Mesh(new THREE.BoxGeometry(2.4, .16, 4.2), new THREE.MeshStandardMaterial({ color: 0x16804b, roughness: .85 }));
+  rpFelt.position.y = .78; recPoolGroup.add(rpFelt);
+  const rpWood = pbr('wood', { color: 0x5c341a });
+  for (const [lx, lz] of [[-1.05, -1.85], [1.05, -1.85], [-1.05, 1.85], [1.05, 1.85]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(.18, .74, .18), rpWood); leg.position.set(lx, .37, lz); recPoolGroup.add(leg);
+  }
+  for (const [rx, rz, rw, rd] of [[0, -2.18, 2.68, .18], [0, 2.18, 2.68, .18], [-1.27, 0, .18, 4.2], [1.27, 0, .18, 4.2]]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(rw, .22, rd), rpWood); rail.position.set(rx, .84, rz); recPoolGroup.add(rail);
+  }
+  for (let i = 0; i < 6; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshStandardMaterial({ color: [0xfafafa, 0xffe048, 0x2463eb, 0xe03131, 0x141418, 0x16a34a][i] }));
+    b.position.set((i - 2.5) * .2, .91, -.6 + (i % 2) * .35); recPoolGroup.add(b);
+  }
+  scene.add(recPoolGroup);
+
+  // Interactive 3D Ping Pong Table in Recreation Room
+  const recPongGroup = new THREE.Group(); recPongGroup.position.set(15.2, 0, 4.2);
+  const rttTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, .1, 3.8), new THREE.MeshStandardMaterial({ color: 0x1d68c4, roughness: .35 }));
+  rttTop.position.y = .78; recPongGroup.add(rttTop);
+  const rttLine = new THREE.Mesh(new THREE.BoxGeometry(.04, .015, 3.8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  rttLine.position.y = .835; recPongGroup.add(rttLine);
+  const rttNet = new THREE.Mesh(new THREE.BoxGeometry(2.3, .24, .04), new THREE.MeshStandardMaterial({ color: 0xeaf4ff, transparent: true, opacity: .75 }));
+  rttNet.position.y = .95; recPongGroup.add(rttNet);
+  for (const [lx, lz] of [[-.9, -1.5], [.9, -1.5], [-.9, 1.5], [.9, 1.5]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .74, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .7 }));
+    leg.position.set(lx, .37, lz); recPongGroup.add(leg);
+  }
+  scene.add(recPongGroup);
+
+  // Seating (spectator couches & cocktail tables) + Tournament Decorations
+  for (const [cx, cz, ry] of [[11.2, -2.2, Math.PI / 2], [19.4, 4.2, -Math.PI / 2]]) {
+    const seat = box(scene, [2.4, .42, .85], [cx, .21, cz], new THREE.MeshStandardMaterial({ color: 0x3b1d5e, roughness: .75 }));
+    seat.rotation.y = ry;
+    const back = box(scene, [2.4, .55, .2], [cx + (ry > 0 ? -.35 : .35), .65, cz], new THREE.MeshStandardMaterial({ color: 0x581c87, roughness: .7 }));
+    back.rotation.y = ry;
+  }
+  for (const [tx, tz] of [[11.2, 1.0], [19.2, .8]]) {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.08, .22, .65, 10), pillar); base.position.set(tx, .325, tz); scene.add(base);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, .06, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x3ff6ff, emissiveIntensity: .2 }));
+    top.position.set(tx, .68, tz); scene.add(top);
+  }
+  // Tournament Trophy Pedestal & Banners
+  box(scene, [.85, 1.0, .85], [19.4, .5, -5.2], pbr('brushed', { color: 0x1e293b, metal: true }));
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(.26, .12, .48, 12), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: .9, roughness: .18 }));
+  cup.position.set(19.4, 1.24, -5.2); scene.add(cup);
+  sign('8-BALL CHAMPIONSHIP', [14.5, 3.2, -6.82], '#3ff6ff', 4.4, .75);
+  sign('TABLE TENNIS OPEN', [20.82, 3.2, 4.2], '#ff4fd8', 4.4, .75).rotation.y = -Math.PI / 2;
+
+  const recTables = [
+    { group: recPoolGroup, game: GAMES.find(g => g.id === 'neon-pool'), screen: rpFelt, screenNormal: new THREE.Vector3(0, 1, 0) },
+    { group: recPongGroup, game: GAMES.find(g => g.id === 'neon-pong'), screen: rttTop, screenNormal: new THREE.Vector3(0, 1, 0) },
+  ];
 
   // Glowing Casino Lounge doorway portal at the rear wall.
   box(scene, [3.1, 2.75, .18], [0, 1.375, 10.82], new THREE.MeshStandardMaterial({ color: 0x160a22, emissive: 0x3b124d, emissiveIntensity: .6, roughness: .25 }));
@@ -194,6 +274,19 @@ export function createRoom() {
   const prizes = new THREE.Group(); prizes.position.set(3.5, 1.14, 9.15); scene.add(prizes);
   const addPrize = async prize => {
     if (!prize.model) return;
+    if (prize.model === 'pool' || prize.model === 'pong') {
+      const g = new THREE.Group();
+      const gold = new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: .88, roughness: .18 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(.12, .15, .12, 12), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      base.position.y = .06; g.add(base);
+      const top = prize.model === 'pool'
+        ? new THREE.Mesh(new THREE.SphereGeometry(.13, 14, 10), gold)
+        : new THREE.Mesh(new THREE.CylinderGeometry(.14, .08, .22, 12), gold);
+      top.position.y = .24; g.add(top);
+      g.position.set((PRIZES.indexOf(prize) % 4 - 1.5) * .58, 0, 0);
+      prizes.add(g);
+      return;
+    }
     try {
       const figure = await model(prize.model, { height: prize.h || .3 });
       figure.position.set((PRIZES.indexOf(prize) % 4 - 1.5) * .58, 0, 0);
@@ -217,7 +310,7 @@ export function createRoom() {
       if (hemi) hemi.intensity = 1.35; if (dir) dir.intensity = 0.75;
     }
   };
-  return { scene, cabinets, addPrize, setEnv,
+  return { scene, cabinets, recTables, addPrize, setEnv,
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       for (const n of npcs) n.update(dt);
