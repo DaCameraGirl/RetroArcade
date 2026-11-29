@@ -3865,3 +3865,14 @@ body.deck-arcade.is-playing #play-area .controls select {
     width: clamp(54px, 16vw, 70px) !important;
   }
 }
+
+/* Cheetah Pulse visitor counter: neon chips under the lobby grid, never shown during play. Hidden parts stay hidden until real numbers load. */
+.pulse-footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:10px auto 18px;font-size:.74rem;color:#ccc}
+.pulse-counter{border:1px solid #ff3cac;border-radius:999px;padding:2px 9px;letter-spacing:.03em;background:rgba(20,0,40,.55)}
+.pulse-counter[hidden]{display:none}
+.pulse-counter b{color:#00f0ff;font-weight:800}
+.pulse-privacy{color:inherit;opacity:.65}
+.pulse-footer:not(:has(.pulse-counter:not([hidden]))){display:none}
+body.deck-arcade .pulse-footer{position:absolute;left:0;right:0;bottom:2px;z-index:28;margin:0;font-size:.68rem}
+body.is-playing .pulse-footer{display:none}
+@media (max-width: 760px){body.deck-arcade #game-grid-wrap:has(.pulse-counter:not([hidden])) .arcade-hint{bottom:58px}}

@@ -1567,10 +1567,16 @@ function renderRoom(roomId){
   });
 }
 
+// Cheetah Pulse product event. Never throws, and does nothing if the snippet is missing or blocked.
+function trackPulse(name){
+  try { if(window.pulse) window.pulse.track(name); } catch(e) { /* analytics must never break a game */ }
+}
+
 function launchGame(gameId){
   const found = findArcadeGame(gameId);
   const selected = found && found.game;
   if(!selected || !selected.available) return;
+  trackPulse('game_launch');
   currentRoom = found.room;
   game = selected.id;
   arcadeGrid.classList.remove('casino-floor');
