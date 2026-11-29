@@ -15,6 +15,15 @@ import { createGardenOfDoom } from './garden_of_doom.js';
 import { createWhackABot } from './whack_a_bot.js';
 import { createNeonPool } from './neon_pool.js';
 import { createNeonPong } from './neon_pong.js';
+import { createNeonAirHockey } from './neon_air_hockey.js';
+import { createCosmicPinball } from './cosmic_pinball.js';
+import { createSkeeRollBlitz } from './skee_roll_blitz.js';
+import { createClawCraneMania } from './claw_crane_mania.js';
+import { createTurboDriftGP } from './turbo_drift_gp.js';
+import { createRhythmBeatdown } from './rhythm_beatdown.js';
+import { createTargetGallery } from './target_gallery.js';
+import { createNeonBowling } from './neon_bowling.js';
+import { createNeonShuffleboard } from './neon_shuffleboard.js';
 
 const REGISTRY = {
   'spore-runner': createSporeRunner,
@@ -34,6 +43,15 @@ const REGISTRY = {
   'whack-a-bot': createWhackABot,
   'neon-pool': createNeonPool,
   'neon-pong': createNeonPong,
+  'neon-air-hockey': createNeonAirHockey,
+  'cosmic-pinball': createCosmicPinball,
+  'skee-roll-blitz': createSkeeRollBlitz,
+  'claw-crane-mania': createClawCraneMania,
+  'turbo-drift-gp': createTurboDriftGP,
+  'rhythm-beatdown': createRhythmBeatdown,
+  'target-gallery': createTargetGallery,
+  'neon-bowling': createNeonBowling,
+  'neon-shuffleboard': createNeonShuffleboard,
 };
 
 export function createGame(id, ctx) {

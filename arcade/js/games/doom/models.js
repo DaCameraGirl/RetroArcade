@@ -42,7 +42,10 @@ function addTeeth(parent, x, y, width, count = 4, scale = 1) {
 
 export function buildPlantModel(def) {
   const g = new THREE.Group();
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2ec44d, roughness: .48 });
+  const potMat = pbr('soil', { color: 0x6b442a });
+  const mound = new THREE.Mesh(new THREE.CylinderGeometry(.28, .34, .1, 12), potMat);
+  mound.position.y = .05; g.add(mound);
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2ec44d, roughness: .42, metalness: .05 });
   for (let i = 0; i < 5; i++) {
     const leaf = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), leafMat);
     leaf.scale.set(1.65, .26, .88);
@@ -268,8 +271,11 @@ export function buildZombieModel(type) {
     rig.rotation.z = 1.25;
   }
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(.38, .52, .44), clothMat);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(.21, .18, .52, 12), clothMat);
+  torso.scale.set(.88, 1, 1.15);
   torso.position.y = .72; rig.add(torso);
+  const tie = new THREE.Mesh(new THREE.ConeGeometry(.055, .28, 4), new THREE.MeshStandardMaterial({ color: 0xd93838, roughness: .5 }));
+  tie.rotation.x = Math.PI; tie.position.set(.18, .72, 0); rig.add(tie);
 
   // Ridiculous polka-dot boxers hidden under trousers!
   const boxers = new THREE.Group();
@@ -296,17 +302,29 @@ export function buildZombieModel(type) {
 
   let helmet = null;
   if (type.armor === 'cone') {
-    helmet = new THREE.Mesh(new THREE.ConeGeometry(.22, .42, 10), new THREE.MeshStandardMaterial({ color: 0xff7828, roughness: .45 }));
-    helmet.position.y = .3; headPivot.add(helmet);
+    helmet = new THREE.Group();
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0xff7828, roughness: .42 });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.2, .42, 12), coneMat);
+    cone.position.y = .32; helmet.add(cone);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .04, 12), coneMat);
+    brim.position.y = .12; helmet.add(brim);
+    headPivot.add(helmet);
   } else if (type.armor === 'bucket') {
-    helmet = new THREE.Mesh(new THREE.CylinderGeometry(.22, .24, .32, 12), new THREE.MeshStandardMaterial({ color: 0x8e98a8, metalness: .85, roughness: .25 }));
-    helmet.position.y = .24; headPivot.add(helmet);
+    helmet = new THREE.Group();
+    const bMat = new THREE.MeshStandardMaterial({ color: 0x8e98a8, metalness: .85, roughness: .22 });
+    const bBody = new THREE.Mesh(new THREE.CylinderGeometry(.22, .24, .32, 14), bMat);
+    bBody.position.y = .24; helmet.add(bBody);
+    const bHandle = new THREE.Mesh(new THREE.TorusGeometry(.24, .018, 6, 14, Math.PI), bMat);
+    bHandle.position.y = .22; bHandle.rotation.z = .5; helmet.add(bHandle);
+    headPivot.add(helmet);
   } else if (type.fast) {
     const band = new THREE.Mesh(new THREE.TorusGeometry(.21, .035, 6, 14), new THREE.MeshBasicMaterial({ color: 0xff3b52 }));
     band.rotation.x = Math.PI / 2; band.position.y = .1; headPivot.add(band);
   } else if (type.boss) {
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(.25, .2, .26, 8), new THREE.MeshStandardMaterial({ color: 0xffe048, metalness: .9, roughness: .2 }));
     crown.position.y = .28; headPivot.add(crown);
+    const cape = new THREE.Mesh(new THREE.CylinderGeometry(.22, .38, .85, 8, 1, true, Math.PI * .65, Math.PI * .7), new THREE.MeshStandardMaterial({ color: 0x7a1228, roughness: .6, side: THREE.DoubleSide }));
+    cape.position.set(-.12, .56, 0); rig.add(cape);
     if (type.worldIdx === 2) {
       head.material = new THREE.MeshStandardMaterial({ color: 0xff7b1c, emissive: 0x622004, roughness: .5 });
     } else if (type.worldIdx === 4) {
@@ -315,16 +333,23 @@ export function buildZombieModel(type) {
     }
   }
 
-  const makeLimb = (w, h, d, mat, x, y, z) => {
+  const makeLimb = (r, h, mat, x, y, z, shoeColor = null) => {
     const p = new THREE.Group(); p.position.set(x, y, z);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.y = -h * .45; p.add(m); rig.add(p); return p;
+    const joint = new THREE.Mesh(new THREE.SphereGeometry(r * 1.05, 8, 6), mat);
+    p.add(joint);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * .88, h, 8), mat);
+    m.position.y = -h * .48; p.add(m);
+    if (shoeColor) {
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(r * 2.4, r * 1.1, r * 1.9), new THREE.MeshStandardMaterial({ color: shoeColor, roughness: .7 }));
+      shoe.position.set(r * .35, -h * .95, 0); p.add(shoe);
+    }
+    rig.add(p); return p;
   };
-  const armL = makeLimb(.14, .44, .14, skinMat, .16, .92, -.28);
-  const armR = makeLimb(.14, .44, .14, skinMat, .16, .92, .28);
+  const armL = makeLimb(.075, .44, skinMat, .14, .92, -.28);
+  const armR = makeLimb(.075, .44, skinMat, .14, .92, .28);
   armL.rotation.z = 1.2; armR.rotation.z = 1.2;
-  const legL = makeLimb(.16, .46, .16, skinMat, 0, .46, -.12);
-  const legR = makeLimb(.16, .46, .16, skinMat, 0, .46, .12);
+  const legL = makeLimb(.085, .46, skinMat, 0, .46, -.12, 0x1e2028);
+  const legR = makeLimb(.085, .46, skinMat, 0, .46, .12, 0x1e2028);
 
   // Removable trousers!
   const pantsGroup = new THREE.Group();
@@ -372,9 +397,13 @@ export function buildWorldScenery(group, worldIdx, w) {
   for (let x = -5.8; x <= 6.2; x += .58) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(.16, .88, .08), fenceMat);
     post.position.set(x, .44, -3.35); group.add(post);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(.1, .16, 4), fenceMat);
+    cap.rotation.y = Math.PI / 4; cap.position.set(x, .95, -3.35); group.add(cap);
   }
   const rail = new THREE.Mesh(new THREE.BoxGeometry(12.5, .1, .06), fenceMat);
   rail.position.set(.2, .54, -3.38); group.add(rail);
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(11.4, .08, .22), pbr('rock', { repeat: 4, color: 0x707480 }));
+  curb.position.set(.35, .02, -3.18); group.add(curb);
 
   const wallColor = [0x9b643b, 0x454858, 0xa83232, 0x3b5842, 0x5c2478, 0x3a383a][worldIdx];
   const roofColor = [0xc83e3e, 0x222536, 0x6b2020, 0x24402b, 0xff4fd8, 0x5a2428][worldIdx];
@@ -397,10 +426,45 @@ export function buildWorldScenery(group, worldIdx, w) {
   path.position.set(7.2, .01, 0); group.add(path);
 
   for (const [tx, tz] of [[-7.2, -5.2], [-2.5, -5.5], [3.5, -5.4], [7.8, -5.0]]) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.18, .25, 1.4, 8), pbr('wood', { color: 0x5c3c24 }));
-    trunk.position.set(tx, .7, tz); group.add(trunk);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.16, .26, 1.45, 8), pbr('wood', { color: 0x5c3c24 }));
+    trunk.position.set(tx, .72, tz); group.add(trunk);
     const folColor = [0x2d8f3c, 0x2a3848, 0xb87628, 0x226842, 0x8b38c8, 0x383236][worldIdx];
-    const foliage = new THREE.Mesh(new THREE.SphereGeometry(.95, 10, 8), new THREE.MeshStandardMaterial({ color: folColor, roughness: .8 }));
-    foliage.position.set(tx, 1.85, tz); group.add(foliage);
+    const folMat = new THREE.MeshStandardMaterial({ color: folColor, roughness: .75 });
+    for (const [ox, oy, oz, r] of [[0, 1.9, 0, .92], [-.45, 1.65, .22, .65], [.48, 1.72, -.15, .68]]) {
+      const foliage = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), folMat);
+      foliage.position.set(tx + ox, oy, tz + oz); group.add(foliage);
+    }
+  }
+  // World-specific atmospheric props behind the fence
+  if (worldIdx === 0) {
+    for (let x = -4.5; x <= 5.5; x += 2.0) {
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshStandardMaterial({ color: x % 4 ? 0xff4fd8 : 0xffe448, roughness: .5 }));
+      fl.position.set(x, .22, -3.75); group.add(fl);
+    }
+  } else if (worldIdx === 1) {
+    for (const gx of [-3.5, 0.5, 4.2]) {
+      const stone = new THREE.Mesh(new THREE.BoxGeometry(.48, .72, .16), pbr('rock', { color: 0x5a606e }));
+      stone.position.set(gx, .36, -4.1); stone.rotation.z = (gx % 2) * .08; group.add(stone);
+    }
+  } else if (worldIdx === 2) {
+    for (const hx of [-3.2, 3.8]) {
+      const hay = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .62, 12), new THREE.MeshStandardMaterial({ color: 0xd9a838, roughness: .9 }));
+      hay.rotation.z = Math.PI / 2; hay.position.set(hx, .38, -4.0); group.add(hay);
+    }
+  } else if (worldIdx === 3) {
+    for (const sx of [-3.0, 1.8, 5.0]) {
+      const pool = new THREE.Mesh(new THREE.CylinderGeometry(.65, .65, .04, 14), new THREE.MeshBasicMaterial({ color: 0x39ff9a }));
+      pool.position.set(sx, .02, -4.1); group.add(pool);
+    }
+  } else if (worldIdx === 4) {
+    for (let x = -5; x <= 5; x += 1.6) {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: x % 3 ? 0xff4fd8 : 0x3ff6ff }));
+      bulb.position.set(x, 1.05, -3.35); group.add(bulb);
+    }
+  } else if (worldIdx === 5) {
+    for (const bx of [-3.5, 2.5]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.1, .52, .24), pbr('brushed', { color: 0x475569, metal: true }));
+      bar.position.set(bx, .26, -3.9); group.add(bar);
+    }
   }
 }

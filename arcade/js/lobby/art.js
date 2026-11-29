@@ -254,6 +254,55 @@ export const MOTIFS = {
     g.fillStyle = '#ff4fd8'; g.beginPath(); g.arc(x + s * 0.42, y - Math.sin(t * 3) * s * 0.15, s * 0.1, 0, 7); g.fill();
     g.fillStyle = '#ffe448'; g.beginPath(); g.arc(x + Math.sin(t * 4) * s * 0.3, y, s * 0.05, 0, 7); g.fill();
   },
+  'neon-air-hockey'(g, x, y, s, t) {
+    g.strokeStyle = '#3ff6ff'; g.lineWidth = 4; g.strokeRect(x - s * .34, y - s * .42, s * .68, s * .84);
+    g.strokeStyle = '#ff4fd8'; g.beginPath(); g.arc(x, y, s * .18, 0, 7); g.stroke();
+    g.fillStyle = '#ffe448'; g.beginPath(); g.arc(x + Math.sin(t * 4) * s * .18, y + Math.cos(t * 3) * s * .22, s * .08, 0, 7); g.fill();
+  },
+  'cosmic-pinball'(g, x, y, s, t) {
+    for (const [ox, oy, c] of [[0, -.18, '#3ff6ff'], [-.18, .02, '#ff4fd8'], [.18, .02, '#ffe448']]) {
+      g.fillStyle = c; g.beginPath(); g.arc(x + ox * s, y + oy * s, s * .11, 0, 7); g.fill();
+    }
+    g.fillStyle = '#e2e8f0'; g.beginPath(); g.arc(x + Math.sin(t * 5) * s * .15, y + s * .16, s * .06, 0, 7); g.fill();
+  },
+  'skee-roll-blitz'(g, x, y, s, t) {
+    for (const [r, c] of [[.36, '#3ff6ff'], [.24, '#ff4fd8'], [.12, '#ffe448']]) {
+      g.strokeStyle = c; g.lineWidth = 4; g.beginPath(); g.arc(x, y - s * .06, s * r, 0, 7); g.stroke();
+    }
+    g.fillStyle = '#ffe448'; g.beginPath(); g.arc(x, y + s * (.25 - (t % 1) * .3), s * .07, 0, 7); g.fill();
+  },
+  'claw-crane-mania'(g, x, y, s, t) {
+    g.strokeStyle = '#3ff6ff'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(x, y - s * .4); g.lineTo(x, y - s * .1); g.lineTo(x - s * .18, y + s * .08);
+    g.moveTo(x, y - s * .1); g.lineTo(x + s * .18, y + s * .08); g.stroke();
+    g.fillStyle = '#ff6af0'; g.beginPath(); g.arc(x + Math.sin(t * 2) * s * .06, y + s * .22, s * .14, 0, 7); g.fill();
+  },
+  'turbo-drift-gp'(g, x, y, s, t) {
+    g.strokeStyle = '#3ff6ff'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x - s * .4, y + s * .35); g.lineTo(x - s * .12, y - s * .3); g.moveTo(x + s * .4, y + s * .35); g.lineTo(x + s * .12, y - s * .3); g.stroke();
+    g.fillStyle = '#ff3fb4'; g.fillRect(x - s * .18 + Math.sin(t * 3) * s * .08, y + s * .05, s * .36, s * .18);
+  },
+  'rhythm-beatdown'(g, x, y, s, t) {
+    const cols = ['#3ff6ff', '#ff4fd8', '#ffe448', '#39ff9a'];
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = cols[i];
+      const bx = x + (i - 1.5) * s * .2;
+      g.beginPath(); g.arc(bx, y + Math.sin(t * 5 + i) * s * .16, s * .08, 0, 7); g.fill();
+    }
+  },
+  'target-gallery'(g, x, y, s, t) {
+    g.strokeStyle = '#3ff6ff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, s * .28, 0, 7); g.stroke();
+    g.fillStyle = '#ff4a3f'; g.beginPath(); g.arc(x + Math.sin(t * 3) * s * .12, y, s * .1, 0, 7); g.fill();
+  },
+  'neon-bowling'(g, x, y, s, t) {
+    g.fillStyle = '#f8fafc';
+    for (const [px, py] of [[0, -.2], [-.14, -.08], [.14, -.08]]) { g.beginPath(); g.arc(x + px * s, y + py * s, s * .06, 0, 7); g.fill(); }
+    g.fillStyle = '#ff4fd8'; g.beginPath(); g.arc(x, y + s * (.24 - (t % 1) * .24), s * .11, 0, 7); g.fill();
+  },
+  'neon-shuffleboard'(g, x, y, s, t) {
+    g.strokeStyle = '#ffe448'; g.lineWidth = 4; g.strokeRect(x - s * .18, y - s * .4, s * .36, s * .8);
+    g.fillStyle = '#3ff6ff'; g.beginPath(); g.arc(x, y + s * (.25 - (t % 1) * .45), s * .09, 0, 7); g.fill();
+  },
 };
 
 function grad(g, w, h, a, b) {
@@ -263,7 +312,7 @@ function grad(g, w, h, a, b) {
 export function marqueeTexture(game) {
   return canvasTexture(1024, 256, (g, w, h) => {
     g.fillStyle = grad(g, w, h, '#14052a', '#05010c'); g.fillRect(0, 0, w, h);
-    g.save(); g.globalAlpha = 0.9; MOTIFS[game.id](g, 130, h / 2 + 10, 190, 1.3); MOTIFS[game.id](g, w - 130, h / 2 + 10, 190, 2.6); g.restore();
+    g.save(); g.globalAlpha = 0.9; const mFn = MOTIFS[game.id] || MOTIFS['brick-blitz']; mFn(g, 130, h / 2 + 10, 190, 1.3); mFn(g, w - 130, h / 2 + 10, 190, 2.6); g.restore();
     const size = game.title.length > 13 ? 50 : 62;
     neonText(g, game.title, w / 2, h / 2 - 12, size, game.a, 26);
     g.font = `22px ${PX}`; g.fillStyle = game.b; g.textAlign = 'center'; g.shadowColor = game.b; g.shadowBlur = 10;
@@ -281,7 +330,7 @@ export function sideArtTexture(game) {
       g.beginPath(); g.moveTo(-40, h * (0.95 - i * 0.05)); g.bezierCurveTo(w * 0.4, h * (0.75 - i * 0.07), w * 0.6, h * (0.45 - i * 0.03), w + 40, h * (0.35 - i * 0.05)); g.stroke();
     }
     g.globalAlpha = 1;
-    MOTIFS[game.id](g, w * 0.5, h * 0.45, 300, 0.7);
+    (MOTIFS[game.id] || MOTIFS['brick-blitz'])(g, w * 0.5, h * 0.45, 300, 0.7);
     g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 40; i++) g.fillRect((i * 97) % w, (i * 211) % h, 3, 3);
   });
   t.colorSpace = THREE.SRGBColorSpace;
@@ -324,7 +373,7 @@ export function drawAttract(g, game, t, w, h, hi) {
     neonText(g, hi.toLocaleString(), w / 2, h * 0.5, 22, '#ffe23f', 8);
     if (Math.floor(t * 2) % 2) neonText(g, 'INSERT COIN', w / 2, h * 0.8, 12, '#ffffff', 4);
   } else {
-    MOTIFS[game.id](g, w / 2, h * 0.52, h * 0.55, t);
+    (MOTIFS[game.id] || MOTIFS['brick-blitz'])(g, w / 2, h * 0.52, h * 0.55, t);
     neonText(g, game.title, w / 2, h * 0.12, game.title.length > 13 ? 11 : 14, game.a, 6);
     if (Math.floor(t * 2) % 2) neonText(g, 'PRESS START', w / 2, h * 0.92, 10, '#ffffff', 4);
   }

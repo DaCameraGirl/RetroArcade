@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Save } from './save.js';
 import { Audio, TRACKS } from './audio.js';
-import { GAMES, ACHIEVEMENTS, PRIZES, gameById, getDailyChallenge } from '../data.js';
+import { GAMES, ACHIEVEMENTS, PRIZES, TOURNAMENTS, gameById, getDailyChallenge } from '../data.js';
 import { PRESET_NAMES } from './renderer.js';
 import { AVATAR_OPTIONS, loadCustomAvatar } from '../lobby/avatar.js';
 
@@ -102,6 +102,7 @@ export const UI = {
       <div class="menu-list">
         <button class="mbtn primary" data-a="resume">BACK TO THE FLOOR</button>
         <button class="mbtn" data-a="daily">DAILY CHALLENGE</button>
+        <button class="mbtn" data-a="tourney">TOURNAMENTS</button>
         <button class="mbtn" data-a="prizes">3D PRIZE SHOP</button>
         <button class="mbtn" data-a="trophy">TROPHY ROOM</button>
         <button class="mbtn" data-a="boards">HIGH SCORES</button>
@@ -116,6 +117,7 @@ export const UI = {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       if (a === 'resume') this.close();
       if (a === 'daily') this.dailyChallenge();
+      if (a === 'tourney') this.tournaments();
       if (a === 'prizes') this.prizes();
       if (a === 'trophy') this.trophyRoom();
       if (a === 'boards') this.boards();
@@ -127,21 +129,29 @@ export const UI = {
       if (a === 'casino') location.href = '../index.html';
     };
   },
-  avatarMenu() {
+  avatarMenu(opts = {}) {
     const cur = { ...Save.settings.avatar };
-    const seg = (k, opts) => `<div class="seg" data-av="${k}">${opts.map(o => `<button class="${o === cur[k] ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
+    let previewPose = 'Idle';
+    const seg = (k, items) => `<div class="seg" data-av="${k}">${items.map(o => `<button class="${o === cur[k] ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
     const swatches = (k, cols) => `<div class="seg" data-av="${k}">${cols.map(c => `<button class="${c === cur[k] ? 'on' : ''}" data-v="${c}" style="background:${c};min-width:24px;height:24px;border:2px solid ${c === cur[k] ? '#fff' : 'transparent'}" aria-label="${c}"></button>`).join('')}</div>`;
     let previewRaf = 0, previewRen = null, previewScene = null, previewGroup = null, previewAnim = null, rotY = 0.35, dragging = false, lastX = 0;
+    const onUp = () => { dragging = false; const c = box.querySelector('#av-preview'); if (c) c.style.cursor = 'grab'; };
     const stopPreview = () => {
       cancelAnimationFrame(previewRaf);
+      window.removeEventListener('pointerup', onUp);
       if (previewRen) { previewRen.dispose(); previewRen = null; }
-      this.app.lobbyResume();
+      this.app.lobbyResume?.();
     };
-    this.show(`<h2>CUSTOMIZE AVATAR</h2>
+    this.show(`<h2>CHOOSE MY AVATAR</h2>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;justify-content:center">
         <div style="display:flex;flex-direction:column;align-items:center">
           <canvas id="av-preview" width="210" height="270" style="border-radius:12px;background:radial-gradient(#241344,#0a0616);border:1px solid #3ff6ff66;cursor:grab"></canvas>
-          <small class="muted" style="margin-top:4px">Drag to rotate</small>
+          <small class="muted" style="margin-top:4px">Drag to rotate · Full-body 3D preview</small>
+          <div class="seg" id="av-pose-seg" style="margin-top:6px">
+            <button class="on" data-pose="Idle">IDLE</button>
+            <button data-pose="Walking">WALK</button>
+            <button data-pose="Running">RUN</button>
+          </div>
         </div>
         <div style="flex:1;min-width:250px">
           <div class="row">Character ${seg('gender', AVATAR_OPTIONS.genders)}</div>
@@ -154,11 +164,25 @@ export const UI = {
           <div class="row">Eyes ${swatches('eyeColor', AVATAR_OPTIONS.eyeColors)}</div>
           <div class="row">Top ${swatches('clothingColor', AVATAR_OPTIONS.clothingColors)}</div>
           <div class="row">Pants ${swatches('pantsColor', AVATAR_OPTIONS.pantsColors)}</div>
+          <div class="row">Shoes ${swatches('shoesColor', AVATAR_OPTIONS.shoesColors)}</div>
         </div>
       </div>
-      <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">DONE</button></div>`, { onClose: stopPreview });
+      <div class="menu-list" style="margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="mbtn primary" data-a="save-play" style="min-width:190px">SAVE &amp; PLAY</button>
+        <button class="mbtn" data-a="back">${opts.fromBoot ? 'BACK' : 'CANCEL'}</button>
+      </div>`, { onClose: stopPreview });
 
     const cv = box.querySelector('#av-preview');
+    const refreshModel = () => {
+      if (!previewGroup) return;
+      loadCustomAvatar(cur).then(res => {
+        if (!previewRen) return;
+        previewGroup.clear();
+        previewGroup.add(res.root);
+        previewAnim = res.animator;
+        previewAnim?.play(previewPose, { fade: 0.1, speed: previewPose === 'Running' ? 1.15 : 1 });
+      }).catch(() => {});
+    };
     if (cv) {
       try {
         previewRen = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
@@ -167,19 +191,11 @@ export const UI = {
         previewScene.add(new THREE.HemisphereLight(0xd8e8ff, 0x261838, 2.2));
         const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(2, 4, 3); previewScene.add(key);
         const cam = new THREE.PerspectiveCamera(36, 210 / 270, .1, 20);
-        cam.position.set(0, 1.0, 2.95); cam.lookAt(0, .88, 0);
+        cam.position.set(0, 0.92, 3.35); cam.lookAt(0, .85, 0);
         previewGroup = new THREE.Group(); previewScene.add(previewGroup);
-        const refreshModel = () => {
-          loadCustomAvatar(cur).then(res => {
-            if (!previewRen) return;
-            previewGroup.clear();
-            previewGroup.add(res.root);
-            previewAnim = res.animator;
-          }).catch(() => {});
-        };
         refreshModel();
         cv.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; cv.style.cursor = 'grabbing'; });
-        window.addEventListener('pointerup', () => { dragging = false; if (cv) cv.style.cursor = 'grab'; });
+        window.addEventListener('pointerup', onUp);
         cv.addEventListener('pointermove', e => { if (dragging) { rotY += (e.clientX - lastX) * 0.015; lastX = e.clientX; } });
         let prevT = performance.now();
         const tick = now => {
@@ -196,18 +212,43 @@ export const UI = {
     }
 
     box.onclick = e => {
-      const b = e.target.closest('[data-v]');
-      if (b) {
-        const k = b.closest('[data-av]').dataset.av;
-        cur[k] = b.dataset.v;
-        Save.setSetting('avatar', { ...cur });
-        this.app.updateAvatar?.(cur);
+      const poseBtn = e.target.closest('[data-pose]');
+      if (poseBtn) {
+        previewPose = poseBtn.dataset.pose;
+        box.querySelectorAll('#av-pose-seg button').forEach(btn => btn.classList.toggle('on', btn === poseBtn));
+        previewAnim?.play(previewPose, { fade: 0.15, speed: previewPose === 'Running' ? 1.15 : 1 });
         Audio.sfx('select');
-        stopPreview();
-        this.avatarMenu();
         return;
       }
-      if (e.target.closest('[data-a=back]')) { stopPreview(); this.lobbyMenu(); }
+      const b = e.target.closest('[data-v]');
+      if (b) {
+        const segEl = b.closest('[data-av]');
+        const k = segEl.dataset.av;
+        cur[k] = b.dataset.v;
+        segEl.querySelectorAll('button').forEach(btn => {
+          const on = btn === b;
+          btn.classList.toggle('on', on);
+          if (btn.style.background) btn.style.borderColor = on ? '#fff' : 'transparent';
+        });
+        Save.setSetting('avatar', { ...cur });
+        this.app.updateAvatar?.(cur);
+        refreshModel();
+        Audio.sfx('select');
+        return;
+      }
+      if (e.target.closest('[data-a=save-play]')) {
+        Save.setSetting('avatar', { ...cur });
+        this.app.setCamMode?.('third');
+        this.app.updateAvatar?.(cur);
+        Audio.sfx('power');
+        this.close();
+        opts.onSave?.();
+        return;
+      }
+      if (e.target.closest('[data-a=back]')) {
+        if (opts.fromBoot) this.close();
+        else { stopPreview(); this.lobbyMenu(); }
+      }
     };
   },
   help() {
@@ -246,6 +287,79 @@ export const UI = {
       </div>
       <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => { if (e.target.closest('[data-a=back]')) this.lobbyMenu(); };
+  },
+  tournaments() {
+    const prog = Save.data.gameUnlocks;
+    this.show(`<h2>CHAMPIONSHIP TOURNAMENTS</h2>
+      <p class="muted center">Beat 3 progressively stronger bots in each championship to win trophies &amp; bonus tickets!</p>
+      ${TOURNAMENTS.map(t => {
+        const best = Save.hi(t.game);
+        const roundsDone = t.rounds.filter(r => best >= r.targetScore).length;
+        const won = roundsDone === t.rounds.length;
+        return `<div class="prize" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b style="color:var(--cyan)">${t.title}</b>
+            <span style="color:${won ? '#4ade80' : 'var(--yellow)'};font-size:12px">${won ? 'CHAMPION ✓' : `Round ${Math.min(roundsDone + 1, 3)}/3 · +${t.reward} TIX`}</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${t.rounds.map((r, i) => {
+              const cleared = best >= r.targetScore;
+              return `<span style="font-size:11px;padding:3px 7px;border-radius:6px;background:${cleared ? '#14532d' : '#1e293b'};border:1px solid ${cleared ? '#4ade80' : '#475569'}">${i + 1}. ${r.name} (${r.bot}: ${r.targetScore}+)</span>`;
+            }).join('')}
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            ${won && !prog['claimed_' + t.id] ? `<button class="mbtn primary" data-claim="${t.id}">CLAIM +${t.reward} TIX &amp; TROPHY</button>` : ''}
+            <button class="mbtn ${won ? '' : 'primary'}" data-play="${t.game}">PLAY ${gameById(t.game)?.title || t.game}</button>
+          </div>
+        </div>`;
+      }).join('')}
+      <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const claimId = e.target.closest('[data-claim]')?.dataset.claim;
+      if (claimId) {
+        const t = TOURNAMENTS.find(x => x.id === claimId);
+        if (t && Save.unlockItem('claimed_' + t.id)) {
+          Save.addTickets(t.reward);
+          const trophy = PRIZES.find(p => p.id === t.trophyId);
+          if (trophy) { Save.addPrize(trophy.id); this.app.onPrize?.(trophy); }
+          Audio.sfx('cheer'); this.toast('CHAMPIONSHIP WON!', `+${t.reward} Tickets & Trophy!`);
+          this.tournaments();
+        }
+        return;
+      }
+      const playId = e.target.closest('[data-play]')?.dataset.play;
+      if (playId) { this.close(); this.app.enterGame?.(playId); return; }
+      if (e.target.closest('[data-a=back]')) this.lobbyMenu();
+    };
+  },
+  concessionMenu(kind = 'snacks') {
+    const items = kind === 'vending'
+      ? [
+          { id: 'soda-cyan', name: 'Neon Blue Fizz', desc: 'Refreshing cyber soda · Speed boost feel!', cost: 10 },
+          { id: 'soda-pink', name: 'Synthwave Berry', desc: 'Sparkling arcade energy drink', cost: 12 },
+          { id: 'soda-gold', name: 'Golden Token Cola', desc: 'Limited-edition collector can', cost: 18 },
+        ]
+      : [
+          { id: 'popcorn', name: 'Pixel Butter Popcorn', desc: 'Freshly popped by our arcade attendant', cost: 10 },
+          { id: 'pretzel', name: 'Neon Salt Pretzel', desc: 'Warm & crispy between cabinet runs', cost: 14 },
+          { id: 'combo', name: 'VIP Gamer Combo', desc: 'Popcorn + Soda + Lucky High-Five!', cost: 20 },
+        ];
+    this.show(`<h2>${kind === 'vending' ? 'VENDING MACHINE' : 'CONCESSION STAND'}</h2>
+      <p class="center"><span class="ticket-ico"></span><b style="color:var(--yellow)">${Save.data.tickets.toLocaleString()}</b> tickets available</p>
+      ${items.map(it => `<div class="prize"><div><b>${it.name}</b><span>${it.desc}</span></div>
+        <button class="mbtn ${Save.data.tickets >= it.cost ? 'primary' : ''}" data-buy="${it.id}">${it.cost} TIX</button></div>`).join('')}
+      <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="close">DONE</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const id = e.target.closest('[data-buy]')?.dataset.buy;
+      if (id) {
+        const it = items.find(x => x.id === id);
+        if (!it || !Save.spendTickets(it.cost)) { Audio.sfx('denied'); this.toast('NOT ENOUGH TICKETS', 'Play cabinets to earn tickets!'); return; }
+        Audio.sfx('power'); this.toast('ENJOY!', `Grabbed ${it.name}!`);
+        this.concessionMenu(kind);
+        return;
+      }
+      if (e.target.closest('[data-a=close]')) this.close();
+    };
   },
   trophyRoom() {
     const trophies = PRIZES.filter(p => p.cat === 'trophy' || p.cat === 'collectible');

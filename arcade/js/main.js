@@ -154,9 +154,19 @@ function frame(now) {
     const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []);
     const dPrize = player.position.distanceTo(new THREE.Vector3(3.5, 0, 9.2));
     const dJuke = player.position.distanceTo(new THREE.Vector3(-3.6, 0, 9.2));
+    const dSnacks = player.position.distanceTo(new THREE.Vector3(7.7, 0, 10.1));
+    const dVend = player.position.distanceTo(new THREE.Vector3(-7.7, 0, 7.5));
+    const dDress = player.position.distanceTo(new THREE.Vector3(-7.7, 0, 10.0));
+    const dTourney = player.position.distanceTo(new THREE.Vector3(19.4, 0, -5.2));
+    const dSecret = !Save.hasUnlock('secret-golden-token') ? player.position.distanceTo(new THREE.Vector3(-8.2, 0, -9.8)) : 99;
     if (near) UI.prompt(`<b>${near.game.title}</b> · E / USE to play`);
     else if (dPrize < 2.7) UI.prompt('PRIZE COUNTER · E / USE');
     else if (dJuke < 2.7) UI.prompt('JUKEBOX · E / USE');
+    else if (dSnacks < 2.4) UI.prompt('CONCESSION STAND · E / USE');
+    else if (dVend < 2.4) UI.prompt('VENDING MACHINE · E / USE');
+    else if (dDress < 2.4) UI.prompt('DRESSING ROOM · E / USE');
+    else if (dTourney < 2.5) UI.prompt('CHAMPIONSHIPS · E / USE');
+    else if (dSecret < 2.0) UI.prompt('GOLDEN SECRET TOKEN · E / USE');
     else if (player.position.z > 8.8 && Math.abs(player.position.x) < 2.1) UI.prompt('CASINO LOUNGE · E / USE to enter');
     else UI.prompt('');
     if (Input.pressed('view')) { player.toggleView(); syncCamBtn(); }
@@ -165,6 +175,11 @@ function frame(now) {
       if (near) enterCabinet(near);
       else if (dPrize < 2.7) UI.prizes();
       else if (dJuke < 2.7) UI.jukebox();
+      else if (dSnacks < 2.4) UI.concessionMenu('snacks');
+      else if (dVend < 2.4) UI.concessionMenu('vending');
+      else if (dDress < 2.4) UI.avatarMenu();
+      else if (dTourney < 2.5) UI.tournaments();
+      else if (dSecret < 2.0 && Save.unlockItem('secret-golden-token')) { Save.addTickets(100); Audio.sfx('cheer'); UI.toast('SECRET FOUND!', '+100 Bonus Tickets!'); }
       else if (player.position.z > 8.8 && Math.abs(player.position.x) < 2.1) location.href = 'lounge.html' + (location.search || '');
     }
   } else if (mode === 'playing' && game) {
@@ -193,6 +208,7 @@ function boot() {
     });
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
       updateAvatar(cfg) { player.rebuildAvatar(cfg); },
+      enterGame(id) { const c = room.cabinets.find(x => x.game.id === id); if (c) enterCabinet(c); },
       onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
       resumeGame, restartGame, exitCabinet,
       setPreset(v) { renderer.setPreset(v); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
@@ -206,7 +222,13 @@ function boot() {
     bindTouch($('touch')); $('boot-bar').firstElementChild.style.width = '100%';
     document.body.classList.toggle('touch', isTouch());
     $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false;
+    $('boot-avatar').disabled = false;
     $('boot-start').addEventListener('click', begin);
+    $('boot-avatar').addEventListener('click', () => {
+      Audio.unlock();
+      UI.avatarMenu({ fromBoot: true, onSave: begin });
+    });
+    $('avatar-btn')?.addEventListener('click', () => { document.exitPointerLock?.(); UI.avatarMenu(); });
     $('cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCamBtn(); });
     $('mute-btn')?.addEventListener('click', toggleMute);
     $('gh-help')?.addEventListener('click', () => toggleControlsCard());
@@ -220,9 +242,14 @@ function boot() {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'playing') pauseGame(); });
     window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); });
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); });
+    if (new URLSearchParams(location.search).has('chooseAvatar')) {
+      UI.avatarMenu({ fromBoot: true, onSave: begin });
+    }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
       state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: player.nearest(room.cabinets)?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id); if (c) enterCabinet(c); },
+      enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },
+      poolQa: () => game,
       exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),
       hammer: () => game?.qaHammer?.(), barrel: () => game?.qaBarrel?.(), girderFloor: fl => game?.qaSetFloor?.(fl), doomLevel: lv => game?.qaSetLevel?.(lv), doomBoss: () => game?.qaSpawnBoss?.(),
     };

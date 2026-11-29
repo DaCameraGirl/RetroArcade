@@ -22,6 +22,14 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 100);
   const position = new THREE.Vector3(0, 0, options.startZ ?? 7);
   const avatar = new THREE.Group();
+  const playerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.42, 0.54, 32),
+    new THREE.MeshBasicMaterial({ color: 0x3ff6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85, toneMapped: false })
+  );
+  playerRing.rotation.x = -Math.PI / 2;
+  playerRing.position.y = 0.02;
+  playerRing.name = 'player-locator-ring';
+  avatar.add(playerRing);
   scene.add(avatar);
   let yaw = 0, pitch = -.13, facing = Math.PI, figure = null, animator = null, ready = false, avatarToken = 0;
   let initialized = false;

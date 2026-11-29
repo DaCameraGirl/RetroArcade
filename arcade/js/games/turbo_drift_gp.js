@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+import { Input } from '../core/input.js';
+import { Audio } from '../core/audio.js';
+import { Save } from '../core/save.js';
+import { Fx } from '../core/fx.js';
+import { pbr, disposeTree } from '../core/assets.js';
+
+const clamp = THREE.MathUtils.clamp;
+
+export function createTurboDriftGP(ctx) {
+  const id = 'turbo-drift-gp';
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#120424');
+  scene.fog = new THREE.Fog('#120424', 18, 52);
+  scene.add(new THREE.HemisphereLight(0xffb8e8, 0x1a0830, 2.2));
+  const key = new THREE.DirectionalLight(0xffe49a, 1.8); key.position.set(2, 9, 4); scene.add(key);
+
+  const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, .1, 80);
+  camera.position.set(0, 2.4, 4.6);
+  camera.lookAt(0, .5, -4);
+
+  const road = new THREE.Mesh(new THREE.BoxGeometry(7.6, .2, 80), pbr('laminate', { color: 0x121024, roughness: .4 }));
+  road.position.set(0, -.1, -30); scene.add(road);
+  for (const sx of [-3.85, 3.85]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(.25, .45, 80), new THREE.MeshBasicMaterial({ color: sx < 0 ? 0x3ff6ff : 0xff4fd8 }));
+    rail.position.set(sx, .2, -30); scene.add(rail);
+  }
+
+  const kart = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(.85, .36, 1.5), new THREE.MeshPhysicalMaterial({ color: 0xff3fb4, metalness: .6, roughness: .2, clearcoat: 1 }));
+  body.position.y = .26; kart.add(body);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(.56, .28, .75), new THREE.MeshBasicMaterial({ color: 0x3ff6ff }));
+  canopy.position.set(0, .48, -.05); kart.add(canopy);
+  kart.position.set(0, 0, 1.4);
+  scene.add(kart);
+
+  const fx = new Fx(scene, ctx.renderer.preset.particles, 260);
+  let obstacles = [], pads = [], kx = 0, speed = 16, boost = 0, score = 0, lives = 3, shotsFired = 0, spawnTimer = 0, paused = false, over = false, elapsed = 0;
+
+  function spawnRow() {
+    const laneX = [-2.4, 0, 2.4];
+    const open = Math.floor(Math.random() * 3);
+    for (let i = 0; i < 3; i++) {
+      if (i === open) {
+        if (Math.random() < .45) {
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, 1.4), new THREE.MeshBasicMaterial({ color: 0x39ff9a, toneMapped: false }));
+          pad.position.set(laneX[i], .03, -44); scene.add(pad);
+          pads.push({ mesh: pad, x: laneX[i], z: -44, active: true });
+        }
+      } else {
+        const obs = new THREE.Mesh(new THREE.BoxGeometry(1.15, .7, 1.15), new THREE.MeshStandardMaterial({ color: 0xff4a3f, emissive: 0x501010, roughness: .3 }));
+        obs.position.set(laneX[i], .35, -44); scene.add(obs);
+        obstacles.push({ mesh: obs, x: laneX[i], z: -44, active: true });
+      }
+    }
+  }
+
+  function reset() {
+    for (const o of obstacles) scene.remove(o.mesh);
+    for (const p of pads) scene.remove(p.mesh);
+    obstacles = []; pads = [];
+    kx = 0; speed = 16; boost = 0; score = 0; lives = 3; shotsFired = 0; spawnTimer = .4;
+    over = false; paused = false; elapsed = 0;
+    ctx.hud({ score, lives, level: 'LAP 1' });
+  }
+
+  function update(dt) {
+    if (paused || over) return;
+    dt = Math.min(dt, .04); elapsed += dt;
+
+    const a = Input.axis();
+    kx = clamp(kx + a.x * dt * 6.8, -2.9, 2.9);
+    if (Input.pressed('fire') || a.y > .4) { boost = Math.max(boost, .8); shotsFired++; }
+    boost = Math.max(0, boost - dt);
+    const curSpeed = speed + (boost > 0 ? 11 : 0) + Math.min(10, elapsed * .15);
+    score += Math.floor(curSpeed * dt * 2.5);
+    if (score >= 2500) ctx.achieve(`${id}:lap`);
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) { spawnRow(); spawnTimer = Math.max(.58, 1.15 - elapsed * .01); }
+
+    for (const o of obstacles) {
+      if (!o.active) continue;
+      o.z += curSpeed * dt;
+      o.mesh.position.z = o.z;
+      if (Math.abs(o.z - 1.4) < .85 && Math.abs(o.x - kx) < .92) {
+        o.active = false; o.mesh.visible = false;
+        lives--; fx.burst(kart.position, 0xff4a3f, 18); Audio.sfx('die');
+        if (lives <= 0) { over = true; ctx.gameOver(score); return; }
+      } else if (o.z > 6) { o.active = false; scene.remove(o.mesh); }
+    }
+    for (const p of pads) {
+      if (!p.active) continue;
+      p.z += curSpeed * dt;
+      p.mesh.position.z = p.z;
+      if (Math.abs(p.z - 1.4) < .9 && Math.abs(p.x - kx) < .95) {
+        p.active = false; p.mesh.visible = false;
+        boost = 1.6; score += 200;
+        fx.burst(kart.position, 0x39ff9a, 12); Audio.sfx('power');
+      } else if (p.z > 6) { p.active = false; scene.remove(p.mesh); }
+    }
+
+    kart.position.x = kx;
+    kart.rotation.z = -a.x * .16;
+    camera.position.x = kx * .35;
+    fx.update(dt, camera);
+    ctx.hud({ score, lives, level: `SPEED ${Math.round(curSpeed * 7)} MPH` });
+  }
+
+  return {
+    id, title: 'TURBO DRIFT GP', scene, camera,
+    start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
+    update, render() {},
+    pause() { paused = true; }, resume() { paused = false; }, restart() { reset(); },
+    dispose() { fx.dispose(); disposeTree(scene); },
+    qa() { return { id, score, lives, level: 1, shotsFired, bullets: 0, player: [kx, 0, 1.4], elapsed }; },
+  };
+}

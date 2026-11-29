@@ -115,24 +115,42 @@ export function createRoom() {
   const videoWall = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 2.3), new THREE.MeshBasicMaterial({ map: videoTex, toneMapped: false }));
   videoWall.position.set(0, 1.65, -10.62); scene.add(videoWall);
 
-  // Cabinets face the center aisle in two long banks (9 left, up to 9 right).
+  // Cabinets face the center aisle in two outer banks (9 left, 9 right) + center island (7).
   const cabinets = GAMES.map((game, i) => {
     const cabinet = buildCabinet(game);
-    const side = i < 9 ? -1 : 1;
-    const lane = i < 9 ? i : i - 9;
-    const cz = -8.2 + lane * 1.95;
-    cabinet.group.position.set(side * 6.5, 0, cz);
-    cabinet.group.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    let cx, cz, ry, px, pSide;
+    if (i < 18) {
+      const side = i < 9 ? -1 : 1;
+      const lane = i < 9 ? i : i - 9;
+      cx = side * 6.5;
+      cz = -8.2 + lane * 1.95;
+      ry = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      px = side * 8.74;
+      pSide = side;
+    } else {
+      const j = i - 18;
+      const side = j % 2 === 0 ? -1 : 1;
+      const lane = Math.floor(j / 2);
+      cx = side * 0.85;
+      cz = -5.8 + lane * 2.4;
+      ry = side < 0 ? -Math.PI / 2 : Math.PI / 2;
+      px = null;
+      pSide = side;
+    }
+    cabinet.group.position.set(cx, 0, cz);
+    cabinet.group.rotation.y = ry;
     scene.add(cabinet.group);
-    const platform = box(scene, [1.6, .055, 1.55], [side * 6.5, .02, cz], neon(game.a));
+    const platform = box(scene, [1.6, .055, 1.55], [cx, .02, cz], neon(game.a));
     platform.material = new THREE.MeshBasicMaterial({ color: game.a, transparent: true, opacity: .15 });
-    const posterTex = sideArtTexture(game);
-    const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.65), new THREE.MeshStandardMaterial({ map: posterTex, emissiveMap: posterTex, emissive: 0xffffff, emissiveIntensity: .3, roughness: .38, side: THREE.DoubleSide }));
-    poster.position.set(side * 8.74, 3.55, cz); poster.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(poster);
-    box(scene, [.06, 1.79, 1.34], [side * 8.81, 3.55, cz], brass);
+    if (px !== null) {
+      const posterTex = sideArtTexture(game);
+      const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.65), new THREE.MeshStandardMaterial({ map: posterTex, emissiveMap: posterTex, emissive: 0xffffff, emissiveIntensity: .3, roughness: .38, side: THREE.DoubleSide }));
+      poster.position.set(px, 3.55, cz); poster.rotation.y = ry; scene.add(poster);
+      box(scene, [.06, 1.79, 1.34], [pSide * 8.81, 3.55, cz], brass);
+    }
     return cabinet;
   });
-  for (let i = 0; i < GAMES.length; i++) {
+  for (let i = 0; i < Math.min(18, GAMES.length); i++) {
     const side = i < 9 ? -1 : 1, lane = i < 9 ? i : i - 9, z = -8.2 + lane * 1.95;
     model('stool', { height: .65 }).then(figure => { figure.position.set(side * 4.8, 0, z); figure.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(figure); }).catch(() => {});
   }
@@ -141,33 +159,68 @@ export function createRoom() {
     const lamp = glowSprite('#87ffe3', 1.25, .18); lamp.position.set(x, 1.5, z); scene.add(lamp);
   }
 
-  // Animated CC0 arcade patrons + walking NPCs + Prize Counter Attendant.
+  // Animated CC0 arcade patrons + walking NPCs + Prize & Concession Attendants.
   const npcs = [];
   const walkers = [];
-  const spawnNpc = (asset, h, x, z, ry, clip) => {
+  const spawnNpc = (asset, h, x, y, z, ry, clip) => {
     model(asset, { height: h }).then(figure => {
-      figure.position.set(x, 0, z); figure.rotation.y = ry; scene.add(figure);
+      figure.position.set(x, y, z); figure.rotation.y = ry; scene.add(figure);
       const anim = new Animator(figure); anim.play(clip, { fade: 0 }); npcs.push(anim);
     }).catch(() => {});
   };
-  const spawnWalker = (asset, h, x, zMin, zMax, speed) => {
+  const spawnWalker = (asset, h, x, zMin, zMax, speed, phase = 0) => {
     model(asset, { height: h }).then(figure => {
       figure.position.set(x, 0, zMin); scene.add(figure);
       const anim = new Animator(figure); anim.play('Walking', { fade: 0 }); npcs.push(anim);
-      walkers.push({ figure, zMin, zMax, speed, dir: 1 });
+      walkers.push({ figure, anim, zMin, zMax, speed, dir: 1, pauseTimer: phase });
     }).catch(() => {});
   };
-  spawnNpc('astronaut', 1.62, -5.2, 1.15, -Math.PI / 2, 'Idle');
-  spawnNpc('robot', 1.5, -3.5, 7.8, Math.PI * .75, 'Dance');
-  spawnNpc('rabbit', 1.35, 3.5, 10.1, Math.PI, 'Wave'); // Prize Counter Attendant
-  spawnWalker('avatar_male', 1.68, -2.3, -6.5, 5.5, 1.45);
-  spawnWalker('cat', 1.15, 2.3, -5.5, 4.5, 1.25);
+  // Patrolling visitors who walk between cabinets and pause to watch/play
+  spawnWalker('avatar_male', 1.68, -3.1, -7.2, 6.2, 1.45, 0);
+  spawnWalker('cat', 1.12, 3.1, -6.5, 5.5, 1.25, 2.2);
+  spawnWalker('raccoon', 1.25, -3.1, -3.5, 7.2, 1.15, 4.1);
+  // Playing/socializing patrons & attendants
+  spawnNpc('astronaut', 1.62, 0, -5.2, 1.15, -Math.PI / 2, 'Idle');
+  spawnNpc('robot', 1.5, 0, -3.5, 7.8, Math.PI * .75, 'Dance');
+  spawnNpc('rabbit', 1.35, 0, 3.5, 10.1, Math.PI, 'Wave'); // Prize Counter Attendant
+  spawnNpc('raccoon', 1.3, 0, 7.7, 10.4, Math.PI, 'Wave'); // Concession Stand Attendant
+  // Seated/lounging spectators on Rec Room couches
+  spawnNpc('duck', 0.85, 0.36, 11.2, -2.2, Math.PI / 2, 'Idle');
+  spawnNpc('birb', 0.85, 0.36, 19.4, 4.2, -Math.PI / 2, 'Idle');
 
-  // Concession vending machine & snack stand
+  // Interactive Concession Vending Machine & Snack Stand
   box(scene, [1.2, 2.1, .85], [-7.7, 1.05, 7.5], pbr('brushed', { color: 0x203258, metal: true }));
   box(scene, [.95, 1.2, .06], [-7.7, 1.25, 7.05], neon('#3ff6ff'));
-  box(scene, [1.3, 1.0, .9], [7.7, .5, 10.1], pbr('laminate', { color: 0x7c2d50 }));
-  box(scene, [1.3, .08, .95], [7.7, 1.04, 10.1], neon('#ffe448'));
+  for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .18, 8), neon(['#ff4fd8', '#3ff6ff', '#ffe448'][(row + col) % 3]));
+    can.position.set(-7.95 + col * .25, .85 + row * .35, 7.0); scene.add(can);
+  }
+  box(scene, [1.4, 1.0, .95], [7.7, .5, 10.1], pbr('laminate', { color: 0x7c2d50 }));
+  box(scene, [1.4, .08, 1.0], [7.7, 1.04, 10.1], neon('#ffe448'));
+  const popcornCup = new THREE.Mesh(new THREE.CylinderGeometry(.14, .1, .28, 10), new THREE.MeshStandardMaterial({ color: 0xff3b52, roughness: .4 }));
+  popcornCup.position.set(7.45, 1.22, 9.9); scene.add(popcornCup);
+
+  // Interactive Dressing Room / Full-Body Mirror Booth
+  box(scene, [1.3, 2.35, .2], [-7.7, 1.18, 10.3], pbr('brushed', { color: 0x1e1b4b, metal: true }));
+  const mirrorPane = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.95), new THREE.MeshPhysicalMaterial({ color: 0x99f6ff, metalness: .92, roughness: .06, clearcoat: 1 }));
+  mirrorPane.position.set(-7.7, 1.18, 10.18); mirrorPane.rotation.y = Math.PI; scene.add(mirrorPane);
+  box(scene, [1.18, .08, .12], [-7.7, 2.28, 10.22], neon('#ff4fd8'));
+
+  // Hidden Golden Master Token Secret
+  const secretToken = new THREE.Mesh(
+    new THREE.CylinderGeometry(.22, .22, .06, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0x805500, metalness: .95, roughness: .15 })
+  );
+  secretToken.rotation.x = Math.PI / 2;
+  secretToken.position.set(-8.2, .55, -9.8);
+  scene.add(secretToken);
+
+  // Festive seasonal & neon party garlands along ceiling beams
+  for (let i = 0; i < 10; i++) {
+    const gz = -9 + i * 2;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), neon(i % 2 ? '#ffe448' : '#39ff9a'));
+    bulb.position.set((i % 2 ? 1 : -1) * 2.2, 4.7, gz); scene.add(bulb);
+  }
 
   const sign = (text, pos, color, w = 5.5, h = 1.03) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
@@ -180,6 +233,7 @@ export function createRoom() {
   sign('NEON NIGHTS', [0, 3.65, -10.82], '#ff53ce');
   sign('SNACKS', [7.7, 2.0, 10.7], '#ffe448', 1.5, .42).rotation.y = Math.PI;
   sign('SODA', [-7.7, 2.35, 7.5], '#3ff6ff', 1.2, .35).rotation.y = Math.PI;
+  sign('DRESSING ROOM', [-7.7, 2.65, 10.2], '#ff4fd8', 1.9, .38).rotation.y = Math.PI;
   sign('REC ROOM', [8.84, 4.15, 7.6], '#3ff6ff', 3.1, .65).rotation.y = -Math.PI / 2;
 
   // Dedicated Billiards & Table Tennis Recreation Room (x = 9..21, z = -7..10.5)
@@ -315,11 +369,20 @@ export function createRoom() {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       for (const n of npcs) n.update(dt);
       for (const w of walkers) {
+        if (w.pauseTimer > 0) {
+          w.pauseTimer -= dt;
+          w.anim.play('Idle', { fade: .15 });
+          if (w.pauseTimer <= 0) w.anim.play('Walking', { fade: .15 });
+          continue;
+        }
         w.figure.position.z += w.dir * w.speed * dt;
         w.figure.rotation.y = w.dir > 0 ? 0 : Math.PI;
-        if (w.figure.position.z >= w.zMax) w.dir = -1;
-        else if (w.figure.position.z <= w.zMin) w.dir = 1;
+        if (w.figure.position.z >= w.zMax) { w.dir = -1; w.pauseTimer = 1.6; }
+        else if (w.figure.position.z <= w.zMin) { w.dir = 1; w.pauseTimer = 1.6; }
       }
+      secretToken.rotation.y = time * 1.8;
+      secretToken.position.y = .55 + Math.sin(time * 2.5) * .08;
+      secretToken.visible = !Save.hasUnlock('secret-golden-token');
       if (envMode === 'party' && hemi) {
         hemi.color.setHSL((time * 0.25) % 1, 0.85, 0.65);
       }

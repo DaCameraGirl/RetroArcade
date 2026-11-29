@@ -3,16 +3,16 @@ import { model, Animator } from '../core/assets.js';
 
 export const AVATAR_OPTIONS = {
   genders: ['female', 'male'],
-  outfits: ['casual', 'longsleeve', 'skirt', 'cyber'],
-  hairStyles: ['default', 'short', 'long', 'ponytail', 'afro', 'cap', 'crown'],
+  outfits: ['casual', 'longsleeve', 'skirt', 'cyber', 'hoodie', 'jacket'],
+  hairStyles: ['default', 'short', 'long', 'ponytail', 'afro', 'cap', 'beanie', 'headphones', 'halo', 'crown'],
   skinColors: ['#fde2c4', '#f5cba7', '#e5a65d', '#c68642', '#8d5524', '#5c3818'],
   hairColors: ['#211510', '#5a3825', '#c88a38', '#d94838', '#e8e0d0', '#3ff6ff', '#ff4fd8'],
   eyeColors: ['#2c5f8a', '#3d7a47', '#5a3825', '#1d1e26', '#7b48b8'],
   clothingColors: ['#e03c6e', '#2a4bd7', '#22b573', '#ff9f43', '#8b48e8', '#1f2937', '#f4f4f6'],
   pantsColors: ['#1b2238', '#2c3e50', '#3b2820', '#111827', '#4a5568', '#6b21a8'],
   shoesColors: ['#e03c6e', '#3ff6ff', '#ffe448', '#1f2937', '#f4f4f6'],
-  glasses: ['none', 'shades', 'round', 'vr'],
-  jewelry: ['none', 'chain', 'earrings', 'star'],
+  glasses: ['none', 'shades', 'round', 'shutter', 'vr'],
+  jewelry: ['none', 'chain', 'earrings', 'watch', 'star'],
 };
 
 function attachAccessories(root, cfg) {
@@ -53,6 +53,30 @@ function attachAccessories(root, cfg) {
       const brim = new THREE.Mesh(new THREE.BoxGeometry(hr * 1.5, hr * 0.16, hr * 0.9), capMat);
       brim.position.set(0, hr * 0.48, hr * 0.85);
       acc.add(brim);
+    } else if (cfg.hairStyle === 'beanie') {
+      const beanieMat = new THREE.MeshStandardMaterial({ color: cfg.clothingColor, roughness: .75 });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), beanieMat);
+      dome.position.set(0, hr * 0.42, 0);
+      acc.add(dome);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(hr * 1.04, hr * 0.14, 8, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: .8 }));
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.set(0, hr * 0.42, 0);
+      acc.add(cuff);
+    } else if (cfg.hairStyle === 'headphones') {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(hr * 1.12, hr * 0.09, 8, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .6, roughness: .25 }));
+      band.position.set(0, hr * 0.45, 0);
+      acc.add(band);
+      for (const sx of [-1, 1]) {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(hr * 0.34, hr * 0.34, hr * 0.18, 12), new THREE.MeshStandardMaterial({ color: 0x3ff6ff, emissive: 0x186088, roughness: .3 }));
+        cup.rotation.z = Math.PI / 2;
+        cup.position.set(sx * hr * 1.12, hr * 0.15, 0);
+        acc.add(cup);
+      }
+    } else if (cfg.hairStyle === 'halo') {
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.95, hr * 0.08, 8, 20), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false }));
+      halo.rotation.x = Math.PI / 2;
+      halo.position.set(0, hr * 1.35, 0);
+      acc.add(halo);
     } else if (cfg.hairStyle === 'crown') {
       const crown = new THREE.Mesh(
         new THREE.CylinderGeometry(hr * 0.95, hr * 0.8, hr * 0.55, 6),
@@ -62,10 +86,11 @@ function attachAccessories(root, cfg) {
       acc.add(crown);
     }
 
-    if (cfg.glasses === 'vr') {
+    if (cfg.glasses === 'vr' || cfg.glasses === 'shutter') {
+      const visorColor = cfg.glasses === 'vr' ? 0x3ff6ff : 0xff4fd8;
       const visor = new THREE.Mesh(
         new THREE.BoxGeometry(hr * 1.65, hr * 0.45, hr * 0.35),
-        new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false })
+        new THREE.MeshBasicMaterial({ color: visorColor, toneMapped: false })
       );
       visor.position.set(0, hr * 0.25, hr * 0.98);
       acc.add(visor);
@@ -115,6 +140,14 @@ function attachAccessories(root, cfg) {
     }
   }
 
+  const lHand = root.getObjectByName('LeftHand') || root.getObjectByName('LeftForeArm');
+  if (lHand && cfg.jewelry === 'watch') {
+    const scaleNorm = lHand.getWorldScale(new THREE.Vector3()).y || 1;
+    const k = 1 / scaleNorm;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.045 * k, 0.012 * k, 6, 12), new THREE.MeshStandardMaterial({ color: 0x3ff6ff, emissive: 0x165e70, metalness: .8, roughness: .2 }));
+    band.rotation.x = Math.PI / 2;
+    lHand.add(band);
+  }
   if (hips && cfg.outfit === 'skirt') {
     const scaleNorm = hips.getWorldScale(new THREE.Vector3()).y || 1;
     const k = 1 / scaleNorm;
@@ -124,6 +157,21 @@ function attachAccessories(root, cfg) {
     );
     skirt.position.set(0, -0.06 * k, 0);
     hips.add(skirt);
+  }
+
+  for (const footName of ['LeftFoot', 'RightFoot']) {
+    const foot = root.getObjectByName(footName);
+    if (!foot) continue;
+    const scaleNorm = foot.getWorldScale(new THREE.Vector3()).y || 1;
+    const k = 1 / scaleNorm;
+    const shoeMat = new THREE.MeshStandardMaterial({
+      color: cfg.shoesColor,
+      emissive: cfg.shoesColor === '#3ff6ff' ? 0x165e70 : 0x000000,
+      roughness: .4,
+    });
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.11 * k, 0.06 * k, 0.24 * k), shoeMat);
+    sole.position.set(0, -0.02 * k, 0.05 * k);
+    foot.add(sole);
   }
 }
 

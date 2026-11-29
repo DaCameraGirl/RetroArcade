@@ -23,9 +23,13 @@ button { font-family:inherit; cursor:pointer; }
 #boot-bar { margin:32px auto 8px; width:min(420px,80vw); height:14px; border:2px solid var(--cyan); box-shadow:0 0 12px var(--cyan); padding:2px; }
 #boot-bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--pink),var(--yellow)); transition:width .2s; }
 #boot-status { color:#bfa9ff; margin:6px 0 22px; min-height:1.2em; }
+.boot-actions { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; align-items:center; }
 .big-btn { font-family:'Pixel',monospace; font-size:clamp(14px,3vw,20px); color:#111; background:var(--yellow); border:0; padding:16px 28px; box-shadow:0 0 0 3px #000, 0 0 0 6px var(--yellow), 0 0 30px var(--yellow); text-decoration:none; display:inline-block; }
+.big-btn.secondary-btn { color:#06131c; background:var(--cyan); box-shadow:0 0 0 3px #000, 0 0 0 6px var(--cyan), 0 0 26px var(--cyan); animation:none; }
 .big-btn:disabled { opacity:.35; box-shadow:none; }
 .big-btn:not(:disabled) { animation: pulse 1.1s infinite; }
+.big-btn.secondary-btn:not(:disabled) { animation:none; }
+.pill.btn.avatar-cta { background:linear-gradient(90deg, rgba(63,246,255,.22), rgba(255,79,216,.22)); border-color:var(--pink); color:#fff; box-shadow:0 0 12px rgba(255,79,216,.45); }
 .boot-help { color:#9a8bbf; font-size:18px; margin-top:24px; }
 .boot-link { color:var(--cyan); font-size:18px; }
 @keyframes flicker { 0%,19%,22%,62%,64%,100% { opacity:1 } 20%,63% { opacity:.55 } }
@@ -80,7 +84,7 @@ body.game-mode #touch.sky #stick { display:none; }
 body.touch .touch-only { display:block; }
 
 /* Modal */
-#modal { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; background:rgba(5,0,15,.7); backdrop-filter: blur(3px); }
+#modal { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:rgba(5,0,15,.7); backdrop-filter: blur(3px); }
 .modal-box { width:min(560px,94vw); max-height:88vh; overflow:auto; background:linear-gradient(180deg,#1a0833,#0c0320); border:2px solid var(--cyan); box-shadow:0 0 30px rgba(63,246,255,.4), inset 0 0 40px rgba(155,92,255,.15); padding:22px; border-radius:6px; }
 .modal-box h2 { font-family:'Pixel',monospace; font-size:18px; margin:0 0 16px; color:var(--yellow); text-shadow:0 0 10px #ff8a00; text-align:center; }
 .modal-box h3 { font-family:'Pixel',monospace; font-size:11px; color:var(--pink); margin:18px 0 8px; }

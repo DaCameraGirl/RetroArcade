@@ -153,7 +153,7 @@ export function createNeonPool(ctx) {
   let turn = 1, state = 'menu', aimAngle = 0, power = 0.65;
   let spinX = 0, spinY = 0; // -1..1 side english, -1..1 back/top spin
   let p1Group = null, p2Group = null; // null = open, 'solids', 'stripes'
-  let ballInHand = false, isBreak = true, firstHitId = null, sunkThisTurn = [];
+  let ballInHand = false, isBreak = true, firstHitId = null, sunkThisTurn = [], validIdsAtShotStart = [];
   let foulReason = '', statusMsg = '', winner = 0, matchScore = 0;
   let botTimer = 0, shotsFired = 0, foulsCount = 0, elapsed = 0;
   let strikeAnim = 0, strikeVel = 0;
@@ -264,7 +264,7 @@ export function createNeonPool(ctx) {
       }
     }
     turn = 1; p1Group = null; p2Group = null;
-    ballInHand = false; isBreak = true; firstHitId = null; sunkThisTurn = [];
+    ballInHand = false; isBreak = true; firstHitId = null; sunkThisTurn = []; validIdsAtShotStart = [];
     foulReason = ''; statusMsg = 'Break shot! Aim and press SPACE or SHOOT.';
     winner = 0; matchScore = 0; aimAngle = 0; power = 0.72; spinX = 0; spinY = 0;
     shotsFired = 0; foulsCount = 0;
@@ -438,6 +438,7 @@ export function createNeonPool(ctx) {
     shotsFired++;
     firstHitId = null;
     sunkThisTurn = [];
+    validIdsAtShotStart = validTargetIds();
     foulReason = '';
     statusMsg = '';
     strikeAnim = 0.16; strikeVel = pwr;
@@ -537,7 +538,7 @@ export function createNeonPool(ctx) {
   function resolveTurnEnd() {
     const cue = balls[0];
     const scratched = !cue.active;
-    const validIds = validTargetIds();
+    const validIds = validIdsAtShotStart.length ? validIdsAtShotStart : validTargetIds();
     const eightSunk = sunkThisTurn.includes(8);
     const activeGroup = currentPlayerGroup();
 
@@ -578,11 +579,12 @@ export function createNeonPool(ctx) {
 
     // Assign groups if open & legal non-8 ball pocketed (post-break)
     const objSunk = sunkThisTurn.filter(bid => bid !== 0 && bid !== 8);
+    const shooterName = turn === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2');
     if (!foul && !isBreak && !p1Group && objSunk.length > 0) {
       const firstGrp = groupOf(objSunk[0]);
       if (turn === 1) { p1Group = firstGrp; p2Group = firstGrp === 'solids' ? 'stripes' : 'solids'; }
       else { p2Group = firstGrp; p1Group = firstGrp === 'solids' ? 'stripes' : 'solids'; }
-      statusMsg = `P1 is ${p1Group.toUpperCase()} · ${mode === 'bot' ? 'BOT' : 'P2'} is ${p2Group.toUpperCase()}!`;
+      statusMsg = `P1 is ${p1Group.toUpperCase()} · ${mode === 'bot' ? 'BOT' : 'P2'} is ${p2Group.toUpperCase()} · ${shooterName} continues!`;
     }
 
     const madeOwn = objSunk.some(bid => {
@@ -601,7 +603,7 @@ export function createNeonPool(ctx) {
       turn = turn === 1 ? 2 : 1;
       if (!statusMsg) statusMsg = `${turn === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2')}'s turn.`;
     } else {
-      if (!statusMsg) statusMsg = `Nice shot! ${turn === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2')} continues.`;
+      if (!statusMsg) statusMsg = `Nice shot! ${shooterName} continues.`;
     }
 
     isBreak = false;
@@ -826,12 +828,20 @@ export function createNeonPool(ctx) {
     resume() { if (state === 'paused') state = 'playing'; },
     restart() { state = 'playing'; resetRack(); },
     dispose() { window.removeEventListener('keydown', onKeyDown); ui.remove(); fx.dispose(); disposeTree(scene); ballGeo.dispose(); aimLineGeo.dispose(); objLineGeo.dispose(); },
+    qaAim(angle, pwr = 0.85) { aimAngle = angle; power = pwr; computeAimPreview(); },
+    qaPlaceBall(bid, x, z, active = true) {
+      const b = balls.find(ball => ball.id === bid);
+      if (!b) return;
+      b.active = active; b.mesh.visible = active; b.vx = 0; b.vz = 0;
+      b.mesh.position.set(x, R, z);
+    },
     qa() {
       const p1Sunk = p1Group ? 7 - remainingInGroup(p1Group) : 0;
       return {
         id, score: winner === 1 ? matchScore : p1Sunk * 150, lives: 1, level: 1,
-        state, mode, difficulty, camMode, turn, p1Group, p2Group,
+        state, mode, difficulty, camMode, turn, p1Group, p2Group, isBreak, statusMsg,
         ballInHand, foulReason, winner, shotsFired, foulsCount,
+        balls: balls.map(b => ({ id: b.id, active: b.active, x: b.mesh.position.x, z: b.mesh.position.z })),
         spinX, spinY, power, aimAngle,
         remainingSolids: remainingInGroup('solids'), remainingStripes: remainingInGroup('stripes'),
         bullets: 0, player: balls[0]?.mesh.position.toArray() || [0, 0, 0], elapsed,

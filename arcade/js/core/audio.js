@@ -135,6 +135,8 @@ export const TRACKS = [
   { id: 'starlight-carpet', title: 'Starlight Carpet', bpm: 104, root: 41, scale: 'lydian', prog: [0, 1, 4, 0], lead: 'pulse12', bass: 'octave', drum: 'four', seed: 51, jukebox: true },
   { id: 'high-score-heart', title: 'High Score Heart', bpm: 132, root: 46, scale: 'mixolydian', prog: [0, 6, 3, 4], lead: 'pulse25', bass: 'driving', drum: 'four', seed: 67, jukebox: true, prize: 'track-heart' },
   { id: 'midnight-joystick', title: 'Midnight Joystick', bpm: 88, root: 40, scale: 'harmonic', prog: [0, 5, 3, 4], lead: 'saw', bass: 'walk', drum: 'half', seed: 79, jukebox: true, prize: 'track-midnight' },
+  { id: 'pixel-sunset', title: 'Pixel Sunset', bpm: 112, root: 44, scale: 'major', prog: [0, 5, 3, 4], lead: 'tri', bass: 'octave', drum: 'four', seed: 83, jukebox: true },
+  { id: 'laser-lounge', title: 'Laser Lounge', bpm: 124, root: 42, scale: 'dorian', prog: [0, 3, 6, 4], lead: 'pulse12', bass: 'walk', drum: 'four', seed: 89, jukebox: true },
   // Game themes
   { id: 'g-spore', bpm: 128, root: 50, scale: 'dorian', prog: [0, 3, 4, 3], lead: 'pulse25', bass: 'octave', drum: 'four', seed: 101 },
   { id: 'g-brick', bpm: 140, root: 45, scale: 'minor', prog: [0, 5, 6, 4], lead: 'saw', bass: 'driving', drum: 'fast', seed: 103 },
@@ -153,6 +155,15 @@ export const TRACKS = [
   { id: 'g-doom-boss', bpm: 152, root: 38, scale: 'phrygian', prog: [0, 1, 4, 0], lead: 'saw', bass: 'driving', drum: 'fast', seed: 167 },
   { id: 'g-whack', bpm: 146, root: 48, scale: 'mixolydian', prog: [0, 4, 5, 3], lead: 'square', bass: 'walk', drum: 'fast', seed: 169 },
   { id: 'lounge-jazz', title: 'Velvet Chip Lounge', bpm: 92, root: 41, scale: 'dorian', prog: [0, 3, 5, 2], lead: 'tri', bass: 'walk', drum: 'half', seed: 173 },
+  { id: 'g-hockey', bpm: 144, root: 47, scale: 'minor', prog: [0, 5, 6, 4], lead: 'saw', bass: 'driving', drum: 'fast', seed: 179 },
+  { id: 'g-pinball', bpm: 138, root: 48, scale: 'mixolydian', prog: [0, 4, 5, 3], lead: 'pulse25', bass: 'driving', drum: 'fast', seed: 181 },
+  { id: 'g-skee', bpm: 122, root: 45, scale: 'major', prog: [0, 3, 4, 0], lead: 'square', bass: 'walk', drum: 'four', seed: 191 },
+  { id: 'g-claw', bpm: 108, root: 43, scale: 'lydian', prog: [0, 1, 4, 0], lead: 'tri', bass: 'octave', drum: 'four', seed: 193 },
+  { id: 'g-drift', bpm: 152, root: 40, scale: 'minor', prog: [0, 5, 3, 4], lead: 'saw', bass: 'driving', drum: 'fast', seed: 197 },
+  { id: 'g-rhythm', bpm: 128, root: 46, scale: 'dorian', prog: [0, 3, 0, 4], lead: 'pulse25', bass: 'octave', drum: 'four', seed: 199 },
+  { id: 'g-gallery', bpm: 134, root: 44, scale: 'harmonic', prog: [0, 5, 3, 4], lead: 'square', bass: 'driving', drum: 'four', seed: 211 },
+  { id: 'g-bowl', bpm: 114, root: 41, scale: 'major', prog: [0, 4, 5, 4], lead: 'pulse12', bass: 'walk', drum: 'four', seed: 223 },
+  { id: 'g-shuffle', bpm: 108, root: 43, scale: 'dorian', prog: [0, 3, 4, 0], lead: 'tri', bass: 'walk', drum: 'half', seed: 227 },
 ];
 
 function renderTrack(def) {

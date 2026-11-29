@@ -52,6 +52,33 @@ export const GAMES = [
   { id: 'neon-pong', title: '3D PING PONG', tag: '2-Player or Bot table tennis', a: '#ff4fd8', b: '#3ff6ff', ticketRate: 350, music: 'g-brick',
     controls: 'VS BOT: Mouse or WASD/Arrows. 2 PLAYERS: P1 WASD, P2 Arrow Keys.',
     ctrl: { kb: 'Bot: WASD/Arrows+Space · 2P: P1 WASD+Space, P2 Arrows+Enter', mouse: 'Move paddle · Click: Serve & Smash', touch: 'Virtual Stick · A: Serve & Smash' } },
+  { id: 'neon-air-hockey', title: 'NEON AIR HOCKEY', tag: '2-Player or Bot glowing puck duel', a: '#3ff6ff', b: '#ff4fd8', ticketRate: 380, music: 'g-hockey',
+    controls: 'Move mallet: Mouse or WASD/Arrows. First to 7 goals wins.',
+    ctrl: { kb: 'WASD / Arrow Keys to glide · Space: Power Strike', mouse: 'Move mallet · Click: Power Strike', touch: 'Virtual Stick · A: Power Strike' } },
+  { id: 'cosmic-pinball', title: 'COSMIC PINBALL', tag: '3D neon bumpers & multiball', a: '#ff4fd8', b: '#ffe448', ticketRate: 420, music: 'g-pinball',
+    controls: 'Left Flipper: A/Left. Right Flipper: D/Right. Plunger: Space.',
+    ctrl: { kb: 'A/Left & D/Right Flippers · Space: Launch', mouse: 'Click Left/Right side for Flippers', touch: 'Stick Left/Right · A: Launch' } },
+  { id: 'skee-roll-blitz', title: 'SKEE-ROLL BLITZ', tag: 'Roll for neon multiplier rings', a: '#ffe448', b: '#3ff6ff', ticketRate: 360, music: 'g-skee',
+    controls: 'Aim: A/D or Mouse. Roll: Space or Click.',
+    ctrl: { kb: 'A/D Aim · W/S Power · Space: Roll', mouse: 'Aim & Click: Roll Ball', touch: 'Virtual Stick · A: Roll' } },
+  { id: 'claw-crane-mania', title: 'CLAW CRANE MANIA', tag: 'Grab 3D plushies & rare trophies', a: '#ff6af0', b: '#39ff9a', ticketRate: 350, music: 'g-claw',
+    controls: 'Move Claw: WASD/Arrows. Drop & Grab: Space or A.',
+    ctrl: { kb: 'WASD / Arrows Move Claw · Space: Drop Claw', mouse: 'N/A (Keyboard or Touch)', touch: 'Virtual Stick · A: Drop Claw' } },
+  { id: 'turbo-drift-gp', title: 'TURBO DRIFT GP', tag: 'Synthwave hover-kart racing', a: '#ff3fb4', b: '#ffb43f', ticketRate: 460, music: 'g-drift',
+    controls: 'Steer: A/D or Left/Right. Boost: Space or W.',
+    ctrl: { kb: 'A/D Steer · W/Space: Boost', mouse: 'N/A (Keyboard or Touch)', touch: 'Virtual Stick · A: Boost' } },
+  { id: 'rhythm-beatdown', title: 'RHYTHM BEATDOWN', tag: 'Hit the 3D neon synth lanes', a: '#39ff9a', b: '#ff4fd8', ticketRate: 420, music: 'g-rhythm',
+    controls: 'Hit Lanes 1-4: A, S, D, F or Arrow Keys.',
+    ctrl: { kb: 'A / S / D / F (or Left/Down/Up/Right)', mouse: 'Click lanes', touch: 'Virtual Stick / A & B' } },
+  { id: 'target-gallery', title: 'LASER TARGET GALLERY', tag: 'Pop-up mechs & mirror trick shots', a: '#3ff6ff', b: '#ff4a3f', ticketRate: 420, music: 'g-gallery',
+    controls: 'Aim: Mouse or WASD. Fire Laser: Click or Space.',
+    ctrl: { kb: 'WASD/Arrows Aim · Space: Fire', mouse: 'Aim Crosshair · Click: Fire', touch: 'Stick/Drag · A: Fire' } },
+  { id: 'neon-bowling', title: 'NEON BOWLING', tag: 'Spin-controlled 3D strikes', a: '#ffe448', b: '#ff4fd8', ticketRate: 380, music: 'g-bowl',
+    controls: 'Position & Spin: A/D. Bowl: Space or Click.',
+    ctrl: { kb: 'A/D Aim & Spin · Space: Bowl', mouse: 'Aim · Click: Bowl', touch: 'Virtual Stick · A: Bowl' } },
+  { id: 'neon-shuffleboard', title: 'NEON SHUFFLEBOARD', tag: 'Salted wood puck precision', a: '#3ff6ff', b: '#ffe448', ticketRate: 360, music: 'g-shuffle',
+    controls: 'Aim: A/D or Mouse. Power: W/S. Slide: Space or Click.',
+    ctrl: { kb: 'A/D Aim · W/S Power · Space: Slide', mouse: 'Aim · Click: Slide', touch: 'Virtual Stick · A: Slide' } },
 ];
 
 export const gameById = id => GAMES.find(g => g.id === id);
@@ -76,6 +103,15 @@ const perGame = {
   'whack-a-bot': [['score', 12000, 'Mallet Master', 'Score 12,000 in Whack-A-Bot'], ['combo', null, 'Bot Basher', 'Reach a 10-whack combo']],
   'neon-pool': [['score', 1200, 'Pool Shark', 'Score 1,200 in 3D Neon Pool'], ['clear', null, 'Table Run', 'Clear a rack in 3D Neon Pool']],
   'neon-pong': [['score', 1000, 'Paddle Pro', 'Score 1,000 in 3D Ping Pong'], ['win', null, 'Match Point', 'Win a 3D Ping Pong match']],
+  'neon-air-hockey': [['score', 1400, 'Puck Master', 'Score 1,400 in Neon Air Hockey'], ['win', null, 'Hat Trick', 'Win a Neon Air Hockey match']],
+  'cosmic-pinball': [['score', 8000, 'Pinball Wizard', 'Score 8,000 in Cosmic Pinball'], ['multiball', null, 'Multiball Mania', 'Trigger multiball in Cosmic Pinball']],
+  'skee-roll-blitz': [['score', 3000, 'Ring Sniper', 'Score 3,000 in Skee-Roll Blitz'], ['bullseye', null, '100-Point Roll', 'Hit the top ring in Skee-Roll Blitz']],
+  'claw-crane-mania': [['score', 1500, 'Claw Legend', 'Score 1,500 in Claw Crane Mania'], ['grab', null, 'Lucky Grab', 'Grab a rare prize in Claw Crane Mania']],
+  'turbo-drift-gp': [['score', 5000, 'Apex Drifter', 'Score 5,000 in Turbo Drift GP'], ['lap', null, 'Speed Demon', 'Complete a high-speed run in Turbo Drift GP']],
+  'rhythm-beatdown': [['score', 4000, 'Synth Maestro', 'Score 4,000 in Rhythm Beatdown'], ['combo', null, 'Beat Streak', 'Hit a 15-note combo in Rhythm Beatdown']],
+  'target-gallery': [['score', 3500, 'Sharpshooter', 'Score 3,500 in Laser Target Gallery'], ['gold', null, 'Gold Mech Hit', 'Blast a golden target in Laser Target Gallery']],
+  'neon-bowling': [['score', 1500, 'Kingpin', 'Score 1,500 in Neon Bowling'], ['strike', null, 'Neon Strike', 'Bowl a strike in Neon Bowling']],
+  'neon-shuffleboard': [['score', 1200, 'Wax Master', 'Score 1,200 in Neon Shuffleboard'], ['hanger', null, 'Edge Hanger', 'Score 300+ in one Shuffleboard frame']],
 };
 
 export const ACHIEVEMENTS = [];
@@ -84,7 +120,7 @@ for (const g of GAMES) {
   for (const [kind, val, name, desc] of perGame[g.id]) ACHIEVEMENTS.push({ id: `${g.id}:${kind}`, game: g.id, kind, val, name, desc });
 }
 ACHIEVEMENTS.push(
-  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 17 cabinets' },
+  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 25 cabinets' },
   { id: 'lobby:dj', name: 'House DJ', desc: 'Pick a song on the jukebox' },
   { id: 'lobby:prize', name: 'Prize Winner', desc: 'Redeem your first prize' },
   { id: 'lobby:collector', name: 'Collector', desc: 'Own five prizes' },
@@ -110,18 +146,60 @@ export const PRIZES = [
   { id: 'trophy-bot', name: 'Bot Basher Trophy', desc: 'Golden mech trophy for your Trophy Room', cost: 320, cat: 'trophy', model: 'robot', h: 0.45 },
   { id: 'trophy-pool', name: '8-Ball Champion Trophy', desc: 'Golden billiards trophy for your Trophy Room', cost: 280, cat: 'trophy', model: 'pool', h: 0.42 },
   { id: 'trophy-pong', name: 'Table Tennis Cup', desc: 'Golden ping pong cup for your Trophy Room', cost: 280, cat: 'trophy', model: 'pong', h: 0.42 },
+  { id: 'trophy-hockey', name: 'Air Hockey Crown', desc: 'Neon championship puck trophy for your Trophy Room', cost: 300, cat: 'trophy', model: 'pool', h: 0.44 },
+  { id: 'secret-token', name: 'Golden Master Token', desc: 'Rare arcade legend collectible', cost: 500, cat: 'trophy', model: 'dragon', h: 0.5 },
   { id: 'dragon', name: 'Dragon Trophy', desc: 'The grand prize. Hovers over the counter', cost: 600, model: 'dragon', h: 0.6, spot: 'top', cat: 'trophy' },
   { id: 'neon-gold', name: 'Gold Neon Trim', desc: 'Turns every cabinet edge gold', cost: 400, trim: '#ffd23f', cat: 'music' },
 ];
 
 export const DAILY_CHALLENGES = [
   { id: 'dc-spore', game: 'spore-runner', title: 'Spore Dash', desc: 'Score 2,500+ in Spore Runner', targetScore: 2500, reward: 120 },
-  { id: 'dc-doom', game: 'garden-of-doom', title: 'Lawn Defender', desc: 'Score 800+ in Garden of Doom', targetScore: 800, reward: 150 },
-  { id: 'dc-feather', game: 'feather-fury', title: 'Siege Ace', desc: 'Score 1,500+ in Feather Fury', targetScore: 1500, reward: 140 },
-  { id: 'dc-whack', game: 'whack-a-bot', title: 'Mallet Blitz', desc: 'Score 1,800+ in Whack-A-Bot', targetScore: 1800, reward: 130 },
   { id: 'dc-brick', game: 'brick-blitz', title: 'Neon Smash', desc: 'Score 2,000+ in Brick Blitz', targetScore: 2000, reward: 120 },
+  { id: 'dc-rock', game: 'rock-drift', title: 'Asteroid Ace', desc: 'Score 3,000+ in Rock Drift', targetScore: 3000, reward: 130 },
+  { id: 'dc-orbit', game: 'orbit-siege', title: 'Lunar Hold', desc: 'Score 1,500+ in Orbit Siege', targetScore: 1500, reward: 125 },
+  { id: 'dc-swarm', game: 'swarm-strike', title: 'Swarm Buster', desc: 'Score 3,000+ in Swarm Strike', targetScore: 3000, reward: 140 },
+  { id: 'dc-sky', game: 'sky-shield', title: 'Harbor Guard', desc: 'Score 2,000+ in Sky Shield', targetScore: 2000, reward: 130 },
+  { id: 'dc-critter', game: 'critter-crossing', title: 'Pond Hopper', desc: 'Score 1,000+ in Critter Crossing', targetScore: 1000, reward: 120 },
+  { id: 'dc-wyrm', game: 'garden-wyrm', title: 'Patch Protector', desc: 'Score 2,000+ in Garden Wyrm', targetScore: 2000, reward: 130 },
+  { id: 'dc-pogo', game: 'pyramid-pogo', title: 'Pyramid Hop', desc: 'Score 1,500+ in Pyramid Pogo', targetScore: 1500, reward: 120 },
+  { id: 'dc-burrow', game: 'burrow-blaster', title: 'Deep Blaster', desc: 'Score 2,000+ in Burrow Blaster', targetScore: 2000, reward: 130 },
+  { id: 'dc-girder', game: 'girder-gauntlet', title: 'Steel Climber', desc: 'Score 1,500+ in Girder Gauntlet', targetScore: 1500, reward: 125 },
+  { id: 'dc-feather', game: 'feather-fury', title: 'Siege Ace', desc: 'Score 1,500+ in Feather Fury', targetScore: 1500, reward: 140 },
+  { id: 'dc-joust', game: 'sky-joust', title: 'Sky Lancer', desc: 'Score 2,000+ in Sky Joust', targetScore: 2000, reward: 135 },
+  { id: 'dc-doom', game: 'garden-of-doom', title: 'Lawn Defender', desc: 'Score 800+ in Garden of Doom', targetScore: 800, reward: 150 },
+  { id: 'dc-whack', game: 'whack-a-bot', title: 'Mallet Blitz', desc: 'Score 1,800+ in Whack-A-Bot', targetScore: 1800, reward: 130 },
   { id: 'dc-pool', game: 'neon-pool', title: 'Pool Shark', desc: 'Score 600+ in 3D Neon Pool', targetScore: 600, reward: 140 },
   { id: 'dc-pong', game: 'neon-pong', title: 'Paddle Ace', desc: 'Score 500+ in 3D Ping Pong', targetScore: 500, reward: 140 },
+  { id: 'dc-hockey', game: 'neon-air-hockey', title: 'Puck Blitz', desc: 'Score 800+ in Neon Air Hockey', targetScore: 800, reward: 145 },
+  { id: 'dc-pinball', game: 'cosmic-pinball', title: 'Flipper Frenzy', desc: 'Score 2,500+ in Cosmic Pinball', targetScore: 2500, reward: 140 },
+  { id: 'dc-skee', game: 'skee-roll-blitz', title: 'Ring Master', desc: 'Score 1,200+ in Skee-Roll Blitz', targetScore: 1200, reward: 130 },
+  { id: 'dc-claw', game: 'claw-crane-mania', title: 'Claw Striker', desc: 'Score 600+ in Claw Crane Mania', targetScore: 600, reward: 135 },
+  { id: 'dc-drift', game: 'turbo-drift-gp', title: 'Turbo Lap', desc: 'Score 1,800+ in Turbo Drift GP', targetScore: 1800, reward: 150 },
+  { id: 'dc-rhythm', game: 'rhythm-beatdown', title: 'Synth Star', desc: 'Score 1,500+ in Rhythm Beatdown', targetScore: 1500, reward: 140 },
+  { id: 'dc-gallery', game: 'target-gallery', title: 'Laser Ace', desc: 'Score 1,400+ in Laser Target Gallery', targetScore: 1400, reward: 140 },
+  { id: 'dc-bowl', game: 'neon-bowling', title: 'Strike King', desc: 'Score 600+ in Neon Bowling', targetScore: 600, reward: 135 },
+  { id: 'dc-shuffle', game: 'neon-shuffleboard', title: 'Wax Slider', desc: 'Score 500+ in Neon Shuffleboard', targetScore: 500, reward: 130 },
+];
+
+export const TOURNAMENTS = [
+  { id: 'tourney-pool', game: 'neon-pool', title: '8-BALL CHAMPIONSHIP', trophyId: 'trophy-pool', reward: 350,
+    rounds: [
+      { name: 'Quarterfinal', bot: 'Rookie Bot', difficulty: 'easy', targetScore: 400 },
+      { name: 'Semifinal', bot: 'Pro Bot', difficulty: 'hard', targetScore: 750 },
+      { name: 'Championship Final', bot: 'Grandmaster Bot', difficulty: 'expert', targetScore: 1000 },
+    ] },
+  { id: 'tourney-pong', game: 'neon-pong', title: 'TABLE TENNIS OPEN', trophyId: 'trophy-pong', reward: 350,
+    rounds: [
+      { name: 'Quarterfinal', bot: 'Club Bot', difficulty: 'easy', targetScore: 300 },
+      { name: 'Semifinal', bot: 'Spin Bot', difficulty: 'hard', targetScore: 600 },
+      { name: 'Championship Final', bot: 'Ace Bot', difficulty: 'expert', targetScore: 900 },
+    ] },
+  { id: 'tourney-hockey', game: 'neon-air-hockey', title: 'NEON PUCK CUP', trophyId: 'trophy-hockey', reward: 380,
+    rounds: [
+      { name: 'Quarterfinal', bot: 'Rink Bot', difficulty: 'easy', targetScore: 500 },
+      { name: 'Semifinal', bot: 'Turbo Bot', difficulty: 'hard', targetScore: 900 },
+      { name: 'Championship Final', bot: 'Cyber Striker', difficulty: 'expert', targetScore: 1200 },
+    ] },
 ];
 
 export function getDailyChallenge() {

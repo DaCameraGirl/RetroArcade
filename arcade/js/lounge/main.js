@@ -41,6 +41,7 @@ function boot() {
     });
     $('gl').addEventListener('click', () => { if (mode === 'walk' && !isTouch()) $('gl').requestPointerLock?.(); });
     $('lounge-cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCam(); });
+    $('lounge-avatar-btn')?.addEventListener('click', () => { location.href = './?chooseAvatar=1'; });
     $('lounge-leave').addEventListener('click', stand);
     $('lounge-game-content').addEventListener('click', e => LoungeGames.click(e.target.closest('[data-a]')?.dataset.a));
     $('lounge-play').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); stand(); } });
