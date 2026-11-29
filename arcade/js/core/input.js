@@ -44,7 +44,12 @@ window.addEventListener('mousemove', e => {
   dragX = e.clientX; dragY = e.clientY;
 });
 window.addEventListener('mousedown', e => {
-  if (e.button === 0) { updatePointer(e); pointer.down = true; pointer.clicked = true; }
+  if (e.button === 0) {
+    updatePointer(e);
+    if (!e.target.closest('button, a, input, select, #modal, .doom-dock, .doom-top, .doom-tut, .doom-modal')) {
+      pointer.down = true; pointer.clicked = true;
+    }
+  }
   const walkMode = document.body.classList.contains('lobby-mode') || document.body.classList.contains('lounge-page');
   if (walkMode && (e.button === 0 || e.button === 2) && !e.target.closest('button, a, input, select, #modal, #lounge-play')) {
     dragLook = true; dragX = e.clientX; dragY = e.clientY;

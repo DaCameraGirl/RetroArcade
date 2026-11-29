@@ -102,3 +102,32 @@ export function levelConfig(lv) {
     spawnInterval,
   };
 }
+
+export const TUTORIAL_STEPS = [
+  { id: 'sun', title: '1. Collect Sunlight', text: 'Click a glowing Sun Orb (or move cursor & press Space) to gather +25 Sun!', arrow: 'sun', voice: 'Welcome to Garden of Doom! First, click a glowing sun orb or press Space over it to collect sunlight.' },
+  { id: 'plant_sun', title: '2. Plant a Sunflower', text: 'Select Savage Sunflower (☀50) and click the highlighted GREEN tile to grow sun!', arrow: 'card0', tile: [1, 2], voice: 'Great! Now select Savage Sunflower and place it on the highlighted green tile. It produces sunlight and bites nearby zombies.' },
+  { id: 'plant_atk', title: '3. Defend the Lane', text: 'Select Killer Cactus (☀75) and place it on the green tile in front to stop the zombie!', arrow: 'card1', tile: [3, 2], voice: 'A zombie is approaching! Select Killer Cactus and plant it on the green tile to fire piercing spikes.' },
+  { id: 'upgrade', title: '4. Upgrade a Plant', text: 'Click your Killer Cactus again (or press Space on it) to upgrade it to Tier 2 (☀75)!', arrow: 'tile', tile: [3, 2], voice: 'Click your Killer Cactus again to upgrade it to Tier 2 for faster, stronger attacks.' },
+  { id: 'special', title: '5. Special Ability', text: 'Click DOOM CHORUS (or press E/F) to unleash the Giant Singing Sunflower!', arrow: 'special', voice: 'Now activate Doom Chorus to unleash the Giant Singing Sunflower and blast zombies!' },
+  { id: 'shovel', title: '6. Remove a Plant', text: 'Click SHOVEL (or press R), then click any plant to remove it and refund 50% Sun.', arrow: 'shovel', voice: 'Use the Shovel tool anytime to remove a plant and recover half its sun cost.' },
+  { id: 'finish', title: '7. Complete the Mission', text: 'Defeat the remaining zombies to win the tutorial!', arrow: null, voice: 'You are ready! Defeat the remaining zombies to complete your training.' },
+];
+
+export function plantPortrait(def) {
+  const hex = '#' + def.color.toString(16).padStart(6, '0');
+  const icons = {
+    savage_sun: `<circle cx="32" cy="30" r="18" fill="${hex}" stroke="#fff" stroke-width="2"/><circle cx="32" cy="30" r="10" fill="#6e3814"/><circle cx="28" cy="27" r="2.2" fill="#fff"/><circle cx="36" cy="27" r="2.2" fill="#fff"/><path d="M25 34 Q32 40 39 34" stroke="#fff" stroke-width="2" fill="#260812"/>`,
+    cactus: `<rect x="23" y="14" width="18" height="34" rx="9" fill="${hex}" stroke="#fff" stroke-width="2"/><rect x="13" y="22" width="10" height="12" rx="4" fill="${hex}"/><rect x="41" y="22" width="10" height="12" rx="4" fill="${hex}"/><rect x="24" y="22" width="7" height="5" fill="#111"/><rect x="33" y="22" width="7" height="5" fill="#111"/>`,
+    frost: `<circle cx="32" cy="32" r="15" fill="${hex}" stroke="#fff" stroke-width="2"/><polygon points="24,18 28,8 32,18" fill="#b0f6ff"/><polygon points="32,16 36,6 40,16" fill="#b0f6ff"/><circle cx="28" cy="29" r="2.5" fill="#111"/><circle cx="37" cy="29" r="2.5" fill="#111"/>`,
+    doomtrap: `<path d="M18 32 A14 14 0 0 1 46 32 Z" fill="${hex}" stroke="#fff" stroke-width="2"/><path d="M18 34 A14 14 0 0 0 46 34 Z" fill="${hex}" stroke="#fff" stroke-width="2"/><polygon points="23,32 26,37 29,32" fill="#fff"/><polygon points="31,32 34,37 37,32" fill="#fff"/><polygon points="39,32 42,37 45,32" fill="#fff"/>`,
+    toxic: `<path d="M16 34 A16 16 0 0 1 48 34 Z" fill="${hex}" stroke="#fff" stroke-width="2"/><rect x="26" y="34" width="12" height="14" rx="4" fill="#e6dcc8"/><circle cx="26" cy="25" r="3" fill="#62f568"/><circle cx="38" cy="27" r="2.5" fill="#62f568"/>`,
+    orchid: `<polygon points="32,10 46,24 40,44 24,44 18,24" fill="${hex}" stroke="#fff" stroke-width="2"/><circle cx="32" cy="28" r="7" fill="#fff"/>`,
+    rose: `<circle cx="32" cy="28" r="14" fill="${hex}" stroke="#fff" stroke-width="2"/><polygon points="26,34 28,42 30,34" fill="#fff"/><polygon points="34,34 36,42 38,34" fill="#fff"/>`,
+    coconut: `<circle cx="32" cy="32" r="16" fill="${hex}" stroke="#fff" stroke-width="2"/><circle cx="26" cy="28" r="2.5" fill="#111"/><circle cx="34" cy="28" r="2.5" fill="#111"/><circle cx="30" cy="35" r="3" fill="#260812"/>`,
+    ivy: `<ellipse cx="32" cy="36" rx="16" ry="8" fill="${hex}" stroke="#fff" stroke-width="2"/><ellipse cx="32" cy="26" rx="12" ry="7" fill="${hex}" stroke="#fff" stroke-width="2"/>`,
+    jalapeno: `<path d="M26 14 Q38 14 40 34 Q40 48 28 48 Q20 48 22 30 Z" fill="${hex}" stroke="#fff" stroke-width="2"/><circle cx="28" cy="28" r="2.2" fill="#fff"/><circle cx="35" cy="28" r="2.2" fill="#fff"/>`,
+    pumpkin: `<ellipse cx="32" cy="33" rx="17" ry="14" fill="${hex}" stroke="#fff" stroke-width="2"/><polygon points="25,28 29,28 27,24" fill="#ffe448"/><polygon points="35,28 39,28 37,24" fill="#ffe448"/>`,
+    melon: `<circle cx="32" cy="32" r="16" fill="${hex}" stroke="#fff" stroke-width="2"/><path d="M24 18 Q28 32 24 46" stroke="#184a20" stroke-width="3" fill="none"/><path d="M36 18 Q40 32 36 46" stroke="#184a20" stroke-width="3" fill="none"/>`,
+  };
+  return `<svg viewBox="0 0 64 56" width="44" height="38" style="display:block;margin:0 auto">${icons[def.id] || `<circle cx="32" cy="28" r="16" fill="${hex}"/>`}</svg>`;
+}

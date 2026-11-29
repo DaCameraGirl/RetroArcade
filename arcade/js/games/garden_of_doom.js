@@ -4,8 +4,9 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
-import { WORLDS, PLANTS, levelConfig } from './doom/data.js';
-import { buildPlantModel, buildGnomeModel, buildZombieModel, buildWorldScenery } from './doom/models.js';
+import { WORLDS, PLANTS, TUTORIAL_STEPS, levelConfig } from './doom/data.js';
+import { buildPlantModel, buildGiantSunflower, buildGnomeModel, buildZombieModel, buildWorldScenery } from './doom/models.js';
+import { createDoomUI } from './doom/ui.js';
 
 const clamp = THREE.MathUtils.clamp;
 const LANES = 5, COLS = 9, TILE = 1.24;
@@ -16,13 +17,9 @@ const PROGRESS_KEY = 'retroarcade3d_doom_v2';
 function loadProgress() {
   try {
     const p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
-    if (p && Number.isFinite(p.unlocked)) return { unlocked: clamp(p.unlocked, 1, 30), stars: p.stars || {} };
+    if (p && Number.isFinite(p.unlocked)) return { unlocked: clamp(p.unlocked, 1, 30), stars: p.stars || {}, tutDone: !!p.tutDone };
   } catch {}
-  try {
-    const old = JSON.parse(localStorage.getItem('retroarcade3d_doom_v1') || 'null');
-    if (old && Number.isFinite(old.unlocked)) return { unlocked: clamp(old.unlocked, 1, 30), stars: {} };
-  } catch {}
-  return { unlocked: 1, stars: {} };
+  return { unlocked: 1, stars: {}, tutDone: false };
 }
 function saveProgress(p) {
   try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch {}
@@ -43,25 +40,59 @@ function buildMower() {
   return g;
 }
 
+function playSunflowerChorus() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || Save.settings.muted) return;
+    const ac = playSunflowerChorus._ac || (playSunflowerChorus._ac = new Ctx());
+    if (ac.state === 'suspended') ac.resume();
+    const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 880, 1046.5];
+    const now = ac.currentTime;
+    notes.forEach((freq, i) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.14);
+      gain.gain.setValueAtTime(0.001, now + i * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.14 * Save.settings.master, now + i * 0.14 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.13);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(now + i * 0.14); osc.stop(now + i * 0.14 + 0.14);
+    });
+  } catch {}
+}
+
 export function createGardenOfDoom(ctx) {
   const id = 'garden-of-doom';
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#2d70b3'); scene.fog = new THREE.Fog('#2d70b3', 18, 45);
   const hemiLight = new THREE.HemisphereLight(0xd8f0ff, 0x244a28, 2.5);
   scene.add(hemiLight);
-  const sunLight = new THREE.DirectionalLight(0xfff0c8, 2.3); sunLight.position.set(-5, 11, 6); scene.add(sunLight);
+  const sunLight = new THREE.DirectionalLight(0xfff0c8, 2.4); sunLight.position.set(-5, 11, 6); scene.add(sunLight);
   const cursorLight = new THREE.PointLight(0xfff2b0, 0, 8);
   cursorLight.position.set(0, 2.5, 0); scene.add(cursorLight);
 
-  const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 9.6, 12.6); camera.lookAt(0, .2, .2);
+  const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, .1, 70);
+  camera.position.set(0, 8.2, 11.2); camera.lookAt(0, .3, .1);
 
   const worldGroup = new THREE.Group(); scene.add(worldGroup);
   const tileGroup = new THREE.Group(); scene.add(tileGroup);
   const tileGeo = new THREE.BoxGeometry(TILE * .96, .06, TILE * .96);
 
+  const giantSun = buildGiantSunflower();
+  giantSun.position.set(-5.65, 0, -3.55);
+  scene.add(giantSun);
+
   const fx = new Fx(scene, ctx.renderer.preset.particles, 750);
-  const cursor = new THREE.Mesh(new THREE.BoxGeometry(TILE * .92, .09, TILE * .92), new THREE.MeshBasicMaterial({ color: 0x90ffaa, transparent: true, opacity: .55 }));
+  const cursorMat = new THREE.MeshBasicMaterial({ color: 0x52ff7a, transparent: true, opacity: .6 });
+  const cursor = new THREE.Mesh(new THREE.BoxGeometry(TILE * .92, .09, TILE * .92), cursorMat);
   cursor.position.y = .06; scene.add(cursor);
+
+  const tutRing = new THREE.Mesh(
+    new THREE.RingGeometry(.42, .56, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffe448, side: THREE.DoubleSide, transparent: true, opacity: .9 })
+  );
+  tutRing.rotation.x = -Math.PI / 2; tutRing.position.y = .1; tutRing.visible = false;
+  scene.add(tutRing);
 
   const peaGeo = new THREE.SphereGeometry(.16, 12, 10);
   const spikeGeo = new THREE.ConeGeometry(.09, .36, 6); spikeGeo.rotateZ(-Math.PI / 2);
@@ -72,23 +103,20 @@ export function createGardenOfDoom(ctx) {
   const melonMat = new THREE.MeshBasicMaterial({ color: 0x38d848, toneMapped: false });
   const roseMat = new THREE.MeshBasicMaterial({ color: 0xff3068, toneMapped: false });
   const cocoMat = new THREE.MeshStandardMaterial({ color: 0x7c4820, roughness: .75 });
-  const sunGeo = new THREE.SphereGeometry(.3, 14, 10);
+  const sunGeo = new THREE.SphereGeometry(.34, 14, 10);
   const sunMat = new THREE.MeshBasicMaterial({ color: 0xffe448, toneMapped: false });
   const cloudGeo = new THREE.SphereGeometry(.55, 10, 8);
   const cloudMat = new THREE.MeshBasicMaterial({ color: 0x62f568, transparent: true, opacity: .38 });
 
-  const dock = document.createElement('div');
-  dock.id = 'doom-dock';
-  dock.style.cssText = 'position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:96vw;z-index:25;background:rgba(12,16,24,.92);padding:7px 10px;border-radius:12px;border:1px solid rgba(120,255,154,.45);font-family:monospace;color:#fff;align-items:center';
-  document.body.appendChild(dock);
-
   const progress = loadProgress();
   let currentLevel = progress.unlocked;
-  let selectedCard = 0, cursorLane = 2, cursorCol = 2;
-  let plants = [], enemies = [], shots = [], sunOrbs = [], mowers = [], obstacles = [], poisonClouds = [], beams = [], gnomes = [];
+  let selectedCard = 0, cursorLane = 2, cursorCol = 2, shovelMode = false;
+  let plants = [], enemies = [], shots = [], sunOrbs = [], mowers = [], obstacles = [], poisonClouds = [], beams = [], gnomes = [], tileMeshes = [];
   let cooldowns = PLANTS.map(() => 0);
   let mysteryDeck = null, mysteryTimer = 10;
-  let score = 0, lives = 1, sun = 150, state = 'ready', elapsed = 0, spawnTimer = 1, skySunTimer = 4, spawnedCount = 0, totalWave = 10, shotsFired = 0, lc = levelConfig(1), bossActive = false;
+  let score = 0, lives = 1, sun = 150, state = 'menu', elapsed = 0, spawnTimer = 1, skySunTimer = 4, spawnedCount = 0, defeatedCount = 0, totalWave = 10, shotsFired = 0, lc = levelConfig(1), bossActive = false;
+  let chorusCd = 0, singTimer = 0, waveWarned = false;
+  let tutorialActive = false, tutStep = 0;
 
   const ZOMBIE_TYPES = [
     { id: 'walker', hp: 5, speed: .45, dmg: 1, scale: 1.05, score: 80, skin: 0x70b868, cloth: 0x48587a },
@@ -100,6 +128,7 @@ export function createGardenOfDoom(ctx) {
   ];
 
   function unlockedPlants() {
+    if (tutorialActive) return PLANTS.slice(0, 2);
     const base = PLANTS.filter(p => p.unlock <= Math.max(currentLevel, progress.unlocked));
     if (lc.missionId === 'mystery' && mysteryDeck) return mysteryDeck;
     return base;
@@ -107,66 +136,51 @@ export function createGardenOfDoom(ctx) {
 
   function rollMysteryDeck() {
     const pool = PLANTS.filter(p => p.unlock <= Math.max(currentLevel, progress.unlocked));
-    const copy = [...pool].sort(() => Math.random() - .5);
-    mysteryDeck = copy.slice(0, Math.min(5, copy.length));
+    mysteryDeck = [...pool].sort(() => Math.random() - .5).slice(0, Math.min(5, pool.length));
   }
 
-  function renderDock() {
-    if (state !== 'playing' && state !== 'paused') { dock.style.display = 'none'; return; }
-    dock.style.display = 'flex';
-    const avail = unlockedPlants();
-    if (selectedCard >= avail.length) selectedCard = 0;
-    const existing = plants.find(p => p.col === cursorCol && p.lane === cursorLane);
-    const upHint = existing && existing.tier < 3 ? ` · UP T${existing.tier + 1}(☀${existing.tier * 75})` : '';
-    dock.innerHTML = `<span style="color:#ffe448;font-weight:bold;margin-right:4px">☀ ${sun}</span>` +
-      avail.map((p, i) => {
-        const cd = Math.ceil(cooldowns[PLANTS.indexOf(p)]);
-        const ready = cd <= 0 && sun >= p.cost;
-        return `<button data-card="${i}" title="${p.desc}" style="padding:4px 6px;border-radius:7px;border:2px solid ${i === selectedCard ? '#78ff9a' : '#334'};background:${ready ? '#1a2d24' : '#181820'};color:${ready ? '#fff' : '#888'};cursor:pointer;font-size:10px;min-width:66px">
-          <div><b>${p.name}</b></div><div>☀${p.cost}${cd > 0 ? ` (${cd}s)` : ''}</div></button>`;
-      }).join('') +
-      `<span style="font-size:10px;color:#9ef">${upHint}</span>` +
-      `<button data-lvl="1" style="margin-left:4px;padding:4px 8px;border-radius:7px;border:1px solid #556;background:#1a2230;color:#9cf;cursor:pointer;font-size:10px">CAMPAIGN ${currentLevel}/30</button>`;
-  }
-  dock.addEventListener('click', e => {
-    const c = e.target.closest('[data-card]');
-    if (c) { selectedCard = Number(c.dataset.card); Audio.sfx('select'); renderDock(); return; }
-    if (e.target.closest('[data-lvl]')) openCampaign();
+  const ui = createDoomUI({
+    selectCard(idx) {
+      shovelMode = false;
+      selectedCard = idx;
+      Audio.sfx('select');
+      syncUI();
+    },
+    pickLevel(lv) {
+      tutorialActive = false;
+      currentLevel = lv;
+      build(true);
+    },
+    pause() { if (state === 'playing') { state = 'paused'; syncUI(); } },
+    resume() { if (state === 'paused') { state = 'playing'; syncUI(); } },
+    refresh() { syncUI(); },
+    action(act) {
+      if (act === 'start-tut') { ui.hideModal(); tutorialActive = true; tutStep = 0; currentLevel = 1; build(true); }
+      else if (act === 'start-camp') { ui.hideModal(); tutorialActive = false; currentLevel = progress.unlocked; build(true); }
+      else if (act === 'open-map') { state = 'paused'; syncUI(); ui.showWorldMap(progress, currentLevel); }
+      else if (act === 'begin-mission') { ui.hideModal(); state = 'playing'; syncUI(); }
+      else if (act === 'map') { state = 'paused'; syncUI(); ui.showWorldMap(progress, currentLevel); }
+      else if (act === 'tut') { ui.hideModal(); tutorialActive = true; tutStep = 0; currentLevel = 1; build(false); }
+      else if (act === 'skip-tut') { tutorialActive = false; progress.tutDone = true; saveProgress(progress); build(true); }
+      else if (act === 'restart') { ui.hideModal(); build(false); }
+      else if (act === 'pause') { state = state === 'paused' ? 'playing' : 'paused'; syncUI(); }
+      else if (act === 'shovel') { shovelMode = !shovelMode; Audio.sfx('select'); syncUI(); }
+      else if (act === 'upgrade') { plantOrUpgradeAt(cursorCol, cursorLane, true); }
+      else if (act === 'special') { activateChorus(); }
+      else if (act === 'next-mission') {
+        ui.hideModal();
+        if (tutorialActive) { tutorialActive = false; progress.tutDone = true; saveProgress(progress); currentLevel = 1; }
+        else currentLevel = Math.min(30, currentLevel + 1);
+        build(true);
+      } else if (act === 'retry-mission') { ui.hideModal(); build(false); }
+    },
   });
 
-  function openCampaign() {
-    state = 'paused';
-    const overlay = document.createElement('div');
-    overlay.id = 'doom-levels';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(6,10,18,.92);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:monospace;overflow:auto;padding:16px';
-    const worldsHtml = WORLDS.map((w, wi) => {
-      const lvBtns = Array.from({ length: 5 }, (_, si) => {
-        const lv = wi * 5 + si + 1;
-        const cfg = levelConfig(lv);
-        const open = lv <= progress.unlocked;
-        const stars = progress.stars[lv] || 0;
-        const starStr = stars ? '★'.repeat(stars) : (cfg.isBoss ? 'BOSS' : cfg.mission.label.split(' ')[0].toUpperCase());
-        return `<button data-lv="${lv}" ${open ? '' : 'disabled'} style="padding:7px 9px;border-radius:7px;border:1px solid ${lv === currentLevel ? '#78ff9a' : open ? '#4a607a' : '#262b36'};background:${open ? '#182432' : '#101218'};color:${open ? '#fff' : '#555'};cursor:${open ? 'pointer' : 'not-allowed'};font-size:11px;min-width:86px">
-          <div>Lv ${lv}</div><div style="color:${cfg.isBoss ? '#ff6278' : '#ffe448'};font-size:9px">${starStr}</div></button>`;
-      }).join('');
-      return `<div style="background:rgba(255,255,255,.04);border:1px solid #303a4c;border-radius:10px;padding:10px 12px;margin:5px;width:min(520px,92vw)">
-        <div style="font-weight:bold;color:#78ff9a;margin-bottom:6px">World ${wi + 1}: ${w.name} — Boss: ${w.bossName}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${lvBtns}</div>
-      </div>`;
-    }).join('');
-    overlay.innerHTML = `<div style="font-size:18px;font-weight:bold;margin-bottom:8px;color:#ffe448">GARDEN OF DOOM — 6-WORLD CAMPAIGN</div>
-      ${worldsHtml}
-      <button id="doom-close-lv" style="margin-top:10px;padding:8px 18px;border-radius:8px;border:1px solid #78ff9a;background:#1a3026;color:#fff;cursor:pointer">Resume</button>`;
-    document.body.appendChild(overlay);
-    overlay.addEventListener('click', e => {
-      const btn = e.target.closest('[data-lv]');
-      if (btn && !btn.disabled) {
-        currentLevel = Number(btn.dataset.lv);
-        overlay.remove(); state = 'playing'; build();
-      } else if (e.target.id === 'doom-close-lv') {
-        overlay.remove(); state = 'playing'; renderDock();
-      }
-    });
+  function syncUI() {
+    const avail = unlockedPlants();
+    if (selectedCard >= avail.length) selectedCard = 0;
+    const hoveredPlant = plants.find(p => p.col === cursorCol && p.lane === cursorLane) || null;
+    ui.render({ state, lc, sun, cooldowns, avail, selectedCard, shovelMode, hoveredPlant, chorusCd, tutorialActive, tutStep, defeated: defeatedCount, totalWave });
   }
 
   function hud() {
@@ -174,34 +188,103 @@ export function createGardenOfDoom(ctx) {
       score,
       hi: Save.hi(id),
       lives: `☀${sun} · MOW:${mowers.filter(m => !m.used).length}`,
-      level: `LV ${currentLevel}/30 · ${lc.world.name} · ${lc.mission.label}`,
+      level: tutorialActive ? 'TUTORIAL' : `LV ${currentLevel}/30 · ${lc.world.name}`,
       title: 'GARDEN OF DOOM',
     });
-    renderDock();
+    syncUI();
   }
 
   function spawnSun(x, z, fromSky = false, amount = 25) {
     const m = new THREE.Mesh(sunGeo, sunMat);
     m.position.set(x, fromSky ? 4.8 : .95, z);
     scene.add(m);
-    sunOrbs.push({ mesh: m, targetY: .42, life: 7.5, amount });
+    sunOrbs.push({ mesh: m, targetY: .42, life: 9.0, amount });
+  }
+
+  function collectSunOrb(index) {
+    const o = sunOrbs[index];
+    if (!o) return;
+    sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xffe448, 8);
+    scene.remove(o.mesh); sunOrbs.splice(index, 1);
+    if (tutorialActive && tutStep === 0) advanceTutorial(1);
+    hud();
   }
 
   function collectAllNearbySun() {
     for (let i = sunOrbs.length - 1; i >= 0; i--) {
-      const o = sunOrbs[i];
-      if (o.mesh.position.distanceTo(cursor.position) < 2.2) {
-        sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xffe448, 8);
-        scene.remove(o.mesh); sunOrbs.splice(i, 1); hud();
-      }
+      const p = sunOrbs[i].mesh.position;
+      if (Math.hypot(p.x - cursor.position.x, p.z - cursor.position.z) < 2.2) collectSunOrb(i);
     }
   }
 
-  function plantOrUpgradeAt(col, lane) {
+  function advanceTutorial(nextStep) {
+    tutStep = nextStep;
+    if (tutStep === 2) {
+      spawnZombie(false, 2);
+      ui.showWave('TUTORIAL ZOMBIE APPROACHING LANE 3!');
+    } else if (tutStep === 3) {
+      sun = Math.max(sun, 100);
+    } else if (tutStep === 4) {
+      sun = Math.max(sun, 125);
+      chorusCd = 0;
+    } else if (tutStep === 6) {
+      spawnZombie(false, 2);
+      spawnZombie(false, 3);
+    }
+    syncUI();
+  }
+
+  function activateChorus() {
+    if (state !== 'playing' || chorusCd > 0 || sun < 100) { Audio.sfx('hit', { vol: .25 }); return false; }
+    sun -= 100; chorusCd = 14; singTimer = 2.6;
+    playSunflowerChorus();
+    fx.ring(giantSun.position, 0xffe448, 2.4);
+    for (const p of plants) {
+      p.hp = Math.min(p.maxHp, p.hp + 3);
+      p.timer = Math.min(p.timer, 0.1);
+      fx.burst(p.mesh.position, 0x78ff9a, 6);
+    }
+    for (const e of enemies) {
+      if (e.alive) damageEnemy(e, 7);
+    }
+    ui.showWave('🌻 GIANT SUNFLOWER DOOM CHORUS! 🎵', 2200);
+    if (tutorialActive && tutStep === 4) advanceTutorial(5);
+    hud();
+    return true;
+  }
+
+  function tileValidStatus(col, lane) {
+    if (obstacles.some(o => o.col === col && o.lane === lane) || gnomes.some(g => g.col === col && g.lane === lane)) return 'blocked';
+    const existing = plants.find(p => p.col === col && p.lane === lane);
+    if (shovelMode) return existing ? 'shovel' : 'blocked';
+    if (existing) {
+      if (existing.tier >= 3) return 'blocked';
+      return sun >= existing.tier * 75 ? 'upgrade' : 'blocked';
+    }
+    const avail = unlockedPlants();
+    const def = avail[selectedCard] || avail[0];
+    const cdIdx = PLANTS.indexOf(def);
+    return (cooldowns[cdIdx] <= 0 && sun >= def.cost) ? 'valid' : 'blocked';
+  }
+
+  function plantOrUpgradeAt(col, lane, upgradeOnly = false) {
     if (obstacles.some(o => o.col === col && o.lane === lane) || gnomes.some(g => g.col === col && g.lane === lane)) {
       Audio.sfx('hit', { vol: .25 }); return false;
     }
     const existing = plants.find(p => p.col === col && p.lane === lane);
+    if (shovelMode) {
+      if (!existing) return false;
+      const refund = Math.floor(existing.def.cost * 0.5);
+      sun += refund;
+      scene.remove(existing.mesh);
+      plants.splice(plants.indexOf(existing), 1);
+      shovelMode = false;
+      Audio.sfx('pop');
+      fx.burst(existing.mesh.position, 0xffaa44, 8);
+      if (tutorialActive && tutStep === 5) advanceTutorial(6);
+      hud();
+      return true;
+    }
     if (existing) {
       if (existing.tier >= 3) return false;
       const upCost = existing.tier * 75;
@@ -209,9 +292,12 @@ export function createGardenOfDoom(ctx) {
       sun -= upCost; existing.tier++; existing.hp += 6; existing.maxHp += 6;
       existing.mesh.userData.tierCrown.visible = true;
       existing.mesh.scale.setScalar(1.2 + existing.tier * .08);
-      Audio.sfx('power'); fx.ring(existing.mesh.position, 0xffe048, .9); hud();
+      Audio.sfx('power'); fx.ring(existing.mesh.position, 0xffe048, .9);
+      if (tutorialActive && tutStep === 3) advanceTutorial(4);
+      hud();
       return true;
     }
+    if (upgradeOnly) return false;
     const avail = unlockedPlants();
     const def = avail[selectedCard] || avail[0];
     const cdIdx = PLANTS.indexOf(def);
@@ -221,21 +307,23 @@ export function createGardenOfDoom(ctx) {
     const mesh = buildPlantModel(def);
     mesh.position.set(colX(col), 0, laneZ(lane));
     scene.add(mesh);
-    plants.push({ mesh, def, col, lane, tier: 1, hp: def.hp, maxHp: def.hp, timer: def.id === 'jalapeno' ? .7 : def.rate * .35, eatClock: 0, recoil: 0, hurtFlash: 0 });
-    shotsFired++; Audio.sfx('power'); fx.ring(mesh.position, def.color, .75); hud();
+    plants.push({ mesh, def, col, lane, tier: 1, hp: def.hp, maxHp: def.hp, timer: def.id === 'jalapeno' ? .7 : def.rate * .35, eatClock: 0, recoil: 0, hurtFlash: 0, swallow: 0 });
+    shotsFired++; Audio.sfx('power'); fx.ring(mesh.position, def.color, .75);
+    if (tutorialActive && tutStep === 1 && def.id === 'savage_sun') advanceTutorial(2);
+    else if (tutorialActive && tutStep === 2 && def.id === 'cactus') advanceTutorial(3);
+    hud();
     return true;
   }
 
   function spawnZombie(forceBoss = false, forceLane = null) {
     const lane = forceLane !== null ? forceLane : Math.floor(Math.random() * LANES);
-    const isBoss = forceBoss || (lc.isBoss && spawnedCount === totalWave - 1);
+    const isBoss = forceBoss || (!tutorialActive && lc.isBoss && spawnedCount === totalWave - 1);
     let type;
     if (isBoss) {
-      type = {
-        id: 'boss', hp: 45 + currentLevel * 2, speed: .26, dmg: 3.5, scale: 1.65, score: 1200,
-        skin: lc.world.bossColor, cloth: 0x24182c, boss: true, worldIdx: lc.worldIdx,
-      };
-      if (!bossActive) { bossActive = true; Audio.playMusic('g-doom-boss'); }
+      type = { id: 'boss', hp: 45 + currentLevel * 2, speed: .26, dmg: 3.5, scale: 1.65, score: 1200, skin: lc.world.bossColor, cloth: 0x24182c, boss: true, worldIdx: lc.worldIdx };
+      if (!bossActive) { bossActive = true; Audio.playMusic('g-doom-boss'); ui.showWave(`👑 BOSS INCOMING: ${lc.world.bossName.toUpperCase()}!`); }
+    } else if (tutorialActive) {
+      type = ZOMBIE_TYPES[0];
     } else if (lc.missionId === 'stampede') {
       type = Math.random() < .65 ? ZOMBIE_TYPES[3] : ZOMBIE_TYPES[4];
     } else {
@@ -258,7 +346,7 @@ export function createGardenOfDoom(ctx) {
     const iceShell = new THREE.Mesh(new THREE.BoxGeometry(.65, 1.1 * (type.scale || 1), .65), new THREE.MeshPhysicalMaterial({ color: 0x70ecff, transparent: true, opacity: .35, roughness: .1 }));
     iceShell.position.y = .65 * (type.scale || 1); iceShell.visible = false; mesh.add(iceShell);
 
-    const maxHp = type.hp + Math.floor(currentLevel * .4);
+    const maxHp = tutorialActive ? 4 : type.hp + Math.floor(currentLevel * .4);
     enemies.push({ mesh, type, lane, hp: maxHp, maxHp, speed: type.speed + Math.min(.35, currentLevel * .01), chill: 0, poison: 0, rooted: 0, alive: true, dying: 0, hpBar, iceShell, bossClock: 6 });
     spawnedCount++;
   }
@@ -275,71 +363,80 @@ export function createGardenOfDoom(ctx) {
     for (const gn of gnomes) scene.remove(gn.mesh); gnomes = [];
   }
 
-  function build() {
+  function build(showBrief = false) {
     clearBoard();
     lc = levelConfig(currentLevel);
-    bossActive = false;
+    bossActive = false; shovelMode = false; waveWarned = false;
     mysteryDeck = null; mysteryTimer = 10;
-    if (lc.missionId === 'mystery') rollMysteryDeck();
+    if (!tutorialActive && lc.missionId === 'mystery') rollMysteryDeck();
 
-    const isMidnight = lc.missionId === 'midnight';
+    const isMidnight = !tutorialActive && lc.missionId === 'midnight';
     scene.background.set(isMidnight ? '#060812' : lc.world.sky);
     scene.fog.color.set(isMidnight ? '#060812' : lc.world.fog);
     scene.fog.near = isMidnight ? 8 : 18;
     scene.fog.far = isMidnight ? 22 : 45;
     hemiLight.intensity = isMidnight ? .45 : 2.5;
-    sunLight.intensity = isMidnight ? .35 : 2.3;
+    sunLight.intensity = isMidnight ? .35 : 2.4;
     cursorLight.intensity = isMidnight ? 4.5 : 0;
 
     buildWorldScenery(worldGroup, lc.worldIdx, lc.world);
 
     while (tileGroup.children.length) tileGroup.remove(tileGroup.children[0]);
+    tileMeshes = [];
     const lawnA = pbr('grass', { repeat: 1, color: lc.world.lawnA });
     const lawnB = pbr('grass', { repeat: 1, color: lc.world.lawnB });
     for (let r = 0; r < LANES; r++) for (let c = 0; c < COLS; c++) {
       const tile = new THREE.Mesh(tileGeo, (r + c) % 2 ? lawnA : lawnB);
       tile.position.set(colX(c), 0, laneZ(r));
+      tile.userData = { col: c, lane: r };
       tileGroup.add(tile);
+      tileMeshes.push(tile);
     }
 
-    sun = lc.startSun;
+    sun = tutorialActive ? 125 : lc.startSun;
     cooldowns = PLANTS.map(() => 0);
-    spawnedCount = 0;
-    totalWave = lc.waveCount;
-    spawnTimer = .8;
-    skySunTimer = lc.missionId === 'limited' ? 99999 : 3.5;
+    spawnedCount = 0; defeatedCount = 0; chorusCd = 0;
+    totalWave = tutorialActive ? 3 : lc.waveCount;
+    spawnTimer = tutorialActive ? 9999 : 1.4;
+    skySunTimer = (!tutorialActive && lc.missionId === 'limited') ? 99999 : 3.5;
 
-    for (const ob of lc.obstacles) {
-      let mesh;
-      if (ob.kind === 'toxic' || ob.kind === 'hose') {
-        mesh = new THREE.Mesh(new THREE.CylinderGeometry(.52, .52, .06, 16), new THREE.MeshPhysicalMaterial({ color: ob.kind === 'toxic' ? 0x48ff68 : 0x2288dd, emissive: ob.kind === 'toxic' ? 0x186224 : 0x0, roughness: .15, clearcoat: 1 }));
-        mesh.position.set(colX(ob.col), .04, laneZ(ob.lane));
-      } else if (ob.kind === 'grave' || ob.kind === 'crate' || ob.kind === 'outpost') {
-        const c = ob.kind === 'outpost' ? 0x883858 : ob.kind === 'grave' ? 0x565a6a : 0x9b643b;
-        mesh = new THREE.Mesh(new THREE.BoxGeometry(.58, .85, .36), pbr('rock', { color: c }));
-        mesh.position.set(colX(ob.col), .42, laneZ(ob.lane));
-      } else {
-        mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(.46, 1), pbr('rock', { color: ob.kind === 'hay' ? 0xd4a848 : 0x76726a }));
-        mesh.position.set(colX(ob.col), .38, laneZ(ob.lane));
+    if (!tutorialActive) {
+      for (const ob of lc.obstacles) {
+        let mesh;
+        if (ob.kind === 'toxic' || ob.kind === 'hose') {
+          mesh = new THREE.Mesh(new THREE.CylinderGeometry(.52, .52, .06, 16), new THREE.MeshPhysicalMaterial({ color: ob.kind === 'toxic' ? 0x48ff68 : 0x2288dd, emissive: ob.kind === 'toxic' ? 0x186224 : 0x0, roughness: .15, clearcoat: 1 }));
+          mesh.position.set(colX(ob.col), .04, laneZ(ob.lane));
+        } else if (ob.kind === 'grave' || ob.kind === 'crate' || ob.kind === 'outpost') {
+          const c = ob.kind === 'outpost' ? 0x883858 : ob.kind === 'grave' ? 0x565a6a : 0x9b643b;
+          mesh = new THREE.Mesh(new THREE.BoxGeometry(.58, .85, .36), pbr('rock', { color: c }));
+          mesh.position.set(colX(ob.col), .42, laneZ(ob.lane));
+        } else {
+          mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(.46, 1), pbr('rock', { color: ob.kind === 'hay' ? 0xd4a848 : 0x76726a }));
+          mesh.position.set(colX(ob.col), .38, laneZ(ob.lane));
+        }
+        scene.add(mesh);
+        obstacles.push({ ...ob, mesh });
       }
-      scene.add(mesh);
-      obstacles.push({ ...ob, mesh });
-    }
-
-    if (lc.missionId === 'rescue') {
-      for (const lane of [1, 3]) {
-        const gm = buildGnomeModel();
-        gm.position.set(colX(0), 0, laneZ(lane));
-        scene.add(gm);
-        gnomes.push({ mesh: gm, col: 0, lane, hp: 10 });
+      if (lc.missionId === 'rescue') {
+        for (const lane of [1, 3]) {
+          const gm = buildGnomeModel(); gm.position.set(colX(0), 0, laneZ(lane)); scene.add(gm);
+          gnomes.push({ mesh: gm, col: 0, lane, hp: 10 });
+        }
       }
+    } else {
+      spawnSun(colX(2), laneZ(2), true, 25);
     }
 
     for (let lane = 0; lane < LANES; lane++) {
-      const m = buildMower();
-      m.position.set(-5.7, 0, laneZ(lane));
-      scene.add(m);
+      const m = buildMower(); m.position.set(-5.7, 0, laneZ(lane)); scene.add(m);
       mowers.push({ mesh: m, lane, active: false, used: false });
+    }
+
+    if (showBrief) {
+      state = 'paused';
+      ui.showBriefing(lc, tutorialActive);
+    } else {
+      state = 'playing';
     }
     hud();
     Audio.sfx('levelup');
@@ -360,30 +457,86 @@ export function createGardenOfDoom(ctx) {
     hit.hpBar.scale.x = Math.max(.05, hit.hp / hit.maxHp);
     hit.hpBar.material.color.setHex(hit.hp / hit.maxHp < .35 ? 0xff4668 : 0x52eb64);
     if (hit.hp <= 0 && hit.alive) {
-      hit.alive = false; hit.dying = .45; score += hit.type.score;
+      hit.alive = false; hit.dying = .45; score += hit.type.score; defeatedCount++;
       fx.explosion(hit.mesh.position, hit.type.skin || 0x70b868, .65); Audio.sfx('pop');
       if (score >= 10000) ctx.achieve(`${id}:score`);
       hud();
     }
   }
 
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+
+  function pickAtPointer() {
+    ndc.set(Input.pointer.ndcX, Input.pointer.ndcY);
+    raycaster.setFromCamera(ndc, camera);
+    const orbHits = raycaster.intersectObjects(sunOrbs.map(o => o.mesh), false);
+    if (orbHits.length) {
+      const idx = sunOrbs.findIndex(o => o.mesh === orbHits[0].object);
+      if (idx >= 0) { collectSunOrb(idx); return true; }
+    }
+    const tileHits = raycaster.intersectObjects(tileMeshes, false);
+    if (tileHits.length) {
+      const { col, lane } = tileHits[0].object.userData;
+      cursorCol = col; cursorLane = lane;
+      plantOrUpgradeAt(col, lane);
+      return true;
+    }
+    return false;
+  }
+
+  function updateHover() {
+    if (!Input.pointer.moved) return;
+    ndc.set(Input.pointer.ndcX, Input.pointer.ndcY);
+    raycaster.setFromCamera(ndc, camera);
+    const tileHits = raycaster.intersectObjects(tileMeshes, false);
+    if (tileHits.length) {
+      const { col, lane } = tileHits[0].object.userData;
+      if (col !== cursorCol || lane !== cursorLane) { cursorCol = col; cursorLane = lane; syncUI(); }
+    }
+  }
+
   function update(dt) {
+    giantSun.userData.updateSing?.(elapsed, singTimer > 0);
+    singTimer = Math.max(0, singTimer - dt);
+
     if (state !== 'playing') return;
-    dt = Math.min(dt, .05); elapsed += dt; spawnTimer -= dt; skySunTimer -= dt;
+    dt = Math.min(dt, .05); elapsed += dt; spawnTimer -= dt; skySunTimer -= dt; chorusCd = Math.max(0, chorusCd - dt);
     for (let i = 0; i < cooldowns.length; i++) cooldowns[i] = Math.max(0, cooldowns[i] - dt);
 
-    if (lc.missionId === 'mystery') {
+    if (!tutorialActive && lc.missionId === 'mystery') {
       mysteryTimer -= dt;
-      if (mysteryTimer <= 0) { mysteryTimer = 10; rollMysteryDeck(); renderDock(); }
+      if (mysteryTimer <= 0) { mysteryTimer = 10; rollMysteryDeck(); syncUI(); }
     }
 
-    if (Input.pressed('left')) { cursorCol = Math.max(0, cursorCol - 1); renderDock(); }
-    if (Input.pressed('right')) { cursorCol = Math.min(COLS - 1, cursorCol + 1); renderDock(); }
-    if (Input.pressed('up')) { cursorLane = Math.max(0, cursorLane - 1); renderDock(); }
-    if (Input.pressed('down')) { cursorLane = Math.min(LANES - 1, cursorLane + 1); renderDock(); }
-    if (Input.pressed('alt')) { selectedCard = (selectedCard + 1) % unlockedPlants().length; Audio.sfx('select'); renderDock(); }
+    updateHover();
+    if (Input.pointer.clicked) pickAtPointer();
+
+    if (Input.pressed('left')) { cursorCol = Math.max(0, cursorCol - 1); syncUI(); }
+    if (Input.pressed('right')) { cursorCol = Math.min(COLS - 1, cursorCol + 1); syncUI(); }
+    if (Input.pressed('up')) { cursorLane = Math.max(0, cursorLane - 1); syncUI(); }
+    if (Input.pressed('down')) { cursorLane = Math.min(LANES - 1, cursorLane + 1); syncUI(); }
+    if (Input.pressed('alt')) { shovelMode = false; selectedCard = (selectedCard + 1) % unlockedPlants().length; Audio.sfx('select'); syncUI(); }
+    if (Input.pressed('interact')) activateChorus();
+
     cursor.position.set(colX(cursorCol), .06, laneZ(cursorLane));
     cursorLight.position.set(cursor.position.x, 2.5, cursor.position.z);
+    const status = tileValidStatus(cursorCol, cursorLane);
+    cursorMat.color.setHex(status === 'valid' ? 0x52ff7a : status === 'upgrade' ? 0xffe448 : status === 'shovel' ? 0xff8844 : 0xff4668);
+
+    if (tutorialActive) {
+      if (tutStep === 0 && sunOrbs.length === 0) advanceTutorial(1);
+      if (tutStep === 1 && plants.some(p => p.def.id === 'savage_sun')) advanceTutorial(2);
+      if (tutStep === 2 && plants.some(p => p.def.id === 'cactus')) advanceTutorial(3);
+      if (tutStep === 3 && plants.some(p => p.tier >= 2)) advanceTutorial(4);
+    }
+
+    const stepDef = tutorialActive ? TUTORIAL_STEPS[tutStep] : null;
+    if (stepDef?.tile) {
+      tutRing.visible = true;
+      tutRing.position.set(colX(stepDef.tile[0]), .1, laneZ(stepDef.tile[1]));
+      tutRing.scale.setScalar(1 + Math.sin(elapsed * 8) * .12);
+    } else tutRing.visible = false;
 
     if (Input.pressed('fire')) {
       collectAllNearbySun();
@@ -398,14 +551,15 @@ export function createGardenOfDoom(ctx) {
       const o = sunOrbs[i]; o.life -= dt;
       if (o.mesh.position.y > o.targetY) o.mesh.position.y -= dt * 2.2;
       o.mesh.rotation.y += dt * 2;
-      if (o.life < 6.5 && o.mesh.position.distanceTo(cursor.position) < 2.0) {
-        sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xffe448, 8);
-        scene.remove(o.mesh); sunOrbs.splice(i, 1); hud(); continue;
-      }
+      if (o.life < 7.8 && o.mesh.position.distanceTo(cursor.position) < 1.8) { collectSunOrb(i); continue; }
       if (o.life <= 0) { scene.remove(o.mesh); sunOrbs.splice(i, 1); }
     }
 
-    if (spawnTimer <= 0 && spawnedCount < totalWave) {
+    if (!tutorialActive && spawnTimer <= 0 && spawnedCount < totalWave) {
+      if (!waveWarned && spawnedCount >= Math.floor(totalWave * .65)) {
+        waveWarned = true;
+        ui.showWave('⚠️ HUGE ZOMBIE WAVE APPROACHING!');
+      }
       spawnZombie();
       spawnTimer = lc.spawnInterval;
     }
@@ -414,12 +568,20 @@ export function createGardenOfDoom(ctx) {
       const p = plants[i]; p.timer -= dt;
       p.recoil = Math.max(0, p.recoil - dt * 5);
       p.hurtFlash = Math.max(0, p.hurtFlash - dt * 4);
+      p.swallow = Math.max(0, (p.swallow || 0) - dt * 2);
       const head = p.mesh.userData.head;
-      if (head) head.rotation.z = Math.sin(elapsed * 2.5 + p.col) * .06 + p.recoil * .25 + Math.sin(p.hurtFlash * 20) * .15;
+      if (head) head.rotation.z = Math.sin(elapsed * 3.0 + p.col) * .08 + p.recoil * .25 + Math.sin(p.hurtFlash * 20) * .15;
+      if (p.mesh.userData.jaw) p.mesh.userData.jaw.position.y = -.12 - Math.abs(Math.sin(elapsed * 5 + p.col)) * .05;
+      if (p.mesh.userData.arms) p.mesh.userData.arms.forEach((a, idx) => { a.rotation.z = Math.sin(elapsed * 4 + idx) * .18; });
+      if (p.mesh.userData.upperJaw && p.mesh.userData.lowerJaw) {
+        const chomp = p.swallow > 0 ? Math.sin(p.swallow * Math.PI * 3) * .55 : Math.sin(elapsed * 3) * .08;
+        p.mesh.userData.upperJaw.rotation.z = Math.max(0, chomp);
+        p.mesh.userData.lowerJaw.rotation.z = -Math.max(0, chomp);
+      }
+      if (p.mesh.userData.cap) p.mesh.userData.cap.scale.setScalar(1 + p.recoil * .25);
 
       const pid = p.def.id;
       if (pid === 'savage_sun') {
-        if (head) head.rotation.x += dt * .7;
         const biteTarget = enemies.find(e => e.alive && e.lane === p.lane && Math.abs(e.mesh.position.x - colX(p.col)) < 1.35);
         if (biteTarget && (p.biteClock = (p.biteClock || 0) - dt) <= 0) {
           p.biteClock = 1.1; p.recoil = 1; Audio.sfx('chomp');
@@ -433,11 +595,7 @@ export function createGardenOfDoom(ctx) {
           const flame = new THREE.Mesh(new THREE.BoxGeometry(12, .55, .95), new THREE.MeshBasicMaterial({ color: 0xff4818, transparent: true, opacity: .82 }));
           flame.position.set(.5, .45, laneZ(p.lane)); scene.add(flame); beams.push({ mesh: flame, life: .45 });
           for (const e of enemies) if (e.alive && e.lane === p.lane) damageEnemy(e, 26 * p.tier);
-          for (let oi = obstacles.length - 1; oi >= 0; oi--) {
-            if (obstacles[oi].kind === 'outpost' && obstacles[oi].lane === p.lane) {
-              scene.remove(obstacles[oi].mesh); obstacles.splice(oi, 1);
-            }
-          }
+          for (let oi = obstacles.length - 1; oi >= 0; oi--) if (obstacles[oi].kind === 'outpost' && obstacles[oi].lane === p.lane) { scene.remove(obstacles[oi].mesh); obstacles.splice(oi, 1); }
           scene.remove(p.mesh); plants.splice(i, 1);
         }
       } else if (pid === 'orchid') {
@@ -464,7 +622,7 @@ export function createGardenOfDoom(ctx) {
       } else if (pid === 'doomtrap') {
         const melee = enemies.find(e => e.alive && e.lane === p.lane && e.mesh.position.x > colX(p.col) - .2 && e.mesh.position.x - colX(p.col) < 1.8);
         if (melee && p.timer <= 0) {
-          p.timer = p.def.rate; p.recoil = 1; Audio.sfx('chomp');
+          p.timer = p.def.rate; p.recoil = 1; p.swallow = 1; Audio.sfx('chomp');
           damageEnemy(melee, melee.type.boss ? 9 * p.tier : 999);
           fx.burst(melee.mesh.position, 0xff4898, 14);
         }
@@ -485,24 +643,16 @@ export function createGardenOfDoom(ctx) {
           const m = new THREE.Mesh(geo, mat);
           m.position.set(colX(p.col) + .45, pid === 'coconut' ? .28 : .65, laneZ(p.lane)); scene.add(m);
           shots.push({
-            mesh: m, lane: p.lane, owner: p,
-            frost: pid === 'frost',
-            splash: pid === 'pumpkin' || pid === 'melon',
-            pierce: pid === 'cactus' ? 2 : pid === 'coconut' ? 4 : 1,
-            knock: pid === 'coconut' ? .7 : pid === 'melon' ? .4 : 0,
-            lifesteal: pid === 'rose',
-            hitSet: new Set(),
-            dmg: pid === 'pumpkin' ? 5 * p.tier : pid === 'melon' ? 4 * p.tier : pid === 'coconut' ? 3.5 * p.tier : (pid === 'cactus' ? 1.6 : 1.3) * p.tier,
+            mesh: m, lane: p.lane, owner: p, frost: pid === 'frost', splash: pid === 'pumpkin' || pid === 'melon',
+            pierce: pid === 'cactus' ? 2 : pid === 'coconut' ? 4 : 1, knock: pid === 'coconut' ? .7 : pid === 'melon' ? .4 : 0, lifesteal: pid === 'rose',
+            hitSet: new Set(), dmg: pid === 'pumpkin' ? 5 * p.tier : pid === 'melon' ? 4 * p.tier : pid === 'coconut' ? 3.5 * p.tier : (pid === 'cactus' ? 1.6 : 1.3) * p.tier,
           });
           Audio.sfx('pew', { vol: .35 });
         }
       }
     }
 
-    for (let i = beams.length - 1; i >= 0; i--) {
-      beams[i].life -= dt;
-      if (beams[i].life <= 0) { scene.remove(beams[i].mesh); beams.splice(i, 1); }
-    }
+    for (let i = beams.length - 1; i >= 0; i--) { beams[i].life -= dt; if (beams[i].life <= 0) { scene.remove(beams[i].mesh); beams.splice(i, 1); } }
     for (let i = poisonClouds.length - 1; i >= 0; i--) {
       const pc = poisonClouds[i]; pc.life -= dt; pc.mesh.rotation.y += dt;
       for (const e of enemies) if (e.alive && e.lane === pc.lane && Math.abs(e.mesh.position.x - pc.mesh.position.x) < 1.3) damageEnemy(e, dt * 1.9, { poison: true });
@@ -513,14 +663,12 @@ export function createGardenOfDoom(ctx) {
       const s = shots[i]; s.mesh.position.x += dt * 7.8;
       if (s.knock && !s.splash) s.mesh.rotation.z -= dt * 10;
       if (s.mesh.position.x > 7.2) { scene.remove(s.mesh); shots.splice(i, 1); continue; }
-
       const obHit = obstacles.find(o => o.kind === 'outpost' && o.lane === s.lane && Math.abs(colX(o.col) - s.mesh.position.x) < .5);
       if (obHit) {
         obHit.hp -= s.dmg; fx.burst(s.mesh.position, 0xff4898, 6); Audio.sfx('hit');
         if (obHit.hp <= 0) { scene.remove(obHit.mesh); obstacles.splice(obstacles.indexOf(obHit), 1); fx.explosion(obHit.mesh.position, 0x9b5de5, .8); }
         scene.remove(s.mesh); shots.splice(i, 1); continue;
       }
-
       const hit = enemies.find(e => e.alive && !s.hitSet.has(e) && e.lane === s.lane && Math.abs(e.mesh.position.x - s.mesh.position.x) < .5);
       if (hit) {
         s.hitSet.add(hit);
@@ -530,13 +678,9 @@ export function createGardenOfDoom(ctx) {
           scene.remove(s.mesh); shots.splice(i, 1);
         } else {
           damageEnemy(hit, s.dmg, { frost: s.frost, knock: s.knock });
-          if (s.lifesteal && s.owner) {
-            s.owner.hp = Math.min(s.owner.maxHp, s.owner.hp + 1.2);
-            fx.burst(s.owner.mesh.position, 0xff3068, 5);
-          }
+          if (s.lifesteal && s.owner) { s.owner.hp = Math.min(s.owner.maxHp, s.owner.hp + 1.2); fx.burst(s.owner.mesh.position, 0xff3068, 5); }
           fx.burst(s.mesh.position, s.frost ? 0x62e8ff : 0x7eff72, 7); Audio.sfx('hit');
-          s.pierce--;
-          if (s.pierce <= 0) { scene.remove(s.mesh); shots.splice(i, 1); }
+          if (--s.pierce <= 0) { scene.remove(s.mesh); shots.splice(i, 1); }
         }
       }
     }
@@ -555,17 +699,13 @@ export function createGardenOfDoom(ctx) {
         if (e.dying <= 0) { scene.remove(e.mesh); enemies.splice(i, 1); }
         continue;
       }
-      e.chill = Math.max(0, e.chill - dt);
-      e.rooted = Math.max(0, e.rooted - dt);
-      e.iceShell.visible = e.chill > 0;
+      e.chill = Math.max(0, e.chill - dt); e.rooted = Math.max(0, e.rooted - dt); e.iceShell.visible = e.chill > 0;
       if (e.poison > 0) { e.poison -= dt; damageEnemy(e, dt * 1.2); }
       if (e.type.boss) {
         e.bossClock -= dt;
         if (e.bossClock <= 0) {
           e.bossClock = 7.0; fx.ring(e.mesh.position, lc.world.bossColor, 1.6); Audio.sfx('ufo');
-          spawnZombie(false, Math.max(0, e.lane - 1));
-          spawnZombie(false, Math.min(LANES - 1, e.lane + 1));
-          totalWave += 2;
+          spawnZombie(false, Math.max(0, e.lane - 1)); spawnZombie(false, Math.min(LANES - 1, e.lane + 1)); totalWave += 2;
         }
       }
       const plant = plants.find(p => p.lane === e.lane && Math.abs(colX(p.col) - e.mesh.position.x) < .54);
@@ -576,50 +716,71 @@ export function createGardenOfDoom(ctx) {
         if (plant.eatClock > .65) {
           plant.eatClock = 0; plant.hp -= e.type.dmg; plant.hurtFlash = 1;
           fx.burst(plant.mesh.position, 0xff8080, 6); Audio.sfx('chomp', { vol: .4 });
-          if (plant.hp <= 0) { scene.remove(plant.mesh); plants.splice(plants.indexOf(plant), 1); renderDock(); }
+          if (plant.hp <= 0) { scene.remove(plant.mesh); plants.splice(plants.indexOf(plant), 1); syncUI(); }
         }
       } else if (gnome) {
         gnome.hp -= dt * e.type.dmg * 1.6;
-        if (gnome.hp <= 0) {
-          lives = 0; state = 'over'; Audio.sfx('die'); dock.style.display = 'none'; ctx.gameOver(score); return;
-        }
+        if (gnome.hp <= 0) { lives = 0; state = 'over'; Audio.sfx('die'); syncUI(); ui.showResult({ win: false, lv: currentLevel, score }); return; }
       } else if (e.rooted <= 0) {
         e.mesh.position.x -= e.speed * (e.chill > 0 ? .45 : 1) * dt;
       }
       if (e.mesh.position.x < -5.3) {
         const m = mowers[e.lane];
         if (m && !m.used) { m.used = true; m.active = true; Audio.sfx('whoosh'); hud(); }
-        else if (e.mesh.position.x < -6.1) {
-          lives = 0; state = 'over'; Audio.sfx('die'); dock.style.display = 'none'; ctx.gameOver(score); return;
-        }
+        else if (e.mesh.position.x < -6.1) { lives = 0; state = 'over'; Audio.sfx('die'); syncUI(); ui.showResult({ win: false, lv: currentLevel, score }); return; }
       }
     }
 
-    if (spawnedCount >= totalWave && enemies.length === 0) {
+    const done = tutorialActive ? (tutStep >= 6 && enemies.length === 0) : (spawnedCount >= totalWave && enemies.length === 0);
+    if (done) {
       const mowersLeft = mowers.filter(m => !m.used).length;
       const stars = mowersLeft >= 5 ? 3 : mowersLeft >= 3 ? 2 : 1;
-      progress.stars[currentLevel] = Math.max(progress.stars[currentLevel] || 0, stars);
-      if (currentLevel >= progress.unlocked && currentLevel < 30) progress.unlocked = currentLevel + 1;
+      if (!tutorialActive) {
+        progress.stars[currentLevel] = Math.max(progress.stars[currentLevel] || 0, stars);
+        if (currentLevel >= progress.unlocked && currentLevel < 30) progress.unlocked = currentLevel + 1;
+      } else {
+        progress.tutDone = true;
+      }
       saveProgress(progress);
       ctx.achieve(`${id}:wave`);
       score += 500 + currentLevel * 50;
-      if (currentLevel >= 30) { state = 'over'; dock.style.display = 'none'; ctx.gameOver(score); return; }
-      currentLevel++;
-      build();
+      const unlockedPlant = !tutorialActive ? PLANTS.find(p => p.unlock === currentLevel + 1) : null;
+      state = 'paused';
+      syncUI();
+      ui.showResult({ win: true, lv: currentLevel, stars, score, unlockedPlant, isTutorial: tutorialActive });
+      return;
     }
 
     fx.update(dt, camera);
   }
 
+  const onKey = e => {
+    if (state !== 'playing') return;
+    if (e.code === 'KeyR') { shovelMode = !shovelMode; Audio.sfx('select'); syncUI(); }
+    else if (e.code === 'KeyF') activateChorus();
+    else if (e.code.startsWith('Digit')) {
+      const idx = Number(e.code.slice(5)) - 1;
+      const avail = unlockedPlants();
+      if (idx >= 0 && idx < avail.length) { shovelMode = false; selectedCard = idx; Audio.sfx('select'); syncUI(); }
+    }
+  };
+  window.addEventListener('keydown', onKey);
+
   return { id, title: 'GARDEN OF DOOM', scene, camera,
-    start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); build(); },
+    start() {
+      Save.countPlay(id); ctx.achieve(`${id}:play`);
+      build(false);
+      state = 'menu';
+      syncUI();
+      ui.showTitleMenu(progress);
+    },
     update, render() {},
-    pause() { state = 'paused'; renderDock(); },
-    resume() { if (state === 'paused') { state = 'playing'; renderDock(); } },
-    restart() { score = 0; lives = 1; elapsed = 0; shotsFired = 0; state = 'playing'; build(); },
-    dispose() { dock.remove(); document.getElementById('doom-levels')?.remove(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); spikeGeo.dispose(); melonGeo.dispose(); peaMat.dispose(); frostMat.dispose(); pumpkinMat.dispose(); melonMat.dispose(); roseMat.dispose(); cocoMat.dispose(); sunGeo.dispose(); sunMat.dispose(); cloudGeo.dispose(); cloudMat.dispose(); },
-    qaSetLevel(lv) { currentLevel = clamp(lv, 1, 30); build(); },
+    pause() { state = 'paused'; syncUI(); },
+    resume() { if (state === 'paused') { state = 'playing'; syncUI(); } },
+    restart() { score = 0; lives = 1; elapsed = 0; shotsFired = 0; ui.hideModal(); build(false); },
+    dispose() { window.removeEventListener('keydown', onKey); ui.dispose(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); spikeGeo.dispose(); melonGeo.dispose(); peaMat.dispose(); frostMat.dispose(); pumpkinMat.dispose(); melonMat.dispose(); roseMat.dispose(); cocoMat.dispose(); sunGeo.dispose(); sunMat.dispose(); cloudGeo.dispose(); cloudMat.dispose(); },
+    qaSetLevel(lv) { tutorialActive = false; ui.hideModal(); currentLevel = clamp(lv, 1, 30); build(false); },
     qaSpawnBoss() { spawnZombie(true, 2); },
-    qa() { return { id, score, lives, level: currentLevel, world: lc.world.name, mission: lc.missionId, state, enemies: enemies.length, plants: plants.length, unlockedPlants: unlockedPlants().length, obstacles: obstacles.length, sig: `${lc.world.id}:${lc.missionId}:${totalWave}:${sun}:${obstacles.map(o=>o.col+'-'+o.lane+o.kind[0]).join(',')}`, shots: shots.length, shotsFired, bullets: shots.length, sun, mowersLeft: mowers.filter(m => !m.used).length, player: cursor.position.toArray(), elapsed }; },
+    qa() { return { id, score, lives, level: currentLevel, world: lc.world.name, mission: lc.missionId, state, tutorialActive, tutStep, enemies: enemies.length, plants: plants.length, unlockedPlants: unlockedPlants().length, obstacles: obstacles.length, sig: `${lc.world.id}:${lc.missionId}:${totalWave}:${sun}:${obstacles.map(o=>o.col+'-'+o.lane+o.kind[0]).join(',')}`, shots: shots.length, shotsFired, bullets: shots.length, sun, mowersLeft: mowers.filter(m => !m.used).length, player: cursor.position.toArray(), elapsed }; },
   };
 }

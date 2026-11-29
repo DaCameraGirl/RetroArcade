@@ -84,7 +84,7 @@ function toggleMute() {
 }
 function enterCabinet(cabinet) {
   if (mode !== 'lobby' || UI.open) return;
-  activeCabinet = cabinet; mode = 'entering'; Input.clear(); UI.prompt('');
+  activeCabinet = cabinet; mode = 'entering'; Input.clear(); UI.prompt(''); document.exitPointerLock?.();
   Audio.unlock(); Audio.resume(); Audio.sfx('coin'); Audio.stopMusic(.25);
   animateTransition(cameraTarget(cabinet), .48, () => {
     game = createGame(cabinet.game.id, { renderer, hud: v => UI.hud(v), achieve, gameOver: finishGame });

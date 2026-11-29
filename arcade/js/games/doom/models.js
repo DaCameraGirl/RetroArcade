@@ -70,7 +70,11 @@ export function buildPlantModel(def) {
       petal.scale.set(.45, 1.45, .75); petal.position.set(0, Math.sin(a) * .31, Math.cos(a) * .31); petal.rotation.x = -a; head.add(petal);
     }
     addFace(head, .16, .08, .11, .95, true);
-    addTeeth(head, .17, -.08, .22, 5, 1.1);
+    addTeeth(head, .17, -.06, .22, 5, 1.1);
+    const jaw = new THREE.Group(); jaw.position.set(.16, -.12, 0);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(.1, .06, .22), new THREE.MeshStandardMaterial({ color: 0x3b1218 }));
+    jaw.add(lip); head.add(jaw);
+    g.userData.jaw = jaw;
     g.userData.head = head;
   } else if (def.id === 'cactus') {
     const body = new THREE.Group(); body.position.y = .48; g.add(body);
@@ -78,21 +82,28 @@ export function buildPlantModel(def) {
     body.add(trunk);
     const topCap = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 8), headMat);
     topCap.position.y = .39; body.add(topCap);
+    const arms = [];
     for (const sz of [-1, 1]) {
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, .34, 8), headMat);
       arm.position.set(0, .06, sz * .28); arm.rotation.x = sz * .8; body.add(arm);
+      arms.push(arm);
     }
     addFace(body, .2, .18, .12, 1.05, true, true);
+    g.userData.arms = arms;
     g.userData.head = body;
   } else if (def.id === 'doomtrap') {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, .48, 10), leafMat);
     stem.position.y = .26; g.add(stem);
     const head = new THREE.Group(); head.position.y = .68; g.add(head);
-    const upper = new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10, 0, Math.PI * 2, 0, Math.PI * .52), headMat);
-    const lower = new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10, 0, Math.PI * 2, Math.PI * .48, Math.PI * .52), headMat);
-    head.add(upper); head.add(lower);
+    const upper = new THREE.Group();
+    upper.add(new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10, 0, Math.PI * 2, 0, Math.PI * .52), headMat));
     addFace(upper, .18, .14, .14, 1.0, true);
-    addTeeth(head, .26, 0, .28, 5, 1.2);
+    const lower = new THREE.Group();
+    lower.add(new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10, 0, Math.PI * 2, Math.PI * .48, Math.PI * .52), headMat));
+    head.add(upper); head.add(lower);
+    addTeeth(upper, .26, .01, .28, 5, 1.2);
+    g.userData.upperJaw = upper;
+    g.userData.lowerJaw = lower;
     g.userData.head = head;
   } else if (def.id === 'jalapeno') {
     const body = new THREE.Group(); body.position.y = .45; g.add(body);
@@ -115,6 +126,7 @@ export function buildPlantModel(def) {
       spot.position.set(Math.cos(a) * .25, .2, Math.sin(a) * .25); head.add(spot);
     }
     addFace(stalk, .14, .04, .09, .9, true);
+    g.userData.cap = cap;
     g.userData.head = head;
   } else if (def.id === 'orchid') {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, .5, 10), leafMat);
@@ -187,6 +199,40 @@ export function buildPlantModel(def) {
   }
   g.userData.tierCrown = tierCrown;
   g.scale.setScalar(1.2);
+  return g;
+}
+
+export function buildGiantSunflower() {
+  const g = new THREE.Group();
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(.56, .42, .55, 12), new THREE.MeshStandardMaterial({ color: 0xb8522e, roughness: .7 }));
+  pot.position.y = .28; g.add(pot);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 1.15, 10), new THREE.MeshStandardMaterial({ color: 0x2ec44d, roughness: .5 }));
+  stem.position.y = 1.0; g.add(stem);
+  const head = new THREE.Group(); head.position.set(0, 1.72, 0); head.rotation.y = -Math.PI * .32; g.add(head);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(.5, 16, 14), new THREE.MeshStandardMaterial({ color: 0x6e3814, roughness: .5 }));
+  core.scale.x = .65; head.add(core);
+  const petals = new THREE.Group(); head.add(petals);
+  const petalMat = new THREE.MeshPhysicalMaterial({ color: 0xffdc48, emissive: 0xffb820, emissiveIntensity: .35, roughness: .25, clearcoat: .7 });
+  for (let i = 0; i < 14; i++) {
+    const a = i * Math.PI * 2 / 14;
+    const petal = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), petalMat);
+    petal.scale.set(.45, 1.55, .78);
+    petal.position.set(0, Math.sin(a) * .56, Math.cos(a) * .56);
+    petal.rotation.x = -a;
+    petals.add(petal);
+  }
+  addFace(head, .28, .15, .18, 1.55, true);
+  addTeeth(head, .3, -.08, .36, 6, 1.6);
+  const jaw = new THREE.Group(); jaw.position.set(.26, -.2, 0);
+  const lowerLip = new THREE.Mesh(new THREE.BoxGeometry(.16, .1, .36), new THREE.MeshStandardMaterial({ color: 0x4a1220, roughness: .4 }));
+  jaw.add(lowerLip); head.add(jaw);
+  const aura = glowSprite('#ffe048', 2.4, .45); aura.position.y = 1.7; g.add(aura);
+  g.userData.updateSing = (t, singing) => {
+    head.rotation.z = Math.sin(t * (singing ? 6 : 2.2)) * (singing ? .18 : .06);
+    petals.rotation.x = Math.sin(t * (singing ? 8 : 2)) * .12;
+    jaw.position.y = singing ? -.2 - Math.abs(Math.sin(t * 14)) * .14 : -.2;
+    aura.scale.setScalar(singing ? 2.8 + Math.sin(t * 12) * .4 : 1.8);
+  };
   return g;
 }
 
@@ -334,6 +380,16 @@ export function buildWorldScenery(group, worldIdx, w) {
   const roofColor = [0xc83e3e, 0x222536, 0x6b2020, 0x24402b, 0xff4fd8, 0x5a2428][worldIdx];
   const shed = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.75, 7.2), pbr('wood', { repeat: 2, color: wallColor }));
   shed.position.set(-6.9, .86, 0); group.add(shed);
+  for (const wz of [-1.8, 1.8]) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(.08, .52, .72), new THREE.MeshBasicMaterial({ color: 0xffe69a }));
+    win.position.set(-6.02, 1.1, wz); group.add(win);
+  }
+  for (const lz of [-3.1, 3.1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x222630 }));
+    post.position.set(-5.8, .6, lz); group.add(post);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe488 }));
+    lamp.position.set(-5.8, 1.26, lz); group.add(lamp);
+  }
   const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 7.4, 3), new THREE.MeshStandardMaterial({ color: roofColor, roughness: .55 }));
   roof.rotation.x = Math.PI / 2; roof.rotation.y = Math.PI; roof.scale.set(1.15, 1, .65); roof.position.set(-6.9, 2.08, 0); group.add(roof);
 
