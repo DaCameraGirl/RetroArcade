@@ -4,7 +4,7 @@
 const KEYMAP = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   fire: ['Space', 'KeyZ', 'KeyJ'], alt: ['KeyX', 'ShiftLeft', 'ShiftRight', 'KeyK'],
-  pause: ['KeyP', 'Escape'], interact: ['KeyE', 'Enter'], view: ['KeyV'], fullscreen: ['KeyF'], run: ['ShiftLeft'],
+  pause: ['KeyP', 'Escape'], interact: ['KeyE', 'Enter'], view: ['KeyV'], fullscreen: ['KeyF'], run: ['ShiftLeft', 'ShiftRight'],
 };
 
 const held = new Set();

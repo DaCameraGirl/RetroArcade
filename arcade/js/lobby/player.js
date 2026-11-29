@@ -50,7 +50,17 @@ export function createPlayer(scene, obstacles = [], options = {}) {
       animator = res.animator;
       avatar.add(figure);
       ready = true;
-    }).catch(err => console.warn('Visitor model unavailable', err));
+    }).catch(err => {
+      console.warn('Visitor model unavailable, falling back', err);
+      loadCustomAvatar({ ...cfg, gender: 'female' }).then(res => {
+        if (token !== avatarToken) return;
+        if (figure) avatar.remove(figure);
+        figure = res.root;
+        animator = res.animator;
+        avatar.add(figure);
+        ready = true;
+      }).catch(e2 => console.warn('Fallback visitor model unavailable', e2));
+    });
   }
   rebuildAvatar();
 
@@ -115,6 +125,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
       if (clear < distance) desired.copy(pivot).addScaledVector(direction, Math.max(.35, clear));
       desired.x = THREE.MathUtils.clamp(desired.x, -(bounds.x + .15), bounds.x + .15);
       desired.z = THREE.MathUtils.clamp(desired.z, -(bounds.z + .15), bounds.z + .15);
+      desired.y = Math.max(.25, desired.y);
     } else desired.copy(pivot);
     if (!initialized) { camera.position.copy(desired); initialized = true; }
     else camera.position.lerp(desired, 1 - Math.exp(-dt * 13));

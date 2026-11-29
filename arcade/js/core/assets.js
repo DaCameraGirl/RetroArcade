@@ -139,17 +139,23 @@ export class Animator {
     const clip = this.find(name); if (!clip) return null;
     const action = this.mixer.clipAction(clip);
     action.reset(); action.timeScale = speed;
+    action.enabled = true;
+    action.setEffectiveWeight(1);
     action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
     action.clampWhenFinished = once;
     action.play();
-    if (this.current && this.current !== action) this.current.crossFadeTo(action, fade, false);
+    if (this.current && this.current !== action) {
+      if (fade > 0) this.current.crossFadeTo(action, fade, false);
+      else this.current.stop();
+    }
     this.current = action; this.name = name;
     return action;
   }
   update(dt) {
     if (this.rig) {
       this.clock += dt * (this.speed || 1);
-      const t = this.clock, r = this.rig, moving = this.name === 'Walk' || this.name === 'Run';
+      const t = this.clock, r = this.rig, n = (this.name || '').toLowerCase();
+      const moving = n === 'walk' || n === 'walking' || n === 'run' || n === 'running';
       const freq = moving ? 9 : 3;
       const amp = moving ? 0.55 : 0.12;
       if (r.leftArm) r.leftArm.rotation.x = Math.sin(t * freq) * amp;
