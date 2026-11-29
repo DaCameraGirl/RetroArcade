@@ -11,6 +11,7 @@ const $ = id => document.getElementById(id);
 let room, player, renderer, mode = 'boot', selected = null, last = performance.now(), time = 0;
 const position = new THREE.Vector3();
 const normal = new THREE.Vector3();
+const syncCam = () => { const b = $('lounge-cam-btn'); if (b) b.textContent = Save.settings.cam === 'third' ? '3RD PERSON (V)' : '1ST PERSON (V)'; };
 function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
 function returnToArcade() { location.href = './' + (location.search || ''); }
 
@@ -32,12 +33,14 @@ function boot() {
       Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
       Audio.playMusic('lounge-jazz');
       mode = 'walk'; show('lounge-boot', false); show('lounge-hud', true); show('touch', isTouch());
+      syncCam();
       LoungeGames.meters();
     });
     document.querySelectorAll('.lounge-back, .boot-link').forEach(a => {
       if (a.getAttribute('href') === './') a.setAttribute('href', './' + (location.search || ''));
     });
     $('gl').addEventListener('click', () => { if (mode === 'walk' && !isTouch()) $('gl').requestPointerLock?.(); });
+    $('lounge-cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCam(); });
     $('lounge-leave').addEventListener('click', stand);
     $('lounge-game-content').addEventListener('click', e => LoungeGames.click(e.target.closest('[data-a]')?.dataset.a));
     $('lounge-play').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); stand(); } });
@@ -96,7 +99,7 @@ function frame(now) {
     const prompt = $('lounge-prompt');
     prompt.textContent = near ? `${near.station.title} · E / USE TO SIT AND PLAY` : atExit ? 'EXIT TO ARCADE · E / USE' : '';
     prompt.classList.toggle('hidden', !near && !atExit);
-    if (Input.pressed('view')) player.toggleView();
+    if (Input.pressed('view')) { player.toggleView(); syncCam(); }
     if (Input.pressed('interact')) {
       if (near) sit(near);
       else if (atExit) returnToArcade();

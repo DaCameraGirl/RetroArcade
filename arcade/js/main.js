@@ -72,6 +72,10 @@ function syncMuteBtn() {
   const b = $('mute-btn');
   if (b) b.textContent = Save.settings.muted ? 'MUTED' : 'SOUND ON';
 }
+function syncCamBtn() {
+  const b = $('cam-btn');
+  if (b) b.textContent = Save.settings.cam === 'third' ? '3RD PERSON (V)' : '1ST PERSON (V)';
+}
 function toggleMute() {
   const next = !Save.settings.muted;
   Save.setSetting('muted', next);
@@ -112,7 +116,7 @@ function restartGame() { if (!game) return; paused = false; game.restart(); Audi
 function begin() {
   Audio.unlock();
   Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
-  mode = 'lobby'; switchHud(); playJukebox(); syncMuteBtn();
+  mode = 'lobby'; switchHud(); playJukebox(); syncMuteBtn(); syncCamBtn();
   $('boot-start').blur();
 }
 function frame(now) {
@@ -129,7 +133,7 @@ function frame(now) {
     else if (dJuke < 2.7) UI.prompt('JUKEBOX · E / USE');
     else if (player.position.z > 8.8 && Math.abs(player.position.x) < 2.1) UI.prompt('CASINO LOUNGE · E / USE to enter');
     else UI.prompt('');
-    if (Input.pressed('view')) player.toggleView();
+    if (Input.pressed('view')) { player.toggleView(); syncCamBtn(); }
     if (Input.pressed('pause')) UI.lobbyMenu();
     if (Input.pressed('interact')) {
       if (near) enterCabinet(near);
@@ -167,7 +171,7 @@ function boot() {
       resumeGame, restartGame, exitCabinet,
       setPreset(v) { renderer.setPreset(v); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
       viewMode() { return Save.settings.view || 'full'; }, setViewMode(v) { Save.setSetting('view', v); },
-      setCamMode(v) { Save.setSetting('cam', v); }, toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
+      setCamMode(v) { Save.setSetting('cam', v); syncCamBtn(); }, toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
     };
     Save.data.prizes.forEach(id => { const p = PRIZES.find(x => x.id === id); if (p) room.addPrize(p); });
     Save.onChange(() => UI.tickets(Save.data.tickets)); UI.tickets(Save.data.tickets);
@@ -175,6 +179,7 @@ function boot() {
     document.body.classList.toggle('touch', isTouch());
     $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false;
     $('boot-start').addEventListener('click', begin);
+    $('cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCamBtn(); });
     $('mute-btn')?.addEventListener('click', toggleMute);
     window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !UI.open && mode !== 'boot') toggleMute(); });
     $('menu-btn').addEventListener('click', () => UI.lobbyMenu());
