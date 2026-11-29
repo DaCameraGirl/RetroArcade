@@ -138,6 +138,8 @@ export class Animator {
     if (this.name === name && this.current) { this.current.timeScale = speed; return this.current; }
     const clip = this.find(name); if (!clip) return null;
     const action = this.mixer.clipAction(clip);
+    action.stopFading?.();
+    action.stopWarping?.();
     action.reset(); action.timeScale = speed;
     action.enabled = true;
     action.setEffectiveWeight(1);
@@ -145,6 +147,7 @@ export class Animator {
     action.clampWhenFinished = once;
     action.play();
     if (this.current && this.current !== action) {
+      this.current.stopFading?.();
       if (fade > 0) this.current.crossFadeTo(action, fade, false);
       else this.current.stop();
     }

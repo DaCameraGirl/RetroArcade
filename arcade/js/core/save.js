@@ -3,10 +3,11 @@
 const KEY = 'retroarcade3d_v1';
 
 const DEFAULT = () => ({
-  boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], plays: {}, dailyDone: {},
+  boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], plays: {}, dailyDone: {}, gameUnlocks: {},
   settings: {
     preset: null, cam: 'third', crt: true, view: null, sens: 1, envMode: 'neon',
     volumes: {}, master: 0.9, muted: false, difficulty: 'arcade', track: 'neon-drive', jukeboxOn: true,
+    poolCue: 'classic', poolTable: 'emerald', pongPaddle: 'neon-cyan', pongArena: 'neon-arena',
     avatar: { gender: 'female', outfit: 'casual', hairStyle: 'long', skinColor: '#e5a65d', hairColor: '#3b2417', eyeColor: '#2c5f8a', clothingColor: '#e03c6e', pantsColor: '#1b2238', shoesColor: '#e03c6e', glasses: 'none', jewelry: 'none' },
   },
 });
@@ -28,6 +29,7 @@ function load() {
   d.prizes = [...new Set(Array.isArray(raw.prizes) ? raw.prizes.filter(p => typeof p === 'string') : [])];
   d.plays = obj(raw.plays);
   d.dailyDone = obj(raw.dailyDone);
+  d.gameUnlocks = obj(raw.gameUnlocks);
   const s = obj(raw.settings);
   Object.assign(d.settings, {
     preset: typeof s.preset === 'string' ? s.preset : null,
@@ -42,6 +44,10 @@ function load() {
     difficulty: ['normal', 'arcade', 'hard'].includes(s.difficulty) ? s.difficulty : 'arcade',
     track: typeof s.track === 'string' ? s.track : 'neon-drive',
     jukeboxOn: s.jukeboxOn !== false,
+    poolCue: typeof s.poolCue === 'string' ? s.poolCue : 'classic',
+    poolTable: typeof s.poolTable === 'string' ? s.poolTable : 'emerald',
+    pongPaddle: typeof s.pongPaddle === 'string' ? s.pongPaddle : 'neon-cyan',
+    pongArena: typeof s.pongArena === 'string' ? s.pongArena : 'neon-arena',
     avatar: { ...d.settings.avatar, ...obj(s.avatar) },
   });
   return d;
@@ -86,6 +92,8 @@ export const Save = {
   countPlay(gameId) { data.plays[gameId] = (data.plays[gameId] || 0) + 1; persist(); },
   hasAch(id) { return !!data.ach[id]; },
   unlockAch(id) { if (data.ach[id]) return false; data.ach[id] = Date.now(); persist(); return true; },
+  hasUnlock(id) { return !!data.gameUnlocks[id]; },
+  unlockItem(id) { if (data.gameUnlocks[id]) return false; data.gameUnlocks[id] = Date.now(); persist(); return true; },
   addTickets(n) { n = Math.max(0, Math.floor(n)); data.tickets += n; data.ticketsEarned += n; persist(); return n; },
   spendTickets(n) { if (data.tickets < n) return false; data.tickets -= n; persist(); return true; },
   ownsPrize(id) { return data.prizes.includes(id); },

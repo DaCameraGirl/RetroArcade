@@ -74,6 +74,14 @@ const SFX = {
   tick:      [{ wave: 'square', f0: 2000, f1: 2000, dur: .02, vol: .12 }],
   denied:    [{ wave: 'square', f0: 180, f1: 160, dur: .25, vol: .25 }],
   cheer:     [{ wave: 'pulse25', f0: 784, f1: 784, dur: 1.2, vol: .22, arp: [0, 4, 7, 12, 16, 12, 7, 4, 0, 4, 7, 12, 19, 24], arpRate: .08 }],
+  poolCue:   [{ wave: 'noise', f0: 1, f1: 1, dur: .028, vol: .32, decay: 16, lp: .45 }, { wave: 'tri', f0: 620, f1: 210, dur: .055, vol: .28, decay: 14 }],
+  poolClack: [{ wave: 'sine', f0: 2100, f1: 980, dur: .042, vol: .34, decay: 18 }, { wave: 'tri', f0: 3100, f1: 1400, dur: .03, vol: .22, decay: 20 }],
+  poolCushion:[{ wave: 'sine', f0: 165, f1: 62, dur: .085, vol: .34, decay: 11 }, { wave: 'noise', f0: 1, f1: 1, dur: .06, vol: .18, decay: 12, lp: .18 }],
+  poolPocket:[{ wave: 'sine', f0: 260, f1: 95, dur: .12, vol: .32, decay: 8 }, { wave: 'noise', f0: 1, f1: 1, dur: .14, vol: .22, decay: 9, lp: .24 }],
+  pongHit:   [{ wave: 'tri', f0: 820, f1: 310, dur: .042, vol: .32, decay: 15 }, { wave: 'noise', f0: 1, f1: 1, dur: .025, vol: .18, decay: 18, lp: .48 }],
+  pongSmash: [{ wave: 'saw', f0: 1180, f1: 260, dur: .075, vol: .34, decay: 11 }, { wave: 'noise', f0: 1, f1: 1, dur: .05, vol: .28, decay: 14, lp: .62 }],
+  pongBounce:[{ wave: 'sine', f0: 1680, f1: 1120, dur: .028, vol: .24, decay: 20 }],
+  pongNet:   [{ wave: 'noise', f0: 1, f1: 1, dur: .048, vol: .22, decay: 14, lp: .3 }],
 };
 
 function renderSfx(segments) {

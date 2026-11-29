@@ -6,166 +6,541 @@ import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
-const TW = 4.6, TD = 7.8, GRAV = -14.0;
+const TW = 4.6, TD = 7.8, NET_H = 0.44, GRAV = -15.5, BALL_R = 0.115;
 
-function makePaddle(color) {
+const PADDLES = [
+  { id: 'neon-cyan', name: 'Neon Cyan', face: 0x3ff6ff, back: 0x111827, rim: 0x3ff6ff, speedBoost: 1.0, cost: 0 },
+  { id: 'crimson-carbon', name: 'Crimson Carbon', face: 0xe11d48, back: 0x18181b, rim: 0xf43f5e, speedBoost: 1.05, cost: 15 },
+  { id: 'gold-pro', name: 'Gold Pro', face: 0xf59e0b, back: 0x1e293b, rim: 0xffe448, speedBoost: 1.08, cost: 25 },
+  { id: 'galaxy-spin', name: 'Galaxy Spin', face: 0xa855f7, back: 0x0f172a, rim: 0x38bdf8, speedBoost: 1.1, cost: 40 },
+];
+
+const ARENAS = [
+  { id: 'neon-arena', name: 'Neon Arena', bg: '#0a061c', table: 0x2676d0, floor: 0x160e32, accent: 0x3ff6ff, cost: 0 },
+  { id: 'tokyo-champ', name: 'Tokyo Championship', bg: '#071422', table: 0x1ea884, floor: 0x0e2230, accent: 0x22c55e, cost: 15 },
+  { id: 'cyber-stadium', name: 'Cyber Stadium', bg: '#16061c', table: 0x6e32b8, floor: 0x220c30, accent: 0xff4fd8, cost: 25 },
+  { id: 'rooftop-night', name: 'Rooftop Night', bg: '#090d16', table: 0x3e526e, floor: 0x141d2e, accent: 0xffe448, cost: 40 },
+];
+
+const BOT_PROFILES = {
+  easy: { label: 'Easy', speed: 4.4, reaction: 0.22, error: 0.42, smashProb: 0.08, spinAmt: 0.4 },
+  medium: { label: 'Medium', speed: 6.0, reaction: 0.12, error: 0.22, smashProb: 0.22, spinAmt: 0.9 },
+  hard: { label: 'Hard', speed: 7.8, reaction: 0.06, error: 0.10, smashProb: 0.42, spinAmt: 1.5 },
+  expert: { label: 'Expert', speed: 9.8, reaction: 0.02, error: 0.03, smashProb: 0.65, spinAmt: 2.2 },
+};
+
+function makePaddle(faceCol, backCol, rimCol) {
   const g = new THREE.Group();
-  const face = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .08, 16), new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .25, roughness: .35 }));
-  face.rotation.x = Math.PI / 2; g.add(face);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, .45, 8), pbr('wood', { color: 0xc48248 }));
-  handle.position.y = -.52; g.add(handle);
+  const pivot = new THREE.Group();
+  g.add(pivot);
+  const faceMat = new THREE.MeshPhysicalMaterial({ color: faceCol, emissive: faceCol, emissiveIntensity: .22, roughness: .32 });
+  const backMat = new THREE.MeshStandardMaterial({ color: backCol, roughness: .45 });
+  const rimMat = new THREE.MeshBasicMaterial({ color: rimCol, toneMapped: false });
+
+  const blade = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .055, 18), faceMat);
+  blade.rotation.x = Math.PI / 2; pivot.add(blade);
+  const backDisk = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .02, 18), backMat);
+  backDisk.rotation.x = Math.PI / 2; backDisk.position.z = -.025; pivot.add(backDisk);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.38, .022, 6, 20), rimMat);
+  pivot.add(ring);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .44, 8), pbr('wood', { color: 0xc48248 }));
+  handle.position.y = -.48; pivot.add(handle);
+  g.userData = { pivot, faceMat, backMat, rimMat };
   return g;
 }
 
 export function createNeonPong(ctx) {
   const id = 'neon-pong';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0a061c'); scene.fog = new THREE.Fog('#0a061c', 14, 36);
-  scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x1a1030, 2.3));
-  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(3, 9, 5); scene.add(key);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0a061c');
+  scene.fog = new THREE.Fog('#0a061c', 16, 40);
+  scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x1a1030, 2.35));
+  const key = new THREE.DirectionalLight(0xffffff, 2.1);
+  key.position.set(3, 10, 5); scene.add(key);
 
-  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 60);
-  camera.position.set(0, 4.4, 7.6); camera.lookAt(0, .3, 0);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
+  camera.position.set(0, 4.35, 7.65); camera.lookAt(0, .35, 0);
 
-  // Ping pong table + white lines + net
-  const table = new THREE.Mesh(new THREE.BoxGeometry(TW, .18, TD), pbr('laminate', { color: 0x164a8a, roughness: .35 }));
+  // Arena floor + stadium pillars
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x120b28, roughness: .8 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; scene.add(floor);
+
+  const pillarMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
+  for (const [px, pz] of [[-6.5, -7], [6.5, -7], [-6.5, 5], [6.5, 5]]) {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(.25, 6, .25), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    pil.position.set(px, 1.4, pz); scene.add(pil);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(.08, 5.6, .28), pillarMat);
+    strip.position.set(px, 1.4, pz); scene.add(strip);
+  }
+
+  // Table + lines + net
+  const tableMat = new THREE.MeshStandardMaterial({ color: 0x2676d0, roughness: .42, metalness: .1 });
+  const table = new THREE.Mesh(new THREE.BoxGeometry(TW, .18, TD), tableMat);
   table.position.y = -.09; scene.add(table);
+
   const borderMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
-  const centerLine = new THREE.Mesh(new THREE.BoxGeometry(.05, .02, TD), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  centerLine.position.y = .01; scene.add(centerLine);
-  const net = new THREE.Mesh(new THREE.BoxGeometry(TW + .2, .42, .05), new THREE.MeshStandardMaterial({ color: 0xeaf4ff, transparent: true, opacity: .7 }));
-  net.position.set(0, .21, 0); scene.add(net);
-  const netTop = new THREE.Mesh(new THREE.BoxGeometry(TW + .22, .05, .06), borderMat);
-  netTop.position.set(0, .43, 0); scene.add(netTop);
+  const tableEdge = new THREE.Mesh(new THREE.BoxGeometry(TW + .08, .05, TD + .08), borderMat);
+  tableEdge.position.y = -.09; scene.add(tableEdge);
 
-  const p1 = makePaddle(0x3ff6ff); p1.position.set(0, .55, TD / 2 - .2); scene.add(p1);
-  const p2 = makePaddle(0xff4fd8); p2.position.set(0, .55, -TD / 2 + .2); scene.add(p2);
+  const centerLine = new THREE.Mesh(new THREE.BoxGeometry(.045, .016, TD), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  centerLine.position.y = .008; scene.add(centerLine);
+  const net = new THREE.Mesh(new THREE.BoxGeometry(TW + .26, NET_H, .04), new THREE.MeshStandardMaterial({ color: 0xeaf4ff, transparent: true, opacity: .68 }));
+  net.position.set(0, NET_H / 2, 0); scene.add(net);
+  const netTop = new THREE.Mesh(new THREE.BoxGeometry(TW + .28, .05, .055), borderMat);
+  netTop.position.set(0, NET_H + .01, 0); scene.add(netTop);
 
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe448, toneMapped: false }));
+  // Paddles
+  const p1 = makePaddle(0x3ff6ff, 0x111827, 0x3ff6ff);
+  p1.position.set(0, .58, TD / 2 + .22); scene.add(p1);
+  const p2 = makePaddle(0xff4fd8, 0x111827, 0xff4fd8);
+  p2.position.set(0, .58, -TD / 2 - .22); scene.add(p2);
+
+  // Ball + shadow ring
+  const ballMat = new THREE.MeshStandardMaterial({ color: 0xffe448, emissive: 0xffa500, emissiveIntensity: .35, roughness: .25 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 14, 12), ballMat);
   scene.add(ball);
-  const fx = new Fx(scene, ctx.renderer.preset.particles, 400);
+  const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(BALL_R * 1.15, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .35 }));
+  ballShadow.rotation.x = -Math.PI / 2; ballShadow.position.y = .012; scene.add(ballShadow);
+
+  const fx = new Fx(scene, ctx.renderer.preset.particles, 450);
 
   const ui = document.createElement('div');
-  ui.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:26;background:rgba(10,16,28,.9);padding:8px 14px;border-radius:12px;border:1px solid rgba(255,79,216,.45);font-family:monospace;color:#fff;font-size:12px';
+  ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:26;font-family:monospace;color:#fff';
   document.body.appendChild(ui);
 
   const keys2p = new Set();
-  const onKey = e => { if (e.type === 'keydown') keys2p.add(e.code); else keys2p.delete(e.code); };
+  const onKey = e => {
+    if (e.type === 'keydown') keys2p.add(e.code);
+    else keys2p.delete(e.code);
+  };
   window.addEventListener('keydown', onKey);
   window.addEventListener('keyup', onKey);
 
-  let mode = 'bot', state = 'menu', p1Score = 0, p2Score = 0, bx = 0, by = 1.1, bz = 0, vx = 1.2, vy = 2.0, vz = 4.6, elapsed = 0, shotsFired = 0;
+  // Match & Physics state
+  let mode = 'bot', difficulty = 'medium', bestOf = 3;
+  let state = 'menu'; // menu | serve | playing | paused | over
+  let p1Pts = 0, p2Pts = 0, p1Games = 0, p2Games = 0;
+  let server = 1, lastHitter = 1, bounceCountOnSide = 0, bouncedOwnServe = false;
+  let bx = 0, by = 0.85, bz = TD / 2 - .3, vx = 0, vy = 0, vz = 0;
+  let spinX = 0, spinY = 0; // sidespin, topspin(+)/backspin(-)
+  let p1Swing = 0, p1SwingSide = 1, p2Swing = 0, p2SwingSide = 1;
+  let p1PrevX = 0, p2PrevX = 0, p1SmashCD = 0, p2SmashCD = 0;
+  let botServeTimer = 0, botReactTimer = 0, botTargetX = 0;
+  let statusMsg = '', winner = 0, matchScore = 0, elapsed = 0, shotsFired = 0, rally = 0;
+  let selectedPaddle = Save.settings.pongPaddle || 'neon-cyan';
+  let selectedArena = Save.settings.pongArena || 'neon-arena';
+
+  function applyCosmetics() {
+    const pad = PADDLES.find(p => p.id === selectedPaddle) || PADDLES[0];
+    p1.userData.faceMat.color.setHex(pad.face);
+    p1.userData.faceMat.emissive.setHex(pad.face);
+    p1.userData.backMat.color.setHex(pad.back);
+    p1.userData.rimMat.color.setHex(pad.rim);
+
+    const ar = ARENAS.find(a => a.id === selectedArena) || ARENAS[0];
+    scene.background.set(ar.bg);
+    scene.fog.color.set(ar.bg);
+    tableMat.color.setHex(ar.table);
+    floorMat.color.setHex(ar.floor);
+    borderMat.color.setHex(ar.accent);
+    pillarMat.color.setHex(ar.accent);
+  }
+  applyCosmetics();
+
+  function isUnlocked(item) {
+    return item.cost === 0 || Save.hasUnlock('pong:' + item.id);
+  }
+
+  function unlockCosmetic(item) {
+    if (isUnlocked(item)) return true;
+    if (Save.spendTickets(item.cost)) {
+      Save.unlockItem('pong:' + item.id);
+      Audio.sfx('power');
+      return true;
+    }
+    Audio.sfx('denied');
+    statusMsg = `Need ${item.cost} tickets to unlock ${item.name}!`;
+    return false;
+  }
+
+  function gamesNeeded() {
+    return Math.ceil(bestOf / 2);
+  }
+
+  function currentServer() {
+    const total = p1Pts + p2Pts;
+    if (p1Pts >= 10 && p2Pts >= 10) return (total % 2 === 0) ? 1 : 2;
+    return (Math.floor(total / 2) % 2 === 0) ? 1 : 2;
+  }
+
+  function setupServe() {
+    server = currentServer();
+    state = 'serve';
+    bounceCountOnSide = 0;
+    bouncedOwnServe = false;
+    lastHitter = server;
+    rally = 0;
+    vx = vy = vz = spinX = spinY = 0;
+    if (server === 1) {
+      bx = p1.position.x; by = .78; bz = TD / 2 - .2;
+      statusMsg = mode === 'bot' ? 'YOUR SERVE · Click or SPACE to serve!' : 'P1 SERVE · SPACE to serve!';
+    } else {
+      bx = p2.position.x; by = .78; bz = -TD / 2 + .2;
+      botServeTimer = 0.75;
+      statusMsg = mode === 'bot' ? 'BOT SERVING...' : 'P2 SERVE · ENTER / SHIFT to serve!';
+    }
+    hud();
+  }
+
+  function launchServe(who, smash = false) {
+    state = 'playing';
+    lastHitter = who;
+    bounceCountOnSide = 0;
+    bouncedOwnServe = false;
+    shotsFired++;
+    const dir = who === 1 ? -1 : 1;
+    const padX = who === 1 ? p1.position.x : p2.position.x;
+    const aimOffset = who === 1 ? clamp(-padX * 0.6 + (Math.random() - .5) * .6, -1.6, 1.6) : (Math.random() - .5) * 1.8;
+    // Legal table tennis serve: bounces on server's own side first, then clears net to opponent's side
+    bx = padX; by = .78; bz = who === 1 ? TD / 2 - .25 : -TD / 2 + .25;
+    vx = aimOffset;
+    vy = -1.6;
+    vz = dir * (smash ? 8.2 : 6.8);
+    spinX = (Math.random() - .5) * 1.2;
+    spinY = smash ? 1.4 : 0.6;
+    if (who === 1) { p1Swing = 0.2; p1SwingSide = bx >= p1.position.x ? 1 : -1; }
+    else { p2Swing = 0.2; p2SwingSide = bx >= p2.position.x ? 1 : -1; }
+    Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: .65 });
+    statusMsg = '';
+    hud();
+  }
+
+  function scorePoint(winnerSide, reason) {
+    if (winnerSide === 1) { p1Pts++; Audio.sfx('power'); }
+    else { p2Pts++; Audio.sfx('die'); }
+
+    // Check 11-point game win with 2-point margin
+    if ((p1Pts >= 11 || p2Pts >= 11) && Math.abs(p1Pts - p2Pts) >= 2) {
+      if (p1Pts > p2Pts) p1Games++; else p2Games++;
+      const needed = gamesNeeded();
+      if (p1Games >= needed || p2Games >= needed) {
+        winner = p1Games >= needed ? 1 : 2;
+        state = 'over';
+        const diffBonus = difficulty === 'expert' ? 500 : difficulty === 'hard' ? 300 : difficulty === 'medium' ? 150 : 50;
+        matchScore = winner === 1 ? (p1Games * 400 + p1Pts * 40 + diffBonus) : Math.max(120, p1Games * 250 + p1Pts * 25);
+        statusMsg = `${reason} · Match Won ${p1Games}-${p2Games}!`;
+        if (winner === 1) { ctx.achieve(`${id}:win`); Audio.sfx('cheer'); }
+        hud();
+        return;
+      }
+      statusMsg = `${winnerSide === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2')} takes the game (${p1Pts}-${p2Pts})!`;
+      p1Pts = 0; p2Pts = 0;
+    } else {
+      statusMsg = reason;
+    }
+    setupServe();
+  }
 
   function renderUI() {
+    const oppName = mode === 'bot' ? `BOT (${BOT_PROFILES[difficulty].label.toUpperCase()})` : 'P2';
     if (state === 'menu') {
-      ui.innerHTML = `<span><b>3D PING PONG</b> — Choose Mode:</span>
-        <button data-m="bot" style="padding:6px 12px;border-radius:8px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer">VS BOT</button>
-        <button data-m="2p" style="padding:6px 12px;border-radius:8px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer">2 PLAYERS</button>`;
-    } else {
-      ui.innerHTML = `<span style="color:#3ff6ff;font-weight:bold">P1: ${p1Score}</span>
-        <span style="color:#ff4fd8;font-weight:bold">${mode === 'bot' ? 'BOT' : 'P2'}: ${p2Score}</span>
-        <span style="color:#9cf">${mode === 'bot' ? 'Move: Mouse / WASD / Arrows' : 'P1: WASD · P2: Arrows'}</span>
-        <button data-mode="1" style="padding:5px 10px;border-radius:8px;background:#1e2d40;color:#9cf;border:1px solid #468;cursor:pointer">${mode === 'bot' ? 'SWITCH TO 2P' : 'SWITCH TO BOT'}</button>`;
+      const padBtns = PADDLES.map(p => {
+        const unl = isUnlocked(p), sel = selectedPaddle === p.id;
+        return `<button data-pad="${p.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#3ff6ff' : '#334155'};background:${sel ? '#0e3a4a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${p.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${p.cost})`}</button>`;
+      }).join('');
+      const arBtns = ARENAS.map(a => {
+        const unl = isUnlocked(a), sel = selectedArena === a.id;
+        return `<button data-arena="${a.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#ff4fd8' : '#334155'};background:${sel ? '#3a0e3a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${a.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${a.cost})`}</button>`;
+      }).join('');
+
+      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.78);pointer-events:auto">
+        <div style="max-width:540px;width:92%;background:rgba(12,18,34,.96);border:2px solid #ff4fd8;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(255,79,216,.25)">
+          <div style="font-size:20px;font-weight:bold;color:#ff4fd8;margin-bottom:4px">3D PING PONG · TABLE TENNIS</div>
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">11-Point Official Rules (Win by 2) · Forehand/Backhand · Spin &amp; Smash · Tickets: ${Save.data.tickets}</div>
+          <div style="margin-bottom:8px;font-size:12px">Match Format:
+            ${[3, 5].map(b => `<button data-bo="${b}" style="margin-left:5px;padding:4px 10px;border-radius:6px;border:1px solid ${bestOf === b ? '#3ff6ff' : '#334155'};background:${bestOf === b ? '#3ff6ff' : '#1e293b'};color:${bestOf === b ? '#051018' : '#cbd5e1'};font-weight:bold;cursor:pointer">BEST OF ${b}</button>`).join('')}
+          </div>
+          <div style="margin-bottom:10px;font-size:12px">Bot Difficulty:
+            ${['easy', 'medium', 'hard', 'expert'].map(d => `<button data-diff="${d}" style="margin-left:4px;padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === d ? '#ffe448' : '#334155'};background:${difficulty === d ? '#ffe448' : '#1e293b'};color:${difficulty === d ? '#111' : '#cbd5e1'};font-weight:bold;cursor:pointer">${BOT_PROFILES[d].label}</button>`).join('')}
+          </div>
+          <div style="margin-bottom:8px;font-size:11px;color:#cbd5e1">Paddle: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${padBtns}</div></div>
+          <div style="margin-bottom:14px;font-size:11px;color:#cbd5e1">Tournament Arena: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${arBtns}</div></div>
+          <div style="display:flex;gap:10px">
+            <button data-m="bot" style="flex:1;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:14px">PLAY VS BOT</button>
+            <button data-m="2p" style="flex:1;padding:10px;border-radius:10px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:14px">2 PLAYERS (LOCAL)</button>
+          </div>
+          ${statusMsg ? `<div style="margin-top:8px;font-size:11px;color:#fbbf24">${statusMsg}</div>` : ''}
+        </div>
+      </div>`;
+      return;
     }
+
+    if (state === 'over') {
+      const winName = winner === 1 ? 'PLAYER 1 WINS!' : (mode === 'bot' ? 'BOT WINS!' : 'PLAYER 2 WINS!');
+      const tix = Math.min(250, Math.floor(matchScore / 350) + 5);
+      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.8);pointer-events:auto">
+        <div style="max-width:420px;width:90%;background:rgba(12,18,34,.97);border:2px solid ${winner === 1 ? '#3ff6ff' : '#ff4fd8'};border-radius:16px;padding:20px;text-align:center">
+          <div style="font-size:22px;font-weight:bold;color:${winner === 1 ? '#3ff6ff' : '#ff4fd8'};margin-bottom:6px">${winName}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px">${statusMsg}</div>
+          <div style="font-size:12px;color:#ffe448;margin-bottom:14px">Score: ${matchScore} · Est. Arcade Tickets: +${tix} · Shots: ${shotsFired}</div>
+          <div style="display:flex;gap:10px;justify-content:center">
+            <button data-again="1" style="padding:9px 14px;border-radius:8px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer">PLAY AGAIN</button>
+            <button data-submit="1" style="padding:9px 14px;border-radius:8px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">CLAIM TICKETS</button>
+          </div>
+        </div>
+      </div>`;
+      return;
+    }
+
+    const deuce = p1Pts >= 10 && p2Pts >= 10;
+    ui.innerHTML = `
+      <div style="position:fixed;top:52px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(10,16,30,.9);padding:7px 14px;border-radius:12px;border:1px solid #ff4fd8;pointer-events:auto">
+        <span style="color:#3ff6ff;font-weight:bold">P1: ${p1Pts} (Sets: ${p1Games})</span>
+        <span style="padding:3px 9px;border-radius:8px;background:#1e293b;color:#ffe448;font-weight:bold">BO${bestOf}${deuce ? ' · DEUCE' : ''} · ${server === 1 ? 'P1 SERVE' : (mode === 'bot' ? 'BOT SERVE' : 'P2 SERVE')}</span>
+        <span style="color:#ff4fd8;font-weight:bold">${oppName}: ${p2Pts} (Sets: ${p2Games})</span>
+      </div>
+      ${statusMsg ? `<div style="position:fixed;top:98px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);padding:5px 12px;border-radius:8px;border:1px solid #475569;color:#e2e8f0;font-size:12px">${statusMsg}</div>` : ''}
+      <div style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(10,16,30,.92);padding:8px 14px;border-radius:12px;border:1px solid rgba(255,79,216,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
+        <span style="color:#9cf;font-size:11px">${mode === 'bot' ? 'Mouse / WASD / Touch · SPACE/Click: Serve &amp; Smash' : 'P1: WASD+SPACE · P2: Arrows+ENTER'}</span>
+        <button data-smash="1" style="padding:5px 10px;border-radius:8px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">${state === 'serve' ? 'SERVE (SPACE)' : 'SMASH (SPACE)'}</button>
+        <button data-menu="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;cursor:pointer">MENU</button>
+      </div>`;
   }
 
   ui.addEventListener('click', e => {
+    const bo = e.target.closest('[data-bo]')?.dataset.bo;
+    if (bo) { bestOf = Number(bo); renderUI(); return; }
+    const d = e.target.closest('[data-diff]')?.dataset.diff;
+    if (d) { difficulty = d; renderUI(); return; }
+    const padId = e.target.closest('[data-pad]')?.dataset.pad;
+    if (padId) {
+      const item = PADDLES.find(p => p.id === padId);
+      if (item && unlockCosmetic(item)) { selectedPaddle = padId; Save.setSetting('pongPaddle', padId); applyCosmetics(); }
+      renderUI(); return;
+    }
+    const arId = e.target.closest('[data-arena]')?.dataset.arena;
+    if (arId) {
+      const item = ARENAS.find(a => a.id === arId);
+      if (item && unlockCosmetic(item)) { selectedArena = arId; Save.setSetting('pongArena', arId); applyCosmetics(); }
+      renderUI(); return;
+    }
     const m = e.target.closest('[data-m]')?.dataset.m;
-    if (m) { mode = m; state = 'playing'; p1Score = p2Score = 0; serve(1); return; }
-    if (e.target.closest('[data-mode]')) { mode = mode === 'bot' ? '2p' : 'bot'; p1Score = p2Score = 0; serve(1); }
+    if (m) { mode = m; state = 'serve'; p1Pts = p2Pts = p1Games = p2Games = 0; setupServe(); return; }
+    if (e.target.closest('[data-smash]')) {
+      if (state === 'serve' && (server === 1 || mode === '2p')) launchServe(server, false);
+      else if (state === 'playing') p1SmashCD = 0.28;
+      return;
+    }
+    if (e.target.closest('[data-menu]')) { state = 'menu'; statusMsg = ''; renderUI(); return; }
+    if (e.target.closest('[data-again]')) { p1Pts = p2Pts = p1Games = p2Games = 0; setupServe(); return; }
+    if (e.target.closest('[data-submit]')) { ctx.gameOver(matchScore); return; }
   });
 
   function hud() {
     ctx.hud({
-      score: p1Score * 150,
+      score: p1Games * 400 + p1Pts * 40,
       hi: Save.hi(id),
-      level: `${mode === 'bot' ? 'VS BOT' : '2 PLAYERS'} · FIRST TO 7`,
-      lives: `P1:${p1Score}  ${mode === 'bot' ? 'BOT' : 'P2'}:${p2Score}`,
+      level: `${mode === 'bot' ? BOT_PROFILES[difficulty].label.toUpperCase() : '2P'} · BO${bestOf} (${p1Games}-${p2Games})`,
+      lives: `P1:${p1Pts}  ${mode === 'bot' ? 'BOT' : 'P2'}:${p2Pts}`,
       title: '3D PING PONG',
     });
     renderUI();
   }
 
-  function serve(dir) {
-    bx = 0; by = 1.2; bz = dir * 1.4;
-    vx = (Math.random() - .5) * 2.2;
-    vy = 2.4;
-    vz = dir * 5.2;
-    hud();
-  }
-
-  function update(dt) {
-    if (state !== 'playing') return;
-    dt = Math.min(dt, .05); elapsed += dt;
-
+  function updatePaddles(dt) {
+    p1PrevX = p1.position.x; p2PrevX = p2.position.x;
+    const padBoost = (PADDLES.find(p => p.id === selectedPaddle)?.speedBoost) || 1;
     if (mode === '2p') {
       const p1x = (keys2p.has('KeyD') ? 1 : 0) - (keys2p.has('KeyA') ? 1 : 0);
       const p1z = (keys2p.has('KeyS') ? 1 : 0) - (keys2p.has('KeyW') ? 1 : 0);
-      p1.position.x = clamp(p1.position.x + p1x * dt * 6.5, -TW / 2 + .3, TW / 2 - .3);
-      p1.position.z = clamp(p1.position.z + p1z * dt * 4.5, 1.2, TD / 2 + .2);
+      p1.position.x = clamp(p1.position.x + p1x * dt * 7.2 * padBoost, -TW / 2 + .25, TW / 2 - .25);
+      p1.position.z = clamp(p1.position.z + p1z * dt * 4.6, 1.3, TD / 2 + .45);
 
       const p2x = (keys2p.has('ArrowRight') ? 1 : 0) - (keys2p.has('ArrowLeft') ? 1 : 0);
       const p2z = (keys2p.has('ArrowDown') ? 1 : 0) - (keys2p.has('ArrowUp') ? 1 : 0);
-      p2.position.x = clamp(p2.position.x + p2x * dt * 6.5, -TW / 2 + .3, TW / 2 - .3);
-      p2.position.z = clamp(p2.position.z + p2z * dt * 4.5, -TD / 2 - .2, -1.2);
+      p2.position.x = clamp(p2.position.x + p2x * dt * 7.2, -TW / 2 + .25, TW / 2 - .25);
+      p2.position.z = clamp(p2.position.z + p2z * dt * 4.6, -TD / 2 - .45, -1.3);
+      if (keys2p.has('Space')) p1SmashCD = 0.25;
+      if (keys2p.has('Enter') || keys2p.has('ShiftRight')) p2SmashCD = 0.25;
     } else {
       const a = Input.axis();
-      if (Math.abs(a.x) + Math.abs(a.y) > .1) {
-        p1.position.x = clamp(p1.position.x + a.x * dt * 7.2, -TW / 2 + .3, TW / 2 - .3);
-        p1.position.z = clamp(p1.position.z - a.y * dt * 4.5, 1.2, TD / 2 + .2);
+      if (Math.abs(a.x) + Math.abs(a.y) > .08) {
+        p1.position.x = clamp(p1.position.x + a.x * dt * 7.8 * padBoost, -TW / 2 + .25, TW / 2 - .25);
+        p1.position.z = clamp(p1.position.z - a.y * dt * 4.8, 1.3, TD / 2 + .45);
       } else if (Input.pointer.moved || Input.pointer.down) {
-        p1.position.x = clamp(Input.pointer.ndcX * (TW / 2), -TW / 2 + .3, TW / 2 - .3);
+        p1.position.x = clamp(Input.pointer.ndcX * (TW / 2 + 0.35), -TW / 2 + .25, TW / 2 - .25);
+        p1.position.z = clamp(TD / 2 + 0.2 - Input.pointer.ndcY * 1.4, 1.4, TD / 2 + .45);
       }
-      // Bot AI
-      const targetX = clamp(bx, -TW / 2 + .35, TW / 2 - .35);
-      p2.position.x += clamp(targetX - p2.position.x, -dt * 5.4, dt * 5.4);
+      if (Input.pressed('fire') || Input.pointer.clicked) p1SmashCD = 0.25;
+
+      // Bot AI tracking
+      const prof = BOT_PROFILES[difficulty];
+      botReactTimer -= dt;
+      if (botReactTimer <= 0) {
+        botReactTimer = prof.reaction;
+        const aimNoise = (Math.random() - .5) * prof.error;
+        botTargetX = clamp((vz < 0 ? bx + vx * 0.14 : 0) + aimNoise, -TW / 2 + .3, TW / 2 - .3);
+      }
+      p2.position.x += clamp(botTargetX - p2.position.x, -dt * prof.speed, dt * prof.speed);
     }
 
-    vy += GRAV * dt;
+    // Animate paddle tilt (forehand / backhand) + swing
+    p1Swing = Math.max(0, p1Swing - dt);
+    p2Swing = Math.max(0, p2Swing - dt);
+    p1SmashCD = Math.max(0, p1SmashCD - dt);
+    p2SmashCD = Math.max(0, p2SmashCD - dt);
+
+    const p1Pivot = p1.userData.pivot;
+    const p1Tilt = clamp((bx - p1.position.x) * 0.45, -0.6, 0.6);
+    p1Pivot.rotation.z = p1Tilt + (p1Swing > 0 ? p1SwingSide * (p1Swing / 0.2) * 0.7 : 0);
+    p1Pivot.rotation.x = p1Swing > 0 ? -(p1Swing / 0.2) * 0.85 : -0.15;
+
+    const p2Pivot = p2.userData.pivot;
+    const p2Tilt = clamp((bx - p2.position.x) * 0.45, -0.6, 0.6);
+    p2Pivot.rotation.z = p2Tilt + (p2Swing > 0 ? p2SwingSide * (p2Swing / 0.2) * 0.7 : 0);
+    p2Pivot.rotation.x = p2Swing > 0 ? (p2Swing / 0.2) * 0.85 : 0.15;
+  }
+
+  function update(dt) {
+    if (state === 'menu' || state === 'over' || state === 'paused') return;
+    dt = Math.min(dt, .05); elapsed += dt;
+    updatePaddles(dt);
+
+    if (state === 'serve') {
+      if (server === 1) {
+        bx = p1.position.x; by = .78; bz = TD / 2 - .22;
+        if (Input.pressed('fire') || Input.pointer.clicked || keys2p.has('Space')) launchServe(1, false);
+      } else {
+        bx = p2.position.x; by = .78; bz = -TD / 2 + .22;
+        if (mode === 'bot') {
+          botServeTimer -= dt;
+          if (botServeTimer <= 0) launchServe(2, false);
+        } else if (keys2p.has('Enter') || keys2p.has('ShiftRight')) {
+          launchServe(2, false);
+        }
+      }
+      ball.position.set(bx, by, bz);
+      ballShadow.position.set(bx, .012, bz);
+      fx.update(dt, camera);
+      return;
+    }
+
+    // Magnus spin forces + gravity
+    vx += spinX * 1.35 * dt;
+    vy += (GRAV - spinY * 2.2) * dt;
     bx += vx * dt; by += vy * dt; bz += vz * dt;
     ball.position.set(bx, by, bz);
+    ballShadow.visible = Math.abs(bx) <= TW / 2 && Math.abs(bz) <= TD / 2;
+    ballShadow.position.set(bx, .012, bz);
+
+    // Net collision
+    if (Math.abs(bz) < 0.14 && by < NET_H + BALL_R && Math.abs(bx) <= TW / 2 + .15) {
+      if (by > NET_H - 0.08) {
+        // Net cord clip!
+        vy = Math.abs(vy) * 0.35 + 1.2;
+        vz *= 0.58;
+        bz = vz > 0 ? 0.15 : -0.15;
+        Audio.sfx('pongNet', { vol: .45 });
+      } else {
+        Audio.sfx('pongNet', { vol: .6 });
+        scorePoint(lastHitter === 1 ? 2 : 1, 'Into the net!');
+        return;
+      }
+    }
 
     // Table bounce
-    if (by <= .12 && Math.abs(bx) <= TW / 2 && Math.abs(bz) <= TD / 2 && vy < 0) {
-      by = .12; vy = Math.max(3.6, Math.abs(vy) * .88);
-      Audio.sfx('tick', { vol: .25 });
+    if (by <= BALL_R && Math.abs(bx) <= TW / 2 && Math.abs(bz) <= TD / 2 && vy < 0) {
+      by = BALL_R;
+      vy = Math.max(3.4, Math.abs(vy) * .86);
+      vz += spinY * 0.45; // topspin kicks forward
+      vx += spinX * 0.35;
+      Audio.sfx('pongBounce', { vol: .35, pan: clamp(bx / (TW / 2), -1, 1) });
+
+      const onP1Side = bz > 0;
+      if (lastHitter === 1) {
+        if (onP1Side) {
+          if (!bouncedOwnServe) bouncedOwnServe = true;
+          else { scorePoint(2, 'Double bounce on P1 side!'); return; }
+        } else {
+          bounceCountOnSide++;
+          if (bounceCountOnSide >= 2) { scorePoint(1, 'Double bounce — P1 point!'); return; }
+        }
+      } else {
+        if (!onP1Side) {
+          if (!bouncedOwnServe) bouncedOwnServe = true;
+          else { scorePoint(1, 'Double bounce on opponent side!'); return; }
+        } else {
+          bounceCountOnSide++;
+          if (bounceCountOnSide >= 2) { scorePoint(2, 'Double bounce!'); return; }
+        }
+      }
     }
 
     // Paddle 1 hit
-    if (vz > 0 && Math.abs(bz - p1.position.z) < .32 && Math.abs(bx - p1.position.x) < .65 && by < 1.35) {
-      vz = -(5.8 + Math.min(3.0, elapsed * .04));
-      vx = (bx - p1.position.x) * 4.8;
-      vy = 3.6;
-      shotsFired++;
-      fx.burst(ball.position, 0x3ff6ff, 8); Audio.sfx('hit');
+    const p1Vx = (p1.position.x - p1PrevX) / Math.max(dt, .001);
+    if (vz > 0 && Math.abs(bz - p1.position.z) < .38 && Math.abs(bx - p1.position.x) < .64 && by < 1.55 && by > -.2) {
+      const smash = p1SmashCD > 0;
+      const spd = (smash ? 9.6 : 6.4) + Math.min(2.6, rally * .15);
+      vz = -spd;
+      vx = clamp((bx - p1.position.x) * 4.4 + p1Vx * 0.25, -5.2, 5.2);
+      vy = smash ? 2.4 : 3.5;
+      spinX = clamp(p1Vx * 0.18, -2.5, 2.5);
+      spinY = smash ? 2.2 : 0.8;
+      lastHitter = 1; bounceCountOnSide = 0; bouncedOwnServe = true;
+      p1Swing = 0.2; p1SwingSide = bx >= p1.position.x ? 1 : -1;
+      shotsFired++; rally++;
+      fx.burst(ball.position, smash ? 0xffe448 : 0x3ff6ff, smash ? 14 : 8);
+      Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: smash ? .7 : .5, pan: clamp(bx / (TW / 2), -1, 1) });
     }
 
     // Paddle 2 / Bot hit
-    if (vz < 0 && Math.abs(bz - p2.position.z) < .32 && Math.abs(bx - p2.position.x) < .65 && by < 1.35) {
-      vz = 5.8 + Math.min(3.0, elapsed * .04);
-      vx = (bx - p2.position.x) * 4.5;
-      vy = 3.6;
-      fx.burst(ball.position, 0xff4fd8, 8); Audio.sfx('hit');
+    const p2Vx = (p2.position.x - p2PrevX) / Math.max(dt, .001);
+    if (vz < 0 && Math.abs(bz - p2.position.z) < .38 && Math.abs(bx - p2.position.x) < .64 && by < 1.55 && by > -.2) {
+      const prof = BOT_PROFILES[difficulty];
+      const smash = mode === 'bot' ? (by > .55 && Math.random() < prof.smashProb) : (p2SmashCD > 0);
+      const spd = (smash ? 9.4 : 6.2) + Math.min(2.6, rally * .15);
+      vz = spd;
+      vx = clamp((bx - p2.position.x) * 4.2 + p2Vx * 0.22, -5.0, 5.0);
+      vy = smash ? 2.4 : 3.5;
+      spinX = mode === 'bot' ? (Math.random() - .5) * prof.spinAmt : clamp(p2Vx * 0.18, -2.5, 2.5);
+      spinY = smash ? 2.0 : 0.7;
+      lastHitter = 2; bounceCountOnSide = 0; bouncedOwnServe = true;
+      p2Swing = 0.2; p2SwingSide = bx >= p2.position.x ? 1 : -1;
+      rally++;
+      fx.burst(ball.position, smash ? 0xffe448 : 0xff4fd8, smash ? 14 : 8);
+      Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: smash ? .7 : .5, pan: clamp(bx / (TW / 2), -1, 1) });
     }
 
-    // Scoring
-    if (bz > TD / 2 + 1.2 || by < -1.5 && bz > 0) {
-      p2Score++; Audio.sfx('die');
-      if (p2Score >= 7) { state = 'over'; ctx.gameOver(p1Score * 150); return; }
-      serve(-1);
-    } else if (bz < -TD / 2 - 1.2 || by < -1.5 && bz < 0) {
-      p1Score++; Audio.sfx('power');
-      if (p1Score >= 7) { state = 'over'; ctx.gameOver(p1Score * 200 + 400); return; }
-      serve(1);
+    // Out of bounds / missed
+    if (bz > TD / 2 + 1.4 || (by < -1.35 && bz > 0)) {
+      if (bounceCountOnSide === 0 && lastHitter === 2) scorePoint(1, 'Opponent hit it long!');
+      else scorePoint(2, 'Point to opponent!');
+      return;
+    }
+    if (bz < -TD / 2 - 1.4 || (by < -1.35 && bz < 0)) {
+      if (bounceCountOnSide === 0 && lastHitter === 1) scorePoint(2, 'Shot went long!');
+      else scorePoint(1, 'Point to P1!');
+      return;
     }
 
     fx.update(dt, camera);
   }
 
-  return { id, title: '3D PING PONG', scene, camera,
-    start() { Save.countPlay(id); ctx.achieve(`${id}:play`); state = 'menu'; p1Score = p2Score = 0; serve(1); },
-    update, render() {}, pause() { if (state === 'playing') state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
-    restart() { state = 'playing'; p1Score = p2Score = 0; serve(1); },
+  return {
+    id, title: '3D PING PONG', scene, camera,
+    start() { Save.countPlay(id); ctx.achieve(`${id}:play`); state = 'menu'; p1Pts = p2Pts = p1Games = p2Games = 0; renderUI(); },
+    update, render() {},
+    pause() { if (state === 'playing' || state === 'serve') state = 'paused'; },
+    resume() { if (state === 'paused') state = 'playing'; },
+    restart() { p1Pts = p2Pts = p1Games = p2Games = 0; setupServe(); },
     dispose() { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); ui.remove(); fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score: p1Score * 150, lives: 1, level: 1, state, mode, p1Score, p2Score, shotsFired, bullets: 0, player: p1.position.toArray(), elapsed }; },
+    qa() {
+      return {
+        id, score: winner === 1 ? matchScore : (p1Games * 400 + p1Pts * 40), lives: 1, level: 1,
+        state, mode, difficulty, bestOf, server, p1Pts, p2Pts, p1Games, p2Games, winner,
+        shotsFired, rally, spinX, spinY, bullets: 0, player: p1.position.toArray(), elapsed,
+      };
+    },
   };
 }
