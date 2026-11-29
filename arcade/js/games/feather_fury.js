@@ -20,6 +20,7 @@ const MAT_INFO = {
   wood: { color: 0xb8763e, hp: 3, score: 60 },
   ice: { color: 0x80e8ff, hp: 2, score: 50 },
   stone: { color: 0x7b8090, hp: 6, score: 100 },
+  tnt: { color: 0xff3b28, hp: 1, score: 150 },
 };
 
 function loadProgress() {
@@ -253,7 +254,7 @@ export function createFeatherFury(ctx) {
 
   let blocks = [], targets = [], activeBirds = [], queue = [];
   let aimAngle = .62, aimPower = 13.8;
-  let score = 0, state = 'ready', elapsed = 0, shotsFired = 0, settleTimer = 0, abilityUsed = false;
+  let score = 0, state = 'ready', elapsed = 0, shotsFired = 0, settleTimer = 0, abilityUsed = false, slowMo = 0;
   let readyBird = null;
 
   function renderDock() {
@@ -319,17 +320,20 @@ export function createFeatherFury(ctx) {
     const woodMat = pbr('wood', { color: 0xc48248 });
     const stoneMat = pbr('rock', { color: 0x7e8392 });
     const iceMat = new THREE.MeshPhysicalMaterial({ color: 0x88ebff, roughness: .12, transparent: true, opacity: .8, clearcoat: 1 });
+    const tntMat = new THREE.MeshStandardMaterial({ color: 0xff3824, emissive: 0x550800, roughness: .4 });
+    if (currentLevel >= 2) bp.blocks.push({ x: bp.blocks[0]?.x ?? 2.2, y: .32, w: .48, h: .48, mat: 'tnt' });
     for (const bd of bp.blocks) {
       const info = MAT_INFO[bd.mat];
-      const mat = bd.mat === 'wood' ? woodMat : bd.mat === 'stone' ? stoneMat : iceMat;
+      const mat = bd.mat === 'wood' ? woodMat : bd.mat === 'stone' ? stoneMat : bd.mat === 'tnt' ? tntMat : iceMat;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(bd.w, bd.h, .65), mat);
       mesh.position.set(bd.x, bd.y, 0); scene.add(mesh);
       blocks.push({ mesh, ...bd, hp: info.hp, vy: 0, score: info.score });
     }
+    if (currentLevel >= 3) bp.targets.push({ x: (bp.targets[0]?.x ?? 2.5) + .8, y: 2.8, boss: false, fly: true });
     for (const td of bp.targets) {
       const mesh = buildTargetMesh(td.boss);
       mesh.position.set(td.x, td.y, 0); scene.add(mesh);
-      targets.push({ mesh, hp: td.boss ? 5 : 2, vy: 0, alive: true, boss: td.boss });
+      targets.push({ mesh, hp: td.boss ? 5 : 2, vy: 0, alive: true, boss: td.boss, fly: !!td.fly, baseX: td.x, baseY: td.y });
     }
     queue = (bp.birdOrder || [0, 1, 2, 3]).map(idx => BIRD_TYPES[idx]);
     aimAngle = .62; aimPower = 13.8; settleTimer = 0;
@@ -370,12 +374,18 @@ export function createFeatherFury(ctx) {
   }
 
   function explodeAt(pos, rad, dmg) {
-    fx.explosion(pos, 0xff6238, 1.4); Audio.sfx('explode');
+    slowMo = .55;
+    fx.explosion(pos, 0xff6238, 1.6); Audio.sfx('explode');
     for (let i = blocks.length - 1; i >= 0; i--) {
       const b = blocks[i];
       if (b.mesh.position.distanceTo(pos) < rad) {
         b.hp -= dmg;
-        if (b.hp <= 0) { score += b.score; fx.burst(b.mesh.position, MAT_INFO[b.mat].color, 10); scene.remove(b.mesh); blocks.splice(i, 1); }
+        if (b.hp <= 0) {
+          const wasTnt = b.mat === 'tnt';
+          const bPos = b.mesh.position.clone();
+          score += b.score; fx.burst(bPos, MAT_INFO[b.mat].color, 10); scene.remove(b.mesh); blocks.splice(i, 1);
+          if (wasTnt) explodeAt(bPos, 2.3, 8);
+        }
       }
     }
     for (const t of targets) {
@@ -389,7 +399,10 @@ export function createFeatherFury(ctx) {
 
   function update(dt) {
     if (state !== 'playing') return;
-    dt = Math.min(dt, .05); elapsed += dt;
+    const rawDt = Math.min(dt, .05);
+    slowMo = Math.max(0, slowMo - rawDt);
+    dt = rawDt * (slowMo > 0 ? .32 : 1);
+    elapsed += dt;
 
     const a = Input.axis();
     if (readyBird) {
@@ -436,16 +449,25 @@ export function createFeatherFury(ctx) {
           Audio.sfx('brick');
           if (b.type.ability === 'explode' && !abilityUsed) { abilityUsed = true; explodeAt(b.mesh.position, 2.2, 7); }
           if (blk.hp <= 0) {
-            score += blk.score; fx.burst(blk.mesh.position, MAT_INFO[blk.mat].color, 12);
-            scene.remove(blk.mesh); blocks.splice(j, 1); hud();
+            const wasTnt = blk.mat === 'tnt';
+            const bPos = blk.mesh.position.clone();
+            score += blk.score; fx.burst(bPos, MAT_INFO[blk.mat].color, 12);
+            scene.remove(blk.mesh); blocks.splice(j, 1);
+            if (wasTnt) explodeAt(bPos, 2.3, 8);
+            hud();
           }
         }
       }
 
       for (const t of targets) {
+        if (t.alive && t.fly) {
+          t.mesh.position.x = t.baseX + Math.sin(elapsed * 2.1) * .95;
+          t.mesh.position.y = t.baseY + Math.cos(elapsed * 3.0) * .42;
+        }
         if (t.alive && b.mesh.position.distanceTo(t.mesh.position) < b.type.radius + (t.boss ? .42 : .3)) {
           t.hp -= 3;
           if (t.hp <= 0) {
+            if (t.boss) slowMo = .6;
             t.alive = false; t.mesh.visible = false; score += t.boss ? 800 : 250;
             fx.explosion(t.mesh.position, 0x5be255, .65); Audio.sfx('pop'); hud();
           }

@@ -69,15 +69,38 @@ ACHIEVEMENTS.push(
   { id: 'lobby:fame', name: 'Hall of Fame', desc: 'Get a top score on any leaderboard' },
 );
 
-// Prizes appear on the counter shelves once redeemed. Some unlock music.
+// Prizes appear on the counter shelves, trophy room, or unlock avatar gear & music.
 export const PRIZES = [
-  { id: 'duck', name: 'Rubber Duck', desc: 'A squeaky sidekick for the shelf', cost: 40, model: 'duck', h: 0.22 },
-  { id: 'rabbit', name: 'Bunny Mascot', desc: 'Waves at you from the counter', cost: 90, model: 'rabbit', h: 0.38 },
-  { id: 'chicken', name: 'Clucky Figure', desc: 'Pecks when you walk by', cost: 120, model: 'chicken', h: 0.3 },
-  { id: 'cat', name: 'Arcade Cat', desc: 'Naps beside the jukebox', cost: 160, model: 'cat', h: 0.3, spot: 'jukebox' },
-  { id: 'birb', name: 'Birb Plush', desc: 'Round, fluffy and judgmental', cost: 200, model: 'birb', h: 0.3 },
-  { id: 'track-heart', name: 'Song: High Score Heart', desc: 'Unlocks a jukebox song', cost: 150, track: 'high-score-heart' },
-  { id: 'track-midnight', name: 'Song: Midnight Joystick', desc: 'Unlocks a jukebox song', cost: 250, track: 'midnight-joystick' },
-  { id: 'dragon', name: 'Dragon Trophy', desc: 'The grand prize. Hovers over the counter', cost: 600, model: 'dragon', h: 0.6, spot: 'top' },
-  { id: 'neon-gold', name: 'Gold Neon Trim', desc: 'Turns every cabinet edge gold', cost: 400, trim: '#ffd23f' },
+  { id: 'duck', name: 'Rubber Duck', desc: 'A squeaky sidekick for the shelf', cost: 40, model: 'duck', h: 0.22, cat: 'collectible' },
+  { id: 'rabbit', name: 'Bunny Mascot', desc: 'Waves at you from the counter', cost: 90, model: 'rabbit', h: 0.38, cat: 'collectible' },
+  { id: 'chicken', name: 'Clucky Figure', desc: 'Pecks when you walk by', cost: 120, model: 'chicken', h: 0.3, cat: 'collectible' },
+  { id: 'cat', name: 'Arcade Cat', desc: 'Naps beside the jukebox', cost: 160, model: 'cat', h: 0.3, spot: 'jukebox', cat: 'collectible' },
+  { id: 'birb', name: 'Birb Plush', desc: 'Round, fluffy and judgmental', cost: 200, model: 'birb', h: 0.3, cat: 'collectible' },
+  { id: 'shoes-neon', name: 'Neon Kicks', desc: 'Glowing cyan & magenta arcade sneakers', cost: 110, cat: 'gear', gear: { shoesColor: '#3ff6ff' } },
+  { id: 'glasses-vr', name: 'Cyber Visor', desc: 'Exclusive glowing VR arcade visor', cost: 180, cat: 'gear', gear: { glasses: 'vr' } },
+  { id: 'hair-crown', name: 'Champion Crown', desc: 'Golden arcade crown hairstyle accessory', cost: 260, cat: 'gear', gear: { hairStyle: 'crown' } },
+  { id: 'jewelry-star', name: 'Starlight Medallion', desc: 'Glowing neon star necklace', cost: 140, cat: 'gear', gear: { jewelry: 'star' } },
+  { id: 'outfit-cyber', name: 'Cyber Neon Jacket', desc: 'Exclusive glowing neon-trimmed outfit', cost: 220, cat: 'gear', gear: { outfit: 'cyber' } },
+  { id: 'track-heart', name: 'Song: High Score Heart', desc: 'Unlocks a jukebox song', cost: 150, track: 'high-score-heart', cat: 'music' },
+  { id: 'track-midnight', name: 'Song: Midnight Joystick', desc: 'Unlocks a jukebox song', cost: 250, track: 'midnight-joystick', cat: 'music' },
+  { id: 'trophy-garden', name: 'Garden Guardian Trophy', desc: 'Golden sunflower trophy for your Trophy Room', cost: 300, cat: 'trophy', model: 'plant', h: 0.45 },
+  { id: 'trophy-bot', name: 'Bot Basher Trophy', desc: 'Golden mech trophy for your Trophy Room', cost: 320, cat: 'trophy', model: 'robot', h: 0.45 },
+  { id: 'dragon', name: 'Dragon Trophy', desc: 'The grand prize. Hovers over the counter', cost: 600, model: 'dragon', h: 0.6, spot: 'top', cat: 'trophy' },
+  { id: 'neon-gold', name: 'Gold Neon Trim', desc: 'Turns every cabinet edge gold', cost: 400, trim: '#ffd23f', cat: 'music' },
 ];
+
+export const DAILY_CHALLENGES = [
+  { id: 'dc-spore', game: 'spore-runner', title: 'Spore Dash', desc: 'Score 2,500+ in Spore Runner', targetScore: 2500, reward: 120 },
+  { id: 'dc-doom', game: 'garden-of-doom', title: 'Lawn Defender', desc: 'Score 800+ in Garden of Doom', targetScore: 800, reward: 150 },
+  { id: 'dc-feather', game: 'feather-fury', title: 'Siege Ace', desc: 'Score 1,500+ in Feather Fury', targetScore: 1500, reward: 140 },
+  { id: 'dc-whack', game: 'whack-a-bot', title: 'Mallet Blitz', desc: 'Score 1,800+ in Whack-A-Bot', targetScore: 1800, reward: 130 },
+  { id: 'dc-brick', game: 'brick-blitz', title: 'Neon Smash', desc: 'Score 2,000+ in Brick Blitz', targetScore: 2000, reward: 120 },
+];
+
+export function getDailyChallenge() {
+  const day = new Date().toISOString().slice(0, 10);
+  let hash = 0;
+  for (let i = 0; i < day.length; i++) hash = (hash * 31 + day.charCodeAt(i)) >>> 0;
+  const ch = DAILY_CHALLENGES[hash % DAILY_CHALLENGES.length];
+  return { ...ch, date: day };
+}

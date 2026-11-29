@@ -40,7 +40,21 @@ function buildMower() {
   return g;
 }
 
+const CHORUS_LYRICS = [
+  "I'm a giant sunflower, watch those zombies cower!",
+  "Photosynthesis power — it's my munching hour!",
+  "Drop your polka-dot pants and do the garden dance!",
+];
+
 function playSunflowerChorus() {
+  try {
+    if (typeof speechSynthesis !== 'undefined' && !Save.settings.muted) {
+      const line = CHORUS_LYRICS[Math.floor(Math.random() * CHORUS_LYRICS.length)];
+      const u = new SpeechSynthesisUtterance(line);
+      u.pitch = 1.25; u.rate = 1.05;
+      speechSynthesis.speak(u);
+    }
+  } catch {}
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx || Save.settings.muted) return;
@@ -247,7 +261,7 @@ export function createGardenOfDoom(ctx) {
     for (const e of enemies) {
       if (e.alive) damageEnemy(e, 7);
     }
-    ui.showWave('🌻 GIANT SUNFLOWER DOOM CHORUS! 🎵', 2200);
+    ui.showWave('🌻 "I\'M A GIANT SUNFLOWER, WATCH THOSE ZOMBIES COWER!" 🎵', 2600);
     if (tutorialActive && tutStep === 4) advanceTutorial(5);
     hud();
     return true;
@@ -321,7 +335,12 @@ export function createGardenOfDoom(ctx) {
     let type;
     if (isBoss) {
       type = { id: 'boss', hp: 45 + currentLevel * 2, speed: .26, dmg: 3.5, scale: 1.65, score: 1200, skin: lc.world.bossColor, cloth: 0x24182c, boss: true, worldIdx: lc.worldIdx };
-      if (!bossActive) { bossActive = true; Audio.playMusic('g-doom-boss'); ui.showWave(`👑 BOSS INCOMING: ${lc.world.bossName.toUpperCase()}!`); }
+      if (!bossActive) {
+        bossActive = true;
+        Audio.playMusic('g-doom-boss');
+        fx.ring(new THREE.Vector3(6.8, .3, laneZ(lane)), lc.world.bossColor, 2.6);
+        ui.showWave(`👑 BOSS BATTLE: ${lc.world.bossName.toUpperCase()}! 👑`, 3200);
+      }
     } else if (tutorialActive) {
       type = ZOMBIE_TYPES[0];
     } else if (lc.missionId === 'stampede') {

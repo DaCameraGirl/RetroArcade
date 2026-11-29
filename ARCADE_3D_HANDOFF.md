@@ -1,5 +1,25 @@
 # RetroArcade 3D implementation status
 
+## 2026-11-29 Phase 5: Ultimate Arcade Experience, P0 Avatar Locomotion & Garden of Doom Overhaul (`arcade-3d`)
+
+- **P0 Avatar Locomotion & Camera Accessibility** (`arcade/js/core/input.js`, `arcade/js/core/assets.js`, `arcade/js/lobby/player.js`, `arcade/index.html`, `arcade/lounge.html`, `arcade/js/main.js`, `arcade/js/lounge/main.js`):
+  - Added `ShiftRight` to `KEYMAP.run`, fixed procedural rig fallback walk/run state matching and `Animator.play()` weight/crossfade guards, clamped third-person camera `desired.y >= 0.25`, added avatar model-load fallback, and added visible `3RD PERSON (V)` / `1ST PERSON (V)` HUD toggle buttons in both the Arcade Lobby and Casino Lounge.
+- **Arcade Rewards System & Personal Trophy Room** (`arcade/js/data.js`, `arcade/js/core/save.js`, `arcade/js/core/ui.js`, `arcade/js/lobby/avatar.js`):
+  - Atomic `Save.redeemPrize()` prevents duplicate rewards and save manipulation; expanded `PRIZES` with collectible trophies (`Garden Guardian Trophy`, `Bot Basher Trophy`, `Dragon Trophy`) and exclusive avatar gear (`Neon Kicks`, `Cyber Visor`, `Champion Crown`, `Starlight Medallion`, `Cyber Neon Jacket`).
+  - Added `PERSONAL TROPHY ROOM` and `DAILY CHALLENGE` modals (`getDailyChallenge()` with `Save.completeDaily()` bonus ticket payouts).
+- **Living Arcade Environment** (`arcade/js/lobby/room.js`):
+  - Added patrolling walking NPCs (`avatar_male`, `cat`), animated Prize Counter Attendant (`rabbit` waving behind counter), Snack & Soda concession/vending stands, and `Atmosphere` switcher (`neon`, `day`, `night`, `party`).
+- **Garden of Doom Player Experience Overhaul** (`arcade/js/games/garden_of_doom.js`, `arcade/js/games/doom/ui.js`, `arcade/js/games/doom/models.js`, `arcade/js/games/doom/data.js`):
+  - Guided 7-step interactive tutorial (sunlight, planting, defending lanes, upgrading, Doom Chorus, shoveling, wave completion) with animated arrows, highlighted 3D rings, optional `speechSynthesis` voice, and `SKIP TUTORIAL`.
+  - Large character-portrait plant cards, cooldown overlays, green/gold/orange/red 3D tile indicators, mouse/touch raycasting, 6-World Campaign Map, Mission Briefings, Victory/Defeat screens, and **Giant Singing Carnivorous Sunflower** with animated jaw, Web Audio melody, and humorous lyrics.
+- **Feather Fury & Whack-A-Bot Phase 5 Upgrades** (`arcade/js/games/feather_fury.js`, `arcade/js/games/whack_a_bot.js`):
+  - Feather Fury: TNT explosive chain-reaction crates, flying/patrolling targets, and dramatic slow-motion destruction (`0.32x` time-scale).
+  - Whack-A-Bot: Articulated animated malfunctioning robot heads/mouths/arms, humorous synthesized robot voices, golden bonus rounds, and multi-hit Mega Bosses.
+- **Verification**:
+  - Verified all 15 cabinets (`allCabinetsOk: true`, `errors: []`), avatar locomotion, Daily Challenge, and Trophy Room in headless Chromium.
+  - Saved live P0 and Garden of Doom new-player acceptance recordings in `C:\Users\enter\Downloads\GAME_ASSETS\`.
+  - **Outstanding**: Owner personal verification of live deployed preview (`https://dacameragirl.github.io/RetroArcade-3D-Preview/arcade/`), real-speaker audio listening, and full 30-level human playtest.
+
 ## 2026-11-28 Garden of Doom Major Gameplay & Visual Overhaul (`arcade-3d`)
 
 - **12 Killer Garden Plants** (`arcade/js/games/doom/data.js`, `arcade/js/games/doom/models.js`, `arcade/js/games/garden_of_doom.js`):

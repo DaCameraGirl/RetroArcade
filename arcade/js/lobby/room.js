@@ -129,17 +129,33 @@ export function createRoom() {
     const lamp = glowSprite('#87ffe3', 1.25, .18); lamp.position.set(x, 1.5, z); scene.add(lamp);
   }
 
-  // Animated CC0 arcade patrons so the room feels lively.
+  // Animated CC0 arcade patrons + walking NPCs + Prize Counter Attendant.
   const npcs = [];
+  const walkers = [];
   const spawnNpc = (asset, h, x, z, ry, clip) => {
     model(asset, { height: h }).then(figure => {
       figure.position.set(x, 0, z); figure.rotation.y = ry; scene.add(figure);
       const anim = new Animator(figure); anim.play(clip, { fade: 0 }); npcs.push(anim);
     }).catch(() => {});
   };
+  const spawnWalker = (asset, h, x, zMin, zMax, speed) => {
+    model(asset, { height: h }).then(figure => {
+      figure.position.set(x, 0, zMin); scene.add(figure);
+      const anim = new Animator(figure); anim.play('Walking', { fade: 0 }); npcs.push(anim);
+      walkers.push({ figure, zMin, zMax, speed, dir: 1 });
+    }).catch(() => {});
+  };
   spawnNpc('astronaut', 1.62, -5.2, 1.15, -Math.PI / 2, 'Idle');
   spawnNpc('robot', 1.5, -3.5, 7.8, Math.PI * .75, 'Dance');
-  spawnNpc('rabbit', 1.35, 3.4, 7.9, -Math.PI * .15, 'Wave');
+  spawnNpc('rabbit', 1.35, 3.5, 10.1, Math.PI, 'Wave'); // Prize Counter Attendant
+  spawnWalker('avatar_male', 1.68, -2.3, -6.5, 5.5, 1.45);
+  spawnWalker('cat', 1.15, 2.3, -5.5, 4.5, 1.25);
+
+  // Concession vending machine & snack stand in rear corners
+  box(scene, [1.2, 2.1, .85], [-7.7, 1.05, 7.5], pbr('brushed', { color: 0x203258, metal: true }));
+  box(scene, [.95, 1.2, .06], [-7.7, 1.25, 7.05], neon('#3ff6ff'));
+  box(scene, [1.3, 1.0, .9], [7.7, .5, 7.5], pbr('laminate', { color: 0x7c2d50 }));
+  box(scene, [1.3, .08, .95], [7.7, 1.04, 7.5], neon('#ffe448'));
 
   const sign = (text, pos, color, w = 5.5, h = 1.03) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
@@ -150,6 +166,8 @@ export function createRoom() {
     m.position.set(...pos); scene.add(m); return m;
   };
   sign('NEON NIGHTS', [0, 3.65, -10.82], '#ff53ce');
+  sign('SNACKS', [7.7, 2.0, 8.1], '#ffe448', 1.5, .42).rotation.y = Math.PI;
+  sign('SODA', [-7.7, 2.35, 7.5], '#3ff6ff', 1.2, .35).rotation.y = Math.PI;
 
   // Glowing Casino Lounge doorway portal at the rear wall.
   box(scene, [3.1, 2.75, .18], [0, 1.375, 10.82], new THREE.MeshStandardMaterial({ color: 0x160a22, emissive: 0x3b124d, emissiveIntensity: .6, roughness: .25 }));
@@ -182,11 +200,35 @@ export function createRoom() {
     } catch (err) { console.warn('Prize model unavailable', prize.id, err); }
   };
 
-  let lastT = 0, nextCab = 0, lastVideo = -1;
-  return { scene, cabinets, addPrize,
+  let lastT = 0, nextCab = 0, lastVideo = -1, envMode = 'neon';
+  const hemi = scene.children.find(c => c.isHemisphereLight);
+  const dir = scene.children.find(c => c.isDirectionalLight);
+  const setEnv = mode => {
+    envMode = mode || 'neon';
+    if (envMode === 'day') {
+      scene.background.set('#2a4870'); scene.fog.color.set('#2a4870');
+      if (hemi) hemi.intensity = 2.4; if (dir) dir.intensity = 1.6;
+    } else if (envMode === 'night') {
+      scene.background.set('#030108'); scene.fog.color.set('#030108');
+      if (hemi) hemi.intensity = 0.65; if (dir) dir.intensity = 0.35;
+    } else {
+      scene.background.set('#090314'); scene.fog.color.set('#090314');
+      if (hemi) hemi.intensity = 1.35; if (dir) dir.intensity = 0.75;
+    }
+  };
+  return { scene, cabinets, addPrize, setEnv,
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       for (const n of npcs) n.update(dt);
+      for (const w of walkers) {
+        w.figure.position.z += w.dir * w.speed * dt;
+        w.figure.rotation.y = w.dir > 0 ? 0 : Math.PI;
+        if (w.figure.position.z >= w.zMax) w.dir = -1;
+        else if (w.figure.position.z <= w.zMin) w.dir = 1;
+      }
+      if (envMode === 'party' && hemi) {
+        hemi.color.setHSL((time * 0.25) % 1, 0.85, 0.65);
+      }
       // Stagger attract-screen updates (3 cabinets per frame) for smooth 60 FPS.
       for (let k = 0; k < 3; k++) {
         const c = cabinets[nextCab % cabinets.length];

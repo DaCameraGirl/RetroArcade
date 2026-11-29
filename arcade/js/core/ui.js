@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Save } from './save.js';
 import { Audio, TRACKS } from './audio.js';
-import { GAMES, ACHIEVEMENTS, PRIZES, gameById } from '../data.js';
+import { GAMES, ACHIEVEMENTS, PRIZES, gameById, getDailyChallenge } from '../data.js';
 import { PRESET_NAMES } from './renderer.js';
 import { AVATAR_OPTIONS, loadCustomAvatar } from '../lobby/avatar.js';
 
@@ -58,6 +58,7 @@ export const UI = {
       <div class="row">CRT filter ${seg('crt', ['on', 'off'], s.crt ? 'on' : 'off')}</div>
       <div class="row">Game view ${seg('view', ['cabinet', 'full'], this.app.viewMode())}</div>
       <div class="row">Camera ${seg('cam', ['first', 'third'], s.cam)}</div>
+      <div class="row">Atmosphere ${seg('env', ['neon', 'day', 'night', 'party'], s.envMode || 'neon')}</div>
       <div class="row">Look speed <input type="range" min="0.3" max="2.5" step="0.1" value="${s.sens}" data-sens></div>
       <div class="row">Fullscreen <button class="mbtn" data-act="fs" style="padding:8px 12px">TOGGLE</button></div>
       <p class="muted" id="perf-line"></p>`;
@@ -89,6 +90,7 @@ export const UI = {
       if (name === 'crt') { Save.setSetting('crt', v === 'on'); this.app.applyCrt(); }
       if (name === 'view') { Save.setSetting('view', v); this.app.setViewMode(v); }
       if (name === 'cam') { Save.setSetting('cam', v); this.app.setCamMode(v); }
+      if (name === 'env') { Save.setSetting('envMode', v); this.app.setEnvMode?.(v); }
     }));
     box.querySelector('[data-act=fs]')?.addEventListener('click', () => this.app.toggleFullscreen());
     const perf = box.querySelector('#perf-line');
@@ -99,6 +101,8 @@ export const UI = {
     this.show(`<h2>NEON NIGHTS</h2>
       <div class="menu-list">
         <button class="mbtn primary" data-a="resume">BACK TO THE FLOOR</button>
+        <button class="mbtn" data-a="daily">DAILY CHALLENGE</button>
+        <button class="mbtn" data-a="trophy">TROPHY ROOM</button>
         <button class="mbtn" data-a="boards">HIGH SCORES</button>
         <button class="mbtn" data-a="ach">ACHIEVEMENTS</button>
         <button class="mbtn" data-a="avatar">AVATAR</button>
@@ -110,6 +114,8 @@ export const UI = {
     box.onclick = e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       if (a === 'resume') this.close();
+      if (a === 'daily') this.dailyChallenge();
+      if (a === 'trophy') this.trophyRoom();
       if (a === 'boards') this.boards();
       if (a === 'ach') this.achievements();
       if (a === 'avatar') this.avatarMenu();
@@ -225,6 +231,34 @@ export const UI = {
       if (e.target.closest('[data-a=back]')) this.lobbyMenu();
     };
   },
+  dailyChallenge() {
+    const d = getDailyChallenge();
+    const done = Save.isDailyDone(d.date);
+    const g = gameById(d.game);
+    this.show(`<h2>DAILY CHALLENGE</h2>
+      <p class="center muted">${d.date}</p>
+      <div class="prize" style="flex-direction:column;align-items:flex-start;gap:6px">
+        <div><b style="color:var(--cyan)">${d.title}</b> · <span>${g?.title || d.game}</span></div>
+        <div>${d.desc}</div>
+        <div style="color:var(--yellow);font-weight:bold">Reward: +${d.reward} Tickets · Status: ${done ? 'CLAIMED ✓' : 'OPEN'}</div>
+      </div>
+      <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => { if (e.target.closest('[data-a=back]')) this.lobbyMenu(); };
+  },
+  trophyRoom() {
+    const trophies = PRIZES.filter(p => p.cat === 'trophy' || p.cat === 'collectible');
+    const owned = trophies.filter(p => Save.ownsPrize(p.id));
+    const achGot = ACHIEVEMENTS.filter(a => Save.hasAch(a.id)).length;
+    const played = Object.keys(Save.data.plays).length;
+    this.show(`<h2>PERSONAL TROPHY ROOM</h2>
+      <p class="center muted">Trophies: ${owned.length}/${trophies.length} · Achievements: ${achGot}/${ACHIEVEMENTS.length} · Cabinets Played: ${played}/${GAMES.length}</p>
+      ${trophies.map(p => {
+        const own = Save.ownsPrize(p.id);
+        return `<div class="ach ${own ? 'got' : ''}"><i></i><div><b>${p.name}</b><span>${own ? p.desc : 'Redeem at Prize Counter (' + p.cost + ' TIX)'}</span></div></div>`;
+      }).join('')}
+      <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => { if (e.target.closest('[data-a=back]')) this.lobbyMenu(); };
+  },
   achievements() {
     const got = ACHIEVEMENTS.filter(a => Save.hasAch(a.id)).length;
     this.show(`<h2>ACHIEVEMENTS</h2><p class="center muted">${got} of ${ACHIEVEMENTS.length} unlocked</p>
@@ -265,9 +299,14 @@ export const UI = {
       const b = e.target.closest('[data-p]');
       if (b) {
         const p = PRIZES.find(x => x.id === b.dataset.p);
-        if (Save.ownsPrize(p.id)) return;
-        if (!Save.spendTickets(p.cost)) { Audio.sfx('denied'); this.toast('NOT ENOUGH TICKETS', `${p.cost - Save.data.tickets} more to go`); return; }
-        Save.addPrize(p.id); Audio.sfx('cheer'); this.toast('PRIZE REDEEMED', p.name);
+        if (!p || Save.ownsPrize(p.id)) return;
+        if (!Save.redeemPrize(p)) { Audio.sfx('denied'); this.toast('NOT ENOUGH TICKETS', `${p.cost - Save.data.tickets} more to go`); return; }
+        if (p.gear) {
+          const nextAv = { ...Save.settings.avatar, ...p.gear };
+          Save.setSetting('avatar', nextAv);
+          this.app.updateAvatar?.(nextAv);
+        }
+        Audio.sfx('cheer'); this.toast('PRIZE REDEEMED', p.name);
         this.app.onPrize(p); this.prizes(); return;
       }
       if (e.target.closest('[data-a=close]')) this.close();

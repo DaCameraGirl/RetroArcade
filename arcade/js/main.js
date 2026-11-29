@@ -8,7 +8,7 @@ import { createRoom } from './lobby/room.js';
 import { createPlayer } from './lobby/player.js';
 import { createGame } from './games/engine.js';
 import { arcadeHDR } from './core/assets.js';
-import { GAMES, PRIZES } from './data.js';
+import { GAMES, PRIZES, getDailyChallenge } from './data.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('gl');
@@ -58,6 +58,11 @@ async function finishGame(score) {
   game.pause(); paused = true;
   const id = game.id, data = GAMES.find(g => g.id === id);
   const tickets = Save.addTickets(Math.min(250, Math.floor(score / data.ticketRate) + 5));
+  const daily = getDailyChallenge();
+  if (id === daily.game && score >= daily.targetScore && !Save.isDailyDone(daily.date)) {
+    const bonus = Save.completeDaily(daily.date, daily.reward);
+    if (bonus) UI.toast('DAILY CHALLENGE COMPLETE!', `+${bonus} tickets`);
+  }
   UI.tickets(Save.data.tickets);
   if (Save.data.ticketsEarned >= 1000) achieve('lobby:tickets');
   let rank = -1;
@@ -161,7 +166,7 @@ function boot() {
   if (!webglAvailable()) { show('boot', false); show('nogl', true); return; }
   try {
     renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
-    room = createRoom(); player = createPlayer(room.scene, room.cabinets);
+    room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets);
     arcadeHDR(renderer.renderer).then(hdr => {
       if (hdr) { renderer.hdrEnv = hdr.env; if (renderer.preset.reflect) room.scene.environment = hdr.env; }
     });
@@ -171,7 +176,9 @@ function boot() {
       resumeGame, restartGame, exitCabinet,
       setPreset(v) { renderer.setPreset(v); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
       viewMode() { return Save.settings.view || 'full'; }, setViewMode(v) { Save.setSetting('view', v); },
-      setCamMode(v) { Save.setSetting('cam', v); syncCamBtn(); }, toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
+      setCamMode(v) { Save.setSetting('cam', v); syncCamBtn(); },
+      setEnvMode(v) { Save.setSetting('envMode', v); room.setEnv(v); },
+      toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
     };
     Save.data.prizes.forEach(id => { const p = PRIZES.find(x => x.id === id); if (p) room.addPrize(p); });
     Save.onChange(() => UI.tickets(Save.data.tickets)); UI.tickets(Save.data.tickets);

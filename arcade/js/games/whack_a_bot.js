@@ -14,6 +14,15 @@ const BOARD_CONFIGS = [
   { name: 'OVERDRIVE 4×4', coords: [[-3.0, -3.0], [-1.0, -3.0], [1.0, -3.0], [3.0, -3.0], [-3.0, -1.0], [-1.0, -1.0], [1.0, -1.0], [3.0, -1.0], [-3.0, 1.0], [-1.0, 1.0], [1.0, 1.0], [3.0, 1.0], [-3.0, 3.0], [-1.0, 3.0], [1.0, 3.0], [3.0, 3.0]] },
 ];
 
+function botVoice(line, pitch = 0.65) {
+  try {
+    if (typeof speechSynthesis === 'undefined' || Save.settings.muted || speechSynthesis.speaking) return;
+    const u = new SpeechSynthesisUtterance(line);
+    u.pitch = pitch; u.rate = 1.15;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
 function buildBotVisual(kind) {
   const g = new THREE.Group();
   const color = kind === 'gold' ? 0xffe048 : kind === 'bomb' ? 0xff3b52 : kind === 'boss' ? 0xc84bff : 0x48d8ff;
@@ -21,16 +30,24 @@ function buildBotVisual(kind) {
   const r = kind === 'boss' ? .52 : .35;
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(r * .85, r, r * 1.3, 12), bodyMat);
   torso.position.y = r * .65; g.add(torso);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(r * 1.2, r * .9, r * 1.0), bodyMat);
-  head.position.y = r * 1.65; g.add(head);
+  const head = new THREE.Group(); head.position.y = r * 1.65; g.add(head);
+  head.add(new THREE.Mesh(new THREE.BoxGeometry(r * 1.2, r * .9, r * 1.0), bodyMat));
   for (const sx of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xffe448 : 0xffffff }));
-    eye.position.set(sx * r * .3, r * 1.7, r * .48); g.add(eye);
+    eye.position.set(sx * r * .3, r * .05, r * .48); head.add(eye);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(r * .22, r * .75, r * .22), bodyMat);
+    arm.position.set(sx * r * 1.05, r * .75, 0); arm.rotation.z = sx * .45; g.add(arm);
   }
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(r * .6, r * .16, r * .1), new THREE.MeshBasicMaterial({ color: 0x101420 }));
+  mouth.position.set(0, -r * .22, r * .48); head.add(mouth);
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, r * .7, 6), new THREE.MeshStandardMaterial({ color: 0xd0d8e8, metalness: .8 }));
-  ant.position.y = r * 2.35; g.add(ant);
+  ant.position.y = r * .7; head.add(ant);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(r * .18, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xff2840 : 0x78ff9a }));
-  bulb.position.y = r * 2.75; g.add(bulb);
+  bulb.position.y = r * 1.1; head.add(bulb);
+  g.userData.updateBot = t => {
+    head.rotation.z = Math.sin(t * 14) * .16;
+    mouth.scale.y = 0.8 + Math.abs(Math.sin(t * 18)) * 0.9;
+  };
   return g;
 }
 
@@ -93,8 +110,9 @@ export function createWhackABot(ctx) {
   function popBot(hole) {
     while (hole.holder.children.length) hole.holder.remove(hole.holder.children[0]);
     const isBoss = round % 3 === 0 && !holes.some(h => h.active && h.kind === 'boss') && Math.random() < .25;
+    const isBonus = round % 4 === 0;
     const r = Math.random();
-    const kind = isBoss ? 'boss' : r < .16 ? 'gold' : r < .32 ? 'bomb' : 'std';
+    const kind = isBoss ? 'boss' : isBonus ? (r < .55 ? 'gold' : 'std') : r < .18 ? 'gold' : r < .32 ? 'bomb' : 'std';
     hole.kind = kind;
     hole.hp = kind === 'boss' ? 3 : 1;
     hole.active = true;
@@ -103,6 +121,8 @@ export function createWhackABot(ctx) {
     hole.holder.add(buildBotVisual(kind));
     hole.holder.visible = true;
     Audio.sfx('pop', { vol: .35 });
+    if (kind === 'boss') botVoice('Mega bot online!', 0.5);
+    else if (kind === 'gold') botVoice('Golden bot!', 1.4);
   }
 
   function whackAt(wx, wz) {
@@ -135,6 +155,7 @@ export function createWhackABot(ctx) {
       fx.burst(new THREE.Vector3(target.x, .6, target.z), target.kind === 'gold' ? 0xffe048 : 0x3ff6ff, 18);
       fx.ring(new THREE.Vector3(target.x, .1, target.z), 0xff4fd8, 1.1);
       Audio.sfx(target.kind === 'gold' ? 'power' : 'hit');
+      if (target.kind === 'std' && whacks % 4 === 0) botVoice('Ouch! My circuits!', 0.75);
       hud();
     } else {
       combo = 0;
@@ -171,6 +192,7 @@ export function createWhackABot(ctx) {
       h.rise = Math.min(1, h.rise + dt * 7);
       h.holder.position.y = -.8 + h.rise * .85;
       h.holder.rotation.y = Math.sin(elapsed * 5 + h.x) * .25;
+      h.holder.children[0]?.userData?.updateBot?.(elapsed + h.x);
       h.timer -= dt;
       if (h.timer <= 0) { h.active = false; h.holder.visible = false; }
     }

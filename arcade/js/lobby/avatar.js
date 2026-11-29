@@ -3,15 +3,16 @@ import { model, Animator } from '../core/assets.js';
 
 export const AVATAR_OPTIONS = {
   genders: ['female', 'male'],
-  outfits: ['casual', 'longsleeve', 'skirt'],
-  hairStyles: ['default', 'short', 'long', 'ponytail', 'afro', 'cap'],
+  outfits: ['casual', 'longsleeve', 'skirt', 'cyber'],
+  hairStyles: ['default', 'short', 'long', 'ponytail', 'afro', 'cap', 'crown'],
   skinColors: ['#fde2c4', '#f5cba7', '#e5a65d', '#c68642', '#8d5524', '#5c3818'],
   hairColors: ['#211510', '#5a3825', '#c88a38', '#d94838', '#e8e0d0', '#3ff6ff', '#ff4fd8'],
   eyeColors: ['#2c5f8a', '#3d7a47', '#5a3825', '#1d1e26', '#7b48b8'],
   clothingColors: ['#e03c6e', '#2a4bd7', '#22b573', '#ff9f43', '#8b48e8', '#1f2937', '#f4f4f6'],
   pantsColors: ['#1b2238', '#2c3e50', '#3b2820', '#111827', '#4a5568', '#6b21a8'],
-  glasses: ['none', 'shades', 'round'],
-  jewelry: ['none', 'chain', 'earrings'],
+  shoesColors: ['#e03c6e', '#3ff6ff', '#ffe448', '#1f2937', '#f4f4f6'],
+  glasses: ['none', 'shades', 'round', 'vr'],
+  jewelry: ['none', 'chain', 'earrings', 'star'],
 };
 
 function attachAccessories(root, cfg) {
@@ -52,9 +53,23 @@ function attachAccessories(root, cfg) {
       const brim = new THREE.Mesh(new THREE.BoxGeometry(hr * 1.5, hr * 0.16, hr * 0.9), capMat);
       brim.position.set(0, hr * 0.48, hr * 0.85);
       acc.add(brim);
+    } else if (cfg.hairStyle === 'crown') {
+      const crown = new THREE.Mesh(
+        new THREE.CylinderGeometry(hr * 0.95, hr * 0.8, hr * 0.55, 6),
+        new THREE.MeshStandardMaterial({ color: 0xffd24c, emissive: 0x604000, metalness: .9, roughness: .2 })
+      );
+      crown.position.set(0, hr * 0.95, 0);
+      acc.add(crown);
     }
 
-    if (cfg.glasses === 'shades' || cfg.glasses === 'round') {
+    if (cfg.glasses === 'vr') {
+      const visor = new THREE.Mesh(
+        new THREE.BoxGeometry(hr * 1.65, hr * 0.45, hr * 0.35),
+        new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false })
+      );
+      visor.position.set(0, hr * 0.25, hr * 0.98);
+      acc.add(visor);
+    } else if (cfg.glasses === 'shades' || cfg.glasses === 'round') {
       const frameMat = new THREE.MeshStandardMaterial({ color: 0x181822, metalness: .6, roughness: .2 });
       const lensMat = cfg.glasses === 'shades'
         ? new THREE.MeshPhysicalMaterial({ color: 0x101824, metalness: .8, roughness: .1 })
@@ -85,14 +100,19 @@ function attachAccessories(root, cfg) {
     head.add(acc);
   }
 
-  if (neck && cfg.jewelry === 'chain') {
+  if (neck && (cfg.jewelry === 'chain' || cfg.jewelry === 'star')) {
     const scaleNorm = neck.getWorldScale(new THREE.Vector3()).y || 1;
     const k = 1 / scaleNorm;
-    const gold = new THREE.MeshStandardMaterial({ color: 0xffd24c, metalness: .9, roughness: .2 });
+    const gold = new THREE.MeshStandardMaterial({ color: cfg.jewelry === 'star' ? 0x3ff6ff : 0xffd24c, emissive: cfg.jewelry === 'star' ? 0x186088 : 0, metalness: .9, roughness: .2 });
     const chain = new THREE.Mesh(new THREE.TorusGeometry(0.11 * k, 0.015 * k, 6, 16), gold);
     chain.rotation.x = Math.PI / 2 + 0.3;
     chain.position.set(0, 0.04 * k, 0.04 * k);
     neck.add(chain);
+    if (cfg.jewelry === 'star') {
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.038 * k, 0), new THREE.MeshBasicMaterial({ color: 0xffe448, toneMapped: false }));
+      star.position.set(0, -0.02 * k, 0.14 * k);
+      neck.add(star);
+    }
   }
 
   if (hips && cfg.outfit === 'skirt') {
@@ -117,6 +137,7 @@ export async function loadCustomAvatar(raw = {}) {
     eyeColor: raw.eyeColor || '#2c5f8a',
     clothingColor: raw.clothingColor || '#e03c6e',
     pantsColor: raw.pantsColor || '#1b2238',
+    shoesColor: raw.shoesColor || '#e03c6e',
     glasses: AVATAR_OPTIONS.glasses.includes(raw.glasses) ? raw.glasses : 'none',
     jewelry: AVATAR_OPTIONS.jewelry.includes(raw.jewelry) ? raw.jewelry : 'none',
   };
@@ -137,8 +158,9 @@ export async function loadCustomAvatar(raw = {}) {
       if (n === 'skin') m.color.set(cfg.skinColor);
       else if (n === 'hair') m.color.set(cfg.hairColor);
       else if (n === 'eyes') m.color.set(cfg.eyeColor);
-      else if (n === 'shirt') m.color.set(cfg.clothingColor);
+      else if (n === 'shirt') { m.color.set(cfg.clothingColor); if (cfg.outfit === 'cyber') { m.emissive?.set(cfg.clothingColor); m.emissiveIntensity = 0.28; } }
       else if (n === 'pants') m.color.set(cfg.pantsColor);
+      else if (n === 'shoes') m.color.set(cfg.shoesColor);
       else if (cfg.gender === 'female') {
         // Female avatar.glb uses a single baked texture; subtly tint toward clothing color
         m.color.set('#ffffff').lerp(new THREE.Color(cfg.clothingColor), 0.18);
