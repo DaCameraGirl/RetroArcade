@@ -1,6 +1,19 @@
 # RetroArcade 3D implementation status
 
-## 2026-11-28 Phase 4 Level Diversity & 15th Cabinet (Whack-A-Bot) Checkpoint
+## 2026-11-28 Garden of Doom Major Gameplay & Visual Overhaul (`arcade-3d`)
+
+- **12 Killer Garden Plants** (`arcade/js/games/doom/data.js`, `arcade/js/games/doom/models.js`, `arcade/js/games/garden_of_doom.js`):
+  - `Savage Sunflower` (sun + melee bite with teeth), `Killer Cactus` (shades + piercing spikes), `Frost Fern` (55% chill), `Venus Doomtrap` (swallows non-bosses whole), `Toxic Mushroom` (poison clouds), `Electric Orchid` (3-target chain lightning), `Vampire Rose` (lifesteal fangs), `Coconut Crusher` (rolling bowling coconuts + knockback), `Thorn Ivy` (roots/immobilizes zombies), `Jalapeno Inferno` (full-lane firestorm), `Pumpkin Cannon` (3x3 explosive pumpkin carnage), `Angry Watermelon` (heavy splash + knockback), each with 3-tier upgrades.
+- **6 Worlds x 5 Levels = 30 Unique Levels & 8 Mission Types**:
+  - Worlds: `Suburban Backyard`, `Haunted Cemetery`, `Abandoned Farm`, `Toxic Swamp`, `Midnight Carnival`, `Zombie Apocalypse`, each with unique scenery, hazards, and giant bosses + `g-doom-boss` music (`arcade/js/core/audio.js`).
+  - Missions: `Garden Defense`, `Rescue Mission` (protect garden gnomes), `Zombie Stampede` (hardware-scaled fast horde), `Survival Onslaught`, `Boss Battle`, `Garden Takeover` (destructible zombie outposts), `Limited Resources`, `Midnight Massacre` (cursor spotlight in darkness), and `Mystery Seeds`.
+  - Comedic zombie damage: zombies drop their trousers at <=55% HP to reveal polka-dot boxers.
+- **Verified Automated Suites (all passing, 0 errors, 60 FPS across 15 cabinets)**:
+  - `tests/arcade3d-doom-worlds.mjs` (6 worlds, 6 bosses, 12 plants, `qa/arcade3d/doom-worlds-contact-sheet.png`, `qa/arcade3d/doom-gameplay.webm`)
+  - `tests/arcade3d-diversity.mjs` (30 Feather Fury + 30 Garden of Doom + 4 Girder Gauntlet unique levels)
+  - `tests/arcade3d.mjs`, `tests/arcade3d-phase2.mjs`, `tests/arcade3d-campaign60.mjs`, `tests/arcade3d-camera.mjs`, `tests/lounge3d.mjs`
+
+## 2026-11-28 Phase 4 Level Diversity & 15th Cabinet (Whack-A-Bot) Checkpoint (`90a6413`)
 
 - **Whack-A-Bot (15th Cabinet)** (`arcade/js/games/whack_a_bot.js`): Added 3D whack-a-mole arcade table with 4 rotating board layouts (`Classic 3×3`, `Twin Banks 3×4`, `Diamond Ring`, `Overdrive 4×4`), standard/gold/bomb/boss bots, mechanical neon mallet swings, combo multipliers (`×1`–`×5`), difficulty scaling, `g-whack` soundtrack, and cabinet side/marquee art (`qa/arcade3d/whack-a-bot.png`).
 - **Level Diversity Overhaul**:
