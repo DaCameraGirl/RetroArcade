@@ -56,7 +56,9 @@ export function createSwarmStrike(ctx) {
   const hull = new THREE.Mesh(new THREE.ConeGeometry(.38, .9, 6), new THREE.MeshStandardMaterial({ color: 0xe6f2ff, metalness: .6, roughness: .22 }));
   hull.rotation.x = -Math.PI / 2; fighter.add(hull);
   const wingman = new THREE.Group(); wingman.position.set(.68, 0, 0); wingman.visible = false; fighter.add(wingman);
-  const fighterGlow = glowSprite('#ffe23f', 1.2, .35); fighterGlow.position.z = .35; fighter.add(fighterGlow);
+  const fighterGlow = glowSprite('#ffe23f', 1.4, .4); fighterGlow.position.z = .35; fighter.add(fighterGlow);
+  const fighterShield = new THREE.Mesh(new THREE.SphereGeometry(.72, 16, 12), new THREE.MeshBasicMaterial({ color: 0x62f7ff, transparent: true, opacity: .28, wireframe: true }));
+  fighterShield.visible = false; fighter.add(fighterShield);
   let disposed = false;
   model('ship_b', { height: .65 }).then(fig => {
     if (disposed) return; fig.traverse(o => { o.userData.sharedAsset = true; });
@@ -155,6 +157,7 @@ export function createSwarmStrike(ctx) {
     fighter.position.x = clamp(fighter.position.x + ax * dt * 6.8, -6.3, twin ? 5.6 : 6.3);
     fighter.rotation.z = -ax * .28;
     wingman.visible = twin;
+    fighterShield.visible = invulnerable > 0;
     fighter.visible = invulnerable <= 0 || Math.floor(elapsed * 12) % 2 === 0;
     if (Input.down('fire') || Input.pointer.clicked) fire();
 

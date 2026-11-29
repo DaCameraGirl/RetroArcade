@@ -6,7 +6,7 @@ const DEFAULT = () => ({
   boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], plays: {},
   settings: {
     preset: null, cam: 'third', crt: true, view: null, sens: 1,
-    volumes: {}, master: 0.9, muted: false, track: 'neon-drive', jukeboxOn: true,
+    volumes: {}, master: 0.9, muted: false, difficulty: 'arcade', track: 'neon-drive', jukeboxOn: true,
     avatar: { gender: 'female', outfit: 'casual', hairStyle: 'long', skinColor: '#e5a65d', hairColor: '#3b2417', eyeColor: '#2c5f8a', clothingColor: '#e03c6e', pantsColor: '#1b2238', glasses: 'none', jewelry: 'none' },
   },
 });
@@ -37,6 +37,7 @@ function load() {
     volumes: obj(s.volumes),
     master: Math.min(1, Math.max(0, num(s.master, 0.9))),
     muted: s.muted === true,
+    difficulty: ['normal', 'arcade', 'hard'].includes(s.difficulty) ? s.difficulty : 'arcade',
     track: typeof s.track === 'string' ? s.track : 'neon-drive',
     jukeboxOn: s.jukeboxOn !== false,
     avatar: { ...d.settings.avatar, ...obj(s.avatar) },

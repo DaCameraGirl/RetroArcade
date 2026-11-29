@@ -13,7 +13,7 @@ export function createPyramidPogo(ctx) {
   scene.add(new THREE.HemisphereLight(0xb2c8ff, 0x261248, 2.3));
   const sun = new THREE.DirectionalLight(0xffe0ff, 2); sun.position.set(-5, 10, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
-  camera.position.set(0, 7.6, 13.8); camera.lookAt(0, .6, .2);
+  camera.position.set(0, 6.4, 11.4); camera.lookAt(0, .5, .2);
 
   // Floating starfield & clouds under the pyramid.
   const stars = new Float32Array(900);
@@ -28,11 +28,11 @@ export function createPyramidPogo(ctx) {
   const player = new THREE.Group(); scene.add(player);
   const fallback = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffe23f })); fallback.position.y = .3; player.add(fallback);
   let pAnim = null, disposed = false;
-  model('rabbit', { height: .85 }).then(fig => {
+  model('rabbit', { height: 1.15 }).then(fig => {
     if (disposed) return; fig.traverse(o => { o.userData.sharedAsset = true; });
     player.add(fig); fallback.visible = false; pAnim = new Animator(fig); pAnim.play('Idle');
   }).catch(() => {
-    model('rabbit_static', { height: .85 }).then(fig => { if (disposed) return; fig.traverse(o => { o.userData.sharedAsset = true; }); player.add(fig); fallback.visible = false; }).catch(() => {});
+    model('rabbit_static', { height: 1.15 }).then(fig => { if (disposed) return; fig.traverse(o => { o.userData.sharedAsset = true; }); player.add(fig); fallback.visible = false; }).catch(() => {});
   });
 
   const cubeGeo = new THREE.BoxGeometry(1.22, .68, 1.22);
@@ -60,7 +60,7 @@ export function createPyramidPogo(ctx) {
       cube.hits++;
       cube.pad.material.color.set(cube.hits >= cube.targetHits ? '#ffe45c' : '#ff6af0');
       cube.pad.material.emissive.set(cube.hits >= cube.targetHits ? '#9e6200' : '#701066');
-      score += 50; fx.burst(target, 0xffe45c, 8); ctx.hud({ score });
+      score += 50; fx.burst(target, 0xffe45c, 10); fx.ring(target, 0xffe45c, .9); ctx.hud({ score });
       if (score >= 10000) ctx.achieve(`${id}:score`);
     }
   }

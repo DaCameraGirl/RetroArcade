@@ -36,8 +36,10 @@ export function createRockDrift(ctx) {
   const ship = new THREE.Group(); ship.position.set(0, .35, 0); scene.add(ship);
   const hull = new THREE.Mesh(new THREE.ConeGeometry(.34, .85, 5), new THREE.MeshStandardMaterial({ color: 0xffb43f, metalness: .5, roughness: .25 }));
   hull.rotation.x = -Math.PI / 2; ship.add(hull);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(.14, .48, 8), new THREE.MeshBasicMaterial({ color: 0xff9d3b, toneMapped: false }));
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(.16, .56, 8), new THREE.MeshBasicMaterial({ color: 0xff9d3b, toneMapped: false }));
   flame.rotation.x = Math.PI / 2; flame.position.z = .55; flame.visible = false; ship.add(flame);
+  const shipShield = new THREE.Mesh(new THREE.SphereGeometry(.65, 14, 10), new THREE.MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: .32, wireframe: true }));
+  shipShield.visible = false; ship.add(shipShield);
   let disposed = false;
   model('ship_a', { height: .62 }).then(fig => {
     if (disposed) return; fig.traverse(o => { o.userData.sharedAsset = true; });
@@ -118,6 +120,7 @@ export function createRockDrift(ctx) {
     vx *= .99; vz *= .99;
     ship.rotation.y = facing;
     ship.position.x += vx * dt; ship.position.z += vz * dt; wrap(ship);
+    shipShield.visible = invincible > 0;
     ship.visible = invincible <= 0 || Math.floor(elapsed * 14) % 2 === 0;
     if (Input.pressed('alt')) {
       fx.ring(ship.position, 0x7a5cff, 1.4);

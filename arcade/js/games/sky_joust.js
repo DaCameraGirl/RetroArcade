@@ -74,6 +74,7 @@ function buildKnightRider(birdColor, armorColor, plumeColor) {
   g.userData.wings = wings;
   g.userData.tail = tail;
   g.userData.rider = rider;
+  g.scale.setScalar(1.28);
   return g;
 }
 
@@ -163,14 +164,15 @@ export function createSkyJoust(ctx) {
   let vy = 0, hx = -4, hy = 2;
 
   function hud() { ctx.hud({ score, hi: Save.hi(id), level: `WAVE ${level}`, lives: '♥'.repeat(Math.max(0, lives)), title: 'SKY JOUST' }); }
-  function spawnEnemy() {
-    const [bc, ac, pc] = enemyPalettes[enemies.length % enemyPalettes.length];
+  function spawnEnemy(isBoss = false) {
+    const [bc, ac, pc] = isBoss ? [0x3b1848, 0xffe048, 0xff2850] : enemyPalettes[enemies.length % enemyPalettes.length];
     const mesh = buildKnightRider(bc, ac, pc);
+    if (isBoss) mesh.scale.setScalar(1.75);
     const side = Math.random() < .5 ? -1 : 1;
     mesh.position.set(side * 7.2, 1 + Math.random() * 3.5, 0);
-    mesh.scale.x = -side;
+    mesh.scale.x = (isBoss ? 1.75 : 1.28) * -side;
     scene.add(mesh);
-    enemies.push({ mesh, vx: -side * (1.6 + level * .18 + Math.random() * .5), vy: 0, flapTimer: .4 + Math.random() * .8, alive: true });
+    enemies.push({ mesh, vx: -side * (1.6 + level * .18 + Math.random() * .5), vy: 0, flapTimer: .4 + Math.random() * .8, hp: isBoss ? 3 : 1, boss: isBoss, alive: true });
   }
   function spawnEgg(x, y) {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 10), new THREE.MeshPhysicalMaterial({ color: 0xffeeb0, roughness: .25, clearcoat: 1 }));
@@ -181,7 +183,7 @@ export function createSkyJoust(ctx) {
     for (const e of enemies) scene.remove(e.mesh); enemies = [];
     for (const e of eggs) scene.remove(e.mesh); eggs = [];
     const count = Math.min(8, 3 + level);
-    for (let i = 0; i < count; i++) setTimeout(() => { if (state === 'playing') spawnEnemy(); }, i * 650);
+    for (let i = 0; i < count; i++) setTimeout(() => { if (state === 'playing') spawnEnemy(level % 3 === 0 && i === count - 1); }, i * 650);
     hud(); Audio.sfx('levelup');
   }
   function onPlatform(px, py) {
@@ -225,12 +227,16 @@ export function createSkyJoust(ctx) {
       e.mesh.scale.x = e.vx > 0 ? 1 : -1;
       e.mesh.userData.wings?.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * Math.sin(elapsed * 11 + e.mesh.position.x) * (e.vy > 1 ? .55 : .18); });
       const dx = Math.abs(hx - e.mesh.position.x), dy = hy - e.mesh.position.y;
-      if (dx < .6 && Math.abs(dy) < .6) {
+      if (dx < .65 && Math.abs(dy) < .65) {
         if (dy > .15) {
-          e.alive = false; e.mesh.visible = false; score += 150 + level * 25;
-          Audio.sfx('hit'); fx.explosion(e.mesh.position, 0xff80a0, .65);
-          spawnEgg(e.mesh.position.x, e.mesh.position.y); vy = 3.6; ctx.hud({ score });
-          if (score >= 15000) ctx.achieve(`${id}:score`);
+          e.hp--;
+          if (e.hp > 0) { vy = 4.2; e.vy = -2; Audio.sfx('brick'); fx.burst(e.mesh.position, 0xffe048, 12); }
+          else {
+            e.alive = false; e.mesh.visible = false; score += (e.boss ? 500 : 150) + level * 25;
+            Audio.sfx('hit'); fx.explosion(e.mesh.position, 0xff80a0, .65);
+            spawnEgg(e.mesh.position.x, e.mesh.position.y); vy = 3.6; ctx.hud({ score });
+            if (score >= 15000) ctx.achieve(`${id}:score`);
+          }
         } else if (dy < -.15) hurt();
         else { e.vx *= -1; vy = 2.2; e.vy = 2.2; fx.burst(hero.position, 0xffe478, 10); }
       }

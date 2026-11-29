@@ -52,7 +52,8 @@ export const UI = {
       <div class="row">Music <input type="range" min="0" max="1" step="0.05" value="${v.music}" data-vol="music"></div>
       <div class="row">Effects <input type="range" min="0" max="1" step="0.05" value="${v.sfx}" data-vol="sfx"></div>
       <div class="row">Audio <button class="mbtn" data-act="mute" style="padding:8px 12px">${s.muted ? 'UNMUTE' : 'MUTE'}</button></div>
-      <h3>GRAPHICS</h3>
+      <h3>GAMEPLAY & GRAPHICS</h3>
+      <div class="row">Difficulty ${seg('difficulty', ['normal', 'arcade', 'hard'], s.difficulty || 'arcade')}</div>
       <div class="row">Preset ${seg('preset', PRESET_NAMES, this.app.renderer.presetName)}</div>
       <div class="row">CRT filter ${seg('crt', ['on', 'off'], s.crt ? 'on' : 'off')}</div>
       <div class="row">Game view ${seg('view', ['cabinet', 'full'], this.app.viewMode())}</div>
@@ -84,6 +85,7 @@ export const UI = {
       const v = b.dataset.v, name = seg.dataset.seg;
       Audio.sfx('select');
       if (name === 'preset') { Save.setSetting('preset', v); this.app.setPreset(v); }
+      if (name === 'difficulty') { Save.setSetting('difficulty', v); }
       if (name === 'crt') { Save.setSetting('crt', v === 'on'); this.app.applyCrt(); }
       if (name === 'view') { Save.setSetting('view', v); this.app.setViewMode(v); }
       if (name === 'cam') { Save.setSetting('cam', v); this.app.setCamMode(v); }

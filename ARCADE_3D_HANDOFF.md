@@ -1,5 +1,15 @@
 # RetroArcade 3D implementation status
 
+## 2026-11-28 Phase 3 Character Quality, Gameplay Depth & 60-Level Verification
+
+- **Garden of Doom** (`arcade/js/games/garden_of_doom.js`): Expressive 3D plant characters (eyes, eyebrows, leaves, stems, silhouettes, idle/attack-recoil/hurt animations), 3-tier plant upgrades on occupied tiles (`75`/`150` sun, golden crown + faster/twin/triple fire), larger animated GLB creatures (`monster`, `emperor_scorpion`, `gator`) with floating HP bars, icy frost shells when chilled, spin-shrink defeat animations, custom crowned bosses every 5th level with minion summons, and 3 10-level biomes (Sunny Meadow, Sunset Patio, Midnight Graveyard).
+- **Feather Fury** (`arcade/js/games/feather_fury.js`): Larger expressive birds with bellies/wings/tail feathers, expressive pig-goblin targets with ears, and slingshot elastic rubber bands across 30 levels.
+- **Sky Joust** (`arcade/js/games/sky_joust.js`): 1.28× armored knight riders + articulated feathered birds and every-3rd-wave 1.75× Dread Knight Bosses (`hp: 3`).
+- **Pyramid Pogo** (`arcade/js/games/pyramid_pogo.js`): Closer camera framing (`0, 6.4, 11.4`), larger 1.15m rabbit, coiled 3D spring-serpent & spiked enemies, and tile activation rings.
+- **Space & Vehicle Games** (`swarm_strike.js`, `rock_drift.js`): Shield rings during invulnerability, thruster glow, and animated `lionfish` boss-row models.
+- **Difficulty Selection**: Added `normal`, `arcade`, `hard` difficulty setting in `arcade/js/core/save.js` and `arcade/js/core/ui.js`.
+- **60-Level Campaign Coverage**: `tests/arcade3d-campaign60.mjs` passed (`pass: true`, all 30 Garden of Doom levels planted + 5 mowers verified; all 30 Feather Fury levels launched + structures/targets verified; 0 errors).
+
 ## 2026-11-28 Phase 2 Visual, Rigged Avatar & Verification Checkpoint
 
 - **Rigged Male & Female Avatars + Live 3D Preview**: Replaced the primitive cylinder/box avatar with skeletal-rigged Quaternius/GLB_FACTORY human models (`avatar.glb` for female, `avatar_male.glb` and `avatar_male_long.glb` for male with tintable `Shirt`/`Pants`/`Skin`/`Hair`/`Eyes` materials) in `arcade/js/lobby/avatar.js` and `arcade/js/lobby/player.js`. Added `AVATAR` modal in `arcade/js/core/ui.js` with a live drag-to-rotate 3D preview canvas, outfits (`casual`, `longsleeve`, `skirt`), hairstyles, glasses, jewelry, and color swatches. Verified in `qa/arcade3d/avatar-female.png` and `qa/arcade3d/avatar-male.png`.

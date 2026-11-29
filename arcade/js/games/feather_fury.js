@@ -35,37 +35,46 @@ function saveProgress(p) {
 
 function buildBirdMesh(type) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.SphereGeometry(type.radius, 14, 10), new THREE.MeshPhysicalMaterial({ color: type.color, roughness: .28, clearcoat: .7 }));
+  const r = type.radius * 1.25;
+  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshPhysicalMaterial({ color: type.color, roughness: .26, clearcoat: .75 }));
   g.add(body);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(type.radius * .35, type.radius * .75, 6), new THREE.MeshStandardMaterial({ color: 0xffb838, roughness: .4 }));
-  beak.rotation.z = -Math.PI / 2; beak.position.set(type.radius * .95, -type.radius * .08, 0); g.add(beak);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(r * .75, 12, 8), new THREE.MeshStandardMaterial({ color: 0xf6eedc, roughness: .5 }));
+  belly.position.set(.05, -r * .25, 0); g.add(belly);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(r * .34, r * .8, 6), new THREE.MeshStandardMaterial({ color: 0xffb838, roughness: .4 }));
+  beak.rotation.z = -Math.PI / 2; beak.position.set(r * .98, -r * .06, 0); g.add(beak);
   for (const sz of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(type.radius * .22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    eye.position.set(type.radius * .65, type.radius * .22, sz * type.radius * .35); g.add(eye);
-    const pup = new THREE.Mesh(new THREE.SphereGeometry(type.radius * .11, 6, 4), new THREE.MeshBasicMaterial({ color: 0x111 }));
-    pup.position.set(type.radius * .8, type.radius * .22, sz * type.radius * .38); g.add(pup);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .23, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(r * .65, r * .22, sz * r * .36); g.add(eye);
+    const pup = new THREE.Mesh(new THREE.SphereGeometry(r * .12, 6, 4), new THREE.MeshBasicMaterial({ color: 0x111 }));
+    pup.position.set(r * .82, r * .22, sz * r * .39); g.add(pup);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(r * .9, r * .14, r * .45), new THREE.MeshStandardMaterial({ color: type.color }));
+    wing.position.set(-r * .1, 0, sz * r * .95); wing.rotation.y = sz * -.3; g.add(wing);
   }
-  const crest = new THREE.Mesh(new THREE.ConeGeometry(type.radius * .22, type.radius * .65, 6), new THREE.MeshStandardMaterial({ color: type.accent }));
-  crest.position.set(-type.radius * .1, type.radius * 1.05, 0); g.add(crest);
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(r * .24, r * .7, 6), new THREE.MeshStandardMaterial({ color: type.accent }));
+  crest.position.set(-r * .1, r * 1.08, 0); g.add(crest);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(r * .7, r * .12, r * .4), new THREE.MeshStandardMaterial({ color: 0x1b1d28 }));
+  tail.position.set(-r * 1.05, r * .05, 0); g.add(tail);
   return g;
 }
 
 function buildTargetMesh(isBoss) {
   const g = new THREE.Group();
-  const r = isBoss ? .42 : .3;
-  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshPhysicalMaterial({ color: 0x5be255, roughness: .3, clearcoat: .6 }));
+  const r = (isBoss ? .48 : .36);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshPhysicalMaterial({ color: 0x5be255, roughness: .28, clearcoat: .65 }));
   g.add(body);
-  const snout = new THREE.Mesh(new THREE.CylinderGeometry(r * .42, r * .45, r * .28, 10), new THREE.MeshStandardMaterial({ color: 0x8ef57a }));
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(r * .44, r * .48, r * .28, 12), new THREE.MeshStandardMaterial({ color: 0x92fa7e }));
   snout.rotation.z = Math.PI / 2; snout.position.set(-r * .85, -r * .05, 0); g.add(snout);
   for (const sz of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    eye.position.set(-r * .6, r * .25, sz * r * .45); g.add(eye);
-    const pup = new THREE.Mesh(new THREE.SphereGeometry(r * .1, 6, 4), new THREE.MeshBasicMaterial({ color: 0x111 }));
-    pup.position.set(-r * .75, r * .25, sz * r * .48); g.add(pup);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(-r * .6, r * .25, sz * r * .46); g.add(eye);
+    const pup = new THREE.Mesh(new THREE.SphereGeometry(r * .11, 6, 4), new THREE.MeshBasicMaterial({ color: 0x111 }));
+    pup.position.set(-r * .78, r * .25, sz * r * .48); g.add(pup);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshStandardMaterial({ color: 0x4cc446 }));
+    ear.position.set(-r * .1, r * .88, sz * r * .55); g.add(ear);
   }
   if (isBoss) {
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(.24, .32, 6), new THREE.MeshStandardMaterial({ color: 0xffe048, metalness: .7, roughness: .2 }));
-    crown.position.y = r * 1.1; g.add(crown);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(.26, .36, 6), new THREE.MeshStandardMaterial({ color: 0xffe048, metalness: .75, roughness: .2 }));
+    crown.position.y = r * 1.15; g.add(crown);
   }
   return g;
 }
@@ -134,6 +143,8 @@ export function createFeatherFury(ctx) {
   for (const sz of [-1, 1]) {
     const fork = new THREE.Mesh(new THREE.CylinderGeometry(.055, .085, .68, 8), slingMat);
     fork.position.set(SLING_X, 1.32, sz * .2); fork.rotation.x = sz * .32; scene.add(fork);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .42, 6), new THREE.MeshStandardMaterial({ color: 0x3b1f14, roughness: .8 }));
+    band.position.set(SLING_X - .14, 1.48, sz * .16); band.rotation.z = Math.PI / 2; scene.add(band);
   }
 
   const dots = [];
