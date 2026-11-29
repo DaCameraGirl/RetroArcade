@@ -20,6 +20,12 @@
   <div id="game-grid" class="cabinet-grid"></div>
   <a class="arcade-3d-entry" href="arcade/">ENTER THE 3D ARCADE <span>11 neon cabinets · jukebox · prizes</span></a>
   <p class="arcade-hint">Pick a floor and play</p>
+  <div class="pulse-footer" aria-label="Visitor counts">
+    <span class="pulse-counter" data-pulse="visitors" hidden>Estimated players <b data-pulse-value></b></span>
+    <span class="pulse-counter" data-pulse="visits" hidden>Visits <b data-pulse-value></b></span>
+    <span class="pulse-counter" data-pulse="live" hidden>Playing now <b data-pulse-value></b></span>
+    <a class="pulse-privacy" href="https://cheetah-pulse.dacameragirl-studio.workers.dev/privacy" rel="noopener" target="_blank">counter privacy</a>
+  </div>
 </div>
 
 <!-- Play area -->
@@ -71,5 +77,6 @@
 <script src="games/poker/draw-table.js?v=controls-audio-cardfix-1"></script>
 <script src="games/poker/room.js?v=controls-audio-cardfix-1"></script>
 <script src="games.js?v=controls-audio-cardfix-1"></script>
+<script async src="pulse.js" data-app="retroarcade" data-endpoint="https://cheetah-pulse.dacameragirl-studio.workers.dev"></script>
 </body>
 </html>
