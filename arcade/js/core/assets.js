@@ -170,9 +170,11 @@ export class Animator {
       if (r.tail) r.tail.rotation.y = Math.sin(t * 5) * 0.25;
       if (r.torso) r.torso.position.y += Math.sin(t * 4) * 0.0004;
       r.spikes.forEach((s, i) => { s.rotation.z = Math.sin(t * 5 + i * 0.5) * 0.16; });
+      this.obj.userData.faceRig?.update?.(dt, this.name);
       return;
     }
     this.mixer.update(dt);
+    this.obj.userData.faceRig?.update?.(dt, this.name);
   }
 }
 

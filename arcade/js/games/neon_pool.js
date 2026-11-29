@@ -41,6 +41,22 @@ const BOT_PROFILES = {
   expert: { label: 'Expert', jitter: 0.006, powerJitter: 0.02, think: 0.55, smartPlace: true },
 };
 
+function makeFeltTexture() {
+  return canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#e6eee9';
+    g.fillRect(0, 0, w, h);
+    // Fine smooth billiard baize micro-nap
+    for (let y = 0; y < h; y += 2) {
+      for (let x = 0; x < w; x += 2) {
+        const n = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 + 1) % 1;
+        const v = 224 + Math.floor((n - 0.5) * 14);
+        g.fillStyle = `rgb(${v},${v + 3},${v + 1})`;
+        g.fillRect(x, y, 2, 2);
+      }
+    }
+  }, 6);
+}
+
 function makeBallTexture(num) {
   return canvasTexture(256, 128, (g, w, h) => {
     const col = BALL_HEX[num] || '#fff';
@@ -53,15 +69,17 @@ function makeBallTexture(num) {
     }
     if (num >= 9) {
       g.fillStyle = '#f8fafc'; g.fillRect(0, 0, w, h);
-      g.fillStyle = col; g.fillRect(0, h * 0.24, w, h * 0.52);
+      g.fillStyle = col; g.fillRect(0, h * 0.20, w, h * 0.60);
     } else {
       g.fillStyle = col; g.fillRect(0, 0, w, h);
     }
     for (const cx of [w * 0.25, w * 0.75]) {
-      g.fillStyle = '#f8fafc';
-      g.beginPath(); g.arc(cx, h * 0.5, 22, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#111827';
-      g.font = 'bold 24px sans-serif';
+      g.beginPath(); g.arc(cx, h * 0.5, 26, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f8fafc';
+      g.beginPath(); g.arc(cx, h * 0.5, 24, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#111827';
+      g.font = 'bold 28px sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(String(num), cx, h * 0.52);
     }
@@ -84,14 +102,62 @@ export function createNeonPool(ctx) {
   camera.position.copy(camTargetPos);
   camera.lookAt(camTargetLook);
 
-  // Table meshes
-  const feltMat = pbr('laminate', { color: 0x126b48, roughness: .86 });
+  // Billiards Room Environment
+  const roomFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 34),
+    pbr('wood', { color: 0x2b1d14, roughness: 0.72 })
+  );
+  roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -1.35; scene.add(roomFloor);
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x161224, roughness: 0.85 });
+  const wainscotMat = pbr('wood', { color: 0x2f1b12, roughness: 0.65 });
+  for (const [wx, wz, ww, wd, ry] of [
+    [0, -10.5, 24, .3, 0], [-11, 0, .3, 22, 0], [11, 0, .3, 22, 0],
+  ]) {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(ww, 7.5, wd), wallMat);
+    w.position.set(wx, 2.4, wz); scene.add(w);
+    const wain = new THREE.Mesh(new THREE.BoxGeometry(ww + .04, 1.5, wd + .04), wainscotMat);
+    wain.position.set(wx, -.6, wz); scene.add(wain);
+  }
+  // Overhead 3-shade billiards pendant light rig (high enough not to block 3/4 camera)
+  const lightBar = new THREE.Mesh(new THREE.BoxGeometry(2.8, .08, .12), new THREE.MeshStandardMaterial({ color: 0xd4a024, metalness: 0.8, roughness: 0.25 }));
+  lightBar.position.set(0, 6.6, -2.5); scene.add(lightBar);
+  for (const lz of [-4.2, -2.5, -.8]) {
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(.48, .36, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.3, side: THREE.DoubleSide }));
+    shade.position.set(0, 6.35, lz); scene.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false }));
+    bulb.position.set(0, 6.26, lz); scene.add(bulb);
+  }
+  // Wall cue rack & decorative neon sign on back wall
+  const signBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, .85, .12), new THREE.MeshStandardMaterial({ color: 0x0b1022, roughness: 0.4 }));
+  signBack.position.set(0, 2.8, -10.25); scene.add(signBack);
+  const signRim = new THREE.Mesh(new THREE.BoxGeometry(3.9, .95, .08), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false }));
+  signRim.position.set(0, 2.8, -10.3); scene.add(signRim);
+  for (let i = 0; i < 4; i++) {
+    const spare = new THREE.Mesh(new THREE.CylinderGeometry(.02, .04, 2.6, 8), pbr('wood', { color: 0xc89050 }));
+    spare.position.set(-5.8 + i * .35, .6, -10.18); scene.add(spare);
+  }
+
+  // Table cabinet apron & sculpted legs
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(TW + .68, .55, TD + .68), pbr('wood', { color: 0x3b1f10, roughness: 0.5 }));
+  apron.position.y = -.42; scene.add(apron);
+  const legMat = pbr('wood', { color: 0x2b160c, roughness: 0.55 });
+  for (const [lx, lz] of [[-TW / 2 - .05, -TD / 2 - .05], [TW / 2 + .05, -TD / 2 - .05], [-TW / 2 - .05, TD / 2 + .05], [TW / 2 + .05, TD / 2 + .05]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.22, .16, .95, 12), legMat);
+    leg.position.set(lx, -.92, lz); scene.add(leg);
+  }
+
+  // Realistic woven billiard felt
+  const feltTex = makeFeltTexture();
+  const feltMat = new THREE.MeshStandardMaterial({ map: feltTex, color: 0x16784e, roughness: .94, metalness: 0.0 });
   const felt = new THREE.Mesh(new THREE.BoxGeometry(TW, .2, TD), feltMat);
   felt.position.y = -.1; scene.add(felt);
 
-  // Headstring line
-  const headLine = new THREE.Mesh(new THREE.PlaneGeometry(TW - .1, .018), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .28 }));
+  // Headstring line & foot spot
+  const headLine = new THREE.Mesh(new THREE.PlaneGeometry(TW - .1, .018), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .32 }));
   headLine.rotation.x = -Math.PI / 2; headLine.position.set(0, .003, 2.1); scene.add(headLine);
+  const footSpot = new THREE.Mesh(new THREE.CircleGeometry(.04, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 }));
+  footSpot.rotation.x = -Math.PI / 2; footSpot.position.set(0, .003, -1.8); scene.add(footSpot);
 
   const railMat = pbr('wood', { color: 0x5c341a });
   const rails = [];
@@ -99,12 +165,26 @@ export function createNeonPool(ctx) {
     const r = new THREE.Mesh(new THREE.BoxGeometry(w, .38, d), railMat);
     r.position.set(x, .08, z); scene.add(r); rails.push(r);
   }
+  // Diamond rail sights
+  const sightMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.4, roughness: 0.25 });
+  for (const sx of [-TW / 2 - .22, TW / 2 + .22]) {
+    for (const sz of [-2.8, -1.4, 1.4, 2.8]) {
+      const s = new THREE.Mesh(new THREE.OctahedronGeometry(.04, 0), sightMat);
+      s.scale.set(1, 0.3, 1); s.position.set(sx, .28, sz); scene.add(s);
+    }
+  }
+
+  // Recessed pockets with deep wells and leather collars
   const pocketRims = [];
   for (const [px, pz] of POCKETS) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, .06, 18), new THREE.MeshBasicMaterial({ color: 0x05020a }));
-    p.position.set(px, .01, pz); scene.add(p);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(PR, .035, 6, 20), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false }));
-    rim.rotation.x = Math.PI / 2; rim.position.set(px, .03, pz); scene.add(rim);
+    const well = new THREE.Mesh(new THREE.CylinderGeometry(PR * 0.96, PR * 0.78, .32, 20), new THREE.MeshBasicMaterial({ color: 0x020205 }));
+    well.position.set(px, -.14, pz); scene.add(well);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(PR * 1.02, .048, 8, 22, Math.PI * 1.35), new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.7 }));
+    collar.rotation.x = Math.PI / 2;
+    collar.rotation.z = Math.atan2(pz, px) - Math.PI * 0.67;
+    collar.position.set(px, .05, pz); scene.add(collar);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(PR, .028, 6, 20), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false }));
+    rim.rotation.x = Math.PI / 2; rim.position.set(px, .02, pz); scene.add(rim);
     pocketRims.push(rim);
   }
   // Turn accent strip around table
@@ -112,17 +192,21 @@ export function createNeonPool(ctx) {
   const turnStrip = new THREE.Mesh(new THREE.BoxGeometry(TW + .96, .04, TD + .96), turnRimMat);
   turnStrip.position.y = -.09; scene.add(turnStrip);
 
-  // Cue stick + ghost ball + aim line
+  // Cue stick (tip, ferrule, maple shaft, wrap, butt, bumper) + ghost ball + aim line
   const cueGroup = new THREE.Group();
   const cueShaftMat = pbr('wood', { color: 0xd8a868 });
   const cueButtMat = new THREE.MeshStandardMaterial({ color: 0x2b1810, roughness: .4 });
   const cueTipMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
-  const cueShaft = new THREE.Mesh(new THREE.CylinderGeometry(.022, .042, 2.2, 12), cueShaftMat);
+  const cueShaft = new THREE.Mesh(new THREE.CylinderGeometry(.020, .038, 2.1, 12), cueShaftMat);
   cueShaft.rotation.x = Math.PI / 2; cueShaft.position.z = 1.45; cueGroup.add(cueShaft);
-  const cueButt = new THREE.Mesh(new THREE.CylinderGeometry(.042, .054, 1.0, 12), cueButtMat);
+  const cueFerrule = new THREE.Mesh(new THREE.CylinderGeometry(.021, .021, .07, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: .25 }));
+  cueFerrule.rotation.x = Math.PI / 2; cueFerrule.position.z = .36; cueGroup.add(cueFerrule);
+  const cueJoint = new THREE.Mesh(new THREE.CylinderGeometry(.040, .040, .06, 12), new THREE.MeshStandardMaterial({ color: 0xd4a024, metalness: 0.85, roughness: 0.2 }));
+  cueJoint.rotation.x = Math.PI / 2; cueJoint.position.z = 2.52; cueGroup.add(cueJoint);
+  const cueButt = new THREE.Mesh(new THREE.CylinderGeometry(.040, .052, 1.0, 12), cueButtMat);
   cueButt.rotation.x = Math.PI / 2; cueButt.position.z = 3.05; cueGroup.add(cueButt);
-  const cueTip = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .06, 10), cueTipMat);
-  cueTip.rotation.x = Math.PI / 2; cueTip.position.z = .32; cueGroup.add(cueTip);
+  const cueTip = new THREE.Mesh(new THREE.CylinderGeometry(.020, .020, .04, 10), cueTipMat);
+  cueTip.rotation.x = Math.PI / 2; cueTip.position.z = .31; cueGroup.add(cueTip);
   scene.add(cueGroup);
 
   const aimLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -2.5)]);
@@ -713,6 +797,18 @@ export function createNeonPool(ctx) {
       cueGroup.visible = false; aimLine.visible = false; ghostBall.visible = false; objLine.visible = false; placeRing.visible = false;
     }
 
+    // Animate balls dropping into recessed pockets
+    for (const b of balls) {
+      if (b.dropping) {
+        b.dropping.t += dt;
+        const p = Math.min(1, b.dropping.t / 0.28);
+        b.mesh.position.x += (b.dropping.px - b.mesh.position.x) * Math.min(1, dt * 16);
+        b.mesh.position.z += (b.dropping.pz - b.mesh.position.z) * Math.min(1, dt * 16);
+        b.mesh.position.y = R - p * (R + 0.24);
+        if (p >= 1) { b.dropping = null; b.mesh.visible = false; }
+      }
+    }
+
     // Sub-stepped physics (4 steps)
     const steps = 4, subDt = dt / steps;
     for (let s = 0; s < steps; s++) {
@@ -735,38 +831,45 @@ export function createNeonPool(ctx) {
         b.vx *= damp; b.vz *= damp;
         if (Math.hypot(b.vx, b.vz) < .035) { b.vx = 0; b.vz = 0; }
 
-        // Cushion collisions
+        // Pocket detection first (so balls entering pocket mouths are never bounced by flat cushions)
+        let pocketed = false;
+        for (const [px, pz] of POCKETS) {
+          if (Math.hypot(b.mesh.position.x - px, b.mesh.position.z - pz) < PR + .04) {
+            b.active = false; b.vx = b.vz = 0;
+            b.dropping = { px, pz, t: 0 };
+            fx.burst(b.mesh.position, b.id === 0 ? 0xf43f5e : 0x3ff6ff, 12);
+            Audio.sfx('poolPocket', { vol: .55, pan: clamp(b.mesh.position.x / (TW / 2), -1, 1) });
+            sunkThisTurn.push(b.id);
+            pocketed = true;
+            break;
+          }
+        }
+        if (pocketed) continue;
+
+        // Cushion collisions (skip near pocket mouths)
+        const nearPocketMouth = POCKETS.some(([px, pz]) => Math.hypot(b.mesh.position.x - px, b.mesh.position.z - pz) < PR * 1.45);
         const pan = clamp(b.mesh.position.x / (TW / 2), -1, 1);
         const hitSpd = Math.hypot(b.vx, b.vz);
-        if (b.mesh.position.x < -TW / 2 + R) {
-          b.mesh.position.x = -TW / 2 + R; b.vx = Math.abs(b.vx) * .84;
-          if (b.id === 0 && b.spinX) b.vz += b.spinX * 0.7;
-          if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
-        }
-        if (b.mesh.position.x > TW / 2 - R) {
-          b.mesh.position.x = TW / 2 - R; b.vx = -Math.abs(b.vx) * .84;
-          if (b.id === 0 && b.spinX) b.vz -= b.spinX * 0.7;
-          if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
-        }
-        if (b.mesh.position.z < -TD / 2 + R) {
-          b.mesh.position.z = -TD / 2 + R; b.vz = Math.abs(b.vz) * .84;
-          if (b.id === 0 && b.spinX) b.vx -= b.spinX * 0.7;
-          if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
-        }
-        if (b.mesh.position.z > TD / 2 - R) {
-          b.mesh.position.z = TD / 2 - R; b.vz = -Math.abs(b.vz) * .84;
-          if (b.id === 0 && b.spinX) b.vx += b.spinX * 0.7;
-          if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
-        }
-
-        // Pocket detection
-        for (const [px, pz] of POCKETS) {
-          if (Math.hypot(b.mesh.position.x - px, b.mesh.position.z - pz) < PR + .03) {
-            b.active = false; b.mesh.visible = false; b.vx = b.vz = 0;
-            fx.burst(b.mesh.position, b.id === 0 ? 0xf43f5e : 0x3ff6ff, 12);
-            Audio.sfx('poolPocket', { vol: .55, pan });
-            sunkThisTurn.push(b.id);
-            break;
+        if (!nearPocketMouth) {
+          if (b.mesh.position.x < -TW / 2 + R) {
+            b.mesh.position.x = -TW / 2 + R; b.vx = Math.abs(b.vx) * .84;
+            if (b.id === 0 && b.spinX) b.vz += b.spinX * 0.7;
+            if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
+          }
+          if (b.mesh.position.x > TW / 2 - R) {
+            b.mesh.position.x = TW / 2 - R; b.vx = -Math.abs(b.vx) * .84;
+            if (b.id === 0 && b.spinX) b.vz -= b.spinX * 0.7;
+            if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
+          }
+          if (b.mesh.position.z < -TD / 2 + R) {
+            b.mesh.position.z = -TD / 2 + R; b.vz = Math.abs(b.vz) * .84;
+            if (b.id === 0 && b.spinX) b.vx -= b.spinX * 0.7;
+            if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
+          }
+          if (b.mesh.position.z > TD / 2 - R) {
+            b.mesh.position.z = TD / 2 - R; b.vz = -Math.abs(b.vz) * .84;
+            if (b.id === 0 && b.spinX) b.vx += b.spinX * 0.7;
+            if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
           }
         }
       }

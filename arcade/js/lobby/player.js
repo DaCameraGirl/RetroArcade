@@ -10,6 +10,34 @@ function shortestAngle(a, b) {
   return d;
 }
 
+function createYouBadge() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 64;
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, 160, 64);
+  g.fillStyle = 'rgba(8, 16, 36, 0.86)';
+  g.strokeStyle = '#3ff6ff';
+  g.lineWidth = 5;
+  g.beginPath();
+  g.roundRect(12, 8, 136, 44, 22);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffe448';
+  g.font = 'bold 26px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('★ YOU', 80, 31);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(0.66, 0.26, 1);
+  sprite.position.set(0, 2.08, 0);
+  sprite.name = 'player-you-badge';
+  return sprite;
+}
+
 // Looking around does not force the visitor to turn in place.
 export function createPlayer(scene, obstacles = [], options = {}) {
   const bounds = options.bounds || { x: 8.55, z: 10.55 };
@@ -19,20 +47,38 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     [14.5, -2.2, 1.55, 2.4], [15.2, 4.2, 1.4, 2.1],
     [11.2, -2.2, .65, 1.35], [19.4, 4.2, .65, 1.35], [19.4, -5.2, .65, .65],
   ];
-  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 100);
+  const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .1, 100);
   const position = new THREE.Vector3(0, 0, options.startZ ?? 7);
   const avatar = new THREE.Group();
+
   const playerRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.42, 0.54, 32),
-    new THREE.MeshBasicMaterial({ color: 0x3ff6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85, toneMapped: false })
+    new THREE.RingGeometry(0.44, 0.56, 36),
+    new THREE.MeshBasicMaterial({ color: 0x3ff6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.9, toneMapped: false })
   );
   playerRing.rotation.x = -Math.PI / 2;
   playerRing.position.y = 0.02;
   playerRing.name = 'player-locator-ring';
   avatar.add(playerRing);
+
+  const innerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.34, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffe448, side: THREE.DoubleSide, transparent: true, opacity: 0.78, toneMapped: false })
+  );
+  innerRing.rotation.x = -Math.PI / 2;
+  innerRing.position.y = 0.024;
+  avatar.add(innerRing);
+
+  const youBadge = createYouBadge();
+  avatar.add(youBadge);
+
   scene.add(avatar);
-  let yaw = 0, pitch = -.13, facing = Math.PI, figure = null, animator = null, ready = false, avatarToken = 0;
-  let initialized = false;
+
+  const DEFAULT_PITCH = -0.18;
+  const DEFAULT_DIST = 3.8;
+  let yaw = 0, pitch = DEFAULT_PITCH, targetYaw = 0, targetPitch = DEFAULT_PITCH;
+  let camDist = DEFAULT_DIST, targetDist = DEFAULT_DIST;
+  let facing = Math.PI, figure = null, animator = null, ready = false, avatarToken = 0;
+  let initialized = false, clock = 0;
   const pivot = new THREE.Vector3();
   const desired = new THREE.Vector3();
   const direction = new THREE.Vector3();
@@ -109,9 +155,43 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     }
   }
 
+  function resetCamera() {
+    targetYaw = facing + Math.PI;
+    targetPitch = DEFAULT_PITCH;
+    targetDist = DEFAULT_DIST;
+  }
+
+  function rayBoundsLimit(origin, dir, maxDist) {
+    const minX = -(bounds.x + 0.12);
+    const maxX = (options.bounds ? bounds.x : recRoom.maxX) + 0.12;
+    const minZ = -(bounds.z + 0.12);
+    const maxZ = bounds.z + 0.12;
+    let t = maxDist;
+    if (Math.abs(dir.x) > 1e-4) {
+      const tx = ((dir.x > 0 ? maxX : minX) - origin.x) / dir.x;
+      if (tx > 0) t = Math.min(t, tx);
+    }
+    if (Math.abs(dir.z) > 1e-4) {
+      const tz = ((dir.z > 0 ? maxZ : minZ) - origin.z) / dir.z;
+      if (tz > 0) t = Math.min(t, tz);
+    }
+    return t;
+  }
+
   function update(dt) {
-    yaw -= Input.look.dx * .0024 * Save.settings.sens;
-    pitch = THREE.MathUtils.clamp(pitch - Input.look.dy * .0024 * Save.settings.sens, -1.25, 1.25);
+    clock += dt;
+    if (Input.pressed('camReset')) resetCamera();
+    if (Input.look.wheel) targetDist = THREE.MathUtils.clamp(targetDist + Input.look.wheel * 0.38, 2.1, 6.0);
+    if (Input.down('zoomIn')) targetDist = THREE.MathUtils.clamp(targetDist - dt * 2.4, 2.1, 6.0);
+    if (Input.down('zoomOut')) targetDist = THREE.MathUtils.clamp(targetDist + dt * 2.4, 2.1, 6.0);
+
+    targetYaw -= Input.look.dx * .0024 * Save.settings.sens;
+    targetPitch = THREE.MathUtils.clamp(targetPitch - Input.look.dy * .0024 * Save.settings.sens, -1.15, 0.85);
+    const lookSmooth = dt > 0 ? 1 - Math.exp(-dt * 20) : 1;
+    yaw += (targetYaw - yaw) * lookSmooth;
+    pitch += (targetPitch - pitch) * lookSmooth;
+    camDist += (targetDist - camDist) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 1);
+
     const axes = Input.axis();
     const running = Input.down('run');
     const speed = running ? 7 : 4.3;
@@ -136,31 +216,63 @@ export function createPlayer(scene, obstacles = [], options = {}) {
 
     const third = Save.settings.cam === 'third';
     avatar.visible = third;
-    pivot.copy(position).add(new THREE.Vector3(0, third ? 1.48 : 1.65, 0));
+    playerRing.material.opacity = 0.72 + Math.sin(clock * 3.5) * 0.18;
+    innerRing.scale.setScalar(0.95 + Math.sin(clock * 4.2) * 0.06);
+    youBadge.position.y = 2.08 + Math.sin(clock * 2.4) * 0.035;
+
+    pivot.copy(position).add(new THREE.Vector3(0, third ? 1.18 : 1.65, 0));
     if (third) {
-      desired.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-      desired.multiplyScalar(3.4).add(pivot);
+      // Negative pitch looks slightly down from above/behind the player
+      desired.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      desired.multiplyScalar(camDist).add(pivot);
       direction.copy(desired).sub(pivot);
       const distance = direction.length();
-      ray.set(pivot, direction.normalize());
-      let clear = distance;
+      direction.normalize();
+      ray.set(pivot, direction);
+
+      let clear = rayBoundsLimit(pivot, direction, distance);
       for (const box of cameraObstacles) {
         if (box.containsPoint(pivot)) continue;
-        if (ray.intersectBox(box, hitPoint)) clear = Math.min(clear, pivot.distanceTo(hitPoint) - .22);
+        if (ray.intersectBox(box, hitPoint)) clear = Math.min(clear, pivot.distanceTo(hitPoint) - .24);
       }
-      if (clear < distance) desired.copy(pivot).addScaledVector(direction, Math.max(.35, clear));
-      desired.x = THREE.MathUtils.clamp(desired.x, -(bounds.x + .15), options.bounds ? bounds.x + .15 : recRoom.maxX + .15);
-      desired.z = THREE.MathUtils.clamp(desired.z, -(bounds.z + .15), bounds.z + .15);
-      desired.y = Math.max(.25, desired.y);
-    } else desired.copy(pivot);
+
+      const minDist = 1.45;
+      if (clear < distance) {
+        const clamped = Math.max(minDist, clear);
+        desired.copy(pivot).addScaledVector(direction, clamped);
+        // If obstacle forced camera close, elevate slightly over the character so it never clips the head
+        if (clear < minDist) {
+          const lift = Math.min(1.4, (minDist - clear) * 1.15);
+          desired.y += lift;
+        }
+      }
+      desired.y = THREE.MathUtils.clamp(desired.y, 0.35, 3.85);
+    } else {
+      desired.copy(pivot);
+    }
+
     if (!initialized) { camera.position.copy(desired); initialized = true; }
-    else camera.position.lerp(desired, 1 - Math.exp(-dt * 13));
-    if (third) camera.lookAt(pivot);
-    else { camera.rotation.order = 'YXZ'; camera.rotation.set(pitch, yaw, 0); }
+    else camera.position.lerp(desired, 1 - Math.exp(-dt * 14));
+
+    if (third) {
+      // Final anti-clipping safety shell around character's head/body
+      const toCam = camera.position.clone().sub(pivot);
+      const dist = toCam.length();
+      if (dist < 1.2) {
+        if (dist < 0.01) toCam.set(0, 0.6, 1);
+        toCam.normalize().multiplyScalar(1.2);
+        camera.position.copy(pivot).add(toCam);
+      }
+      camera.lookAt(pivot);
+    } else {
+      camera.rotation.order = 'YXZ';
+      camera.rotation.set(pitch, yaw, 0);
+    }
   }
   update(0);
-  return { camera, position, avatar, update, rebuildAvatar,
-    get look() { return { yaw, pitch }; },
+  return {
+    camera, position, avatar, update, rebuildAvatar, resetCamera,
+    get look() { return { yaw, pitch, dist: camDist }; },
     get animState() { return animator?.name || (ready ? 'Idle' : 'Loading'); },
     get modelReady() { return ready; },
     toggleView() { Save.setSetting('cam', Save.settings.cam === 'third' ? 'first' : 'third'); initialized = false; },

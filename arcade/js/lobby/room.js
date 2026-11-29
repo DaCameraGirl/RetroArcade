@@ -168,15 +168,24 @@ export function createRoom() {
       const anim = new Animator(figure); anim.play(clip, { fade: 0 }); npcs.push(anim);
     }).catch(() => {});
   };
-  const spawnWalker = (asset, h, x, zMin, zMax, speed, phase = 0) => {
+  const spawnWalker = (asset, h, x, zMin, zMax, speed, phase = 0, tint = null) => {
     model(asset, { height: h }).then(figure => {
+      if (tint) {
+        figure.traverse(o => {
+          if (!o.isMesh || !o.material) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) {
+            if ((m.name || '').toLowerCase() === 'shirt') m.color?.setHex?.(tint);
+          }
+        });
+      }
       figure.position.set(x, 0, zMin); scene.add(figure);
       const anim = new Animator(figure); anim.play('Walking', { fade: 0 }); npcs.push(anim);
       walkers.push({ figure, anim, zMin, zMax, speed, dir: 1, pauseTimer: phase });
     }).catch(() => {});
   };
   // Patrolling visitors who walk between cabinets and pause to watch/play
-  spawnWalker('avatar_male', 1.68, -3.1, -7.2, 6.2, 1.45, 0);
+  spawnWalker('avatar_male', 1.68, -3.1, -7.2, 6.2, 1.45, 0, 0x475569);
   spawnWalker('cat', 1.12, 3.1, -6.5, 5.5, 1.25, 2.2);
   spawnWalker('raccoon', 1.25, -3.1, -3.5, 7.2, 1.15, 4.1);
   // Playing/socializing patrons & attendants

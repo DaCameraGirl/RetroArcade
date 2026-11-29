@@ -263,7 +263,7 @@ export function buildZombieModel(type) {
   const dotMat = new THREE.MeshBasicMaterial({ color: 0xff3b78 });
 
   const rig = new THREE.Group();
-  rig.scale.setScalar(s);
+  rig.scale.setScalar(s * 1.16);
   g.add(rig);
 
   if (type.crawl) {
@@ -294,11 +294,19 @@ export function buildZombieModel(type) {
 
   const eyeColor = type.boss ? 0xff3b52 : 0xffe448;
   for (const sz of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), new THREE.MeshBasicMaterial({ color: eyeColor }));
-    eye.position.set(.18, .04, sz * .09); headPivot.add(eye);
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(.058, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+    sclera.position.set(.175, .045, sz * .088); headPivot.add(sclera);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.032, 8, 6), new THREE.MeshBasicMaterial({ color: eyeColor }));
+    eye.position.set(.215, .045, sz * .088); headPivot.add(eye);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(.03, .026, .105), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    brow.position.set(.19, .11, sz * .088); brow.rotation.x = sz * 0.28; headPivot.add(brow);
   }
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.05, .06, .14), new THREE.MeshBasicMaterial({ color: 0x1a0810 }));
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.055, .075, .16), new THREE.MeshBasicMaterial({ color: 0x1a0810 }));
   mouth.position.set(.19, -.08, 0); headPivot.add(mouth);
+  for (const tz of [-.045, 0, .045]) {
+    const tooth = new THREE.Mesh(new THREE.ConeGeometry(.016, .035, 4), new THREE.MeshBasicMaterial({ color: 0xf1f5f9 }));
+    tooth.rotation.x = Math.PI; tooth.position.set(.21, -.055, tz); headPivot.add(tooth);
+  }
 
   let helmet = null;
   if (type.armor === 'cone') {
@@ -385,14 +393,75 @@ export function buildZombieModel(type) {
   return g;
 }
 
+function buildDetailedTree(worldIdx, tx, tz, scale = 1) {
+  const tree = new THREE.Group();
+  tree.position.set(tx, 0, tz);
+  tree.scale.setScalar(scale);
+  const barkMat = pbr('wood', { color: worldIdx === 1 ? 0x2c2a35 : worldIdx === 5 ? 0x262226 : 0x593a22, roughness: 0.88 });
+  const folPalettes = [
+    [0x2b8a3e, 0x37b24d, 0x206a2e], // 0 Backyard lush oak
+    [0x263240, 0x334155, 0x1e293b], // 1 Haunted Cemetery
+    [0xc96a22, 0xe08a2e, 0x9c4618], // 2 Abandoned Farm autumn
+    [0x1f6842, 0x2d8654, 0x164a30], // 3 Toxic Swamp
+    [0x7e22ce, 0xa855f7, 0x581c87], // 4 Midnight Carnival
+    [0x3a3236, 0x4b4246, 0x2a2226], // 5 Apocalypse
+  ][worldIdx] || [0x2b8a3e, 0x37b24d, 0x206a2e];
+
+  // Root flare + tapered trunk
+  const roots = new THREE.Mesh(new THREE.CylinderGeometry(.22, .42, .35, 7), barkMat);
+  roots.position.y = .17; tree.add(roots);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.14, .24, 1.55, 8), barkMat);
+  trunk.position.y = .95; tree.add(trunk);
+
+  // Angled branches
+  for (const [bx, by, bz, rz, rx] of [[-.28, 1.38, .08, .65, .15], [.3, 1.48, -.08, -.6, -.15], [0, 1.55, .28, 0, .55]]) {
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(.06, .1, .75, 6), barkMat);
+    branch.position.set(bx, by, bz); branch.rotation.set(rx, 0, rz); tree.add(branch);
+  }
+
+  // Sculpted layered foliage clusters (icosahedron canopies, no balloon spheres)
+  const clusters = worldIdx === 1 || worldIdx === 5
+    ? [[0, 2.05, 0, .62, .72], [-.52, 1.72, .18, .48, .52], [.55, 1.8, -.16, .5, .55]]
+    : [[0, 2.25, 0, .86, .68], [-.58, 1.86, .24, .64, .56], [.62, 1.92, -.18, .66, .58], [0, 1.95, .48, .55, .52], [0, 2.68, -.08, .56, .52]];
+  clusters.forEach(([cx, cy, cz, rx, ry], idx) => {
+    const mat = new THREE.MeshStandardMaterial({ color: folPalettes[idx % folPalettes.length], roughness: 0.78, flatShading: true });
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(rx, 1), mat);
+    leaf.scale.set(1.05, ry / rx, 1.0);
+    leaf.position.set(cx, cy, cz);
+    leaf.rotation.y = idx * 0.9;
+    tree.add(leaf);
+  });
+  return tree;
+}
+
 export function buildWorldScenery(group, worldIdx, w) {
   while (group.children.length) group.remove(group.children[0]);
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(16, .22, 10.5), pbr('soil', { repeat: 5, color: w.soil }));
-  ground.position.y = -.14; group.add(ground);
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(22, .24, 15), pbr('soil', { repeat: 6, color: w.soil }));
+  ground.position.y = -.15; group.add(ground);
 
+  // Rolling horizon hills + clouds
+  const hillColor = [0x2a6f3a, 0x1b2232, 0x705428, 0x1e4d32, 0x2c1448, 0x262228][worldIdx];
+  const hillMat = new THREE.MeshStandardMaterial({ color: hillColor, roughness: 0.9 });
+  for (const [hx, hz, rx, ry, rz] of [[-9, -11, 7, 2.4, 4], [0, -12.5, 9, 2.8, 4.5], [9.5, -11, 7, 2.2, 4]]) {
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), hillMat);
+    hill.scale.set(rx, ry, rz); hill.position.set(hx, -.6, hz); group.add(hill);
+  }
+  if (worldIdx !== 1 && worldIdx !== 4) {
+    const cloudMat = new THREE.MeshStandardMaterial({ color: worldIdx === 5 ? 0x64748b : 0xf8fafc, roughness: 0.95 });
+    for (const [cx, cy, cz] of [[-7, 5.8, -11], [1.5, 6.4, -12], [8.5, 5.5, -10.5]]) {
+      const cg = new THREE.Group(); cg.position.set(cx, cy, cz);
+      for (const [ox, oy, r] of [[0, 0, .65], [-.55, -.12, .48], [.58, -.1, .5]]) {
+        const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), cloudMat);
+        puff.scale.set(1.25, .7, .8); puff.position.set(ox, oy, 0); cg.add(puff);
+      }
+      group.add(cg);
+    }
+  }
+
+  // Picket fence + garden hedge bushes
   const fenceMat = new THREE.MeshStandardMaterial({
     color: worldIdx === 1 ? 0x2a2c38 : worldIdx === 2 ? 0x8b5a34 : worldIdx === 4 ? 0xff4fd8 : 0xf0eadc,
-    roughness: .65,
+    roughness: .62,
   });
   for (let x = -5.8; x <= 6.2; x += .58) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(.16, .88, .08), fenceMat);
@@ -405,41 +474,74 @@ export function buildWorldScenery(group, worldIdx, w) {
   const curb = new THREE.Mesh(new THREE.BoxGeometry(11.4, .08, .22), pbr('rock', { repeat: 4, color: 0x707480 }));
   curb.position.set(.35, .02, -3.18); group.add(curb);
 
-  const wallColor = [0x9b643b, 0x454858, 0xa83232, 0x3b5842, 0x5c2478, 0x3a383a][worldIdx];
+  // Detailed player cottage / world HQ on the left
+  const wallColor = [0xa86e42, 0x454858, 0xa83232, 0x3b5842, 0x5c2478, 0x3a383a][worldIdx];
   const roofColor = [0xc83e3e, 0x222536, 0x6b2020, 0x24402b, 0xff4fd8, 0x5a2428][worldIdx];
-  const shed = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.75, 7.2), pbr('wood', { repeat: 2, color: wallColor }));
-  shed.position.set(-6.9, .86, 0); group.add(shed);
-  for (const wz of [-1.8, 1.8]) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(.08, .52, .72), new THREE.MeshBasicMaterial({ color: 0xffe69a }));
-    win.position.set(-6.02, 1.1, wz); group.add(win);
+  const shed = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 7.2), pbr('wood', { repeat: 2, color: wallColor }));
+  shed.position.set(-7.0, .92, 0); group.add(shed);
+  // Porch overhang + support posts + front door
+  const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(.75, .12, 3.2), new THREE.MeshStandardMaterial({ color: roofColor, roughness: .5 }));
+  porchRoof.position.set(-5.75, 1.48, 0); porchRoof.rotation.z = -.18; group.add(porchRoof);
+  for (const pz of [-1.4, 1.4]) {
+    const pPost = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 1.45, 8), fenceMat);
+    pPost.position.set(-5.5, .72, pz); group.add(pPost);
   }
+  const door = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.15, .72), new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: .6 }));
+  door.position.set(-6.02, .58, 0); group.add(door);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffd24c, metalness: .9, roughness: .2 }));
+  knob.position.set(-5.95, .56, .22); group.add(knob);
+  // Framed windows with shutters
+  for (const wz of [-2.1, 2.1]) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(.1, .68, .88), fenceMat);
+    frame.position.set(-6.02, 1.12, wz); group.add(frame);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(.12, .52, .72), new THREE.MeshBasicMaterial({ color: 0xffe69a }));
+    win.position.set(-6.01, 1.12, wz); group.add(win);
+  }
+  // Chimney
+  const chimney = new THREE.Mesh(new THREE.BoxGeometry(.45, 1.2, .45), pbr('rock', { color: 0x7f1d1d }));
+  chimney.position.set(-7.3, 2.55, -1.9); group.add(chimney);
+
   for (const lz of [-3.1, 3.1]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x222630 }));
-    post.position.set(-5.8, .6, lz); group.add(post);
+    post.position.set(-5.7, .6, lz); group.add(post);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe488 }));
-    lamp.position.set(-5.8, 1.26, lz); group.add(lamp);
+    lamp.position.set(-5.7, 1.26, lz); group.add(lamp);
   }
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 7.4, 3), new THREE.MeshStandardMaterial({ color: roofColor, roughness: .55 }));
-  roof.rotation.x = Math.PI / 2; roof.rotation.y = Math.PI; roof.scale.set(1.15, 1, .65); roof.position.set(-6.9, 2.08, 0); group.add(roof);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 7.6, 3), new THREE.MeshStandardMaterial({ color: roofColor, roughness: .55 }));
+  roof.rotation.x = Math.PI / 2; roof.rotation.y = Math.PI; roof.scale.set(1.18, 1, .68); roof.position.set(-7.0, 2.25, 0); group.add(roof);
 
-  const path = new THREE.Mesh(new THREE.BoxGeometry(2.8, .05, 7.5), pbr('rock', { repeat: 3, color: worldIdx === 3 ? 0x245838 : 0x5c5e6a }));
+  // Garden road / stepping-stone path on right
+  const path = new THREE.Mesh(new THREE.BoxGeometry(2.8, .05, 7.8), pbr('rock', { repeat: 3, color: worldIdx === 3 ? 0x245838 : 0x5c5e6a }));
   path.position.set(7.2, .01, 0); group.add(path);
-
-  for (const [tx, tz] of [[-7.2, -5.2], [-2.5, -5.5], [3.5, -5.4], [7.8, -5.0]]) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.16, .26, 1.45, 8), pbr('wood', { color: 0x5c3c24 }));
-    trunk.position.set(tx, .72, tz); group.add(trunk);
-    const folColor = [0x2d8f3c, 0x2a3848, 0xb87628, 0x226842, 0x8b38c8, 0x383236][worldIdx];
-    const folMat = new THREE.MeshStandardMaterial({ color: folColor, roughness: .75 });
-    for (const [ox, oy, oz, r] of [[0, 1.9, 0, .92], [-.45, 1.65, .22, .65], [.48, 1.72, -.15, .68]]) {
-      const foliage = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), folMat);
-      foliage.position.set(tx + ox, oy, tz + oz); group.add(foliage);
-    }
+  for (let pz = -3.0; pz <= 3.0; pz += 1.0) {
+    const stone = new THREE.Mesh(new THREE.CylinderGeometry(.26, .28, .04, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: .85 }));
+    stone.position.set(6.45 + (pz % 2) * .25, .04, pz); group.add(stone);
   }
+
+  // Detailed multi-branched trees
+  for (const [tx, tz, sc] of [[-7.2, -5.2, 1.1], [-2.5, -5.5, 1.0], [3.5, -5.4, 1.05], [7.8, -5.0, 0.95]]) {
+    group.add(buildDetailedTree(worldIdx, tx, tz, sc));
+  }
+
+  // Distant background neighborhood houses / world landmarks
+  for (const [bx, bz, bw, bh, bd, col, rcol] of [
+    [-5.5, -8.5, 2.4, 1.8, 2.0, 0xe2d4b7, 0x993838],
+    [1.2, -9.2, 2.8, 2.1, 2.2, 0xcbd5e1, 0x334155],
+    [6.8, -8.4, 2.2, 1.7, 1.8, 0xfde68a, 0x7c2d12],
+  ]) {
+    const bgWall = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), new THREE.MeshStandardMaterial({ color: worldIdx === 1 ? 0x2d3240 : col, roughness: .8 }));
+    bgWall.position.set(bx, bh / 2 - .1, bz); group.add(bgWall);
+    const bgRoof = new THREE.Mesh(new THREE.ConeGeometry(bw * .78, 1.1, 4), new THREE.MeshStandardMaterial({ color: worldIdx === 4 ? 0xff4fd8 : rcol, roughness: .6 }));
+    bgRoof.rotation.y = Math.PI / 4; bgRoof.position.set(bx, bh + .42, bz); group.add(bgRoof);
+  }
+
   // World-specific atmospheric props behind the fence
   if (worldIdx === 0) {
     for (let x = -4.5; x <= 5.5; x += 2.0) {
-      const fl = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshStandardMaterial({ color: x % 4 ? 0xff4fd8 : 0xffe448, roughness: .5 }));
-      fl.position.set(x, .22, -3.75); group.add(fl);
+      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(.32, 1), new THREE.MeshStandardMaterial({ color: 0x2b8a3e, roughness: .8, flatShading: true }));
+      bush.position.set(x, .22, -3.75); group.add(bush);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshStandardMaterial({ color: x % 4 ? 0xff4fd8 : 0xffe448, roughness: .5 }));
+      fl.position.set(x, .42, -3.65); group.add(fl);
     }
   } else if (worldIdx === 1) {
     for (const gx of [-3.5, 0.5, 4.2]) {

@@ -105,6 +105,7 @@ function toggleMute() {
   Audio.setVolumes({ muted: next });
   syncMuteBtn();
 }
+const trackedCabinets = new Set();
 function enterCabinet(cabinet) {
   if (mode !== 'lobby' || UI.open) return;
   activeCabinet = cabinet; mode = 'entering'; Input.clear(); UI.prompt(''); document.exitPointerLock?.();
@@ -117,7 +118,10 @@ function enterCabinet(cabinet) {
     Audio.playMusic(cabinet.game.music);
     renderer.crt = Save.settings.crt; switchHud();
     updateControlsCard(cabinet.game); toggleControlsCard(false);
-    window.pulse?.track?.('play:' + cabinet.game.id);
+    if (!trackedCabinets.has(cabinet.game.id)) {
+      trackedCabinets.add(cabinet.game.id);
+      try { window.pulse?.track?.('play:' + cabinet.game.id); } catch {}
+    }
     if (Object.keys(Save.data.plays).length === GAMES.length) achieve('lobby:all');
   });
 }

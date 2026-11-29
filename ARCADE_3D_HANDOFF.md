@@ -1,5 +1,28 @@
 # RetroArcade 3D implementation status
 
+## 2026-11-29 Owner Gameplay Feedback & 26-Game Quality Milestone (`arcade-3d`)
+
+- **P0 — Player Avatar & Camera** (`arcade/js/lobby/player.js`, `arcade/js/lobby/avatar.js`, `arcade/js/core/input.js`, `arcade/js/core/assets.js`, `arcade/js/lobby/room.js`, `arcade/index.html`):
+  - Fixed third-person camera clipping into the character's head and body with ray-bounds limiting, minimum clearance (`>= 1.2m` safety shell), and obstacle over-shoulder lift.
+  - Added smooth camera rotation damping, adjustable scroll/`+`/`-` zoom (`2.1m`–`6.0m`), and camera reset (`KeyC`).
+  - Added dual pulsing floor rings and floating `"★ YOU"` badge to clearly distinguish the player from NPC visitors.
+  - Upgraded male and female avatars with sculpted expressive faces (blinking eyelids, irises, eyebrows, smiles), fitted multi-part hairstyles, glasses, and proper male/female bone attachments (`MiddleHand.L`, `Foot.L`, `Foot.R`).
+- **P1 — Pac-Man Level Completion (`spore-runner`)** (`arcade/js/games/spore_runner.js`):
+  - Added BFS reachability guarantee from spawn so every pellet and power pellet is reachable.
+  - Displays remaining dots (`LEVEL X · N DOTS`) in the HUD, triggers a `LEVEL COMPLETE!` overlay with bonus points and tickets when `remaining === 0`, and advances to the next maze with increased difficulty.
+- **P1 — Neon Air Hockey (`neon-air-hockey`)** (`arcade/js/games/neon_air_hockey.js`):
+  - Added `Easy` (default), `Medium`, `Hard`, and `Expert` difficulty settings, `VS BOT`, `2-PLAYER`, and `PRACTICE` modes, capped puck velocity, 3-step sub-stepped collisions, puck/mallet shadows, neon goal creases, and goal celebration banners.
+- **P1 — 3D Ping Pong (`neon-pong`)** (`arcade/js/games/neon_pong.js`):
+  - Defaulted to forgiving `Easy` mode, added an interactive 4-step `PRACTICE TUTORIAL` (`+25` tickets), upgraded paddles with collars/handles/butt caps, added forward/backward swing velocity + contact-position directional aiming + spin + smash mechanics, scaled ball shadows, and tournament court barriers/lines.
+- **P1 — 3D Neon Pool (`neon-pool`)** (`arcade/js/games/neon_pool.js`):
+  - Added pocket mouth cushion openings so balls entering pockets are never bounced away by flat rails, plus recessed pocket wells and animated ball-drop physics.
+  - Replaced laminate surface with smooth woven billiard baize felt, added diamond rail sights, multi-part cue stick with striking animation, high-contrast numbered balls, and a full Billiards Lounge room (hardwood floor, wainscoting, cue rack, neon sign, high-mounted 3-shade pendant light).
+- **P2 — Garden of Doom Visual Overhaul (`garden-of-doom`)** (`arcade/js/games/doom/models.js`):
+  - Replaced balloon-sphere trees with sculpted multi-branched stylized trees per world, upgraded the cottage/HQ with porch overhang, door, framed windows, and chimney, added rolling horizon hills, clouds, stepping-stone paths, and distant neighborhood houses, and enhanced zombie facial expressions and scale.
+- **Cheetah Pulse & 26-Cabinet Audit** (`arcade/js/main.js`, `tests/arcade3d-milestone-qa.mjs`):
+  - Deduplicated per-cabinet `play:` event tracking in `arcade/js/main.js` wrapped in `try/catch` so analytics never blocks gameplay.
+  - Verified all 26 cabinets, P0 avatar/camera, P1 fixes, and P2 Garden of Doom in headless Chromium (`0` console/page errors), with acceptance screenshots and videos saved to `C:\Users\enter\Downloads\GAME_ASSETS\milestone-evidence\`.
+
 ## 2026-11-29 Phase 5: Ultimate Arcade Experience, P0 Avatar Locomotion & Garden of Doom Overhaul (`arcade-3d`)
 
 - **P0 Avatar Locomotion & Camera Accessibility** (`arcade/js/core/input.js`, `arcade/js/core/assets.js`, `arcade/js/lobby/player.js`, `arcade/index.html`, `arcade/lounge.html`, `arcade/js/main.js`, `arcade/js/lounge/main.js`):

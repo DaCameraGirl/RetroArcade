@@ -4,7 +4,8 @@
 const KEYMAP = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   fire: ['Space', 'KeyZ', 'KeyJ'], alt: ['KeyX', 'ShiftLeft', 'ShiftRight', 'KeyK'],
-  pause: ['KeyP', 'Escape'], interact: ['KeyE', 'Enter'], view: ['KeyV'], fullscreen: ['KeyF'], run: ['ShiftLeft', 'ShiftRight'],
+  pause: ['KeyP', 'Escape'], interact: ['KeyE', 'Enter'], view: ['KeyV'], camReset: ['KeyC'], fullscreen: ['KeyF'], run: ['ShiftLeft', 'ShiftRight'],
+  zoomIn: ['Equal', 'NumpadAdd'], zoomOut: ['Minus', 'NumpadSubtract'],
 };
 
 const held = new Set();
@@ -12,7 +13,7 @@ const edge = new Set();
 const touchHeld = new Set();
 const touchEdge = new Set();
 const stick = { x: 0, y: 0, active: false };
-const look = { dx: 0, dy: 0 };
+const look = { dx: 0, dy: 0, wheel: 0 };
 const pointer = { x: 0, y: 0, ndcX: 0, ndcY: 0, down: false, clicked: false, moved: false };
 let enabled = true;
 let gamepadPrev = {};
@@ -56,6 +57,12 @@ window.addEventListener('mousedown', e => {
   }
 });
 window.addEventListener('mouseup', e => { if (e.button === 0) pointer.down = false; if (!(e.buttons & 3)) dragLook = false; });
+window.addEventListener('wheel', e => {
+  if (e.target && e.target.closest?.('#modal, .doom-modal')) return;
+  const walkMode = document.body.classList.contains('lobby-mode') || document.body.classList.contains('lounge-page');
+  if (!walkMode) return;
+  look.wheel += Math.sign(e.deltaY) * Math.min(1.5, Math.abs(e.deltaY) / 120);
+}, { passive: true });
 
 function gamepadState() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -111,7 +118,7 @@ export const Input = {
   poll() { this._gp = gamepadState(); if (this._gp) { look.dx += this._gp.lx * 9; look.dy += this._gp.ly * 9; } },
   endFrame() {
     edge.clear(); touchEdge.clear(); pointer.clicked = false; pointer.moved = false;
-    look.dx = 0; look.dy = 0;
+    look.dx = 0; look.dy = 0; look.wheel = 0;
     gamepadPrev = this._gp ? { ...this._gp } : {};
   },
   clear() { held.clear(); edge.clear(); touchHeld.clear(); touchEdge.clear(); stick.x = stick.y = 0; stick.active = false; pointer.down = false; },

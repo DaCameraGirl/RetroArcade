@@ -174,6 +174,33 @@ export function createSporeRunner(ctx) {
   const beetles = [], decor = [];
   const fruit = bonusFruit(); scene.add(fruit); fruit.visible = false;
   let x = 7, y = 9, dirName = 'right', score = 0, lives = 3, level = 1, state = 'ready', time = 0, moveClock = 0, bugClock = 0, power = 0, invuln = 0, chain = 0, disposed = false, generation = 0, fruitNext = 7, chompAngle = .3;
+  let levelCompleteTimer = 0;
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:20;font-family:system-ui,sans-serif;background:rgba(4,8,18,.68);backdrop-filter:blur(4px)';
+  document.body.appendChild(overlay);
+  function showLevelComplete(bonusPts, bonusTickets) {
+    overlay.innerHTML = `<div style="background:rgba(10,16,34,.96);border:2px solid #ffe448;border-radius:16px;padding:22px 28px;text-align:center;color:#fff;box-shadow:0 0 36px rgba(255,228,72,.35);max-width:380px">
+      <div style="font-size:26px;font-weight:900;color:#ffe448;letter-spacing:1.5px">LEVEL ${level} COMPLETE!</div>
+      <div style="margin-top:8px;font-size:14px;color:#3ff6ff">ALL PELLETS COLLECTED</div>
+      <div style="margin-top:12px;font-size:15px;color:#e2e8f0">Bonus: <b style="color:#59ff9f">+${bonusPts} PTS</b> · <b style="color:#ffe448">+${bonusTickets} TICKETS</b></div>
+      <div style="margin-top:6px;font-size:12px;color:#94a3b8">Total Score: ${score}</div>
+      <button data-next-lvl="1" style="margin-top:16px;padding:10px 22px;border-radius:10px;border:0;background:linear-gradient(90deg,#3ff6ff,#59ff9f);color:#04101d;font-weight:900;font-size:14px;cursor:pointer">NEXT LEVEL (SPACE)</button>
+    </div>`;
+    overlay.style.display = 'flex';
+  }
+  function hideOverlay() { overlay.style.display = 'none'; overlay.innerHTML = ''; }
+  function advanceLevel() {
+    if (state !== 'levelcomplete') return;
+    hideOverlay();
+    level++;
+    state = 'playing';
+    build();
+  }
+  overlay.addEventListener('click', e => {
+    if (e.target.closest('[data-next-lvl]')) advanceLevel();
+  });
+
   const dummy = new THREE.Object3D();
   const place = (mesh, i, gx, gy, scale = 1) => {
     dummy.position.copy(pos(gx, gy));
@@ -188,10 +215,20 @@ export function createSporeRunner(ctx) {
   function build() {
     removeLevel(); generation++; const currentGeneration = generation;
     map = maze(1984 + level * 307); x = 7; y = 9; dirName = 'right'; power = 0; chain = 0; moveClock = 0; bugClock = 0;
+    // BFS from spawn (7, 9) so every pellet is guaranteed reachable
+    const reachable = new Set([idx(x, y)]);
+    const bfs = [[x, y]];
+    for (let i = 0; i < bfs.length; i++) {
+      const [cx, cy] = bfs[i];
+      for (const n of neighbors(map, cx, cy)) {
+        const k = idx(n.x, n.y);
+        if (!reachable.has(k)) { reachable.add(k); bfs.push([n.x, n.y]); }
+      }
+    }
     const wallCells = [], pelletCells = [], powerCells = [];
     for (let gy = 0; gy < H; gy++) for (let gx = 0; gx < W; gx++) {
       if (!map[idx(gx, gy)]) wallCells.push([gx, gy]);
-      else if (!(gx === 7 && gy === 9)) ((gx === 1 || gx === 13) && (gy === 1 || gy === 9) ? powerCells : pelletCells).push([gx, gy]);
+      else if (!(gx === 7 && gy === 9) && reachable.has(idx(gx, gy))) ((gx === 1 || gx === 13) && (gy === 1 || gy === 9) ? powerCells : pelletCells).push([gx, gy]);
     }
     const make = (geometry, material, cells) => ({ mesh: new THREE.InstancedMesh(geometry, material, cells.length), cells });
     walls = make(wallGeo, wallMat, wallCells);
@@ -215,7 +252,7 @@ export function createSporeRunner(ctx) {
     }
     firefly.position.copy(pos(x, y));
     fruit.visible = false; fruitNext = time + 1; fruit.position.copy(pos(7, 5)); fruit.position.y = .28;
-    ctx.hud({ score, hi: Save.hi('spore-runner'), level: `LEVEL ${level}`, lives: '♥'.repeat(lives), title: 'SPORE RUNNER' });
+    ctx.hud({ score, hi: Save.hi('spore-runner'), level: `LEVEL ${level} · ${remaining} DOTS`, lives: '♥'.repeat(lives), title: 'SPORE RUNNER' });
   }
   function spiritTarget(bug) {
     if (bug.eaten) return { x: 7, y: 5 };
@@ -233,10 +270,21 @@ export function createSporeRunner(ctx) {
     pelletSlots.delete(idx(x, y)); remaining--;
     place(slot.part.mesh, slot.i, x, y, .001); slot.part.mesh.instanceMatrix.needsUpdate = true;
     score += slot.power ? 50 : 10; Audio.sfx(slot.power ? 'power' : 'chomp');
-    if (slot.power) { power = 7; chain = 0; fx.ring(firefly.position, 0xff94e4, .8); }
+    if (slot.power) { power = Math.max(3.5, 7 - (level - 1) * 0.4); chain = 0; fx.ring(firefly.position, 0xff94e4, .8); }
     if (score >= 10000) ctx.achieve('spore-runner:score');
-    ctx.hud({ score });
-    if (remaining === 0) { level++; Audio.sfx('levelup'); build(); }
+    ctx.hud({ score, level: `LEVEL ${level} · ${remaining} DOTS` });
+    if (remaining === 0) {
+      const bonusPts = level * 250;
+      const bonusTickets = Math.min(35, 5 + level * 2);
+      score += bonusPts;
+      Save.addTickets(bonusTickets);
+      ctx.hud({ score, level: `LEVEL ${level} COMPLETE!` });
+      Audio.sfx('levelup');
+      fx.burst(firefly.position, 0xffe448, 28);
+      state = 'levelcomplete';
+      levelCompleteTimer = 3.5;
+      showLevelComplete(bonusPts, bonusTickets);
+    }
   }
   function hurt() {
     if (invuln > 0) return;
@@ -255,6 +303,13 @@ export function createSporeRunner(ctx) {
     }
   }
   function update(dt) {
+    if (state === 'levelcomplete') {
+      dt = Math.min(dt, .05);
+      fx.update(dt, camera);
+      levelCompleteTimer -= dt;
+      if (Input.pressed('fire') || Input.pressed('interact') || levelCompleteTimer <= 0) advanceLevel();
+      return;
+    }
     if (state !== 'playing') return;
     dt = Math.min(dt, .05); time += dt; moveClock -= dt; bugClock -= dt; power -= dt; invuln -= dt;
     if (!fruit.visible && time >= fruitNext) fruit.visible = true;
@@ -313,8 +368,8 @@ export function createSporeRunner(ctx) {
   return { id: 'spore-runner', title: 'SPORE RUNNER', scene, camera,
     start() { state = 'playing'; Save.countPlay('spore-runner'); ctx.achieve('spore-runner:play'); build(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
-    restart() { score = 0; lives = 3; level = 1; state = 'playing'; build(); },
-    dispose() { disposed = true; fx.dispose(); removeLevel(); scene.remove(firefly); floor.geometry.dispose(); wallGeo.dispose(); capGeo.dispose(); },
+    restart() { hideOverlay(); score = 0; lives = 3; level = 1; state = 'playing'; build(); },
+    dispose() { disposed = true; hideOverlay(); overlay.remove(); fx.dispose(); removeLevel(); scene.remove(firefly); floor.geometry.dispose(); wallGeo.dispose(); capGeo.dispose(); },
     qa() { return { id: 'spore-runner', score, lives, level, state, enemies: beetles.filter(b => b.active && !b.eaten).length, remaining, fruitVisible: fruit.visible, chompAngle, shotsFired: 0, bullets: 0, player: firefly.position.toArray(), elapsed: time, power }; },
   };
 }

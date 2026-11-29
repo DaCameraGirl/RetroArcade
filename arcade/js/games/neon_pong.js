@@ -23,28 +23,32 @@ const ARENAS = [
 ];
 
 const BOT_PROFILES = {
-  easy: { label: 'Easy', speed: 4.4, reaction: 0.22, error: 0.42, smashProb: 0.08, spinAmt: 0.4 },
-  medium: { label: 'Medium', speed: 6.0, reaction: 0.12, error: 0.22, smashProb: 0.22, spinAmt: 0.9 },
-  hard: { label: 'Hard', speed: 7.8, reaction: 0.06, error: 0.10, smashProb: 0.42, spinAmt: 1.5 },
-  expert: { label: 'Expert', speed: 9.8, reaction: 0.02, error: 0.03, smashProb: 0.65, spinAmt: 2.2 },
+  easy:   { label: 'Easy',   speed: 2.9, reaction: 0.30, error: 0.58, smashProb: 0.03, spinAmt: 0.2, ballSpeed: 5.4, hitRadius: 0.72 },
+  medium: { label: 'Medium', speed: 5.4, reaction: 0.13, error: 0.24, smashProb: 0.20, spinAmt: 0.85, ballSpeed: 6.3, hitRadius: 0.65 },
+  hard:   { label: 'Hard',   speed: 7.5, reaction: 0.06, error: 0.10, smashProb: 0.42, spinAmt: 1.5, ballSpeed: 7.0, hitRadius: 0.62 },
+  expert: { label: 'Expert', speed: 9.6, reaction: 0.02, error: 0.03, smashProb: 0.65, spinAmt: 2.2, ballSpeed: 7.6, hitRadius: 0.60 },
 };
 
 function makePaddle(faceCol, backCol, rimCol) {
   const g = new THREE.Group();
   const pivot = new THREE.Group();
   g.add(pivot);
-  const faceMat = new THREE.MeshPhysicalMaterial({ color: faceCol, emissive: faceCol, emissiveIntensity: .22, roughness: .32 });
-  const backMat = new THREE.MeshStandardMaterial({ color: backCol, roughness: .45 });
+  const faceMat = new THREE.MeshPhysicalMaterial({ color: faceCol, emissive: faceCol, emissiveIntensity: .18, roughness: .42, clearcoat: .25 });
+  const backMat = new THREE.MeshStandardMaterial({ color: backCol, roughness: .5 });
   const rimMat = new THREE.MeshBasicMaterial({ color: rimCol, toneMapped: false });
 
-  const blade = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .055, 18), faceMat);
+  const blade = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .048, 22), faceMat);
   blade.rotation.x = Math.PI / 2; pivot.add(blade);
-  const backDisk = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .02, 18), backMat);
-  backDisk.rotation.x = Math.PI / 2; backDisk.position.z = -.025; pivot.add(backDisk);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.38, .022, 6, 20), rimMat);
+  const backDisk = new THREE.Mesh(new THREE.CylinderGeometry(.365, .365, .022, 22), backMat);
+  backDisk.rotation.x = Math.PI / 2; backDisk.position.z = -.022; pivot.add(backDisk);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.38, .02, 8, 24), rimMat);
   pivot.add(ring);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .44, 8), pbr('wood', { color: 0xc48248 }));
-  handle.position.y = -.48; pivot.add(handle);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.085, .068, .10, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: .6 }));
+  collar.position.y = -.35; pivot.add(collar);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.056, .078, .42, 12), pbr('wood', { color: 0xb97840, roughness: .5 }));
+  handle.position.y = -.54; pivot.add(handle);
+  const buttCap = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .035, 12), rimMat);
+  buttCap.position.y = -.75; pivot.add(buttCap);
   g.userData = { pivot, faceMat, backMat, rimMat };
   return g;
 }
@@ -59,12 +63,23 @@ export function createNeonPong(ctx) {
   key.position.set(3, 10, 5); scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 4.35, 7.65); camera.lookAt(0, .35, 0);
+  camera.position.set(0, 3.85, 7.15); camera.lookAt(0, .38, -.25);
 
-  // Arena floor + stadium pillars
+  // Arena floor + tournament court barriers + stadium pillars
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x120b28, roughness: .8 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; scene.add(floor);
+
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .65, roughness: .35 });
+  for (const [lx, lz] of [[-TW / 2 + .35, -TD / 2 + .4], [TW / 2 - .35, -TD / 2 + .4], [-TW / 2 + .35, TD / 2 - .4], [TW / 2 - .35, TD / 2 - .4]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(.16, 1.5, .16), legMat);
+    leg.position.set(lx, -.85, lz); scene.add(leg);
+  }
+  const barrierMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: .6 });
+  for (const [bx, bz, bw, bd] of [[0, -6.5, 11, .16], [-5.5, 0, .16, 13], [5.5, 0, .16, 13]]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, 1.05, bd), barrierMat);
+    bar.position.set(bx, -1.08, bz); scene.add(bar);
+  }
 
   const pillarMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
   for (const [px, pz] of [[-6.5, -7], [6.5, -7], [-6.5, 5], [6.5, 5]]) {
@@ -74,8 +89,8 @@ export function createNeonPong(ctx) {
     strip.position.set(px, 1.4, pz); scene.add(strip);
   }
 
-  // Table + lines + net
-  const tableMat = new THREE.MeshStandardMaterial({ color: 0x2676d0, roughness: .42, metalness: .1 });
+  // Table + crisp tournament lines + net
+  const tableMat = new THREE.MeshStandardMaterial({ color: 0x1f62b5, roughness: .52, metalness: .06 });
   const table = new THREE.Mesh(new THREE.BoxGeometry(TW, .18, TD), tableMat);
   table.position.y = -.09; scene.add(table);
 
@@ -83,8 +98,17 @@ export function createNeonPong(ctx) {
   const tableEdge = new THREE.Mesh(new THREE.BoxGeometry(TW + .08, .05, TD + .08), borderMat);
   tableEdge.position.y = -.09; scene.add(tableEdge);
 
-  const centerLine = new THREE.Mesh(new THREE.BoxGeometry(.045, .016, TD), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  const centerLine = new THREE.Mesh(new THREE.BoxGeometry(.045, .016, TD), lineMat);
   centerLine.position.y = .008; scene.add(centerLine);
+  for (const sx of [-TW / 2 + .04, TW / 2 - .04]) {
+    const sideLine = new THREE.Mesh(new THREE.BoxGeometry(.05, .016, TD), lineMat);
+    sideLine.position.set(sx, .008, 0); scene.add(sideLine);
+  }
+  for (const sz of [-TD / 2 + .04, TD / 2 - .04]) {
+    const endLine = new THREE.Mesh(new THREE.BoxGeometry(TW, .016, .05), lineMat);
+    endLine.position.set(0, .008, sz); scene.add(endLine);
+  }
   const net = new THREE.Mesh(new THREE.BoxGeometry(TW + .26, NET_H, .04), new THREE.MeshStandardMaterial({ color: 0xeaf4ff, transparent: true, opacity: .68 }));
   net.position.set(0, NET_H / 2, 0); scene.add(net);
   const netTop = new THREE.Mesh(new THREE.BoxGeometry(TW + .28, .05, .055), borderMat);
@@ -100,7 +124,7 @@ export function createNeonPong(ctx) {
   const ballMat = new THREE.MeshStandardMaterial({ color: 0xffe448, emissive: 0xffa500, emissiveIntensity: .35, roughness: .25 });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 14, 12), ballMat);
   scene.add(ball);
-  const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(BALL_R * 1.15, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .35 }));
+  const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(BALL_R * 1.4, 18), new THREE.MeshBasicMaterial({ color: 0x020612, transparent: true, opacity: .58 }));
   ballShadow.rotation.x = -Math.PI / 2; ballShadow.position.y = .012; scene.add(ballShadow);
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 450);
@@ -118,11 +142,13 @@ export function createNeonPong(ctx) {
   window.addEventListener('keyup', onKey);
 
   // Match & Physics state
-  let mode = 'bot', difficulty = 'medium', bestOf = 3;
+  let mode = 'bot', difficulty = 'easy', bestOf = 3;
   let state = 'menu'; // menu | serve | playing | paused | over
+  let tutStep = 0, tutRally = 0; // Interactive tutorial progress (0..4)
   let p1Pts = 0, p2Pts = 0, p1Games = 0, p2Games = 0;
   let server = 1, lastHitter = 1, bounceCountOnSide = 0, bouncedOwnServe = false;
   let bx = 0, by = 0.85, bz = TD / 2 - .3, vx = 0, vy = 0, vz = 0;
+  let p1PrevZ = TD / 2 + .22, p2PrevZ = -TD / 2 - .22;
   let spinX = 0, spinY = 0; // sidespin, topspin(+)/backspin(-)
   let p1Swing = 0, p1SwingSide = 1, p2Swing = 0, p2SwingSide = 1;
   let p1PrevX = 0, p2PrevX = 0, p1SmashCD = 0, p2SmashCD = 0;
@@ -212,7 +238,10 @@ export function createNeonPong(ctx) {
     if (who === 1) { p1Swing = 0.2; p1SwingSide = bx >= p1.position.x ? 1 : -1; }
     else { p2Swing = 0.2; p2SwingSide = bx >= p2.position.x ? 1 : -1; }
     Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: .65 });
-    statusMsg = '';
+    statusMsg = mode === 'tutorial' && tutStep === 0
+      ? 'TUTORIAL 2/4: Move sideways & forward/back to return 2 shots!'
+      : '';
+    if (mode === 'tutorial' && tutStep === 0) tutStep = 1;
     hud();
   }
 
@@ -266,9 +295,10 @@ export function createNeonPong(ctx) {
           </div>
           <div style="margin-bottom:8px;font-size:11px;color:#cbd5e1">Paddle: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${padBtns}</div></div>
           <div style="margin-bottom:14px;font-size:11px;color:#cbd5e1">Tournament Arena: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${arBtns}</div></div>
-          <div style="display:flex;gap:10px">
-            <button data-m="bot" style="flex:1;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:14px">PLAY VS BOT</button>
-            <button data-m="2p" style="flex:1;padding:10px;border-radius:10px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:14px">2 PLAYERS (LOCAL)</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button data-m="bot" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:13px">PLAY VS BOT</button>
+            <button data-m="2p" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:13px">2 PLAYERS (LOCAL)</button>
+            <button data-m="tutorial" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:rgba(89,255,159,.16);color:#59ff9f;font-weight:bold;border:1px solid #59ff9f;cursor:pointer;font-size:13px">PRACTICE TUTORIAL</button>
           </div>
           ${statusMsg ? `<div style="margin-top:8px;font-size:11px;color:#fbbf24">${statusMsg}</div>` : ''}
         </div>
@@ -326,7 +356,17 @@ export function createNeonPong(ctx) {
       renderUI(); return;
     }
     const m = e.target.closest('[data-m]')?.dataset.m;
-    if (m) { mode = m; state = 'serve'; p1Pts = p2Pts = p1Games = p2Games = 0; setupServe(); return; }
+    if (m) {
+      mode = m;
+      tutStep = 0; tutRally = 0;
+      p1Pts = p2Pts = p1Games = p2Games = 0;
+      setupServe();
+      if (mode === 'tutorial') {
+        statusMsg = 'TUTORIAL 1/4: Move paddle & press SPACE or Click to SERVE!';
+        renderUI();
+      }
+      return;
+    }
     if (e.target.closest('[data-smash]')) {
       if (state === 'serve' && (server === 1 || mode === '2p')) launchServe(server, false);
       else if (state === 'playing') p1SmashCD = 0.28;
@@ -350,6 +390,7 @@ export function createNeonPong(ctx) {
 
   function updatePaddles(dt) {
     p1PrevX = p1.position.x; p2PrevX = p2.position.x;
+    p1PrevZ = p1.position.z; p2PrevZ = p2.position.z;
     const padBoost = (PADDLES.find(p => p.id === selectedPaddle)?.speedBoost) || 1;
     if (mode === '2p') {
       const p1x = (keys2p.has('KeyD') ? 1 : 0) - (keys2p.has('KeyA') ? 1 : 0);
@@ -374,12 +415,12 @@ export function createNeonPong(ctx) {
       }
       if (Input.pressed('fire') || Input.pointer.clicked) p1SmashCD = 0.25;
 
-      // Bot AI tracking
-      const prof = BOT_PROFILES[difficulty];
+      // Bot AI tracking (steady rally partner in tutorial mode)
+      const prof = mode === 'tutorial' ? BOT_PROFILES.medium : BOT_PROFILES[difficulty];
       botReactTimer -= dt;
       if (botReactTimer <= 0) {
-        botReactTimer = prof.reaction;
-        const aimNoise = (Math.random() - .5) * prof.error;
+        botReactTimer = mode === 'tutorial' ? 0.05 : prof.reaction;
+        const aimNoise = mode === 'tutorial' ? 0 : (Math.random() - .5) * prof.error;
         botTargetX = clamp((vz < 0 ? bx + vx * 0.14 : 0) + aimNoise, -TW / 2 + .3, TW / 2 - .3);
       }
       p2.position.x += clamp(botTargetX - p2.position.x, -dt * prof.speed, dt * prof.speed);
@@ -413,7 +454,7 @@ export function createNeonPong(ctx) {
         if (Input.pressed('fire') || Input.pointer.clicked || keys2p.has('Space')) launchServe(1, false);
       } else {
         bx = p2.position.x; by = .78; bz = -TD / 2 + .22;
-        if (mode === 'bot') {
+        if (mode === 'bot' || mode === 'tutorial') {
           botServeTimer -= dt;
           if (botServeTimer <= 0) launchServe(2, false);
         } else if (keys2p.has('Enter') || keys2p.has('ShiftRight')) {
@@ -433,6 +474,9 @@ export function createNeonPong(ctx) {
     ball.position.set(bx, by, bz);
     ballShadow.visible = Math.abs(bx) <= TW / 2 && Math.abs(bz) <= TD / 2;
     ballShadow.position.set(bx, .012, bz);
+    ballShadow.scale.setScalar(clamp(1.28 - by * 0.28, 0.52, 1.28));
+    camera.position.x += (p1.position.x * 0.18 - camera.position.x) * Math.min(1, dt * 5);
+    camera.lookAt(0, .38, -.25);
 
     // Net collision
     if (Math.abs(bz) < 0.14 && by < NET_H + BALL_R && Math.abs(bx) <= TW / 2 + .15) {
@@ -478,35 +522,50 @@ export function createNeonPong(ctx) {
     }
 
     // Paddle 1 hit
+    const prof = BOT_PROFILES[difficulty];
     const p1Vx = (p1.position.x - p1PrevX) / Math.max(dt, .001);
-    if (vz > 0 && Math.abs(bz - p1.position.z) < .38 && Math.abs(bx - p1.position.x) < .64 && by < 1.55 && by > -.2) {
-      const smash = p1SmashCD > 0;
-      const spd = (smash ? 9.6 : 6.4) + Math.min(2.6, rally * .15);
+    const p1Vz = (p1.position.z - p1PrevZ) / Math.max(dt, .001);
+    if (vz > 0 && Math.abs(bz - p1.position.z) < .40 && Math.abs(bx - p1.position.x) < prof.hitRadius && by < 1.6 && by > -.2) {
+      const smash = p1SmashCD > 0 || p1Vz < -1.8;
+      const forwardBoost = clamp(-p1Vz * 0.22, -0.5, 1.4);
+      const spd = (smash ? 9.2 : prof.ballSpeed) + forwardBoost + Math.min(2.2, rally * .12);
+      const contactOffset = (bx - p1.position.x) / prof.hitRadius;
+      const paddleAngle = p1.userData.pivot.rotation.z;
       vz = -spd;
-      vx = clamp((bx - p1.position.x) * 4.4 + p1Vx * 0.25, -5.2, 5.2);
-      vy = smash ? 2.4 : 3.5;
-      spinX = clamp(p1Vx * 0.18, -2.5, 2.5);
-      spinY = smash ? 2.2 : 0.8;
+      vx = clamp(contactOffset * 4.6 + paddleAngle * 2.2 + p1Vx * 0.24, -5.2, 5.2);
+      vy = smash ? 2.5 : (p1Vz > 0.6 ? 4.1 : 3.6);
+      spinX = clamp(p1Vx * 0.20, -2.5, 2.5);
+      spinY = smash ? 2.2 : (p1Vz > 0.6 ? -0.6 : 0.8);
       lastHitter = 1; bounceCountOnSide = 0; bouncedOwnServe = true;
-      p1Swing = 0.2; p1SwingSide = bx >= p1.position.x ? 1 : -1;
+      p1Swing = 0.22; p1SwingSide = bx >= p1.position.x ? 1 : -1;
       shotsFired++; rally++;
+      if (mode === 'tutorial') {
+        tutRally++;
+        if (tutStep === 1 && tutRally >= 2) { tutStep = 2; statusMsg = 'TUTORIAL 3/4: Move sideways as you hit to aim & add SPIN!'; renderUI(); }
+        else if (tutStep === 2 && Math.abs(spinX) > 0.45) { tutStep = 3; statusMsg = 'TUTORIAL 4/4: Press SPACE / Click as the ball arrives to SMASH!'; renderUI(); }
+        else if (tutStep === 3 && smash) {
+          tutStep = 4; Save.addTickets(25);
+          statusMsg = 'TUTORIAL COMPLETE! +25 Tickets! Switching to VS BOT (Easy)...';
+          mode = 'bot'; difficulty = 'easy'; renderUI();
+        }
+      }
       fx.burst(ball.position, smash ? 0xffe448 : 0x3ff6ff, smash ? 14 : 8);
       Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: smash ? .7 : .5, pan: clamp(bx / (TW / 2), -1, 1) });
     }
 
     // Paddle 2 / Bot hit
     const p2Vx = (p2.position.x - p2PrevX) / Math.max(dt, .001);
-    if (vz < 0 && Math.abs(bz - p2.position.z) < .38 && Math.abs(bx - p2.position.x) < .64 && by < 1.55 && by > -.2) {
-      const prof = BOT_PROFILES[difficulty];
-      const smash = mode === 'bot' ? (by > .55 && Math.random() < prof.smashProb) : (p2SmashCD > 0);
-      const spd = (smash ? 9.4 : 6.2) + Math.min(2.6, rally * .15);
+    const p2Vz = (p2.position.z - p2PrevZ) / Math.max(dt, .001);
+    if (vz < 0 && Math.abs(bz - p2.position.z) < .40 && Math.abs(bx - p2.position.x) < prof.hitRadius && by < 1.6 && by > -.2) {
+      const smash = mode === 'bot' ? (by > .58 && Math.random() < prof.smashProb) : (p2SmashCD > 0 || p2Vz > 1.8);
+      const spd = (smash ? 8.8 : prof.ballSpeed * 0.96) + Math.min(2.2, rally * .12);
       vz = spd;
       vx = clamp((bx - p2.position.x) * 4.2 + p2Vx * 0.22, -5.0, 5.0);
-      vy = smash ? 2.4 : 3.5;
-      spinX = mode === 'bot' ? (Math.random() - .5) * prof.spinAmt : clamp(p2Vx * 0.18, -2.5, 2.5);
-      spinY = smash ? 2.0 : 0.7;
+      vy = smash ? 2.5 : 3.6;
+      spinX = mode === 'bot' || mode === 'tutorial' ? (Math.random() - .5) * prof.spinAmt : clamp(p2Vx * 0.18, -2.5, 2.5);
+      spinY = smash ? 1.9 : 0.7;
       lastHitter = 2; bounceCountOnSide = 0; bouncedOwnServe = true;
-      p2Swing = 0.2; p2SwingSide = bx >= p2.position.x ? 1 : -1;
+      p2Swing = 0.22; p2SwingSide = bx >= p2.position.x ? 1 : -1;
       rally++;
       fx.burst(ball.position, smash ? 0xffe448 : 0xff4fd8, smash ? 14 : 8);
       Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: smash ? .7 : .5, pan: clamp(bx / (TW / 2), -1, 1) });
