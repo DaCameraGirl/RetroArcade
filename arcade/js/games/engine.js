@@ -10,6 +10,7 @@ import { createPyramidPogo } from './pyramid_pogo.js';
 import { createBurrowBlaster } from './burrow_blaster.js';
 import { createGirderGauntlet } from './girder_gauntlet.js';
 import { createFeatherFury } from './feather_fury.js';
+import { createSkyJoust } from './sky_joust.js';
 import { createGardenOfDoom } from './garden_of_doom.js';
 
 const REGISTRY = {
@@ -25,6 +26,7 @@ const REGISTRY = {
   'burrow-blaster': createBurrowBlaster,
   'girder-gauntlet': createGirderGauntlet,
   'feather-fury': createFeatherFury,
+  'sky-joust': createSkyJoust,
   'garden-of-doom': createGardenOfDoom,
 };
 

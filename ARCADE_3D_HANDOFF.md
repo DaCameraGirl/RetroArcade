@@ -1,15 +1,22 @@
 # RetroArcade 3D implementation status
 
-## 2026-11-28 13-cabinet & lounge checkpoint
+## 2026-11-28 Comprehensive Quality & 14-Cabinet Upgrade
 
-- **New games added**: `Feather Fury` (`arcade/js/games/feather_fury.js` — Joust-style flapping bird-knight aerial combat above a lava floor with floating platforms, rival bird-knights, and collectible eggs) and `Garden of Doom` (`arcade/js/games/garden_of_doom.js` — 5-lane garden tower defense with selectable seed turrets, sun energy, and marching doom bugs). Both are registered in `arcade/js/games/engine.js`, `arcade/js/data.js`, `arcade/js/lobby/art.js`, `arcade/js/core/audio.js`, and `arcade/js/main.js`, and the arcade room layout in `arcade/js/lobby/room.js` now seats 13 cabinets (7 left, 6 right).
-- **Offline lounge & mobile fixes**: `arcade/lounge/table.css` was generated from `style.css` without external Google Fonts or Unsplash URLs so `arcade/lounge/table.html` makes zero external requests. Inline data favicons were added to `arcade/lounge.html` and `arcade/lounge/table.html` to eliminate 404s. `arcade/js/games/critter_crossing.js` now supports hopping forward on `fire` (`Space` / `A`) so mobile touch controls work on every cabinet.
-- **Verification**:
-  - `tests/arcade3d.mjs` passed all checks across all **13** cabinets (0 errors, 0 external requests, 60 FPS across all 13 games, all 8 mechanic checks passing including `girder-gauntlet`, `feather-fury`, and `garden-of-doom`, geometry stable at 693, mobile touch entry/fire/exit passing, WebGL fallback, corrupt save recovery, and original casino Frog Crossing launch passing).
-  - `tests/arcade3d-camera.mjs` passed all 9 checks (third-person default, avatar model & Idle/Walking animations, 360° yaw, vertical pitch, walking, Spore Runner maze entry, 0 errors; 33 FPS / 37.81 ms GPU during video capture).
-  - `tests/lounge3d.mjs` passed (`pass: true`, 0 errors, 0 external requests, 60 FPS / 4.76 ms GPU, all 5 slots + Video Poker + Blackjack + Roulette + return to arcade).
+- **Audio Repairs & Controls**: Fixed `AudioContext` remaining suspended after pause/blur/exit transitions (`arcade/js/core/audio.js`, `arcade/js/main.js`). Added Master, Music, and Effects volume sliders plus Mute controls in `arcade/js/core/ui.js`, `arcade/js/core/save.js`, and the lobby HUD (`#mute-btn`, `M` key). Added distinct music tracks for every cabinet (`g-feather`, `g-joust`, `g-doom`, `lounge-jazz`). Verified `AudioContext.state === 'running'` and `musicSources === 1` across all 14 cabinets in `tests/arcade3d.mjs`.
+- **Customizable Player Avatar**: Added `arcade/js/lobby/avatar.js` (inspired by `GLB_FACTORY/src/utils/avatarBuilder.ts`) with Male/Female styles, 4 body builds, 6 hairstyles (`short`, `long`, `ponytail`, `afro`, `cap`, `none`), skin tones, hair colors, top/pants colors, and articulated `Idle`/`Walking`/`Running` animations, saved in `Save.settings.avatar` and editable via the Lobby Menu `AVATAR` screen.
+- **GLB Factory Asset Integration**: Copied validated animated/rigged models (`gator.glb`, `lionfish.glb`, `monster.glb`, `scorpion.glb`, `emperor_scorpion.glb`) into `arcade/assets/models/` without modifying `GLB_FACTORY`. Extended `Animator` in `arcade/js/core/assets.js` to drive procedural node-rig animations (limbs, jaws, tails, lionfish fins/spikes) alongside skeletal clips, and integrated them into `garden_of_doom.js`, `burrow_blaster.js`, `critter_crossing.js`, `garden_wyrm.js`, and `swarm_strike.js`.
+- **Garden of Doom (30 Levels, PvZ-inspired)**: Rebuilt `arcade/js/games/garden_of_doom.js` with a 5×9 checkerboard lawn, picket fence, cottage shed, 5 plant cards with sun costs & cooldowns (`Pea-Pod`, `Sunblossom`, `Acorn Wall`, `Frost-Mint`, `Blast-Berry`), falling/generated sunlight orbs, 5 lane lawn mowers, animated `monster` / `emperor_scorpion` / `gator` attackers + every-5th-level bosses, and 30 saved levels.
+- **Feather Fury (30 Levels, Slingshot Physics) & Sky Joust**: Preserved the Joust-style aerial combat game as `sky-joust` (`arcade/js/games/sky_joust.js`), and rebuilt `feather-fury` (`arcade/js/games/feather_fury.js`) as a slingshot-physics game with trajectory preview dots, 4 bird abilities (`Crimson`, `Azure` 3-way split, `Volt` boost, `Boomer` explosion), destructible wood/ice/stone towers, animated pig-goblin targets, 30 saved levels, and 1–3 star ratings.
+- **Casino Lounge**: Added `lounge-jazz` music and `postMessage` SFX forwarding from `arcade/lounge/table.html` to `arcade/js/lounge/main.js`.
 
-Branch: `arcade-3d`. The original `main` branch and the nested `spades-online/` checkout have not been edited.
+## Verification (Automated vs. Manual)
+
+- `tests/arcade3d.mjs`: Passed all 14 cabinets (`errors: 0`, `externalRequests: 0`, `audioAllRunning: true`, `geometryStable: true` at `910`, `55–60` FPS across all 14 games, all 9 mechanic checks passing, mobile touch entry/fire/exit passing, WebGL fallback, corrupt save recovery, and original casino Frog Crossing launch passing).
+- `tests/arcade3d-camera.mjs`: Passed all 9 checks (`29` FPS / `31.98 ms` GPU while headless video capture ran).
+- `tests/lounge3d.mjs`: Passed (`pass: true`, `errors: 0`, `external: 0`, `52` FPS / `10.33 ms` GPU, all 8 casino stations + return to arcade).
+- **Honest Status**: Automated Playwright tests verify boot, controls, audio context state, mechanics hooks, and zero console/network errors, but they do not replace human playtesting of all 30 levels in Garden of Doom and Feather Fury, real-speaker audio listening on Safari/iOS/desktop, or sustained mobile/Chromebook frame-rate profiling.
+
+Branch: `arcade-3d`. The original `main` branch and `spades-online/` have not been edited.
 
 ## Implemented
 

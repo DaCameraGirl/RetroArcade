@@ -3,7 +3,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
-import { model, pbr, disposeTree } from '../core/assets.js';
+import { model, pbr, disposeTree, Animator } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -96,6 +96,7 @@ export function createCritterCrossing(ctx) {
   }
   const turtleMat = new THREE.MeshStandardMaterial({ color: 0xd9733b, roughness: .45 });
   const shellRingMat = new THREE.MeshStandardMaterial({ color: 0x39b664, roughness: .5 });
+  const gatorAnims = [];
   for (let lane = 0; lane < 3; lane++) {
     const z = -1.7 - lane * 1.25, dir = lane % 2 ? -1 : 1;
     const isTurtles = lane === 1;
@@ -109,6 +110,17 @@ export function createCritterCrossing(ctx) {
           rim.rotation.x = Math.PI / 2; rim.position.set(tx, .03, 0); mesh.add(rim);
         }
         platforms.push({ mesh, z, dir, speed: 1.25, width: 1.05, divePeriod: 7.5, diveOffset: n * 1.9, submerged: false });
+      } else if (lane === 2 && n === 3) {
+        // GLB Factory animated river gator platform
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(.24, .28, 2.3, 10), woodMat);
+        log.rotation.z = Math.PI / 2; mesh.add(log);
+        model('gator', { height: .65 }).then(fig => {
+          if (disposed) return; fig.traverse(o => { o.userData.sharedAsset = true; });
+          fig.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; fig.position.y = .02;
+          mesh.add(fig); log.visible = false;
+          const a = new Animator(fig); a.play('Walk'); gatorAnims.push(a);
+        }).catch(() => {});
+        platforms.push({ mesh, z, dir, speed: 1.05 + lane * .25, width: 1.25, divePeriod: 0, submerged: false });
       } else {
         const log = new THREE.Mesh(new THREE.CylinderGeometry(.28, .32, 2.45, 12), woodMat);
         log.rotation.z = Math.PI / 2; mesh.add(log);
@@ -151,6 +163,7 @@ export function createCritterCrossing(ctx) {
   }
   function update(dt) {
     if (state !== 'playing') return; dt = Math.min(dt, .05); elapsed += dt; roundTimer -= dt; invuln -= dt; hopCooldown -= dt;
+    for (const a of gatorAnims) a.update(dt);
     hopAnim = Math.max(0, hopAnim - dt * 5.8);
     const dir = Input.dir4() || (Input.pressed('fire') ? 'up' : null);
     if (dir && hopCooldown <= 0) {

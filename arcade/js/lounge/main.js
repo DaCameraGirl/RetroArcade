@@ -28,7 +28,10 @@ function boot() {
     $('lounge-status').textContent = 'The practice lounge is open.';
     $('lounge-start').disabled = false;
     $('lounge-start').addEventListener('click', () => {
-      Audio.unlock(); mode = 'walk'; show('lounge-boot', false); show('lounge-hud', true); show('touch', isTouch());
+      Audio.unlock(); Audio.resume();
+      Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
+      Audio.playMusic('lounge-jazz');
+      mode = 'walk'; show('lounge-boot', false); show('lounge-hud', true); show('touch', isTouch());
       LoungeGames.meters();
     });
     document.querySelectorAll('.lounge-back, .boot-link').forEach(a => {
@@ -42,6 +45,9 @@ function boot() {
       if (e.origin !== location.origin) return;
       if (e.data?.type === 'lounge-bank' && Number.isFinite(e.data.credits)) {
         LoungeGames.syncCredits(e.data.credits);
+      }
+      if (e.data?.type === 'lounge-sfx' && e.data.sfx) {
+        Audio.sfx(e.data.sfx);
       }
     });
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); });

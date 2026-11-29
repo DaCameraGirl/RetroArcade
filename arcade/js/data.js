@@ -23,10 +23,12 @@ export const GAMES = [
     controls: 'Dig: arrows, WASD or stick. Pump: hold Space or A.' },
   { id: 'girder-gauntlet', title: 'GIRDER GAUNTLET', tag: 'Climb the crane tower', a: '#ff4a3f', b: '#ffe23f', ticketRate: 400, music: 'g-girder',
     controls: 'Move and climb: arrows, WASD or stick. Jump: Space or A.' },
-  { id: 'feather-fury', title: 'FEATHER FURY', tag: 'Joust above the lava', a: '#62c8ff', b: '#ff6a8a', ticketRate: 450, music: 'g-feather',
-    controls: 'Move: left and right. Flap: Space or A. Lance enemies from above, collect the eggs.' },
+  { id: 'feather-fury', title: 'FEATHER FURY', tag: 'Slingshot physics siege', a: '#ff3b52', b: '#ffe478', ticketRate: 450, music: 'g-feather',
+    controls: 'Aim: arrows, WASD or touch. Launch & bird ability: Space or A.' },
+  { id: 'sky-joust', title: 'SKY JOUST', tag: 'Flap & lance above lava', a: '#62c8ff', b: '#ff6a8a', ticketRate: 450, music: 'g-joust',
+    controls: 'Move: left and right. Flap: Space or A. Lance enemies from above, collect eggs.' },
   { id: 'garden-of-doom', title: 'GARDEN OF DOOM', tag: 'Plant, defend, survive', a: '#78ff9a', b: '#c858ff', ticketRate: 400, music: 'g-doom',
-    controls: 'Cursor: arrows or WASD. Plant: Space or A. Switch turret: X or B.' },
+    controls: 'Cursor: arrows or WASD. Plant: Space or A. Switch card: X or B.' },
 ];
 
 export const gameById = id => GAMES.find(g => g.id === id);
@@ -45,7 +47,8 @@ const perGame = {
   'pyramid-pogo': [['score', 10000, 'Pogo Pro', 'Score 10,000 in Pyramid Pogo'], ['disc', null, 'Disc Jockey', 'Lure the coil chaser off the edge']],
   'burrow-blaster': [['score', 10000, 'Deep Digger', 'Score 10,000 in Burrow Blaster'], ['rock', null, 'Rock Bottom', 'Crush an enemy with a falling rock']],
   'girder-gauntlet': [['score', 8000, 'Steel Climber', 'Score 8,000 in Girder Gauntlet'], ['rescue', null, 'Kitten Rescued', 'Reach the top of the crane tower']],
-  'feather-fury': [['score', 15000, 'Sky Lancer', 'Score 15,000 in Feather Fury'], ['egg', null, 'Egg Collector', 'Collect 10 eggs in one run']],
+  'feather-fury': [['score', 15000, 'Slingshot Ace', 'Score 15,000 in Feather Fury'], ['stars', null, 'Three-Star Siege', 'Earn 3 stars on a Feather Fury level']],
+  'sky-joust': [['score', 15000, 'Sky Lancer', 'Score 15,000 in Sky Joust'], ['egg', null, 'Egg Collector', 'Collect 10 eggs in one run']],
   'garden-of-doom': [['score', 10000, 'Garden Guardian', 'Score 10,000 in Garden of Doom'], ['wave', null, 'Doom Repelled', 'Survive a full wave']],
 };
 
@@ -55,7 +58,7 @@ for (const g of GAMES) {
   for (const [kind, val, name, desc] of perGame[g.id]) ACHIEVEMENTS.push({ id: `${g.id}:${kind}`, game: g.id, kind, val, name, desc });
 }
 ACHIEVEMENTS.push(
-  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 13 cabinets' },
+  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 14 cabinets' },
   { id: 'lobby:dj', name: 'House DJ', desc: 'Pick a song on the jukebox' },
   { id: 'lobby:prize', name: 'Prize Winner', desc: 'Redeem your first prize' },
   { id: 'lobby:collector', name: 'Collector', desc: 'Own five prizes' },

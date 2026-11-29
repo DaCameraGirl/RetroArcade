@@ -80,12 +80,13 @@ export function createBurrowBlaster(ctx) {
       const mesh = new THREE.Group(); mesh.position.set(ex, .38, ez); scene.add(mesh);
       const body = new THREE.Mesh(new THREE.SphereGeometry(.34, 14, 10), new THREE.MeshPhysicalMaterial({ color: dragon ? 0x35d86a : 0xff5248, emissive: dragon ? 0x0b4a20 : 0x621010, emissiveIntensity: .4, roughness: .25 }));
       mesh.add(body);
-      const item = { mesh, body, dragon, inflate: 0, vx: (i % 2 ? 1 : -1) * 1.6, vz: 0, ghostTimer: 6 + i * 2, ghosting: false };
+      const item = { mesh, body, dragon, inflate: 0, vx: (i % 2 ? 1 : -1) * 1.6, vz: 0, ghostTimer: 6 + i * 2, ghosting: false, anim: null };
       enemies.push(item);
-      model(dragon ? 'spiky_static' : 'blob_static', { height: .75 }).then(fig => {
+      model(dragon ? 'scorpion' : 'monster', { height: .75 }).then(fig => {
         if (disposed || !enemies.includes(item)) return;
         fig.traverse(o => { o.userData.sharedAsset = true; });
         fig.position.y = -.35; mesh.add(fig); body.visible = false;
+        item.anim = new Animator(fig); item.anim.play('Walk');
       }).catch(() => {});
     }
     ctx.hud({ score, hi: Save.hi(id), level: `DEPTH ${level}`, lives: '♥'.repeat(lives), title: 'BURROW BLASTER' });
@@ -152,6 +153,7 @@ export function createBurrowBlaster(ctx) {
     }
 
     for (const e of enemies) {
+      e.anim?.update(dt);
       if (e !== pumpTarget && e.inflate > 0 && Math.random() < dt * .7) e.inflate = Math.max(0, e.inflate - 1);
       e.mesh.scale.setScalar(1 + e.inflate * .38);
       if (e.inflate > 0) continue;

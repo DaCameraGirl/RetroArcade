@@ -172,7 +172,7 @@ export function createGardenWyrm(ctx) {
       const mesh = new THREE.Group(); mesh.position.set(-6.7, .32, 4.3); scene.add(mesh);
       const base = new THREE.Mesh(new THREE.OctahedronGeometry(.28, 1), new THREE.MeshStandardMaterial({ color: 0x3b2256 })); mesh.add(base);
       spider = { mesh, dir: 1 };
-      model('spider', { height: .68 }).then(figure => {
+      model('emperor_scorpion', { height: .72 }).then(figure => {
         if (disposed || spider?.mesh !== mesh) return; figure.traverse(o => { o.userData.sharedAsset = true; });
         mesh.add(figure); base.visible = false; spiderAnim = new Animator(figure); spiderAnim.play('Walk');
       }).catch(() => {});

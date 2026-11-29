@@ -181,6 +181,19 @@ export const MOTIFS = {
     g.fillStyle = '#c9d6e8'; g.fillRect(x - s * 0.65, y + s * 0.38, s * 0.1, s * 0.12); g.fillStyle = '#3ff6ff'; g.fillRect(x - s * 0.63, y + s * 0.4, s * 0.06, s * 0.03);
   },
   'feather-fury'(g, x, y, s, t = 0) {
+    // Slingshot & flying bird + wooden tower
+    g.fillStyle = '#45b44e'; g.fillRect(x - s, y + s * 0.35, s * 2, s * 0.25);
+    g.strokeStyle = '#7c4824'; g.lineWidth = Math.max(3, s * 0.04);
+    g.beginPath(); g.moveTo(x - s * 0.45, y + s * 0.35); g.lineTo(x - s * 0.45, y + s * 0.05); g.lineTo(x - s * 0.55, y - s * 0.12); g.moveTo(x - s * 0.45, y + s * 0.05); g.lineTo(x - s * 0.35, y - s * 0.12); g.stroke();
+    // Tower blocks
+    g.fillStyle = '#b8763e'; g.fillRect(x + s * 0.18, y + s * 0.05, s * 0.1, s * 0.3); g.fillRect(x + s * 0.42, y + s * 0.05, s * 0.1, s * 0.3); g.fillRect(x + s * 0.14, y - s * 0.03, s * 0.42, s * 0.09);
+    g.fillStyle = '#5be255'; g.beginPath(); g.arc(x + s * 0.35, y + s * 0.24, s * 0.09, 0, 7); g.fill();
+    // Flying bird
+    const bx = x - s * 0.1 + Math.sin(t * 2.5) * s * 0.12, by = y - s * 0.22 - Math.cos(t * 2.5) * s * 0.08;
+    g.fillStyle = '#ff3b52'; g.beginPath(); g.arc(bx, by, s * 0.1, 0, 7); g.fill();
+    g.fillStyle = '#ffb838'; g.beginPath(); g.moveTo(bx + s * 0.08, by - s * 0.03); g.lineTo(bx + s * 0.18, by); g.lineTo(bx + s * 0.08, by + s * 0.03); g.fill();
+  },
+  'sky-joust'(g, x, y, s, t = 0) {
     // Lava horizon
     g.fillStyle = '#dd4820'; g.fillRect(x - s, y + s * 0.42, s * 2, s * 0.25);
     // Floating platform
@@ -189,10 +202,8 @@ export const MOTIFS = {
     // Flapping bird-knight
     const by = y - s * 0.12 + Math.sin(t * 4) * s * 0.08;
     g.fillStyle = '#62c8ff'; g.beginPath(); g.ellipse(x, by, s * 0.18, s * 0.13, 0, 0, 7); g.fill();
-    // Wing
     const flap = Math.sin(t * 10) * s * 0.12;
     g.fillStyle = '#3fa8ff'; g.beginPath(); g.moveTo(x - s * 0.05, by); g.lineTo(x - s * 0.35, by - s * 0.12 + flap); g.lineTo(x - s * 0.15, by + s * 0.08); g.fill();
-    // Head + crest + beak + lance
     g.fillStyle = '#62c8ff'; g.beginPath(); g.arc(x + s * 0.14, by - s * 0.14, s * 0.08, 0, 7); g.fill();
     g.fillStyle = '#ff4a6a'; g.beginPath(); g.moveTo(x + s * 0.1, by - s * 0.21); g.lineTo(x + s * 0.15, by - s * 0.32); g.lineTo(x + s * 0.2, by - s * 0.21); g.fill();
     g.fillStyle = '#ffb84a'; g.beginPath(); g.moveTo(x + s * 0.21, by - s * 0.15); g.lineTo(x + s * 0.32, by - s * 0.12); g.lineTo(x + s * 0.21, by - s * 0.09); g.fill();

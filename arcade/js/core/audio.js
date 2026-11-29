@@ -140,7 +140,9 @@ export const TRACKS = [
   { id: 'g-burrow', bpm: 116, root: 42, scale: 'mixolydian', prog: [0, 6, 0, 4], lead: 'square', bass: 'walk', drum: 'half', seed: 149 },
   { id: 'g-girder', bpm: 126, root: 46, scale: 'minor', prog: [0, 3, 6, 4], lead: 'pulse25', bass: 'driving', drum: 'four', seed: 151 },
   { id: 'g-feather', bpm: 138, root: 49, scale: 'mixolydian', prog: [0, 5, 3, 4], lead: 'saw', bass: 'driving', drum: 'fast', seed: 157 },
+  { id: 'g-joust', bpm: 142, root: 45, scale: 'minor', prog: [0, 3, 5, 4], lead: 'square', bass: 'driving', drum: 'fast', seed: 161 },
   { id: 'g-doom', bpm: 118, root: 42, scale: 'harmonic', prog: [0, 3, 4, 0], lead: 'pulse12', bass: 'octave', drum: 'four', seed: 163 },
+  { id: 'lounge-jazz', title: 'Velvet Chip Lounge', bpm: 92, root: 41, scale: 'dorian', prog: [0, 3, 5, 2], lead: 'tri', bass: 'walk', drum: 'half', seed: 173 },
 ];
 
 function renderTrack(def) {
@@ -269,33 +271,48 @@ function renderAmbience() {
   return buf;
 }
 
+let masterVol = 0.9, musicVol = 0.6, sfxVol = 0.8, isMuted = false, sfxCount = 0;
+
 export const Audio = {
   get ctx() { return ctx; },
   get musicId() { return music.id; },
+  get muted() { return isMuted; },
   unlock() {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -8; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.2;
-      master = ctx.createGain(); master.gain.value = 0.9;
-      musicBus = ctx.createGain(); sfxBus = ctx.createGain(); ambBus = ctx.createGain(); zoneGain = ctx.createGain();
+      master = ctx.createGain(); master.gain.value = isMuted ? 0 : masterVol;
+      musicBus = ctx.createGain(); musicBus.gain.value = musicVol;
+      sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol;
+      ambBus = ctx.createGain(); ambBus.gain.value = sfxVol * 0.8;
+      zoneGain = ctx.createGain(); zoneGain.gain.value = 1;
       musicBus.connect(zoneGain); zoneGain.connect(master); sfxBus.connect(master); ambBus.connect(master);
       master.connect(limiter); limiter.connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   },
-  setVolumes({ music: m, sfx: s }) {
+  setVolumes({ music: m, sfx: s, master: ms, muted } = {}) {
+    if (Number.isFinite(ms)) masterVol = Math.max(0, Math.min(1, ms));
+    if (Number.isFinite(m)) musicVol = Math.max(0, Math.min(1, m));
+    if (Number.isFinite(s)) sfxVol = Math.max(0, Math.min(1, s));
+    if (typeof muted === 'boolean') isMuted = muted;
     if (!ctx) return;
-    musicBus.gain.setTargetAtTime(m, ctx.currentTime, 0.05);
-    sfxBus.gain.setTargetAtTime(s, ctx.currentTime, 0.05);
-    ambBus.gain.setTargetAtTime(s * 0.8, ctx.currentTime, 0.05);
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    master.gain.setTargetAtTime(isMuted ? 0 : masterVol, now, 0.03);
+    musicBus.gain.setTargetAtTime(musicVol, now, 0.04);
+    sfxBus.gain.setTargetAtTime(sfxVol, now, 0.04);
+    ambBus.gain.setTargetAtTime(sfxVol * 0.8, now, 0.04);
   },
   setZone(v) { if (ctx) zoneGain.gain.setTargetAtTime(v, ctx.currentTime, 0.15); },
-  suspend() { if (ctx && ctx.state === 'running') ctx.suspend(); },
-  resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); },
+  suspend() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); },
+  resume() { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); },
   sfx(name, { vol = 1, rate = 1, pan = 0, detune = 0 } = {}) {
+    if (!ctx) this.unlock();
     if (!ctx || !SFX[name]) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     let buf = buffers.get(name);
     if (!buf) { buf = renderSfx(SFX[name]); buffers.set(name, buf); }
     const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate * (detune ? 1 + (Math.random() - .5) * detune : 1);
@@ -303,6 +320,7 @@ export const Audio = {
     let node = g;
     if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); node = p; }
     src.connect(g); node.connect(sfxBus); src.start();
+    sfxCount++;
     src.onended = () => { src.disconnect(); g.disconnect(); if (node !== g) node.disconnect(); };
   },
   preload(names) { if (!ctx) return; names.forEach(n => { if (!buffers.has(n) && SFX[n]) buffers.set(n, renderSfx(SFX[n])); }); },
@@ -311,30 +329,43 @@ export const Audio = {
     if (!musicCache.has(id)) { const def = TRACKS.find(t => t.id === id); if (!def) return null; musicCache.set(id, renderTrack(def)); }
     return musicCache.get(id);
   },
-  playMusic(id, fade = 0.6) {
+  playMusic(id, fade = 0.5) {
+    if (!ctx) this.unlock();
     if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     if (music.id === id && music.src) return;
-    this.stopMusic(fade);
+    this.stopMusic(Math.min(0.25, fade));
     if (!id) return;
     const buf = this.trackBuffer(id); if (!buf) return;
     const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-    const g = ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, fade / 3);
+    const g = ctx.createGain();
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(1, now + Math.max(0.05, fade));
     src.connect(g); g.connect(musicBus); src.start();
     music = { id, src, gain: g };
   },
-  stopMusic(fade = 0.4) {
+  stopMusic(fade = 0.3) {
     if (!music.src) { music.id = null; return; }
     const { src, gain } = music;
-    gain.gain.setTargetAtTime(0, ctx.currentTime, fade / 3);
-    setTimeout(() => { try { src.stop(); } catch {} src.disconnect(); gain.disconnect(); }, fade * 1000 + 200);
     music = { id: null, src: null, gain: null };
+    if (ctx) {
+      const now = ctx.currentTime;
+      try {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0, now + fade);
+        src.stop(now + fade + 0.05);
+      } catch {}
+    }
+    setTimeout(() => { try { src.stop(); } catch {} try { src.disconnect(); gain.disconnect(); } catch {} }, fade * 1000 + 120);
   },
   ambience(on) {
     if (!ctx) return;
     if (on && !ambSrc) {
       ambSrc = ctx.createBufferSource(); ambSrc.buffer = renderAmbience(); ambSrc.loop = true; ambSrc.connect(ambBus); ambSrc.start();
-    } else if (!on && ambSrc) { ambSrc.stop(); ambSrc.disconnect(); ambSrc = null; }
+    } else if (!on && ambSrc) { try { ambSrc.stop(); } catch {} ambSrc.disconnect(); ambSrc = null; }
   },
   // QA: number of live music sources (should never exceed one).
-  qa() { return { musicSources: music.src ? 1 : 0, musicId: music.id, state: ctx?.state || 'none' }; },
+  qa() { return { musicSources: music.src ? 1 : 0, musicId: music.id, state: ctx?.state || 'none', masterVol, musicVol, sfxVol, muted: isMuted, sfxCount }; },
 };

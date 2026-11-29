@@ -68,14 +68,26 @@ async function finishGame(score) {
   const choice = await UI.gameOver(game, score, tickets, rank);
   if (choice === 'again') restartGame(); else exitCabinet();
 }
+function syncMuteBtn() {
+  const b = $('mute-btn');
+  if (b) b.textContent = Save.settings.muted ? 'MUTED' : 'SOUND ON';
+}
+function toggleMute() {
+  const next = !Save.settings.muted;
+  Save.setSetting('muted', next);
+  Audio.setVolumes({ muted: next });
+  syncMuteBtn();
+}
 function enterCabinet(cabinet) {
   if (mode !== 'lobby' || UI.open) return;
   activeCabinet = cabinet; mode = 'entering'; Input.clear(); UI.prompt('');
-  Audio.sfx('coin'); Audio.stopMusic(.25);
+  Audio.unlock(); Audio.resume(); Audio.sfx('coin'); Audio.stopMusic(.25);
   animateTransition(cameraTarget(cabinet), .48, () => {
     game = createGame(cabinet.game.id, { renderer, hud: v => UI.hud(v), achieve, gameOver: finishGame });
     game.start(); mode = 'playing'; paused = false;
-    Audio.setVolumes(Save.volume(game.id)); Audio.playMusic(cabinet.game.music);
+    Audio.unlock(); Audio.resume();
+    Audio.setVolumes({ ...Save.volume(game.id), master: Save.settings.master, muted: Save.settings.muted });
+    Audio.playMusic(cabinet.game.music);
     renderer.crt = Save.settings.crt; switchHud();
     if (Object.keys(Save.data.plays).length === GAMES.length) achieve('lobby:all');
   });
@@ -84,7 +96,8 @@ function exitCabinet() {
   if (!game) return;
   game.dispose(); game = null; paused = false;
   Input.clear(); renderer.crt = false; mode = 'exiting';
-  Audio.stopMusic(.25); Audio.setVolumes(Save.volume('lobby'));
+  Audio.resume(); Audio.stopMusic(.25);
+  Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
   const away = player.position.clone().add(new THREE.Vector3(0, 1.65, 0));
   animateTransition({ point: away, look: away.clone().add(new THREE.Vector3(0, 0, -1)) }, .42, () => {
     mode = 'lobby'; activeCabinet = null; switchHud(); playJukebox();
@@ -95,9 +108,11 @@ function pauseGame() {
   paused = true; game.pause(); Audio.suspend(); UI.pauseMenu(game);
 }
 function resumeGame() { if (!game) return; paused = false; game.resume(); Audio.resume(); }
-function restartGame() { if (!game) return; paused = false; game.restart(); Audio.resume(); }
+function restartGame() { if (!game) return; paused = false; game.restart(); Audio.resume(); Audio.playMusic(activeCabinet?.game.music); }
 function begin() {
-  Audio.unlock(); mode = 'lobby'; switchHud(); playJukebox();
+  Audio.unlock();
+  Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
+  mode = 'lobby'; switchHud(); playJukebox(); syncMuteBtn();
   $('boot-start').blur();
 }
 function frame(now) {
@@ -146,7 +161,8 @@ function boot() {
     arcadeHDR(renderer.renderer).then(hdr => {
       if (hdr) { renderer.hdrEnv = hdr.env; if (renderer.preset.reflect) room.scene.environment = hdr.env; }
     });
-    UI.app = { renderer, lobbyResume() {}, playJukebox, achieve,
+    UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
+      updateAvatar(cfg) { player.rebuildAvatar(cfg); },
       onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
       resumeGame, restartGame, exitCabinet,
       setPreset(v) { renderer.setPreset(v); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
@@ -159,6 +175,8 @@ function boot() {
     document.body.classList.toggle('touch', isTouch());
     $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false;
     $('boot-start').addEventListener('click', begin);
+    $('mute-btn')?.addEventListener('click', toggleMute);
+    window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !UI.open && mode !== 'boot') toggleMute(); });
     $('menu-btn').addEventListener('click', () => UI.lobbyMenu());
     $('gh-pause').addEventListener('click', pauseGame);
     canvas.addEventListener('click', () => { if (mode === 'lobby' && !isTouch() && !UI.open) canvas.requestPointerLock?.(); });

@@ -96,8 +96,8 @@ export function createSwarmStrike(ctx) {
         mesh.add(beam); drone.beam = beam;
       }
       if (row === 0) {
-        // Attach spider emblem marker on boss row for lead asset visibility.
-        model('spider_static', { height: .48 }).then(fig => {
+        // Attach GLB Factory lionfish emblem on boss row for animated fin/spike motion.
+        model('lionfish', { height: .52 }).then(fig => {
           if (disposed || token !== waveToken) return;
           fig.traverse(o => { o.userData.sharedAsset = true; });
           fig.position.set(0, .14, 0); mesh.add(fig);

@@ -2,6 +2,7 @@ import { Save } from './save.js';
 import { Audio, TRACKS } from './audio.js';
 import { GAMES, ACHIEVEMENTS, PRIZES, gameById } from '../data.js';
 import { PRESET_NAMES } from './renderer.js';
+import { AVATAR_OPTIONS } from '../lobby/avatar.js';
 
 const $ = s => document.querySelector(s);
 const modal = $('#modal'), box = $('#modal-box');
@@ -46,8 +47,10 @@ export const UI = {
     const seg = (name, opts, cur) => `<div class="seg" data-seg="${name}">${opts.map(o => `<button class="${o === cur ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
     return `
       <h3>${gameId ? 'SOUND FOR THIS GAME' : 'ARCADE SOUND'}</h3>
+      <div class="row">Master <input type="range" min="0" max="1" step="0.05" value="${s.master}" data-master></div>
       <div class="row">Music <input type="range" min="0" max="1" step="0.05" value="${v.music}" data-vol="music"></div>
       <div class="row">Effects <input type="range" min="0" max="1" step="0.05" value="${v.sfx}" data-vol="sfx"></div>
+      <div class="row">Audio <button class="mbtn" data-act="mute" style="padding:8px 12px">${s.muted ? 'UNMUTE' : 'MUTE'}</button></div>
       <h3>GRAPHICS</h3>
       <div class="row">Preset ${seg('preset', PRESET_NAMES, this.app.renderer.presetName)}</div>
       <div class="row">CRT filter ${seg('crt', ['on', 'off'], s.crt ? 'on' : 'off')}</div>
@@ -58,9 +61,21 @@ export const UI = {
       <p class="muted" id="perf-line"></p>`;
   },
   bindSettings(gameId) {
+    box.querySelector('[data-master]')?.addEventListener('input', e => {
+      const val = parseFloat(e.target.value);
+      Save.setSetting('master', val);
+      Audio.setVolumes({ master: val });
+    });
     box.querySelectorAll('[data-vol]').forEach(el => el.addEventListener('input', () => {
       Save.setVolume(gameId || 'lobby', el.dataset.vol, parseFloat(el.value)); Audio.setVolumes(Save.volume(gameId || 'lobby'));
     }));
+    box.querySelector('[data-act=mute]')?.addEventListener('click', e => {
+      const next = !Save.settings.muted;
+      Save.setSetting('muted', next);
+      Audio.setVolumes({ muted: next });
+      e.target.textContent = next ? 'UNMUTE' : 'MUTE';
+      this.app.syncMuteBtn?.();
+    });
     box.querySelector('[data-sens]')?.addEventListener('input', e => Save.setSetting('sens', parseFloat(e.target.value)));
     box.querySelectorAll('[data-seg]').forEach(seg => seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -83,6 +98,7 @@ export const UI = {
         <button class="mbtn primary" data-a="resume">BACK TO THE FLOOR</button>
         <button class="mbtn" data-a="boards">HIGH SCORES</button>
         <button class="mbtn" data-a="ach">ACHIEVEMENTS</button>
+        <button class="mbtn" data-a="avatar">AVATAR</button>
         <button class="mbtn" data-a="jukebox">JUKEBOX</button>
         <button class="mbtn" data-a="settings">SETTINGS</button>
         <button class="mbtn" data-a="help">HOW TO PLAY</button>
@@ -93,10 +109,38 @@ export const UI = {
       if (a === 'resume') this.close();
       if (a === 'boards') this.boards();
       if (a === 'ach') this.achievements();
+      if (a === 'avatar') this.avatarMenu();
       if (a === 'jukebox') this.jukebox();
       if (a === 'settings') { this.show(`<h2>SETTINGS</h2>${this.settingsHtml(null)}<div class="menu-list" style="margin-top:16px"><button class="mbtn primary" data-a="back">DONE</button></div>`, { onClose: () => this.app.lobbyResume() }); this.bindSettings(null); box.onclick = ev => { if (ev.target.closest('[data-a=back]')) this.lobbyMenu(); }; }
       if (a === 'help') this.help();
       if (a === 'casino') location.href = '../index.html';
+    };
+  },
+  avatarMenu() {
+    const cur = { ...Save.settings.avatar };
+    const seg = (k, opts) => `<div class="seg" data-av="${k}">${opts.map(o => `<button class="${o === cur[k] ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
+    const swatches = (k, cols) => `<div class="seg" data-av="${k}">${cols.map(c => `<button class="${c === cur[k] ? 'on' : ''}" data-v="${c}" style="background:${c};min-width:28px;height:26px;border:2px solid ${c === cur[k] ? '#fff' : 'transparent'}" aria-label="${c}"></button>`).join('')}</div>`;
+    this.show(`<h2>CUSTOMIZE AVATAR</h2>
+      <div class="row">Style ${seg('gender', AVATAR_OPTIONS.genders)}</div>
+      <div class="row">Build ${seg('bodyType', AVATAR_OPTIONS.bodyTypes)}</div>
+      <div class="row">Hair ${seg('hairStyle', AVATAR_OPTIONS.hairStyles)}</div>
+      <div class="row">Skin ${swatches('skinColor', AVATAR_OPTIONS.skinColors)}</div>
+      <div class="row">Hair Color ${swatches('hairColor', AVATAR_OPTIONS.hairColors)}</div>
+      <div class="row">Top ${swatches('clothingColor', AVATAR_OPTIONS.clothingColors)}</div>
+      <div class="row">Pants ${swatches('pantsColor', AVATAR_OPTIONS.pantsColors)}</div>
+      <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="back">DONE</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const b = e.target.closest('[data-v]');
+      if (b) {
+        const k = b.closest('[data-av]').dataset.av;
+        cur[k] = b.dataset.v;
+        Save.setSetting('avatar', { ...cur });
+        this.app.updateAvatar?.(cur);
+        Audio.sfx('select');
+        this.avatarMenu();
+        return;
+      }
+      if (e.target.closest('[data-a=back]')) this.lobbyMenu();
     };
   },
   help() {

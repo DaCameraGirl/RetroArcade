@@ -2,239 +2,390 @@ import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
-import { Fx, glowSprite } from '../core/fx.js';
-import { model, pbr, disposeTree } from '../core/assets.js';
+import { Fx } from '../core/fx.js';
+import { pbr, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
+const PROGRESS_KEY = 'retroarcade3d_feather_v1';
+const SLING_X = -5.6, SLING_Y = 1.45, GRAV = -12.5;
 
-// Joust-inspired flapping knight bird aerial combat.
-function buildBirdKnight(color, accent) {
+const BIRD_TYPES = [
+  { id: 'red', name: 'Crimson', color: 0xff3b52, accent: 0xffe478, radius: .28, mass: 1.0, ability: 'impact' },
+  { id: 'blue', name: 'Azure', color: 0x45c8ff, accent: 0xffffff, radius: .23, mass: .75, ability: 'split' },
+  { id: 'yellow', name: 'Volt', color: 0xffe438, accent: 0xff8a20, radius: .26, mass: 1.1, ability: 'boost' },
+  { id: 'bomb', name: 'Boomer', color: 0x262834, accent: 0xff5a20, radius: .33, mass: 1.4, ability: 'explode' },
+];
+
+const MAT_INFO = {
+  wood: { color: 0xb8763e, hp: 3, score: 60 },
+  ice: { color: 0x80e8ff, hp: 2, score: 50 },
+  stone: { color: 0x7b8090, hp: 6, score: 100 },
+};
+
+function loadProgress() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
+    if (p && Number.isFinite(p.unlocked)) return { unlocked: clamp(p.unlocked, 1, 30), stars: p.stars || {} };
+  } catch {}
+  return { unlocked: 1, stars: {} };
+}
+function saveProgress(p) {
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch {}
+}
+
+function buildBirdMesh(type) {
   const g = new THREE.Group();
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .25, roughness: .28, clearcoat: .7 });
-  const wingMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: .3, roughness: .32 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(.28, 14, 10), bodyMat);
-  body.scale.set(1.1, .9, 1.3); body.position.y = .15; g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 8), bodyMat);
-  head.position.set(0, .38, -.15); g.add(head);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(.06, .18, 6), new THREE.MeshStandardMaterial({ color: 0xffb84a, roughness: .4 }));
-  beak.rotation.x = Math.PI / 2; beak.position.set(0, .36, -.32); g.add(beak);
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    eye.position.set(sx * .09, .41, -.25); g.add(eye);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 4), new THREE.MeshBasicMaterial({ color: 0x111122 }));
-    pupil.position.set(sx * .09, .41, -.28); g.add(pupil);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(type.radius, 14, 10), new THREE.MeshPhysicalMaterial({ color: type.color, roughness: .28, clearcoat: .7 }));
+  g.add(body);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(type.radius * .35, type.radius * .75, 6), new THREE.MeshStandardMaterial({ color: 0xffb838, roughness: .4 }));
+  beak.rotation.z = -Math.PI / 2; beak.position.set(type.radius * .95, -type.radius * .08, 0); g.add(beak);
+  for (const sz of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(type.radius * .22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(type.radius * .65, type.radius * .22, sz * type.radius * .35); g.add(eye);
+    const pup = new THREE.Mesh(new THREE.SphereGeometry(type.radius * .11, 6, 4), new THREE.MeshBasicMaterial({ color: 0x111 }));
+    pup.position.set(type.radius * .8, type.radius * .22, sz * type.radius * .38); g.add(pup);
   }
-  // Helmet crest
-  const crest = new THREE.Mesh(new THREE.ConeGeometry(.06, .22, 6), new THREE.MeshStandardMaterial({ color: 0xff4a6a, metalness: .6, roughness: .25 }));
-  crest.position.set(0, .52, -.12); g.add(crest);
-  const wings = [];
-  for (const sx of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(.55, .06, .32), wingMat);
-    w.position.set(sx * .44, .15, .05); g.add(w); wings.push(w);
-  }
-  // Tail feathers
-  for (let i = 0; i < 3; i++) {
-    const feather = new THREE.Mesh(new THREE.BoxGeometry(.06, .03, .22), wingMat);
-    feather.position.set((i - 1) * .08, .08, .32); feather.rotation.x = -.3; g.add(feather);
-  }
-  // Lance
-  const lance = new THREE.Mesh(new THREE.CylinderGeometry(.025, .045, .85, 8), new THREE.MeshStandardMaterial({ color: 0xd4d8ef, metalness: .8, roughness: .2 }));
-  lance.rotation.z = Math.PI / 2; lance.position.set(.55, .12, -.08); g.add(lance);
-  g.userData.wings = wings;
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(type.radius * .22, type.radius * .65, 6), new THREE.MeshStandardMaterial({ color: type.accent }));
+  crest.position.set(-type.radius * .1, type.radius * 1.05, 0); g.add(crest);
   return g;
 }
 
-function buildPlatform(w, color) {
+function buildTargetMesh(isBoss) {
   const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(w, .14, 1.4), new THREE.MeshStandardMaterial({ color, metalness: .4, roughness: .28 }));
-  g.add(top);
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(w + .1, .04, 1.5), new THREE.MeshBasicMaterial({ color: 0xffe478, toneMapped: false }));
-  trim.position.y = .08; g.add(trim);
+  const r = isBoss ? .42 : .3;
+  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshPhysicalMaterial({ color: 0x5be255, roughness: .3, clearcoat: .6 }));
+  g.add(body);
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(r * .42, r * .45, r * .28, 10), new THREE.MeshStandardMaterial({ color: 0x8ef57a }));
+  snout.rotation.z = Math.PI / 2; snout.position.set(-r * .85, -r * .05, 0); g.add(snout);
+  for (const sz of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(-r * .6, r * .25, sz * r * .45); g.add(eye);
+    const pup = new THREE.Mesh(new THREE.SphereGeometry(r * .1, 6, 4), new THREE.MeshBasicMaterial({ color: 0x111 }));
+    pup.position.set(-r * .75, r * .25, sz * r * .48); g.add(pup);
+  }
+  if (isBoss) {
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(.24, .32, 6), new THREE.MeshStandardMaterial({ color: 0xffe048, metalness: .7, roughness: .2 }));
+    crown.position.y = r * 1.1; g.add(crown);
+  }
   return g;
+}
+
+function levelBlueprint(lv) {
+  const blocks = [], targets = [];
+  const baseX = 2.6, towerCount = 1 + Math.min(2, Math.floor((lv - 1) / 8));
+  for (let t = 0; t < towerCount; t++) {
+    const cx = baseX + t * 2.35;
+    const floors = 1 + Math.min(3, Math.floor((lv + t) / 4));
+    const matA = lv % 3 === 0 ? 'stone' : lv % 2 === 0 ? 'ice' : 'wood';
+    const matB = lv > 10 ? 'stone' : 'wood';
+    for (let f = 0; f < floors; f++) {
+      const y0 = f * 1.15;
+      blocks.push({ x: cx - .62, y: y0 + .45, w: .24, h: .9, mat: f === 0 ? matB : matA });
+      blocks.push({ x: cx + .62, y: y0 + .45, w: .24, h: .9, mat: f === 0 ? matB : matA });
+      blocks.push({ x: cx, y: y0 + 1.0, w: 1.55, h: .2, mat: matA });
+      if (f === 0 || (lv > 6 && f === floors - 1)) {
+        targets.push({ x: cx, y: y0 + .32, boss: lv % 5 === 0 && t === 0 && f === floors - 1 });
+      }
+    }
+  }
+  return { blocks, targets };
 }
 
 export function createFeatherFury(ctx) {
   const id = 'feather-fury';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0a0620'); scene.fog = new THREE.Fog('#0a0620', 18, 42);
-  scene.add(new THREE.HemisphereLight(0xb8c8ff, 0x1e0c38, 2.3));
-  const sun = new THREE.DirectionalLight(0xffd4b8, 2); sun.position.set(-5, 10, 6); scene.add(sun);
-  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 7.8, 15.5); camera.lookAt(0, 1.5, 0);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0c1c36'); scene.fog = new THREE.Fog('#0c1c36', 20, 48);
+  scene.add(new THREE.HemisphereLight(0xbbe0ff, 0x20381e, 2.3));
+  const sun = new THREE.DirectionalLight(0xffe8c4, 2.1); sun.position.set(-6, 11, 8); scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 80);
+  camera.position.set(0, 4.4, 15.6); camera.lookAt(0, 2.1, 0);
 
-  // Volcanic sky backdrop with lava pool floor.
-  const lavaFloor = new THREE.Mesh(new THREE.BoxGeometry(16, .15, 14), new THREE.MeshPhysicalMaterial({ color: 0xdd4820, emissive: 0x881808, emissiveIntensity: .65, roughness: .32 }));
-  lavaFloor.position.y = -2.1; scene.add(lavaFloor);
-  for (const [lx, lz] of [[-4, -3], [3, -5], [0, 2], [-5, 4], [5, 1]]) {
-    const bubble = glowSprite('#ff6830', 2.8, .2); bubble.position.set(lx, -1.8, lz); scene.add(bubble);
-  }
-  const stars = new Float32Array(600 * 3);
-  for (let i = 0; i < stars.length; i += 3) { stars[i] = Math.random() * 32 - 16; stars[i + 1] = Math.random() * 12 + 2; stars[i + 2] = Math.random() * 28 - 14; }
-  const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(stars, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xc2d8ff, size: .06 })));
-
-  const fx = new Fx(scene, ctx.renderer.preset.particles, 650);
-
-  // Player bird-knight
-  const hero = buildBirdKnight(0x62c8ff, 0x3fa8ff);
-  hero.position.set(-4, 2, 0); scene.add(hero);
-  const heroGlow = glowSprite('#62c8ff', 1, .3); heroGlow.position.y = .15; hero.add(heroGlow);
-
-  // Floating stone platforms for jousting.
-  const platMeshes = [];
-  const platData = [
-    { x: -4, y: .4, w: 3.2 }, { x: 3.5, y: .4, w: 3 },
-    { x: 0, y: 2.6, w: 2.8 }, { x: -3, y: 4.4, w: 2.4 },
-    { x: 4, y: 4.2, w: 2.6 }, { x: 0, y: -1.2, w: 4 },
-  ];
-  for (const p of platData) {
-    const mesh = buildPlatform(p.w, 0x5a4878);
-    mesh.position.set(p.x, p.y, 0); scene.add(mesh); platMeshes.push({ mesh, ...p });
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(20, .8, 6), pbr('grass', { repeat: 5, color: 0x45b44e }));
+  ground.position.set(0, -.4, 0); scene.add(ground);
+  const dirt = new THREE.Mesh(new THREE.BoxGeometry(20, 1.4, 6.1), pbr('soil', { repeat: 4, color: 0x5c3c24 }));
+  dirt.position.set(0, -1.4, 0); scene.add(dirt);
+  const slingMat = new THREE.MeshStandardMaterial({ color: 0x7c4824, roughness: .7 });
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, 1.1, 10), slingMat);
+  post.position.set(SLING_X, .55, 0); scene.add(post);
+  for (const sz of [-1, 1]) {
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, .65, 8), slingMat);
+    fork.position.set(SLING_X, 1.25, sz * .18); fork.rotation.x = sz * .32; scene.add(fork);
   }
 
-  // Enemies (rival bird-knights)
-  const enemyColors = [
-    [0xff5478, 0xff3858], [0xc658ff, 0xaa38e8], [0xff9848, 0xdd7828],
-    [0x58ff78, 0x38d858], [0xffe458, 0xddc238],
-  ];
-  let enemies = [], eggs = [];
-  let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, invuln = 0, shotsFired = 0, eggsCollected = 0;
-  let vy = 0, hx = -4, hy = 2, flapCooldown = 0, disposed = false;
+  const dots = [];
+  const dotGeo = new THREE.SphereGeometry(.07, 8, 6);
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7 });
+  for (let i = 0; i < 14; i++) {
+    const d = new THREE.Mesh(dotGeo, dotMat); scene.add(d); dots.push(d);
+  }
 
-  function hud() { ctx.hud({ score, hi: Save.hi(id), level: `WAVE ${level}`, lives: '♥'.repeat(Math.max(0, lives)), title: 'FEATHER FURY' }); }
-  function spawnEnemy() {
-    const [c, a] = enemyColors[enemies.length % enemyColors.length];
-    const mesh = buildBirdKnight(c, a);
-    const side = Math.random() < .5 ? -1 : 1;
-    const y = 1 + Math.random() * 3.5;
-    mesh.position.set(side * 7.2, y, 0);
-    mesh.scale.x = -side;
+  const fx = new Fx(scene, ctx.renderer.preset.particles, 700);
+  const progress = loadProgress();
+  let currentLevel = progress.unlocked;
+
+  const dock = document.createElement('div');
+  dock.id = 'feather-dock';
+  dock.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:25;background:rgba(12,16,24,.88);padding:8px 14px;border-radius:12px;border:1px solid rgba(98,200,255,.4);font-family:monospace;color:#fff;align-items:center';
+  document.body.appendChild(dock);
+
+  let blocks = [], targets = [], activeBirds = [], queue = [];
+  let aimAngle = .62, aimPower = 13.8;
+  let score = 0, state = 'ready', elapsed = 0, shotsFired = 0, settleTimer = 0, abilityUsed = false;
+  let readyBird = null;
+
+  function renderDock() {
+    if (state !== 'playing' && state !== 'paused') { dock.style.display = 'none'; return; }
+    dock.style.display = 'flex';
+    const stars = progress.stars[currentLevel] || 0;
+    const nextName = queue[0]?.name || (activeBirds.length ? 'In Flight (Space: Ability)' : 'Done');
+    dock.innerHTML = `<span><b>LVL ${currentLevel}/30</b> ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>` +
+      `<span>Next: <b>${nextName}</b> (${queue.length} left)</span>` +
+      `<button id="ff-launch" style="padding:5px 10px;border-radius:8px;background:#ff4a6a;color:#fff;border:0;font-weight:bold;cursor:pointer">LAUNCH / ABILITY</button>` +
+      `<button id="ff-lvls" style="padding:5px 10px;border-radius:8px;background:#1d2b40;color:#8cf;border:1px solid #468;cursor:pointer">LEVELS</button>`;
+  }
+  dock.addEventListener('click', e => {
+    if (e.target.id === 'ff-launch') triggerFire();
+    if (e.target.id === 'ff-lvls') openLevelSelect();
+  });
+
+  function openLevelSelect() {
+    state = 'paused';
+    const overlay = document.createElement('div');
+    overlay.id = 'feather-levels';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(6,10,18,.88);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:monospace';
+    const btns = Array.from({ length: 30 }, (_, i) => {
+      const lv = i + 1, ok = lv <= progress.unlocked, st = progress.stars[lv] || 0;
+      return `<button data-lv="${lv}" ${ok ? '' : 'disabled'} style="width:52px;height:46px;border-radius:8px;border:1px solid ${st ? '#ffe448' : '#456'};background:${lv === currentLevel ? '#2a4a68' : ok ? '#182430' : '#111'};color:${ok ? '#fff' : '#555'};cursor:${ok ? 'pointer' : 'default'};font-weight:bold">${lv}<br><small style="color:#ffe448">${'★'.repeat(st)}</small></button>`;
+    }).join('');
+    overlay.innerHTML = `<h2 style="margin-bottom:12px">FEATHER FURY · SELECT LEVEL (1–30)</h2><div style="display:grid;grid-template-columns:repeat(6,56px);gap:8px">${btns}</div><button id="ff-close-lv" style="margin-top:16px;padding:8px 18px;border-radius:8px;background:#62c8ff;color:#08121c;font-weight:bold;border:0;cursor:pointer">RESUME</button>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e => {
+      const b = e.target.closest('[data-lv]');
+      if (b && !b.disabled) { currentLevel = Number(b.dataset.lv); overlay.remove(); state = 'playing'; build(); return; }
+      if (e.target.id === 'ff-close-lv') { overlay.remove(); state = 'playing'; }
+    });
+  }
+
+  function hud() {
+    ctx.hud({ score, hi: Save.hi(id), level: `STAGE ${currentLevel}/30`, lives: `BIRDS ${queue.length + activeBirds.length}`, title: 'FEATHER FURY' });
+    renderDock();
+  }
+
+  function loadNextBird() {
+    if (readyBird) { scene.remove(readyBird.mesh); readyBird = null; }
+    if (!queue.length) return;
+    const type = queue[0];
+    const mesh = buildBirdMesh(type);
+    mesh.position.set(SLING_X, SLING_Y, 0);
     scene.add(mesh);
-    enemies.push({ mesh, vx: -side * (1.6 + level * .18 + Math.random() * .5), vy: 0, flapTimer: .4 + Math.random() * .8, alive: true });
+    readyBird = { type, mesh };
+    abilityUsed = false;
+    hud();
   }
-  function spawnEgg(x, y) {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(.15, 10, 8), new THREE.MeshPhysicalMaterial({ color: 0xf8f0d2, roughness: .3, clearcoat: 1 }));
-    mesh.position.set(x, y, 0); scene.add(mesh);
-    eggs.push({ mesh, vy: -1.5, timer: 6 });
-  }
+
   function build() {
-    for (const e of enemies) scene.remove(e.mesh); enemies = [];
-    for (const e of eggs) scene.remove(e.mesh); eggs = [];
-    const count = Math.min(8, 3 + level);
-    for (let i = 0; i < count; i++) setTimeout(() => { if (state === 'playing') spawnEnemy(); }, i * 800);
-    hud(); Audio.sfx('levelup');
-  }
-  function onPlatform(px, py) {
-    for (const p of platData) {
-      if (Math.abs(px - p.x) < p.w / 2 + .15 && py >= p.y - .1 && py <= p.y + .28) return p;
+    for (const b of blocks) scene.remove(b.mesh); blocks = [];
+    for (const t of targets) scene.remove(t.mesh); targets = [];
+    for (const b of activeBirds) scene.remove(b.mesh); activeBirds = [];
+    if (readyBird) { scene.remove(readyBird.mesh); readyBird = null; }
+
+    const bp = levelBlueprint(currentLevel);
+    for (const bd of bp.blocks) {
+      const info = MAT_INFO[bd.mat];
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(bd.w, bd.h, .65), new THREE.MeshStandardMaterial({ color: info.color, roughness: bd.mat === 'ice' ? .15 : .6, transparent: bd.mat === 'ice', opacity: bd.mat === 'ice' ? .82 : 1 }));
+      mesh.position.set(bd.x, bd.y, 0); scene.add(mesh);
+      blocks.push({ mesh, ...bd, hp: info.hp, vy: 0, score: info.score });
     }
-    return null;
+    for (const td of bp.targets) {
+      const mesh = buildTargetMesh(td.boss);
+      mesh.position.set(td.x, td.y, 0); scene.add(mesh);
+      targets.push({ mesh, hp: td.boss ? 5 : 2, vy: 0, alive: true, boss: td.boss });
+    }
+    queue = [BIRD_TYPES[0], BIRD_TYPES[1], BIRD_TYPES[2], BIRD_TYPES[3]];
+    aimAngle = .62; aimPower = 13.8; settleTimer = 0;
+    loadNextBird();
+    Audio.sfx('levelup');
   }
-  function hurt() {
-    if (invuln > 0) return;
-    lives--; invuln = 2; Audio.sfx('die'); fx.explosion(hero.position, 0x62c8ff, .7);
-    hx = -4; hy = 2; vy = 0; hud();
-    if (lives <= 0) { state = 'over'; ctx.gameOver(score); }
+
+  function triggerFire() {
+    if (state !== 'playing') return;
+    if (readyBird) {
+      const type = queue.shift();
+      const mesh = readyBird.mesh;
+      readyBird = null;
+      const vx = Math.cos(aimAngle) * aimPower;
+      const vy = Math.sin(aimAngle) * aimPower;
+      activeBirds.push({ type, mesh, vx, vy, age: 0 });
+      shotsFired++; settleTimer = 0;
+      Audio.sfx('whoosh');
+      hud();
+      return;
+    }
+    if (activeBirds.length && !abilityUsed) {
+      abilityUsed = true;
+      const lead = activeBirds[0];
+      if (lead.type.ability === 'split') {
+        Audio.sfx('power');
+        for (const dy of [-2.2, 2.2]) {
+          const m = buildBirdMesh(lead.type); m.position.copy(lead.mesh.position); scene.add(m);
+          activeBirds.push({ type: lead.type, mesh: m, vx: lead.vx * 1.05, vy: lead.vy + dy, age: 0 });
+        }
+      } else if (lead.type.ability === 'boost') {
+        Audio.sfx('laser'); lead.vx *= 1.75; lead.vy *= .6;
+        fx.burst(lead.mesh.position, 0xffe438, 16);
+      } else if (lead.type.ability === 'explode') {
+        explodeAt(lead.mesh.position, 2.2, 8);
+      }
+    }
   }
+
+  function explodeAt(pos, rad, dmg) {
+    fx.explosion(pos, 0xff6238, 1.4); Audio.sfx('explode');
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      const b = blocks[i];
+      if (b.mesh.position.distanceTo(pos) < rad) {
+        b.hp -= dmg;
+        if (b.hp <= 0) { score += b.score; fx.burst(b.mesh.position, MAT_INFO[b.mat].color, 10); scene.remove(b.mesh); blocks.splice(i, 1); }
+      }
+    }
+    for (const t of targets) {
+      if (t.alive && t.mesh.position.distanceTo(pos) < rad) {
+        t.hp -= dmg;
+        if (t.hp <= 0) { t.alive = false; t.mesh.visible = false; score += t.boss ? 800 : 250; fx.explosion(t.mesh.position, 0x5be255, .6); }
+      }
+    }
+    hud();
+  }
+
   function update(dt) {
     if (state !== 'playing') return;
-    dt = Math.min(dt, .05); elapsed += dt; flapCooldown -= dt; invuln -= dt;
+    dt = Math.min(dt, .05); elapsed += dt;
 
-    // Player movement
-    const ax = Input.axis().x;
-    hx = clamp(hx + ax * dt * 5.5, -6.8, 6.8);
-    if (Input.pressed('fire') || Input.pressed('up')) {
-      vy = 4.8; flapCooldown = .12; shotsFired++; Audio.sfx('jump');
-    }
-    vy -= dt * 11; // gravity
-    hy += vy * dt;
-    // Platform collision (land on top)
-    if (vy <= 0) {
-      const plat = onPlatform(hx, hy);
-      if (plat && hy >= plat.y - .08) { hy = plat.y + .22; vy = 0; }
-    }
-    if (hy < -1.8) hurt();
-    if (hy > 6.5) { hy = 6.5; vy = Math.min(0, vy); }
-
-    hero.position.set(hx, hy, 0);
-    hero.rotation.z = clamp(vy * .08, -.45, .45);
-    hero.scale.x = ax < -.1 ? -1 : ax > .1 ? 1 : hero.scale.x;
-    hero.visible = invuln <= 0 || Math.floor(elapsed * 12) % 2 === 0;
-    // Wing flap animation
-    hero.userData.wings.forEach((w, i) => {
-      w.rotation.z = (i ? 1 : -1) * Math.sin(elapsed * 12) * (vy > 1 ? .55 : .18);
-    });
-
-    // Enemy AI
-    for (const e of enemies) {
-      if (!e.alive) continue;
-      e.flapTimer -= dt;
-      if (e.flapTimer <= 0) { e.vy = 3.2 + Math.random() * 1.5; e.flapTimer = .6 + Math.random() * .8; }
-      e.vy -= dt * 8;
-      e.mesh.position.x += e.vx * dt;
-      e.mesh.position.y += e.vy * dt;
-      // Wrap horizontally
-      if (e.mesh.position.x > 7.5) e.mesh.position.x = -7.5;
-      if (e.mesh.position.x < -7.5) e.mesh.position.x = 7.5;
-      // Platform collision for enemies
-      if (e.vy <= 0) {
-        const plat = onPlatform(e.mesh.position.x, e.mesh.position.y);
-        if (plat && e.mesh.position.y >= plat.y - .08) { e.mesh.position.y = plat.y + .22; e.vy = 0; }
+    const a = Input.axis();
+    if (readyBird) {
+      aimAngle = clamp(aimAngle + a.y * dt * 1.1, .18, 1.32);
+      aimPower = clamp(aimPower + a.x * dt * 6.5, 7, 19);
+      if (Input.pointer.down && !Input.pointer.moved) {
+        aimAngle = clamp(.3 + (Input.pointer.ndcY + 1) * .45, .18, 1.32);
+        aimPower = clamp(10 + (1 - Input.pointer.ndcX) * 4.5, 7, 19);
       }
-      if (e.mesh.position.y < -1.6) { e.mesh.position.y = -1.6; e.vy = 3.5; }
-      if (e.mesh.position.y > 6.2) { e.mesh.position.y = 6.2; e.vy = Math.min(0, e.vy); }
-      e.mesh.rotation.z = clamp(e.vy * .06, -.35, .35);
-      e.mesh.scale.x = e.vx > 0 ? -1 : 1;
-      e.mesh.userData.wings?.forEach((w, i) => {
-        w.rotation.z = (i ? 1 : -1) * Math.sin(elapsed * 10 + e.mesh.position.x) * (e.vy > 1 ? .5 : .15);
+      const vx = Math.cos(aimAngle) * aimPower, vy = Math.sin(aimAngle) * aimPower;
+      dots.forEach((d, i) => {
+        const t = (i + 1) * .085;
+        d.visible = true;
+        d.position.set(SLING_X + vx * t, SLING_Y + vy * t + .5 * GRAV * t * t, 0);
       });
+    } else {
+      dots.forEach(d => { d.visible = false; });
+    }
 
-      // Joust collision: player above = kill, player below = hurt
-      const dx = Math.abs(hx - e.mesh.position.x), dy = hy - e.mesh.position.y;
-      if (dx < .55 && Math.abs(dy) < .55) {
-        if (dy > .15) {
-          // Player wins joust
-          e.alive = false; e.mesh.visible = false;
-          score += 150 + level * 25;
-          Audio.sfx('hit'); fx.burst(e.mesh.position, e.mesh.children[0]?.material?.color || 0xff5478, 18);
-          spawnEgg(e.mesh.position.x, e.mesh.position.y);
-          vy = 3.5; // bounce up after kill
-          ctx.hud({ score });
-          if (score >= 15000) ctx.achieve(`${id}:score`);
-        } else if (dy < -.15) {
-          hurt();
-        } else {
-          // Same height: both bounce
-          e.vx *= -1; vy = 2; e.vy = 2;
-          fx.burst(hero.position, 0xffe478, 8);
+    if (Input.pressed('fire')) triggerFire();
+
+    for (let i = activeBirds.length - 1; i >= 0; i--) {
+      const b = activeBirds[i]; b.age += dt;
+      b.vy += GRAV * dt;
+      b.mesh.position.x += b.vx * dt;
+      b.mesh.position.y += b.vy * dt;
+      b.mesh.rotation.z -= dt * 4;
+      if (b.age < 1.5 && Math.random() < .45) fx.trail(b.mesh.position, b.type.color, .18, .22);
+
+      if (b.mesh.position.y <= b.type.radius) {
+        b.mesh.position.y = b.type.radius;
+        b.vy = -b.vy * .42; b.vx *= .65;
+        if (Math.abs(b.vy) < .6) b.vy = 0;
+      }
+
+      for (let j = blocks.length - 1; j >= 0; j--) {
+        const blk = blocks[j];
+        if (Math.abs(b.mesh.position.x - blk.mesh.position.x) < blk.w * .5 + b.type.radius &&
+            Math.abs(b.mesh.position.y - blk.mesh.position.y) < blk.h * .5 + b.type.radius) {
+          const speed = Math.hypot(b.vx, b.vy);
+          const dmg = Math.max(1, Math.round(speed * b.type.mass * .28));
+          blk.hp -= dmg;
+          b.vx *= .55; b.vy = Math.abs(b.vy) * .35;
+          Audio.sfx('brick');
+          if (b.type.ability === 'explode' && !abilityUsed) { abilityUsed = true; explodeAt(b.mesh.position, 2.2, 7); }
+          if (blk.hp <= 0) {
+            score += blk.score; fx.burst(blk.mesh.position, MAT_INFO[blk.mat].color, 12);
+            scene.remove(blk.mesh); blocks.splice(j, 1); hud();
+          }
         }
       }
-    }
 
-    // Eggs (collect for bonus)
-    for (let i = eggs.length - 1; i >= 0; i--) {
-      const egg = eggs[i]; egg.vy -= dt * 5; egg.mesh.position.y += egg.vy * dt; egg.timer -= dt;
-      egg.mesh.rotation.z += dt * 3;
-      const plat = onPlatform(egg.mesh.position.x, egg.mesh.position.y);
-      if (plat && egg.vy <= 0 && egg.mesh.position.y >= plat.y - .08) { egg.mesh.position.y = plat.y + .18; egg.vy = 0; }
-      if (egg.mesh.position.y < -1.8 || egg.timer <= 0) { scene.remove(egg.mesh); eggs.splice(i, 1); continue; }
-      if (Math.abs(hx - egg.mesh.position.x) < .4 && Math.abs(hy - egg.mesh.position.y) < .4) {
-        score += 250; eggsCollected++; Audio.sfx('pickup'); fx.burst(egg.mesh.position, 0xffe478, 12);
-        if (eggsCollected >= 10) ctx.achieve(`${id}:egg`);
-        scene.remove(egg.mesh); eggs.splice(i, 1); ctx.hud({ score });
+      for (const t of targets) {
+        if (t.alive && b.mesh.position.distanceTo(t.mesh.position) < b.type.radius + (t.boss ? .42 : .3)) {
+          t.hp -= 3;
+          if (t.hp <= 0) {
+            t.alive = false; t.mesh.visible = false; score += t.boss ? 800 : 250;
+            fx.explosion(t.mesh.position, 0x5be255, .65); Audio.sfx('pop'); hud();
+          }
+        }
+      }
+
+      if (b.age > 5.5 || Math.abs(b.mesh.position.x) > 12 || (Math.hypot(b.vx, b.vy) < .35 && b.age > 1.2)) {
+        scene.remove(b.mesh); activeBirds.splice(i, 1);
       }
     }
 
-    // Lava floor bubbles animation
-    lavaFloor.material.emissiveIntensity = .65 + Math.sin(elapsed * 3) * .12;
+    for (const blk of blocks) {
+      const minY = blk.h * .5;
+      let support = minY;
+      for (const other of blocks) {
+        if (other !== blk && other.mesh.position.y < blk.mesh.position.y && Math.abs(other.mesh.position.x - blk.mesh.position.x) < (other.w + blk.w) * .48) {
+          support = Math.max(support, other.mesh.position.y + other.h * .5 + blk.h * .5);
+        }
+      }
+      if (blk.mesh.position.y > support + .02) { blk.vy += GRAV * dt; blk.mesh.position.y = Math.max(support, blk.mesh.position.y + blk.vy * dt); }
+      else {
+        if (blk.vy < -3.5) { blk.hp -= 1; Audio.sfx('hit', { vol: .3 }); }
+        blk.vy = 0;
+      }
+    }
+    for (const t of targets) {
+      if (!t.alive) continue;
+      const r = t.boss ? .42 : .3;
+      let support = r;
+      for (const blk of blocks) {
+        if (blk.mesh.position.y < t.mesh.position.y && Math.abs(blk.mesh.position.x - t.mesh.position.x) < blk.w * .55) {
+          support = Math.max(support, blk.mesh.position.y + blk.h * .5 + r);
+        }
+      }
+      if (t.mesh.position.y > support + .02) { t.vy += GRAV * dt; t.mesh.position.y = Math.max(support, t.mesh.position.y + t.vy * dt); }
+      else {
+        if (t.vy < -4.0) { t.hp -= 2; if (t.hp <= 0) { t.alive = false; t.mesh.visible = false; score += t.boss ? 800 : 250; Audio.sfx('pop'); hud(); } }
+        t.vy = 0;
+      }
+    }
 
-    if (enemies.every(e => !e.alive) && eggs.length === 0) { level++; build(); }
+    if (targets.every(t => !t.alive)) {
+      const stars = Math.min(3, 1 + queue.length);
+      progress.stars[currentLevel] = Math.max(progress.stars[currentLevel] || 0, stars);
+      if (currentLevel >= progress.unlocked && currentLevel < 30) progress.unlocked = currentLevel + 1;
+      saveProgress(progress);
+      score += queue.length * 400;
+      if (score >= 15000) ctx.achieve(`${id}:score`);
+      if (stars === 3) ctx.achieve(`${id}:stars`);
+      if (currentLevel >= 30) { state = 'over'; dock.style.display = 'none'; ctx.gameOver(score); return; }
+      currentLevel++; build(); return;
+    }
+
+    if (!readyBird && activeBirds.length === 0) {
+      settleTimer += dt;
+      if (settleTimer > .7) {
+        if (queue.length > 0) loadNextBird();
+        else { state = 'over'; Audio.sfx('die'); dock.style.display = 'none'; ctx.gameOver(score); }
+      }
+    }
+
     fx.update(dt, camera);
   }
+
   return { id, title: 'FEATHER FURY', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); build(); },
-    update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
-    restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = 0; eggsCollected = 0; hx = -4; hy = 2; vy = 0; state = 'playing'; build(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives, level, state, enemies: enemies.filter(e => e.alive).length, eggs: eggs.length, shotsFired, bullets: 0, player: hero.position.toArray(), elapsed }; },
+    update, render() {},
+    pause() { state = 'paused'; renderDock(); },
+    resume() { if (state === 'paused') { state = 'playing'; renderDock(); } },
+    restart() { score = 0; elapsed = 0; shotsFired = 0; state = 'playing'; build(); },
+    dispose() { dock.remove(); document.getElementById('feather-levels')?.remove(); fx.dispose(); disposeTree(scene); dotGeo.dispose(); dotMat.dispose(); },
+    qa() { return { id, score, lives: queue.length + activeBirds.length, level: currentLevel, state, enemies: targets.filter(t => t.alive).length, blocks: blocks.length, shotsFired, bullets: activeBirds.length, aimAngle, aimPower, player: [SLING_X, SLING_Y, 0], elapsed }; },
   };
 }

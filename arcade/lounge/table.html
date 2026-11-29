@@ -54,6 +54,9 @@
   const engine = game === 'poker' ? window.RetroArcadePoker : window.RetroArcadeBlackjack;
   if (engine) engine.mount({ parent: host });
   else host.textContent = 'Table unavailable';
+  host.addEventListener('click', e => {
+    if (e.target.closest('button')) window.parent.postMessage({ type: 'lounge-sfx', sfx: 'select' }, location.origin);
+  });
   document.getElementById('loungeRefill').addEventListener('click', () => {
     const key = game === 'poker' ? 'retroArcadeJacksOrBetterStateV1' : 'retroArcadeBlackjackStateV1';
     try {

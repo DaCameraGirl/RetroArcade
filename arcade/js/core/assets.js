@@ -83,12 +83,30 @@ export async function model(name, { height = null, center = true } = {}) {
 }
 
 // Animation helper with crossfades between named clips (matched loosely, so
-// "Walk" finds "CharacterArmature|Walk" or "Armature|Walking").
+// "Walk" finds "CharacterArmature|Walk" or "Armature|Walking"), plus automatic
+// procedural rig animation for GLB_FACTORY models without embedded clips.
 export class Animator {
   constructor(obj) {
+    this.obj = obj;
     this.mixer = new THREE.AnimationMixer(obj);
     this.clips = obj.userData.animations || [];
-    this.current = null; this.name = null;
+    this.current = null; this.name = null; this.clock = 0;
+    this.rig = null;
+    if (!this.clips.length) {
+      const find = n => obj.getObjectByName(n);
+      this.rig = {
+        head: find('head'),
+        torso: find('torso'),
+        leftArm: find('left-arm'),
+        rightArm: find('right-arm'),
+        leftLeg: find('left-leg'),
+        rightLeg: find('right-leg'),
+        jaw: find('gator-jaw-pivot'),
+        tail: find('gator-tail') || find('scorpion-tail-0'),
+        spikes: [],
+      };
+      obj.traverse(o => { if (o.name?.startsWith('lionfish-spike-') || o.name?.startsWith('fish-gill-')) this.rig.spikes.push(o); });
+    }
   }
   find(name) {
     const n = name.toLowerCase();
@@ -106,6 +124,7 @@ export class Animator {
     return null;
   }
   play(name, { fade = 0.2, once = false, speed = 1 } = {}) {
+    if (this.rig) { this.name = name; this.speed = speed; return null; }
     if (this.name === name && this.current) { this.current.timeScale = speed; return this.current; }
     const clip = this.find(name); if (!clip) return null;
     const action = this.mixer.clipAction(clip);
@@ -117,7 +136,25 @@ export class Animator {
     this.current = action; this.name = name;
     return action;
   }
-  update(dt) { this.mixer.update(dt); }
+  update(dt) {
+    if (this.rig) {
+      this.clock += dt * (this.speed || 1);
+      const t = this.clock, r = this.rig, moving = this.name === 'Walk' || this.name === 'Run';
+      const freq = moving ? 9 : 3;
+      const amp = moving ? 0.55 : 0.12;
+      if (r.leftArm) r.leftArm.rotation.x = Math.sin(t * freq) * amp;
+      if (r.rightArm) r.rightArm.rotation.x = -Math.sin(t * freq) * amp;
+      if (r.leftLeg) r.leftLeg.rotation.x = -Math.sin(t * freq) * amp;
+      if (r.rightLeg) r.rightLeg.rotation.x = Math.sin(t * freq) * amp;
+      if (r.head) r.head.rotation.y = Math.sin(t * 2.2) * 0.14;
+      if (r.jaw) r.jaw.rotation.x = Math.abs(Math.sin(t * 4)) * 0.22;
+      if (r.tail) r.tail.rotation.y = Math.sin(t * 5) * 0.25;
+      if (r.torso) r.torso.position.y += Math.sin(t * 4) * 0.0004;
+      r.spikes.forEach((s, i) => { s.rotation.z = Math.sin(t * 5 + i * 0.5) * 0.16; });
+      return;
+    }
+    this.mixer.update(dt);
+  }
 }
 
 export function texture(file, { repeat = 1, srgb = false } = {}) {

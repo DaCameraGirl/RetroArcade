@@ -4,7 +4,11 @@ const KEY = 'retroarcade3d_v1';
 
 const DEFAULT = () => ({
   boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], plays: {},
-  settings: { preset: null, cam: 'third', crt: true, view: null, sens: 1, volumes: {}, track: 'neon-drive', jukeboxOn: true },
+  settings: {
+    preset: null, cam: 'third', crt: true, view: null, sens: 1,
+    volumes: {}, master: 0.9, muted: false, track: 'neon-drive', jukeboxOn: true,
+    avatar: { gender: 'male', bodyType: 'normal', hairStyle: 'short', skinColor: '#e5a65d', hairColor: '#211510', clothingColor: '#2a4bd7', pantsColor: '#1b2238' },
+  },
 });
 
 function load() {
@@ -31,8 +35,11 @@ function load() {
     view: s.view === 'full' || s.view === 'cabinet' ? s.view : null,
     sens: Math.min(3, Math.max(0.2, num(s.sens, 1))),
     volumes: obj(s.volumes),
+    master: Math.min(1, Math.max(0, num(s.master, 0.9))),
+    muted: s.muted === true,
     track: typeof s.track === 'string' ? s.track : 'neon-drive',
     jukeboxOn: s.jukeboxOn !== false,
+    avatar: { ...d.settings.avatar, ...obj(s.avatar) },
   });
   return d;
 }
