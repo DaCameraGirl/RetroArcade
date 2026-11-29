@@ -10,17 +10,34 @@ const STRATA = ['#e09648', '#bf6a2c', '#924220', '#5e221a'];
 
 export function createBurrowBlaster(ctx) {
   const id = 'burrow-blaster';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#091024'); scene.fog = new THREE.Fog('#091024', 18, 42);
-  scene.add(new THREE.HemisphereLight(0xffddb8, 0x26140c, 2.3));
-  const sun = new THREE.DirectionalLight(0xffe6c8, 1.9); sun.position.set(-4, 10, 9); scene.add(sun);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#13223b'); scene.fog = new THREE.Fog('#13223b', 20, 46);
+  scene.add(new THREE.HemisphereLight(0xffeed4, 0x26140c, 2.4));
+  const sun = new THREE.DirectionalLight(0xffe6c8, 2.1); sun.position.set(-4, 10, 9); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 14.8); camera.lookAt(0, 0, .2);
 
-  // Dark bedrock floor + grassy sky border at top.
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14, .22, 12.2), pbr('soil', { repeat: 4, color: 0x382319 }));
+  // Underground cavern backdrop, textured bedrock, mineral crystals, and grassy surface strip
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.6, .22, 12.6), pbr('soil', { repeat: 4, color: 0x3b2419 }));
   floor.position.set(0, -.12, -.3); scene.add(floor);
-  const skyStrip = new THREE.Mesh(new THREE.BoxGeometry(14, .26, 1.2), pbr('grass', { repeat: 4, color: 0x52b84a }));
-  skyStrip.position.set(0, -.05, -6); scene.add(skyStrip);
+  const rockWallMat = pbr('rock', { repeat: 3, color: 0x524858 });
+  for (const sx of [-7.1, 7.1]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 12.6), rockWallMat);
+    wall.position.set(sx, .45, -.3); scene.add(wall);
+  }
+  const bottomWall = new THREE.Mesh(new THREE.BoxGeometry(15.4, 1.2, 1.0), rockWallMat);
+  bottomWall.position.set(0, .38, 5.9); scene.add(bottomWall);
+  // Glowing mineral crystal deposits embedded in cavern walls
+  const gemMat = new THREE.MeshPhysicalMaterial({ color: 0x50e8ff, emissive: 0x1680b8, emissiveIntensity: .85, roughness: .15, clearcoat: 1 });
+  for (const [gx, gz] of [[-6.5, -2], [-6.5, 2.5], [6.5, -3], [6.5, 1.8], [-3, 5.4], [3.5, 5.4]]) {
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.28, 0), gemMat);
+    gem.position.set(gx, .65, gz); gem.rotation.set(.4, .7, .2); scene.add(gem);
+  }
+  const skyStrip = new THREE.Mesh(new THREE.BoxGeometry(15.4, .34, 1.5), pbr('grass', { repeat: 4, color: 0x52c44a }));
+  skyStrip.position.set(0, -.02, -6.1); scene.add(skyStrip);
+  for (const tx of [-5.2, 0, 5.2]) {
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(.38, 10, 8), new THREE.MeshStandardMaterial({ color: 0x369a3e, roughness: .8 }));
+    fl.position.set(tx, .35, -6.4); scene.add(fl);
+  }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 550);
   const player = new THREE.Group(); player.position.set(0, .3, 3.8); scene.add(player);
@@ -40,7 +57,7 @@ export function createBurrowBlaster(ctx) {
   hose.position.y = .4; hose.visible = false; player.add(hose);
 
   const soilGeo = new THREE.BoxGeometry(.94, .44, .98);
-  const soilMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .82 });
+  const soilMat = pbr('soil', { repeat: 1, color: 0xffffff, roughness: .78 });
   const rockGeo = new THREE.DodecahedronGeometry(.48, 1), rockMat = pbr('rock', { color: 0x938778 });
   const dummy = new THREE.Object3D();
 
@@ -82,7 +99,7 @@ export function createBurrowBlaster(ctx) {
       mesh.add(body);
       const item = { mesh, body, dragon, inflate: 0, vx: (i % 2 ? 1 : -1) * 1.6, vz: 0, ghostTimer: 6 + i * 2, ghosting: false, anim: null };
       enemies.push(item);
-      model(dragon ? 'scorpion' : 'monster', { height: .75 }).then(fig => {
+      model(dragon ? 'scorpion' : 'monster', { height: .92 }).then(fig => {
         if (disposed || !enemies.includes(item)) return;
         fig.traverse(o => { o.userData.sharedAsset = true; });
         fig.position.y = -.35; mesh.add(fig); body.visible = false;

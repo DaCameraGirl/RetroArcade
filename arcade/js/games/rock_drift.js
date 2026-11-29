@@ -20,8 +20,10 @@ export function createRockDrift(ctx) {
   const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(stars, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xbde0ff, size: .065 })));
   for (const [x, z, c] of [[-5, -5, '#7a5cff'], [6, 3, '#ffb43f'], [0, -7, '#ff48b0']]) {
-    const neb = glowSprite(c, 12, .12); neb.position.set(x, -4, z); scene.add(neb);
+    const neb = glowSprite(c, 14, .2); neb.position.set(x, -4, z); scene.add(neb);
   }
+  const gasGiant = new THREE.Mesh(new THREE.SphereGeometry(3.8, 24, 16), new THREE.MeshStandardMaterial({ color: 0x5c3e9e, roughness: .85 }));
+  gasGiant.position.set(-8.5, 4.5, -24); scene.add(gasGiant);
   const boundMat = new THREE.MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: .35 });
   const framePts = [[-6.9, -6.9], [6.9, -6.9], [6.9, 6.9], [-6.9, 6.9], [-6.9, -6.9]];
   for (let i = 0; i < 4; i++) {

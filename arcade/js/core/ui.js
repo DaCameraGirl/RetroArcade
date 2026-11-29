@@ -1,8 +1,9 @@
+import * as THREE from 'three';
 import { Save } from './save.js';
 import { Audio, TRACKS } from './audio.js';
 import { GAMES, ACHIEVEMENTS, PRIZES, gameById } from '../data.js';
 import { PRESET_NAMES } from './renderer.js';
-import { AVATAR_OPTIONS } from '../lobby/avatar.js';
+import { AVATAR_OPTIONS, loadCustomAvatar } from '../lobby/avatar.js';
 
 const $ = s => document.querySelector(s);
 const modal = $('#modal'), box = $('#modal-box');
@@ -119,16 +120,71 @@ export const UI = {
   avatarMenu() {
     const cur = { ...Save.settings.avatar };
     const seg = (k, opts) => `<div class="seg" data-av="${k}">${opts.map(o => `<button class="${o === cur[k] ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
-    const swatches = (k, cols) => `<div class="seg" data-av="${k}">${cols.map(c => `<button class="${c === cur[k] ? 'on' : ''}" data-v="${c}" style="background:${c};min-width:28px;height:26px;border:2px solid ${c === cur[k] ? '#fff' : 'transparent'}" aria-label="${c}"></button>`).join('')}</div>`;
+    const swatches = (k, cols) => `<div class="seg" data-av="${k}">${cols.map(c => `<button class="${c === cur[k] ? 'on' : ''}" data-v="${c}" style="background:${c};min-width:24px;height:24px;border:2px solid ${c === cur[k] ? '#fff' : 'transparent'}" aria-label="${c}"></button>`).join('')}</div>`;
+    let previewRaf = 0, previewRen = null, previewScene = null, previewGroup = null, previewAnim = null, rotY = 0.35, dragging = false, lastX = 0;
+    const stopPreview = () => {
+      cancelAnimationFrame(previewRaf);
+      if (previewRen) { previewRen.dispose(); previewRen = null; }
+      this.app.lobbyResume();
+    };
     this.show(`<h2>CUSTOMIZE AVATAR</h2>
-      <div class="row">Style ${seg('gender', AVATAR_OPTIONS.genders)}</div>
-      <div class="row">Build ${seg('bodyType', AVATAR_OPTIONS.bodyTypes)}</div>
-      <div class="row">Hair ${seg('hairStyle', AVATAR_OPTIONS.hairStyles)}</div>
-      <div class="row">Skin ${swatches('skinColor', AVATAR_OPTIONS.skinColors)}</div>
-      <div class="row">Hair Color ${swatches('hairColor', AVATAR_OPTIONS.hairColors)}</div>
-      <div class="row">Top ${swatches('clothingColor', AVATAR_OPTIONS.clothingColors)}</div>
-      <div class="row">Pants ${swatches('pantsColor', AVATAR_OPTIONS.pantsColors)}</div>
-      <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="back">DONE</button></div>`, { onClose: () => this.app.lobbyResume() });
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;justify-content:center">
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <canvas id="av-preview" width="210" height="270" style="border-radius:12px;background:radial-gradient(#241344,#0a0616);border:1px solid #3ff6ff66;cursor:grab"></canvas>
+          <small class="muted" style="margin-top:4px">Drag to rotate</small>
+        </div>
+        <div style="flex:1;min-width:250px">
+          <div class="row">Character ${seg('gender', AVATAR_OPTIONS.genders)}</div>
+          <div class="row">Outfit ${seg('outfit', AVATAR_OPTIONS.outfits)}</div>
+          <div class="row">Hair ${seg('hairStyle', AVATAR_OPTIONS.hairStyles)}</div>
+          <div class="row">Glasses ${seg('glasses', AVATAR_OPTIONS.glasses)}</div>
+          <div class="row">Jewelry ${seg('jewelry', AVATAR_OPTIONS.jewelry)}</div>
+          <div class="row">Skin ${swatches('skinColor', AVATAR_OPTIONS.skinColors)}</div>
+          <div class="row">Hair Color ${swatches('hairColor', AVATAR_OPTIONS.hairColors)}</div>
+          <div class="row">Eyes ${swatches('eyeColor', AVATAR_OPTIONS.eyeColors)}</div>
+          <div class="row">Top ${swatches('clothingColor', AVATAR_OPTIONS.clothingColors)}</div>
+          <div class="row">Pants ${swatches('pantsColor', AVATAR_OPTIONS.pantsColors)}</div>
+        </div>
+      </div>
+      <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">DONE</button></div>`, { onClose: stopPreview });
+
+    const cv = box.querySelector('#av-preview');
+    if (cv) {
+      try {
+        previewRen = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+        previewRen.setSize(210, 270, false);
+        previewScene = new THREE.Scene();
+        previewScene.add(new THREE.HemisphereLight(0xd8e8ff, 0x261838, 2.2));
+        const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(2, 4, 3); previewScene.add(key);
+        const cam = new THREE.PerspectiveCamera(36, 210 / 270, .1, 20);
+        cam.position.set(0, 1.0, 2.95); cam.lookAt(0, .88, 0);
+        previewGroup = new THREE.Group(); previewScene.add(previewGroup);
+        const refreshModel = () => {
+          loadCustomAvatar(cur).then(res => {
+            if (!previewRen) return;
+            previewGroup.clear();
+            previewGroup.add(res.root);
+            previewAnim = res.animator;
+          }).catch(() => {});
+        };
+        refreshModel();
+        cv.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; cv.style.cursor = 'grabbing'; });
+        window.addEventListener('pointerup', () => { dragging = false; if (cv) cv.style.cursor = 'grab'; });
+        cv.addEventListener('pointermove', e => { if (dragging) { rotY += (e.clientX - lastX) * 0.015; lastX = e.clientX; } });
+        let prevT = performance.now();
+        const tick = now => {
+          if (!previewRen) return;
+          const dt = Math.min(0.05, (now - prevT) / 1000); prevT = now;
+          if (!dragging) rotY += dt * 0.65;
+          previewGroup.rotation.y = rotY;
+          previewAnim?.update(dt);
+          previewRen.render(previewScene, cam);
+          previewRaf = requestAnimationFrame(tick);
+        };
+        previewRaf = requestAnimationFrame(tick);
+      } catch {}
+    }
+
     box.onclick = e => {
       const b = e.target.closest('[data-v]');
       if (b) {
@@ -137,10 +193,11 @@ export const UI = {
         Save.setSetting('avatar', { ...cur });
         this.app.updateAvatar?.(cur);
         Audio.sfx('select');
+        stopPreview();
         this.avatarMenu();
         return;
       }
-      if (e.target.closest('[data-a=back]')) this.lobbyMenu();
+      if (e.target.closest('[data-a=back]')) { stopPreview(); this.lobbyMenu(); }
     };
   },
   help() {

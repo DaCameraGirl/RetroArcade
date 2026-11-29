@@ -3,7 +3,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
-import { model, disposeTree } from '../core/assets.js';
+import { model, disposeTree, Animator } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -71,12 +71,13 @@ export function createSwarmStrike(ctx) {
   const enemyBoltMat = new THREE.MeshBasicMaterial({ color: 0xff627a, toneMapped: false });
   const beamGeo = new THREE.ConeGeometry(.85, 3.2, 24), beamMat = new THREE.MeshBasicMaterial({ color: 0x62f7ff, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide });
 
-  let drones = [], shots = [], enemyShots = [], waveToken = 0;
+  let drones = [], shots = [], enemyShots = [], waveToken = 0, lionAnims = [];
   let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, fireCooldown = 0, enemyCooldown = 1.2, formationX = 0, invulnerable = 0, shotsFired = 0, diveTimer = 2.6, twin = false, captured = false;
 
   function clearArray(a) { for (const x of a) scene.remove(x.mesh); a.length = 0; }
   function newWave() {
     const token = ++waveToken;
+    lionAnims.length = 0;
     clearArray(drones); clearArray(shots); clearArray(enemyShots);
     formationX = 0; enemyCooldown = 1.1; diveTimer = 2.4; captured = false;
     const rows = 4, cols = 8;
@@ -96,11 +97,12 @@ export function createSwarmStrike(ctx) {
         mesh.add(beam); drone.beam = beam;
       }
       if (row === 0) {
-        // Attach GLB Factory lionfish emblem on boss row for animated fin/spike motion.
-        model('lionfish', { height: .52 }).then(fig => {
+        // Attach GLB Factory lionfish emblem on boss row with animated head, tail, and fins.
+        model('lionfish', { height: .92 }).then(fig => {
           if (disposed || token !== waveToken) return;
           fig.traverse(o => { o.userData.sharedAsset = true; });
-          fig.position.set(0, .14, 0); mesh.add(fig);
+          fig.position.set(0, .22, 0); mesh.add(fig);
+          const a = new Animator(fig); a.play('Walk'); lionAnims.push(a);
         }).catch(() => {});
       }
       drones.push(drone);
@@ -141,6 +143,7 @@ export function createSwarmStrike(ctx) {
   function update(dt) {
     if (state !== 'playing') return;
     dt = Math.min(dt, .05); elapsed += dt; fireCooldown -= dt; enemyCooldown -= dt; invulnerable -= dt; diveTimer -= dt;
+    for (const a of lionAnims) a.update(dt);
     // Scroll background stars.
     for (let i = 0; i < starCount; i++) {
       starPos[i * 3 + 2] += dt * 4.5;

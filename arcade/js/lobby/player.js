@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Save } from '../core/save.js';
-import { buildCustomAvatar } from './avatar.js';
+import { loadCustomAvatar } from './avatar.js';
 
 function shortestAngle(a, b) {
   let d = (b - a) % (Math.PI * 2);
@@ -18,7 +18,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   const position = new THREE.Vector3(0, 0, options.startZ ?? 7);
   const avatar = new THREE.Group();
   scene.add(avatar);
-  let yaw = 0, pitch = -.13, facing = Math.PI, figure = null, ready = true;
+  let yaw = 0, pitch = -.13, facing = Math.PI, figure = null, animator = null, ready = false, avatarToken = 0;
   let initialized = false;
   const pivot = new THREE.Vector3();
   const desired = new THREE.Vector3();
@@ -42,10 +42,15 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   const cameraObstacles = colliderData.map(d => d.box);
 
   function rebuildAvatar(cfg = Save.settings.avatar) {
-    if (figure) avatar.remove(figure);
-    figure = buildCustomAvatar(cfg);
-    avatar.add(figure);
-    ready = true;
+    const token = ++avatarToken;
+    loadCustomAvatar(cfg).then(res => {
+      if (token !== avatarToken) return;
+      if (figure) avatar.remove(figure);
+      figure = res.root;
+      animator = res.animator;
+      avatar.add(figure);
+      ready = true;
+    }).catch(err => console.warn('Visitor model unavailable', err));
   }
   rebuildAvatar();
 
@@ -88,8 +93,9 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     }
     avatar.position.copy(position);
     avatar.rotation.y = facing;
-    if (figure?.userData.updateAnim) {
-      figure.userData.updateAnim(dt, moved ? (running ? 'Running' : 'Walking') : 'Idle', moved && running ? 1.15 : 1);
+    if (animator) {
+      animator.play(moved ? (running ? 'Running' : 'Walking') : 'Idle', { fade: .15, speed: moved && running ? 1.15 : 1 });
+      animator.update(dt);
     }
 
     const third = Save.settings.cam === 'third';
@@ -118,7 +124,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   update(0);
   return { camera, position, avatar, update, rebuildAvatar,
     get look() { return { yaw, pitch }; },
-    get animState() { return figure?.userData.getAnim?.() || 'Idle'; },
+    get animState() { return animator?.name || (ready ? 'Idle' : 'Loading'); },
     get modelReady() { return ready; },
     toggleView() { Save.setSetting('cam', Save.settings.cam === 'third' ? 'first' : 'third'); initialized = false; },
     nearest(cabinetsToCheck) {

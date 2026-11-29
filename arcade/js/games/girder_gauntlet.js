@@ -24,10 +24,18 @@ export function createGirderGauntlet(ctx) {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 7.6, 15.2); camera.lookAt(0, 3.1, 0);
 
-  const back = new THREE.Mesh(new THREE.BoxGeometry(15, 9.5, .2), pbr('bricks', { repeat: 3, color: 0x3b2848 }));
+  const back = new THREE.Mesh(new THREE.BoxGeometry(15.5, 9.8, .2), pbr('bricks', { repeat: 3, color: 0x4b2f58 }));
   back.position.set(0, 4.3, -3.2); scene.add(back);
+  // Glowing foundry furnace vents in the background wall
+  for (const fxPos of [[-4.5, 2.2], [0, 5.2], [4.5, 2.2]]) {
+    const vent = new THREE.Mesh(new THREE.BoxGeometry(1.5, .9, .1), new THREE.MeshBasicMaterial({ color: 0xff6b28, transparent: true, opacity: .45 }));
+    vent.position.set(fxPos[0], fxPos[1], -3.05); scene.add(vent);
+    const vg = glowSprite('#ff6b28', 2.4, .22); vg.position.set(fxPos[0], fxPos[1], -2.8); scene.add(vg);
+  }
   const ground = new THREE.Mesh(new THREE.BoxGeometry(16, .3, 8), pbr('asphalt', { repeat: 4, color: 0x38364a }));
   ground.position.set(0, -.17, 0); scene.add(ground);
+  const hazardTrim = new THREE.Mesh(new THREE.BoxGeometry(15.2, .04, .25), new THREE.MeshBasicMaterial({ color: 0xffc838 }));
+  hazardTrim.position.set(0, .01, 3.6); scene.add(hazardTrim);
   const fx = new Fx(scene, ctx.renderer.preset.particles, 650);
 
   // Sloped magenta/pink steel truss girders (reference: 02-Donkey-Kong-3D).

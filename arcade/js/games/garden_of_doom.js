@@ -106,34 +106,45 @@ function buildMower() {
 
 export function createGardenOfDoom(ctx) {
   const id = 'garden-of-doom';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#091b26'); scene.fog = new THREE.Fog('#091b26', 18, 42);
-  scene.add(new THREE.HemisphereLight(0xb8e8ff, 0x18381d, 2.2));
-  const sunLight = new THREE.DirectionalLight(0xffe8b8, 2.1); sunLight.position.set(-5, 11, 6); scene.add(sunLight);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#28649e'); scene.fog = new THREE.Fog('#28649e', 20, 48);
+  scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x244a28, 2.4));
+  const sunLight = new THREE.DirectionalLight(0xfff0c8, 2.2); sunLight.position.set(-5, 11, 6); scene.add(sunLight);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 10.6, 13.8); camera.lookAt(0, .1, .2);
 
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(16, .22, 10.5), pbr('soil', { repeat: 5, color: 0x453528 }));
+  // Rolling garden hills, sun disc, trees, picket fence, cottage with clean pitched roof
+  const backdropHills = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 12, 0, Math.PI * 2, 0, Math.PI * .35), new THREE.MeshStandardMaterial({ color: 0x2e7a3b, roughness: .9 }));
+  backdropHills.position.set(0, -11, -24); backdropHills.scale.set(1.5, .8, .6); scene.add(backdropHills);
+  const skySun = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe878 }));
+  skySun.position.set(7.5, 8.5, -18); scene.add(skySun);
+  for (const [tx, tz] of [[-7.2, -5.2], [-2.5, -5.5], [3.5, -5.4], [7.8, -5.0]]) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.18, .25, 1.4, 8), pbr('wood', { color: 0x6b4428 }));
+    trunk.position.set(tx, .7, tz); scene.add(trunk);
+    const foliage = new THREE.Mesh(new THREE.SphereGeometry(.95, 12, 10), new THREE.MeshStandardMaterial({ color: 0x2d8f3c, roughness: .8 }));
+    foliage.position.set(tx, 1.85, tz); scene.add(foliage);
+  }
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(16, .22, 10.5), pbr('soil', { repeat: 5, color: 0x5c4430 }));
   ground.position.y = -.14; scene.add(ground);
-  const lawnA = new THREE.MeshStandardMaterial({ color: 0x42b44c, roughness: .72 });
-  const lawnB = new THREE.MeshStandardMaterial({ color: 0x369a40, roughness: .72 });
+  const lawnA = pbr('grass', { repeat: 1, color: 0x4cc456 });
+  const lawnB = pbr('grass', { repeat: 1, color: 0x3ca446 });
   const tileGeo = new THREE.BoxGeometry(TILE * .96, .06, TILE * .96);
   for (let r = 0; r < LANES; r++) for (let c = 0; c < COLS; c++) {
     const tile = new THREE.Mesh(tileGeo, (r + c) % 2 ? lawnA : lawnB);
     tile.position.set(colX(c), 0, laneZ(r));
     scene.add(tile);
   }
-  const fenceMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd2, roughness: .6 });
+  const fenceMat = new THREE.MeshStandardMaterial({ color: 0xf0eadc, roughness: .6 });
   for (let x = -5.8; x <= 6.2; x += .55) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(.16, .85, .08), fenceMat);
     post.position.set(x, .42, -3.35); scene.add(post);
   }
   const rail = new THREE.Mesh(new THREE.BoxGeometry(12.5, .1, .06), fenceMat);
   rail.position.set(.2, .52, -3.38); scene.add(rail);
-  const shed = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.9, 7.6), pbr('wood', { repeat: 2, color: 0x8f5d38 }));
-  shed.position.set(-6.9, .92, 0); scene.add(shed);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.45, .95, 4), new THREE.MeshStandardMaterial({ color: 0xc43c3c, roughness: .55 }));
-  roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 3.8); roof.position.set(-6.9, 2.25, 0); scene.add(roof);
-  const path = new THREE.Mesh(new THREE.BoxGeometry(2.8, .05, 7.5), pbr('asphalt', { repeat: 3, color: 0x3b3d4a }));
+  const shed = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.75, 7.2), pbr('wood', { repeat: 2, color: 0x9b643b }));
+  shed.position.set(-6.9, .86, 0); scene.add(shed);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 7.4, 3), new THREE.MeshStandardMaterial({ color: 0xc83e3e, roughness: .55 }));
+  roof.rotation.x = Math.PI / 2; roof.rotation.y = Math.PI; roof.scale.set(1.15, 1, .65); roof.position.set(-6.9, 2.08, 0); scene.add(roof);
+  const path = new THREE.Mesh(new THREE.BoxGeometry(2.8, .05, 7.5), pbr('rock', { repeat: 3, color: 0x6c6e7a }));
   path.position.set(7.2, .01, 0); scene.add(path);
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 650);
@@ -283,8 +294,8 @@ export function createGardenOfDoom(ctx) {
     cooldowns = PLANTS.map(() => 0);
     spawnedCount = 0;
     totalWave = 6 + currentLevel * 2;
-    spawnTimer = 2.0;
-    skySunTimer = 4.5;
+    spawnTimer = 0.8;
+    skySunTimer = 3.5;
     for (let lane = 0; lane < LANES; lane++) {
       const m = buildMower();
       m.position.set(-5.7, 0, laneZ(lane));

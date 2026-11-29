@@ -7,7 +7,7 @@ const DEFAULT = () => ({
   settings: {
     preset: null, cam: 'third', crt: true, view: null, sens: 1,
     volumes: {}, master: 0.9, muted: false, track: 'neon-drive', jukeboxOn: true,
-    avatar: { gender: 'male', bodyType: 'normal', hairStyle: 'short', skinColor: '#e5a65d', hairColor: '#211510', clothingColor: '#2a4bd7', pantsColor: '#1b2238' },
+    avatar: { gender: 'female', outfit: 'casual', hairStyle: 'long', skinColor: '#e5a65d', hairColor: '#3b2417', eyeColor: '#2c5f8a', clothingColor: '#e03c6e', pantsColor: '#1b2238', glasses: 'none', jewelry: 'none' },
   },
 });
 
@@ -50,9 +50,7 @@ let writeTimer = null;
 
 function persist() {
   clearTimeout(writeTimer);
-  writeTimer = setTimeout(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
-  }, 120);
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
   listeners.forEach(fn => fn(data));
 }
 

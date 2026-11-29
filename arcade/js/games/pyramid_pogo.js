@@ -83,14 +83,31 @@ export function createPyramidPogo(ctx) {
       disc.rotation.x = Math.PI / 2; disc.position.copy(p); scene.add(disc);
       discs.push({ mesh: disc, side, row: r, visible: true });
     }
-    placePogo(0, 0, false); spawnTimer = 1.4;
+    placePogo(0, 0, false); spawnTimer = 2.4;
     ctx.hud({ score, hi: Save.hi(id), level: `PYRAMID ${level}`, lives: '♥'.repeat(lives), title: 'PYRAMID POGO' });
   }
   function spawnEnemy() {
     const coily = !enemies.some(e => e.coily);
     const col = Math.random() < .5 ? 0 : 1;
     const mesh = new THREE.Group(); mesh.position.copy(cubePos(1, col)).add(new THREE.Vector3(0, .6, 0));
-    const ball = new THREE.Mesh(orbGeo, coily ? coilyMat : redOrbMat); mesh.add(ball);
+    if (coily) {
+      for (let k = 0; k < 4; k++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(.22 - k * .025, .07, 8, 14), coilyMat);
+        ring.rotation.x = Math.PI / 2; ring.position.y = k * .11 - .12; mesh.add(ring);
+      }
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 10), coilyMat);
+      head.position.y = .32; mesh.add(head);
+      for (const sx of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        eye.position.set(sx * .09, .38, .15); mesh.add(eye);
+      }
+    } else {
+      const ball = new THREE.Mesh(orbGeo, redOrbMat); mesh.add(ball);
+      for (const sx of [-1, 1]) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(.07, .18, 6), redOrbMat);
+        spike.position.set(sx * .22, .16, 0); spike.rotation.z = sx * -.6; mesh.add(spike);
+      }
+    }
     scene.add(mesh);
     enemies.push({ mesh, row: 1, col, coily, hatched: false, hopClock: .65, from: mesh.position.clone(), to: mesh.position.clone(), t: 1 });
   }

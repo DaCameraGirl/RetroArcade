@@ -111,7 +111,17 @@ export class Animator {
   find(name) {
     const n = name.toLowerCase();
     const tail = c => c.name.toLowerCase().split('|').pop();
-    const aliases = { walk: ['walking', 'robot_walking'], run: ['running', 'robot_running'], idle: ['robot_idle', 'idle_neutral', 'sitidle'], sit: ['sitting', 'sitidle'], jump: ['robot_jump', 'jump_start'], wave: ['robot_wave', 'hello'], dance: ['robot_dance'] };
+    const aliases = {
+      walk: ['walking', 'robot_walking', 'man_walk'],
+      walking: ['walk', 'man_walk', 'robot_walking'],
+      run: ['running', 'robot_running', 'man_run'],
+      running: ['run', 'man_run', 'robot_running'],
+      idle: ['robot_idle', 'man_idle', 'idle_neutral', 'sitidle'],
+      sit: ['sitting', 'man_sitting', 'sitidle'],
+      jump: ['robot_jump', 'man_jump', 'jump_start'],
+      wave: ['robot_wave', 'hello'],
+      dance: ['robot_dance'],
+    };
     const list = [n, ...(aliases[n] || [])];
     for (const q of list) {
       const exact = this.clips.find(c => tail(c) === q);

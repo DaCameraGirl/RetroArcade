@@ -52,6 +52,13 @@ export function createOrbitSiege(ctx) {
   ground.position.y = -.2; scene.add(ground);
   const horizonBar = new THREE.Mesh(new THREE.BoxGeometry(15, .05, .08), new THREE.MeshBasicMaterial({ color: 0x3fffd2, toneMapped: false }));
   horizonBar.position.set(0, -.05, 6.4); scene.add(horizonBar);
+  // Distant ringed moon & lunar crater ridges
+  const lunarMoon = new THREE.Mesh(new THREE.SphereGeometry(2.8, 24, 16), pbr('rock', { color: 0x8ea4c8 }));
+  lunarMoon.position.set(6.5, 5.2, -22); scene.add(lunarMoon);
+  for (const [cx, cz, cr] of [[-7.5, -8.5, 1.4], [-3, -9.2, 1.1], [3.5, -9, 1.3], [7.8, -8.6, 1.5]]) {
+    const ridge = new THREE.Mesh(new THREE.ConeGeometry(cr, cr * .9, 6), pbr('rock', { color: 0x343d5c }));
+    ridge.position.set(cx, cr * .35, cz); scene.add(ridge);
+  }
   const stars = new Float32Array(1200);
   for (let i = 0; i < stars.length; i += 3) { stars[i] = Math.random() * 40 - 20; stars[i + 1] = Math.random() * 14 + 2; stars[i + 2] = Math.random() * 44 - 22; }
   const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(stars, 3));

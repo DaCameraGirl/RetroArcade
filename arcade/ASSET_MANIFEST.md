@@ -19,6 +19,9 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 | `stool.glb`, `plant.glb` | Lobby seating and greenery; [Kenney bar stool](https://poly.pizza/m/2do92chR2k) and [Quaternius plant](https://poly.pizza/m/RptHDDjUGW), both CC0 |
 | `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles; `cat.glb` is also the source for the Girder rescue kitten |
 | `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `mushnub.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
+| `avatar_male.glb`, `avatar_male_long.glb` | Rigged male human visitors (11 skeletal animations, tintable `Shirt`/`Pants`/`Skin`/`Hair`/`Eyes` materials); CC0 Quaternius/GLB_FACTORY |
+| `gator.glb`, `lionfish.glb`, `monster.glb`, `scorpion.glb` | Procedural rigged creature models exported from `GLB_FACTORY` (animated in-engine via `Animator` node rigs); used in Garden of Doom, Critter Crossing, Burrow Blaster, Swarm Strike |
+| `emperor_scorpion.glb` | Rigged scorpion (`Attack`, `Idle`, `Walk` skeletal clips); used in Garden of Doom and Garden Wyrm |
 
 The static conversions are reproducible with [`tools/build_raccoon_static.py`](../tools/build_raccoon_static.py); they retain the original materials and mesh geometry. The original rigged models were not reliably visible in the browser scene. The static versions are a visual reliability fix; animation polish remains open.
 

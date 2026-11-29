@@ -30,6 +30,14 @@ export function createBrickBlitz(ctx) {
     const glow = glowSprite('#ff47c8', 1.8, .3); glow.position.set(x, .35, -1); scene.add(glow);
   }
   const goal = new THREE.Mesh(new THREE.BoxGeometry(13.8, .28, .22), line('#3ff6ff')); goal.position.set(0, .14, -6.75); scene.add(goal);
+  // Synthwave sunset disc & wireframe mountain horizon
+  const synthSun = new THREE.Mesh(new THREE.CircleGeometry(3.8, 32), new THREE.MeshBasicMaterial({ color: 0xff5a9f }));
+  synthSun.position.set(0, 3.2, -16); scene.add(synthSun);
+  const sunGlow = glowSprite('#ff47c8', 11, .28); sunGlow.position.set(0, 3.2, -16.2); scene.add(sunGlow);
+  for (const [mx, mh, mw] of [[-7.5, 3.5, 4.5], [-3.2, 2.6, 3.8], [3.6, 2.8, 4.0], [7.8, 3.8, 4.6]]) {
+    const mtn = new THREE.Mesh(new THREE.ConeGeometry(mw * .5, mh, 4), new THREE.MeshBasicMaterial({ color: 0x2b1055, wireframe: true }));
+    mtn.position.set(mx, mh * .45, -13.5); scene.add(mtn);
+  }
 
   // Sleek metallic Vaus paddle with endcaps, core glow, and retractable laser cannons.
   const paddle = new THREE.Group(); paddle.position.set(0, .29, 5.7); scene.add(paddle);

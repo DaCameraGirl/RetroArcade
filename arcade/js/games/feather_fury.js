@@ -93,22 +93,47 @@ function levelBlueprint(lv) {
 
 export function createFeatherFury(ctx) {
   const id = 'feather-fury';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0c1c36'); scene.fog = new THREE.Fog('#0c1c36', 20, 48);
-  scene.add(new THREE.HemisphereLight(0xbbe0ff, 0x20381e, 2.3));
-  const sun = new THREE.DirectionalLight(0xffe8c4, 2.1); sun.position.set(-6, 11, 8); scene.add(sun);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#2c6cb0'); scene.fog = new THREE.Fog('#2c6cb0', 22, 52);
+  scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x264422, 2.4));
+  const sun = new THREE.DirectionalLight(0xfff0c4, 2.2); sun.position.set(-6, 11, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 4.4, 15.6); camera.lookAt(0, 2.1, 0);
 
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(20, .8, 6), pbr('grass', { repeat: 5, color: 0x45b44e }));
+  // Sky sun, clouds, rolling hills, trees, detailed slingshot + elastic bands
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe878 }));
+  sunDisc.position.set(-7.5, 7.8, -18); scene.add(sunDisc);
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: .9 });
+  for (const [cx, cy, cz] of [[-5, 6.2, -10], [2.5, 7.0, -12], [7.5, 5.8, -11]]) {
+    const cl = new THREE.Group(); cl.position.set(cx, cy, cz);
+    for (let k = -1; k <= 1; k++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(.7 - Math.abs(k) * .16, 10, 8), cloudMat);
+      p.position.set(k * .6, Math.abs(k) * -.1, 0); p.scale.set(1.3, .75, .8); cl.add(p);
+    }
+    scene.add(cl);
+  }
+  for (const [hx, hy, hz, r, col] of [[-6, -1.0, -10, 6.5, 0x358f44], [2, -1.2, -12, 7.5, 0x2a783a], [8, -1.0, -11, 6.0, 0x358f44]]) {
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10), new THREE.MeshStandardMaterial({ color: col, roughness: .88 }));
+    hill.position.set(hx, hy, hz); hill.scale.set(1, .65, .45); scene.add(hill);
+  }
+  for (const [tx, tz] of [[-7.6, -2.8], [-2.0, -3.2], [6.8, -2.9]]) {
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, 1.1, 8), pbr('wood', { color: 0x6b4428 }));
+    tr.position.set(tx, .55, tz); scene.add(tr);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(.75, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0x2e8e3d, roughness: .78 }));
+    crown.position.set(tx, 1.65, tz); scene.add(crown);
+  }
+
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(20, .8, 6), pbr('grass', { repeat: 5, color: 0x4bc054 }));
   ground.position.set(0, -.4, 0); scene.add(ground);
-  const dirt = new THREE.Mesh(new THREE.BoxGeometry(20, 1.4, 6.1), pbr('soil', { repeat: 4, color: 0x5c3c24 }));
+  const dirt = new THREE.Mesh(new THREE.BoxGeometry(20, 1.4, 6.1), pbr('soil', { repeat: 4, color: 0x6b4628 }));
   dirt.position.set(0, -1.4, 0); scene.add(dirt);
-  const slingMat = new THREE.MeshStandardMaterial({ color: 0x7c4824, roughness: .7 });
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, 1.1, 10), slingMat);
-  post.position.set(SLING_X, .55, 0); scene.add(post);
+  const slingMat = pbr('wood', { color: 0x844c26 });
+  const basePedestal = new THREE.Mesh(new THREE.CylinderGeometry(.42, .52, .22, 12), pbr('rock', { color: 0x6a6e7a }));
+  basePedestal.position.set(SLING_X, .11, 0); scene.add(basePedestal);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.1, .13, 1.1, 10), slingMat);
+  post.position.set(SLING_X, .65, 0); scene.add(post);
   for (const sz of [-1, 1]) {
-    const fork = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, .65, 8), slingMat);
-    fork.position.set(SLING_X, 1.25, sz * .18); fork.rotation.x = sz * .32; scene.add(fork);
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(.055, .085, .68, 8), slingMat);
+    fork.position.set(SLING_X, 1.32, sz * .2); fork.rotation.x = sz * .32; scene.add(fork);
   }
 
   const dots = [];
@@ -189,9 +214,16 @@ export function createFeatherFury(ctx) {
     if (readyBird) { scene.remove(readyBird.mesh); readyBird = null; }
 
     const bp = levelBlueprint(currentLevel);
+    const skyColors = ['#2c6cb0', '#8b3e5a', '#1a1842'];
+    const sc = skyColors[Math.floor((currentLevel - 1) / 10) % 3];
+    scene.background.set(sc); scene.fog.color.set(sc);
+    const woodMat = pbr('wood', { color: 0xc48248 });
+    const stoneMat = pbr('rock', { color: 0x7e8392 });
+    const iceMat = new THREE.MeshPhysicalMaterial({ color: 0x88ebff, roughness: .12, transparent: true, opacity: .8, clearcoat: 1 });
     for (const bd of bp.blocks) {
       const info = MAT_INFO[bd.mat];
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(bd.w, bd.h, .65), new THREE.MeshStandardMaterial({ color: info.color, roughness: bd.mat === 'ice' ? .15 : .6, transparent: bd.mat === 'ice', opacity: bd.mat === 'ice' ? .82 : 1 }));
+      const mat = bd.mat === 'wood' ? woodMat : bd.mat === 'stone' ? stoneMat : iceMat;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(bd.w, bd.h, .65), mat);
       mesh.position.set(bd.x, bd.y, 0); scene.add(mesh);
       blocks.push({ mesh, ...bd, hp: info.hp, vy: 0, score: info.score });
     }
