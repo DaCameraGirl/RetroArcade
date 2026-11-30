@@ -8,7 +8,7 @@ import { createRoom } from './lobby/room.js';
 import { createPlayer } from './lobby/player.js';
 import { createGame } from './games/engine.js';
 import { arcadeHDR } from './core/assets.js';
-import { GAMES, PRIZES, ACHIEVEMENTS, getDailyChallenge } from './data.js';
+import { GAMES, PRIZES, ACHIEVEMENTS, getDailyChallenge, getWeeklyChallenge } from './data.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('gl');
@@ -28,6 +28,7 @@ function cameraTarget(cabinet) {
   return { point: p.clone().addScaledVector(normal, .72), look: p };
 }
 function animateTransition(to, duration, done) {
+  if (Save.settings.reducedMotion) duration = Math.min(duration, 0.08);
   const fromPos = player.camera.position.clone();
   const fromQ = player.camera.quaternion.clone();
   const dummy = new THREE.Object3D(); dummy.position.copy(to.point); dummy.lookAt(to.look);
@@ -66,6 +67,12 @@ async function finishGame(score) {
     const bonus = Save.completeDaily(daily.date, daily.reward);
     if (bonus) UI.toast('DAILY CHALLENGE COMPLETE!', `+${bonus} tickets`);
   }
+  const weekly = getWeeklyChallenge();
+  if (id === weekly.game && score >= weekly.targetScore && !Save.isWeeklyDone(weekly.week)) {
+    const bonus = Save.completeWeekly(weekly.week, weekly.reward);
+    if (bonus) UI.toast('WEEKLY CHALLENGE COMPLETE!', `+${bonus} tickets`);
+  }
+  if (game.qa?.()?.elapsed) Save.recordTime(game.qa().elapsed);
   UI.tickets(Save.data.tickets);
   if (Save.data.ticketsEarned >= 1000) achieve('lobby:tickets');
   let rank = -1;
@@ -149,13 +156,43 @@ function begin() {
   mode = 'lobby'; switchHud(); playJukebox(); syncMuteBtn(); syncCamBtn();
   $('boot-start').blur();
 }
+let lastMinimap = 0;
+function drawMinimap() {
+  const mm = $('minimap');
+  if (!mm || mode !== 'lobby' || time - lastMinimap < 0.08) return;
+  lastMinimap = time;
+  const g = mm.getContext('2d');
+  const w = mm.width, h = mm.height;
+  g.clearRect(0, 0, w, h);
+  const mapX = x => ((x + 26) / 48) * w;
+  const mapZ = z => ((z + 26) / 38) * h;
+  const rect = (x1, z1, x2, z2, fill, stroke) => {
+    const px = mapX(x1), pz = mapZ(z1), pw = mapX(x2) - px, ph = mapZ(z2) - pz;
+    g.fillStyle = fill; g.fillRect(px, pz, pw, ph);
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.strokeRect(px, pz, pw, ph); }
+  };
+  rect(-9, -11, 9, 11, 'rgba(63,246,255,0.14)', '#3ff6ff');
+  rect(-25, -8.4, -9, 8.4, 'rgba(57,255,154,0.14)', '#39ff9a');
+  rect(9, -7, 21, 10.5, 'rgba(255,79,216,0.14)', '#ff4fd8');
+  rect(-12.5, -25, -1.5, -11, 'rgba(255,228,72,0.14)', '#ffe448');
+  rect(1.5, -25, 14.5, -11, 'rgba(239,68,68,0.14)', '#ef4444');
+  g.fillStyle = '#cbd5e1'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
+  g.fillText('ARCADE', mapX(0), mapZ(0));
+  g.fillText('SPORTS', mapX(-17), mapZ(0));
+  g.fillText('POOL', mapX(15), mapZ(1.5));
+  g.fillText('BOWL', mapX(-7), mapZ(-18));
+  g.fillText('APEX', mapX(8), mapZ(-18));
+  const px = mapX(player.position.x), pz = mapZ(player.position.z);
+  g.fillStyle = '#ffe448';
+  g.beginPath(); g.arc(px, pz, 3.8, 0, Math.PI * 2); g.fill();
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - last) / 1000, .05); last = now; time += dt;
   Input.poll();
   if (mode === 'lobby' && !UI.open) {
     player.update(dt); room.update(time);
-    const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []);
+    const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []);
     const dPrize = player.position.distanceTo(new THREE.Vector3(3.5, 0, 9.2));
     const dJuke = player.position.distanceTo(new THREE.Vector3(-3.6, 0, 9.2));
     const dSnacks = player.position.distanceTo(new THREE.Vector3(7.7, 0, 10.1));
@@ -175,6 +212,7 @@ function frame(now) {
     else UI.prompt('');
     if (Input.pressed('view')) { player.toggleView(); syncCamBtn(); }
     if (Input.pressed('pause')) UI.lobbyMenu();
+    drawMinimap();
     if (Input.pressed('interact')) {
       if (near) enterCabinet(near);
       else if (dPrize < 2.7) UI.prizes();
@@ -212,13 +250,18 @@ function boot() {
     });
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
       updateAvatar(cfg) { player.rebuildAvatar(cfg); },
-      enterGame(id) { const c = room.cabinets.find(x => x.game.id === id) || (room.sportsStations || []).find(x => x.game.id === id); if (c) enterCabinet(c); },
+      enterGame(id) { const c = room.cabinets.find(x => x.game.id === id) || (room.sportsStations || []).find(x => x.game.id === id) || (room.wingStations || []).find(x => x.game.id === id); if (c) enterCabinet(c); },
       onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
       resumeGame, restartGame, exitCabinet,
       setPreset(v) { renderer.setPreset(v); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
       viewMode() { return Save.settings.view || 'full'; }, setViewMode(v) { Save.setSetting('view', v); },
       setCamMode(v) { Save.setSetting('cam', v); syncCamBtn(); },
       setEnvMode(v) { Save.setSetting('envMode', v); room.setEnv(v); },
+      fastTravel(pos) {
+        if (!pos || pos.length < 3) return;
+        player.position.set(pos[0], pos[1], pos[2]);
+        player.avatar.position.copy(player.position);
+      },
       toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
     };
     Save.data.prizes.forEach(id => { const p = PRIZES.find(x => x.id === id); if (p) room.addPrize(p); });
@@ -233,13 +276,17 @@ function boot() {
       UI.avatarMenu({ fromBoot: true, onSave: begin });
     });
     $('avatar-btn')?.addEventListener('click', () => { document.exitPointerLock?.(); UI.avatarMenu(); });
+    $('resort-btn')?.addEventListener('click', () => { document.exitPointerLock?.(); UI.resortDirectory(); });
+    $('minimap')?.addEventListener('click', () => { document.exitPointerLock?.(); UI.resortDirectory(); });
     $('cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCamBtn(); });
     $('mute-btn')?.addEventListener('click', toggleMute);
     $('gh-help')?.addEventListener('click', () => toggleControlsCard());
     window.addEventListener('keydown', e => {
       if (e.code === 'KeyM' && !UI.open && mode !== 'boot') toggleMute();
+      if (e.code === 'KeyN' && !UI.open && mode === 'lobby') { document.exitPointerLock?.(); UI.resortDirectory(); }
       if (e.code === 'KeyH' && mode === 'playing' && !UI.open) toggleControlsCard();
     });
+    if (Save.settings.reducedMotion) document.body.classList.add('reduced-motion');
     $('menu-btn').addEventListener('click', () => UI.lobbyMenu());
     $('gh-pause').addEventListener('click', pauseGame);
     canvas.addEventListener('click', () => { if (mode === 'lobby' && !isTouch() && !UI.open) canvas.requestPointerLock?.(); });
@@ -250,8 +297,8 @@ function boot() {
       UI.avatarMenu({ fromBoot: true, onSave: begin });
     }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
-      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
-      start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
+      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
       enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },
       poolQa: () => game,
       exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),

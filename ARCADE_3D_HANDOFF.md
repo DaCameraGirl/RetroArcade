@@ -1,5 +1,26 @@
 # RetroArcade 3D implementation status
 
+## 2026-11-30 Grand Entertainment Resort Expansion (30 Games, Phases 6–10) (`arcade-3d`)
+
+- **Game 30 — Apex Grand Prix & Motorsport Pavilion (Phase 8)** (`arcade/js/games/apex_gp.js`, `arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/games/engine.js`, `arcade/js/data.js`):
+  - Added Game 30 (`apex-gp`) bringing the resort roster to an even **30 games** (`lobby:all` updated to 30).
+  - Dedicated North-East **Motorsport Pavilion** (`x = 1.5..14.5, z = -25..-11`) accessed via illuminated archway (`x = 4.8..8.2, z = -11`) with checkered pit-lane floor and 3D simulator rig.
+  - 4 original closed-loop circuits (*Harbor Neon Circuit*, *Sunset Canyon*, *Cyber Speedway*, *Alpine Switchback*), 4 original vehicles (*Valkyrie GT*, *Apex Formula*, *Neon Interceptor*, *Titan Drift*), **Cockpit Cam** (animated steering wheel & dash) & **Chase Cam**, 3 AI opponents, `SINGLE RACE`, `CHAMPIONSHIP`, and `TIME TRIAL` modes, and `Rookie`/`Pro`/`Master` difficulty.
+- **Championship Bowling Alley (Phase 6)** (`arcade/js/games/neon_bowling.js`, `arcade/js/lobby/room.js`):
+  - Dedicated North-West **Championship Bowling Alley** (`x = -12.5..-1.5, z = -25..-11`) accessed via illuminated archway (`x = -8.2..-4.8, z = -11`).
+  - Upgraded `neon-bowling` with 3 polished lanes, animated pinsetter sweep bar, ball return hood & rack, adjustable ball weight (`8–16 lb`), aiming, power & hook spin, pin-to-pin chain-reaction physics, authentic 10-frame scoring, `SOLO`, `VS AI`, `2P LOCAL`, `TOURNAMENT`, and `PRACTICE` modes, and new achievements (`neon-bowling:turkey`, `neon-bowling:champ`).
+- **Executive Billiards Club (Phase 7)** (`arcade/js/games/neon_pool.js`, `arcade/js/lobby/room.js`):
+  - Upgraded East Wing into **Executive Billiards Club** with brass pendant lighting and lounge signage.
+  - Added **9-Ball** diamond rack & official lowest-ball-first ruleset alongside **8-Ball**, **Practice** mode, toggleable **Trajectory Assist**, and achievements (`neon-pool:9ball`, `neon-pool:break`).
+- **Multi-Level Depth Upgrades**:
+  - Expanded `girder_gauntlet.js` (`STAGE_CONFIGS`) from 4 to **6** distinct stages (`SKYWAY GANTRY`, `REACTOR CORE`).
+  - Expanded `whack_a_bot.js` (`BOARD_CONFIGS`) from 4 to **6** distinct board layouts (`CROSSFIRE 5-STAR`, `CIRCUIT RING`).
+- **Resort Championship System (Phase 9) & Grand Resort Experience (Phase 10)** (`arcade/js/core/save.js`, `arcade/js/core/ui.js`, `arcade/js/main.js`, `arcade/index.html`):
+  - Versioned save schema (`v2` migration from `v1`), Player Profile & Career Stats, Resort Rank XP, Weekly Challenges (`getWeeklyChallenge()`), expanded `TOURNAMENTS`, and JSON Save Export/Import/Reset.
+  - Interactive **Resort Directory & Fast Travel** (`KeyN` / `RESORT MAP (N)` button), live 2D **Minimap HUD**, and **Reduced Motion** accessibility toggle.
+- **Verification & Evidence**:
+  - `tests/arcade3d-resort-qa.mjs`: Verified all **30** games, Bowling, 9-Ball Pool, Apex GP Cockpit Cam, and Fast Travel (`qa/resort-expansion/resort-qa-report.json` + screenshots).
+
 ## 2026-11-30 Sports Pavilion Expansion (29 Cabinets) & Luxury Casino Overhaul (`arcade-3d`)
 
 - **Premium Sports Pavilion** (`arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/main.js`, `arcade/js/data.js`, `arcade/js/core/audio.js`, `arcade/js/games/engine.js`):

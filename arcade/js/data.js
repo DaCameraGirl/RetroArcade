@@ -88,6 +88,9 @@ export const GAMES = [
   { id: 'grand-slam-tennis', title: 'GRAND SLAM TENNIS', tag: '3D stadium court singles & tutorials', a: '#ffe448', b: '#39ff9a', ticketRate: 320, music: 'g-tennis',
     controls: 'Move: WASD/Arrows or Mouse. Swing/Serve: Space/Click. Lob/Slice: X/Right-Click.',
     ctrl: { kb: 'WASD/Arrows Move · Space: Forehand/Serve · X: Lob/Slice', mouse: 'Move · Click: Swing · Right-Click: Lob', touch: 'Virtual Stick · A: Swing · B: Lob' } },
+  { id: 'apex-gp', title: 'APEX GRAND PRIX', tag: '4-circuit 3D motorsport simulator', a: '#3ff6ff', b: '#ef4444', ticketRate: 400, music: 'g-drift',
+    controls: 'Throttle/Brake: W/S or Up/Down. Steer: A/D or Left/Right. Boost: Space. Cam: C.',
+    ctrl: { kb: 'W/S Throttle/Brake · A/D Steer · Space: Nitro · C: Cockpit/Chase', mouse: 'Hold Click: Nitro Boost', touch: 'Virtual Stick · A: Nitro Boost' } },
 ];
 
 export const gameById = id => GAMES.find(g => g.id === id);
@@ -110,7 +113,7 @@ const perGame = {
   'sky-joust': [['score', 15000, 'Sky Lancer', 'Score 15,000 in Sky Joust'], ['egg', null, 'Egg Collector', 'Collect 10 eggs in one run']],
   'garden-of-doom': [['score', 10000, 'Garden Guardian', 'Score 10,000 in Garden of Doom'], ['wave', null, 'Doom Repelled', 'Survive a full wave']],
   'whack-a-bot': [['score', 12000, 'Mallet Master', 'Score 12,000 in Whack-A-Bot'], ['combo', null, 'Bot Basher', 'Reach a 10-whack combo']],
-  'neon-pool': [['score', 1200, 'Pool Shark', 'Score 1,200 in 3D Neon Pool'], ['clear', null, 'Table Run', 'Clear a rack in 3D Neon Pool']],
+  'neon-pool': [['score', 1200, 'Pool Shark', 'Score 1,200 in 3D Neon Pool'], ['clear', null, 'Table Run', 'Clear a rack in 3D Neon Pool'], ['9ball', null, 'Nine-Ball Ace', 'Win a rack of 9-Ball'], ['break', null, 'Break & Run', 'Pocket a ball on the break']],
   'neon-pong': [['score', 1000, 'Paddle Pro', 'Score 1,000 in 3D Ping Pong'], ['win', null, 'Match Point', 'Win a 3D Ping Pong match']],
   'neon-air-hockey': [['score', 1400, 'Puck Master', 'Score 1,400 in Neon Air Hockey'], ['win', null, 'Hat Trick', 'Win a Neon Air Hockey match']],
   'cosmic-pinball': [['score', 8000, 'Pinball Wizard', 'Score 8,000 in Cosmic Pinball'], ['multiball', null, 'Multiball Mania', 'Trigger multiball in Cosmic Pinball']],
@@ -119,11 +122,12 @@ const perGame = {
   'turbo-drift-gp': [['score', 5000, 'Apex Drifter', 'Score 5,000 in Turbo Drift GP'], ['lap', null, 'Speed Demon', 'Complete a high-speed run in Turbo Drift GP']],
   'rhythm-beatdown': [['score', 4000, 'Synth Maestro', 'Score 4,000 in Rhythm Beatdown'], ['combo', null, 'Beat Streak', 'Hit a 15-note combo in Rhythm Beatdown']],
   'target-gallery': [['score', 3500, 'Sharpshooter', 'Score 3,500 in Laser Target Gallery'], ['gold', null, 'Gold Mech Hit', 'Blast a golden target in Laser Target Gallery']],
-  'neon-bowling': [['score', 1500, 'Kingpin', 'Score 1,500 in Neon Bowling'], ['strike', null, 'Neon Strike', 'Bowl a strike in Neon Bowling']],
+  'neon-bowling': [['score', 1500, 'Kingpin', 'Score 1,500 in Championship Bowling'], ['strike', null, 'Neon Strike', 'Bowl a strike in Championship Bowling'], ['turkey', null, 'Turkey Time', 'Bowl 3 strikes in a row'], ['champ', null, 'Alley Champion', 'Win the Bowling Tournament']],
   'neon-shuffleboard': [['score', 1200, 'Wax Master', 'Score 1,200 in Neon Shuffleboard'], ['hanger', null, 'Edge Hanger', 'Score 300+ in one Shuffleboard frame']],
   'neon-hoops': [['score', 1500, 'Swish Master', 'Score 1,500 in Neon Hoops Basketball'], ['streak', null, 'On Fire!', 'Drain 5 shots in a row in Neon Hoops']],
   'royal-greens-golf': [['score', 1200, 'Clubhouse Ace', 'Score 1,200 in Royal Greens Golf'], ['birdie', null, 'Under Par', 'Score a Birdie or Eagle in Royal Greens Golf']],
   'grand-slam-tennis': [['score', 1400, 'Court Champion', 'Score 1,400 in Grand Slam Tennis'], ['win', null, 'Grand Slam', 'Win a match in Grand Slam Tennis']],
+  'apex-gp': [['score', 3000, 'Podium Finish', 'Score 3,000 in Apex Grand Prix'], ['win', null, 'Checkered Flag', 'Win a race in Apex Grand Prix']],
 };
 
 export const ACHIEVEMENTS = [];
@@ -132,7 +136,7 @@ for (const g of GAMES) {
   for (const [kind, val, name, desc] of perGame[g.id]) ACHIEVEMENTS.push({ id: `${g.id}:${kind}`, game: g.id, kind, val, name, desc });
 }
 ACHIEVEMENTS.push(
-  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 29 cabinets' },
+  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 30 games' },
   { id: 'lobby:dj', name: 'House DJ', desc: 'Pick a song on the jukebox' },
   { id: 'lobby:prize', name: 'Prize Winner', desc: 'Redeem your first prize' },
   { id: 'lobby:collector', name: 'Collector', desc: 'Own five prizes' },
@@ -162,6 +166,9 @@ export const PRIZES = [
   { id: 'trophy-hoops', name: 'Neon Hoops MVP Trophy', desc: 'Golden basketball trophy for your Trophy Room', cost: 320, cat: 'trophy', model: 'pool', h: 0.44 },
   { id: 'trophy-golf', name: 'Royal Greens Claret Jug', desc: 'Championship golf trophy for your Trophy Room', cost: 340, cat: 'trophy', model: 'pong', h: 0.45 },
   { id: 'trophy-tennis', name: 'Grand Slam Silver Cup', desc: 'Championship tennis trophy for your Trophy Room', cost: 340, cat: 'trophy', model: 'pong', h: 0.45 },
+  { id: 'trophy-bowling', name: 'Golden Kingpin Trophy', desc: 'Championship bowling trophy for your Trophy Room', cost: 320, cat: 'trophy', model: 'pong', h: 0.45 },
+  { id: 'trophy-apex', name: 'Apex Grand Prix Cup', desc: 'Motorsport Pavilion championship trophy', cost: 360, cat: 'trophy', model: 'dragon', h: 0.48 },
+  { id: 'trophy-resort', name: 'Grand Resort Crown', desc: 'Ultimate RetroArcade Resort Champion trophy', cost: 550, cat: 'trophy', model: 'dragon', h: 0.55 },
   { id: 'secret-token', name: 'Golden Master Token', desc: 'Rare arcade legend collectible', cost: 500, cat: 'trophy', model: 'dragon', h: 0.5 },
   { id: 'dragon', name: 'Dragon Trophy', desc: 'The grand prize. Hovers over the counter', cost: 600, model: 'dragon', h: 0.6, spot: 'top', cat: 'trophy' },
   { id: 'neon-gold', name: 'Gold Neon Trim', desc: 'Turns every cabinet edge gold', cost: 400, trim: '#ffd23f', cat: 'music' },
@@ -197,6 +204,14 @@ export const DAILY_CHALLENGES = [
   { id: 'dc-hoops', game: 'neon-hoops', title: 'Downtown Swish', desc: 'Score 600+ in Neon Hoops Basketball', targetScore: 600, reward: 145 },
   { id: 'dc-golf', game: 'royal-greens-golf', title: 'Fairway Ace', desc: 'Score 500+ in Royal Greens Golf', targetScore: 500, reward: 150 },
   { id: 'dc-tennis', game: 'grand-slam-tennis', title: 'Match Winner', desc: 'Score 600+ in Grand Slam Tennis', targetScore: 600, reward: 145 },
+  { id: 'dc-apex', game: 'apex-gp', title: 'Checkered Flag', desc: 'Score 2,500+ in Apex Grand Prix', targetScore: 2500, reward: 160 },
+];
+
+export const WEEKLY_CHALLENGES = [
+  { id: 'wc-bowling', game: 'neon-bowling', title: 'Weekly Bowling Open', desc: 'Score 1,200+ in Championship Bowling', targetScore: 1200, reward: 350 },
+  { id: 'wc-pool', game: 'neon-pool', title: 'Weekly Billiards Masters', desc: 'Score 1,000+ in 8-Ball or 9-Ball Pool', targetScore: 1000, reward: 350 },
+  { id: 'wc-apex', game: 'apex-gp', title: 'Weekly Grand Prix', desc: 'Score 3,500+ in Apex Grand Prix', targetScore: 3500, reward: 400 },
+  { id: 'wc-doom', game: 'garden-of-doom', title: 'Weekly Doom Siege', desc: 'Score 2,500+ in Garden of Doom', targetScore: 2500, reward: 380 },
 ];
 
 export const TOURNAMENTS = [
@@ -218,6 +233,24 @@ export const TOURNAMENTS = [
       { name: 'Semifinal', bot: 'Turbo Bot', difficulty: 'hard', targetScore: 900 },
       { name: 'Championship Final', bot: 'Cyber Striker', difficulty: 'expert', targetScore: 1200 },
     ] },
+  { id: 'tourney-bowling', game: 'neon-bowling', title: 'CHAMPIONSHIP BOWLING CLASSIC', trophyId: 'trophy-bowling', reward: 400,
+    rounds: [
+      { name: 'Quarterfinal', bot: 'Rookie Riley', difficulty: 'easy', targetScore: 800 },
+      { name: 'Semifinal', bot: 'Pro Vance', difficulty: 'medium', targetScore: 1200 },
+      { name: 'Championship Final', bot: 'Champ Sterling', difficulty: 'hard', targetScore: 1600 },
+    ] },
+  { id: 'tourney-apex', game: 'apex-gp', title: 'APEX MOTORSPORT SERIES', trophyId: 'trophy-apex', reward: 450,
+    rounds: [
+      { name: 'Qualifier Heat', bot: 'Harbor Grid', difficulty: 'rookie', targetScore: 1800 },
+      { name: 'Grand Semifinal', bot: 'Canyon Grid', difficulty: 'pro', targetScore: 2600 },
+      { name: 'Resort Grand Prix', bot: 'Speedway Masters', difficulty: 'master', targetScore: 3400 },
+    ] },
+  { id: 'tourney-tennis', game: 'grand-slam-tennis', title: 'GRAND SLAM INVITATIONAL', trophyId: 'trophy-tennis', reward: 400,
+    rounds: [
+      { name: 'Quarterfinal', bot: 'Club Challenger', difficulty: 'easy', targetScore: 500 },
+      { name: 'Semifinal', bot: 'Baseline Ace', difficulty: 'medium', targetScore: 800 },
+      { name: 'Championship Final', bot: 'Grand Slam Pro', difficulty: 'hard', targetScore: 1100 },
+    ] },
 ];
 
 export function getDailyChallenge() {
@@ -226,4 +259,15 @@ export function getDailyChallenge() {
   for (let i = 0; i < day.length; i++) hash = (hash * 31 + day.charCodeAt(i)) >>> 0;
   const ch = DAILY_CHALLENGES[hash % DAILY_CHALLENGES.length];
   return { ...ch, date: day };
+}
+
+export function getWeeklyChallenge() {
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+  const week = Math.ceil((((now - start) / 86400000) + start.getUTCDay() + 1) / 7);
+  const key = `${now.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  const ch = WEEKLY_CHALLENGES[hash % WEEKLY_CHALLENGES.length];
+  return { ...ch, week: key };
 }

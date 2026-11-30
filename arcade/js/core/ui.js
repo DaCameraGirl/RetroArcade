@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Save } from './save.js';
 import { Audio, TRACKS } from './audio.js';
-import { GAMES, ACHIEVEMENTS, PRIZES, TOURNAMENTS, gameById, getDailyChallenge } from '../data.js';
+import { GAMES, ACHIEVEMENTS, PRIZES, TOURNAMENTS, gameById, getDailyChallenge, getWeeklyChallenge } from '../data.js';
 import { PRESET_NAMES } from './renderer.js';
 import { AVATAR_OPTIONS, loadCustomAvatar } from '../lobby/avatar.js';
 
@@ -59,6 +59,7 @@ export const UI = {
       <div class="row">Game view ${seg('view', ['cabinet', 'full'], this.app.viewMode())}</div>
       <div class="row">Camera ${seg('cam', ['first', 'third'], s.cam)}</div>
       <div class="row">Atmosphere ${seg('env', ['neon', 'day', 'night', 'party'], s.envMode || 'neon')}</div>
+      <div class="row">Reduced motion ${seg('motion', ['off', 'on'], s.reducedMotion ? 'on' : 'off')}</div>
       <div class="row">Look speed <input type="range" min="0.3" max="2.5" step="0.1" value="${s.sens}" data-sens></div>
       <div class="row">Fullscreen <button class="mbtn" data-act="fs" style="padding:8px 12px">TOGGLE</button></div>
       <p class="muted" id="perf-line"></p>`;
@@ -91,6 +92,7 @@ export const UI = {
       if (name === 'view') { Save.setSetting('view', v); this.app.setViewMode(v); }
       if (name === 'cam') { Save.setSetting('cam', v); this.app.setCamMode(v); }
       if (name === 'env') { Save.setSetting('envMode', v); this.app.setEnvMode?.(v); }
+      if (name === 'motion') { Save.setSetting('reducedMotion', v === 'on'); document.body.classList.toggle('reduced-motion', v === 'on'); }
     }));
     box.querySelector('[data-act=fs]')?.addEventListener('click', () => this.app.toggleFullscreen());
     const perf = box.querySelector('#perf-line');
@@ -98,10 +100,14 @@ export const UI = {
   },
   lobbyMenu() {
     Audio.sfx('select');
-    this.show(`<h2>NEON NIGHTS</h2>
+    const rk = Save.resortRank();
+    this.show(`<h2>RETROARCADE RESORT</h2>
+      <p class="center muted">${Save.data.profile.name} · ${rk.title} (${rk.xp} XP) · ${rk.uniqueGames}/${GAMES.length} Games</p>
       <div class="menu-list">
         <button class="mbtn primary" data-a="resume">BACK TO THE FLOOR</button>
-        <button class="mbtn" data-a="daily">DAILY CHALLENGE</button>
+        <button class="mbtn" data-a="directory">RESORT DIRECTORY &amp; FAST TRAVEL</button>
+        <button class="mbtn" data-a="profile">PLAYER PROFILE &amp; SAVE</button>
+        <button class="mbtn" data-a="daily">DAILY &amp; WEEKLY CHALLENGES</button>
         <button class="mbtn" data-a="tourney">TOURNAMENTS</button>
         <button class="mbtn" data-a="prizes">3D PRIZE SHOP</button>
         <button class="mbtn" data-a="trophy">TROPHY ROOM</button>
@@ -116,6 +122,8 @@ export const UI = {
     box.onclick = e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       if (a === 'resume') this.close();
+      if (a === 'directory') this.resortDirectory();
+      if (a === 'profile') this.profileMenu();
       if (a === 'daily') this.dailyChallenge();
       if (a === 'tourney') this.tournaments();
       if (a === 'prizes') this.prizes();
@@ -276,17 +284,117 @@ export const UI = {
   },
   dailyChallenge() {
     const d = getDailyChallenge();
-    const done = Save.isDailyDone(d.date);
-    const g = gameById(d.game);
-    this.show(`<h2>DAILY CHALLENGE</h2>
-      <p class="center muted">${d.date}</p>
-      <div class="prize" style="flex-direction:column;align-items:flex-start;gap:6px">
-        <div><b style="color:var(--cyan)">${d.title}</b> · <span>${g?.title || d.game}</span></div>
+    const w = getWeeklyChallenge();
+    const dDone = Save.isDailyDone(d.date);
+    const wDone = Save.isWeeklyDone(w.week);
+    const gd = gameById(d.game);
+    const gw = gameById(w.game);
+    this.show(`<h2>DAILY &amp; WEEKLY CHALLENGES</h2>
+      <div class="prize" style="flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:10px">
+        <div style="font-size:11px;color:#94a3b8">DAILY (${d.date})</div>
+        <div><b style="color:var(--cyan)">${d.title}</b> · <span>${gd?.title || d.game}</span></div>
         <div>${d.desc}</div>
-        <div style="color:var(--yellow);font-weight:bold">Reward: +${d.reward} Tickets · Status: ${done ? 'CLAIMED ✓' : 'OPEN'}</div>
+        <div style="color:var(--yellow);font-weight:bold">Reward: +${d.reward} Tickets · Status: ${dDone ? 'CLAIMED ✓' : 'OPEN'}</div>
+      </div>
+      <div class="prize" style="flex-direction:column;align-items:flex-start;gap:6px">
+        <div style="font-size:11px;color:#94a3b8">WEEKLY (${w.week})</div>
+        <div><b style="color:#ff4fd8">${w.title}</b> · <span>${gw?.title || w.game}</span></div>
+        <div>${w.desc}</div>
+        <div style="color:var(--yellow);font-weight:bold">Reward: +${w.reward} Tickets · Status: ${wDone ? 'CLAIMED ✓' : 'OPEN'}</div>
       </div>
       <div class="menu-list" style="margin-top:14px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => { if (e.target.closest('[data-a=back]')) this.lobbyMenu(); };
+  },
+  profileMenu() {
+    const rk = Save.resortRank();
+    const totalPlays = Object.entries(Save.data.plays).filter(([k]) => !k.endsWith('_wins')).reduce((s, [, v]) => s + v, 0);
+    const mins = Math.floor((Save.data.stats.totalTimeSec || 0) / 60);
+    const pct = rk.nextXp > rk.xp ? Math.min(100, Math.round((rk.xp / rk.nextXp) * 100)) : 100;
+    this.show(`<h2>PLAYER PROFILE &amp; CAREER</h2>
+      <div class="prize" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="prof-name" maxlength="16" value="${Save.data.profile.name}" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid #3ff6ff;background:#0f172a;color:#fff;font-weight:bold">
+          <button class="mbtn primary" data-a="save-name">SAVE NAME</button>
+        </div>
+        <div style="color:#ffe448;font-weight:bold">${rk.title} · ${rk.xp} XP</div>
+        <div style="height:8px;background:#1e293b;border-radius:4px;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#3ff6ff,#ff4fd8)"></div></div>
+        <div style="font-size:12px;color:#cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:4px">
+          <span>Games Played: ${totalPlays}</span>
+          <span>Unique Games: ${rk.uniqueGames}/${GAMES.length}</span>
+          <span>Achievements: ${rk.achCount}/${ACHIEVEMENTS.length}</span>
+          <span>Tickets Earned: ${Save.data.ticketsEarned.toLocaleString()}</span>
+          <span>Playtime: ${mins} min</span>
+          <span>Joined: ${Save.data.profile.joined}</span>
+        </div>
+        <div style="font-size:10px;color:#94a3b8;border-top:1px solid #334155;padding-top:6px">
+          Local Profile: Career stats, leaderboards, and virtual casino credits are stored locally on your device. AI opponents are simulated locally.
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="mbtn" data-a="export">EXPORT SAVE</button>
+        <button class="mbtn" data-a="import">IMPORT SAVE</button>
+        <button class="mbtn" data-a="reset" style="border-color:#ef4444;color:#fca5a5">RESET SAVE</button>
+      </div>
+      <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'save-name') {
+        const val = box.querySelector('#prof-name')?.value?.trim() || 'GUEST';
+        Save.setProfile({ name: val });
+        this.toast('PROFILE SAVED', `Welcome, ${val}!`);
+        this.profileMenu();
+      } else if (a === 'export') {
+        const blob = new Blob([Save.exportJSON()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = `retroarcade-save-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.toast('SAVE EXPORTED', 'JSON backup downloaded');
+      } else if (a === 'import') {
+        const raw = prompt('Paste your RetroArcade save JSON:');
+        if (raw && Save.importJSON(raw)) {
+          this.toast('SAVE IMPORTED', 'Profile & stats restored!');
+          this.profileMenu();
+        } else if (raw) {
+          this.toast('INVALID SAVE', 'Could not parse JSON backup');
+        }
+      } else if (a === 'reset') {
+        if (confirm('Reset all local scores, tickets, and achievements?')) {
+          Save.reset();
+          this.toast('SAVE RESET', 'Fresh resort career started');
+          this.profileMenu();
+        }
+      } else if (a === 'back') this.lobbyMenu();
+    };
+  },
+  resortDirectory() {
+    const wings = [
+      { id: 'main', name: 'Main Arcade Hall', desc: '30 classic & modern 3D arcade cabinets, Prize Counter & Jukebox', pos: [0, 0, 5] },
+      { id: 'bowling', name: 'Championship Bowling Alley', desc: 'Polished hardwood lanes, 10-frame scoring, AI & 2P local', pos: [-6.5, 0, -14.2] },
+      { id: 'motorsport', name: 'Motorsport Pavilion', desc: 'Apex Grand Prix 4-circuit racing simulator & cockpits', pos: [6.5, 0, -14.2] },
+      { id: 'billiards', name: 'Executive Billiards Club', desc: '8-Ball & 9-Ball pool tables, Table Tennis & Lounge', pos: [12.5, 0, 1.5] },
+      { id: 'sports', name: 'Sports Pavilion', desc: 'Neon Hoops Basketball, Royal Greens Golf & Grand Slam Tennis', pos: [-12.5, 0, 4.4] },
+      { id: 'casino', name: 'Luxury Casino & Grand Slots', desc: 'Virtual-credit Blackjack, Poker, Roulette & 5 Slot Rooms', pos: [0, 0, 10.1] },
+    ];
+    this.show(`<h2>RESORT DIRECTORY &amp; FAST TRAVEL</h2>
+      <p class="center muted">Jump directly to any entertainment wing</p>
+      ${wings.map(w => `<div class="prize"><div><b>${w.name}</b><span>${w.desc}</span></div>
+        <button class="mbtn primary" data-tp="${w.id}">GO</button></div>`).join('')}
+      <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
+    box.onclick = e => {
+      const tp = e.target.closest('[data-tp]')?.dataset.tp;
+      if (tp) {
+        const w = wings.find(x => x.id === tp);
+        if (w) {
+          this.app.fastTravel?.(w.pos);
+          this.close();
+          this.toast('FAST TRAVEL', w.name);
+        }
+        return;
+      }
+      if (e.target.closest('[data-a=back]')) this.lobbyMenu();
+    };
   },
   tournaments() {
     const prog = Save.data.gameUnlocks;

@@ -27,6 +27,7 @@ import { createNeonShuffleboard } from './neon_shuffleboard.js';
 import { createNeonHoops } from './neon_hoops.js';
 import { createRoyalGreensGolf } from './royal_greens_golf.js';
 import { createGrandSlamTennis } from './grand_slam_tennis.js';
+import { createApexGP } from './apex_gp.js';
 
 const REGISTRY = {
   'spore-runner': createSporeRunner,
@@ -58,6 +59,7 @@ const REGISTRY = {
   'neon-hoops': createNeonHoops,
   'royal-greens-golf': createRoyalGreensGolf,
   'grand-slam-tennis': createGrandSlamTennis,
+  'apex-gp': createApexGP,
 };
 
 export function createGame(id, ctx) {

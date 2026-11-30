@@ -65,7 +65,17 @@ export function createRoom() {
   // Retro checkered stage apron under the front video wall.
   box(scene, [7.2, .02, 2.5], [0, .012, -9.65], checkerTileMaterial());
   const wall = pbr('bricks', { repeat: 5, color: 0x352558 });
-  box(scene, [18, 5, .25], [0, 2.5, -11], wall);
+  // North wall with 2 grand archways: Bowling Alley (x = -8.2..-4.8) & Motorsport Pavilion (x = 4.8..8.2)
+  box(scene, [.8, 5, .25], [-8.6, 2.5, -11], wall);
+  box(scene, [9.6, 5, .25], [0, 2.5, -11], wall);
+  box(scene, [.8, 5, .25], [8.6, 2.5, -11], wall);
+  box(scene, [3.4, 1.4, .25], [-6.5, 4.3, -11], wall);
+  box(scene, [3.4, 1.4, .25], [6.5, 4.3, -11], wall);
+  for (const [ax, c1, c2] of [[-6.5, '#ffe448', '#ff4fd8'], [6.5, '#3ff6ff', '#ef4444']]) {
+    box(scene, [.18, 3.6, .3], [ax - 1.7, 1.8, -11], neon(c1));
+    box(scene, [.18, 3.6, .3], [ax + 1.7, 1.8, -11], neon(c2));
+    box(scene, [3.55, .18, .3], [ax, 3.6, -11], neon('#ffe448'));
+  }
   box(scene, [18, 5, .25], [0, 2.5, 11], wall);
   // West wall with 3.4m archway (z = 2.7..6.1) leading to the Premium Sports Pavilion
   box(scene, [.25, 5, 13.7], [-9, 2.5, -4.15], wall);
@@ -251,8 +261,54 @@ export function createRoom() {
   sign('SNACKS', [7.7, 2.0, 10.7], '#ffe448', 1.5, .42).rotation.y = Math.PI;
   sign('SODA', [-7.7, 2.35, 7.5], '#3ff6ff', 1.2, .35).rotation.y = Math.PI;
   sign('DRESSING ROOM', [-7.7, 2.65, 10.2], '#ff4fd8', 1.9, .38).rotation.y = Math.PI;
-  sign('REC ROOM', [8.84, 4.15, 7.6], '#3ff6ff', 3.1, .65).rotation.y = -Math.PI / 2;
+  sign('REC ROOM · BILLIARDS', [8.84, 4.15, 7.6], '#3ff6ff', 3.4, .65).rotation.y = -Math.PI / 2;
   sign('SPORTS PAVILION', [-8.84, 4.15, 4.4], '#39ff9a', 3.3, .65).rotation.y = Math.PI / 2;
+  sign('BOWLING ALLEY', [-6.5, 4.25, -10.82], '#ffe448', 3.2, .62);
+  sign('MOTORSPORT PAVILION', [6.5, 4.25, -10.82], '#3ff6ff', 3.5, .62);
+
+  // Championship Bowling Alley Wing (x = -12.5..-1.5, z = -25..-11)
+  box(scene, [11, .16, 14], [-7, -.08, -18], pbr('wood', { color: 0x3a2018, repeat: 4 }));
+  box(scene, [11, .15, 14], [-7, 5.08, -18], pbr('ceiling', { repeat: 4, color: 0x160d28 }));
+  box(scene, [11, 5, .25], [-7, 2.5, -25], wall);
+  box(scene, [.25, 5, 14], [-12.5, 2.5, -18], wall);
+  box(scene, [.25, 5, 14], [-1.5, 2.5, -18], wall);
+  const bowlLight = new THREE.PointLight(0xffe49a, 12, 14, 1.8); bowlLight.position.set(-7, 4.1, -18); scene.add(bowlLight);
+  sign('CHAMPIONSHIP BOWLING', [-7, 4.1, -24.82], '#ffe448', 4.6, .75);
+  const bowlStationGroup = new THREE.Group(); bowlStationGroup.position.set(-6.5, 0, -16.5);
+  for (const lx of [-2.4, 0, 2.4]) {
+    const ln = new THREE.Mesh(new THREE.BoxGeometry(1.5, .06, 8.2), pbr('wood', { color: 0xc88b4b, repeat: 3 }));
+    ln.position.set(lx, .03, -2.5); bowlStationGroup.add(ln);
+    const gt = new THREE.Mesh(new THREE.BoxGeometry(1.75, .02, 8.2), neon(lx === 0 ? '#ffe448' : '#3ff6ff'));
+    gt.position.set(lx, .01, -2.5); bowlStationGroup.add(gt);
+    for (let r = 0; r < 3; r++) for (let c = 0; c <= r; c++) {
+      const pm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, .38, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      pm.position.set(lx + (c - r * .5) * .25, .24, -5.8 - r * .24); bowlStationGroup.add(pm);
+    }
+  }
+  const bowlKiosk = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.05, .7), pbr('brushed', { color: 0x1e293b, metal: true }));
+  bowlKiosk.position.set(0, .52, 2.0); bowlStationGroup.add(bowlKiosk);
+  const bowlScreen = new THREE.Mesh(new THREE.BoxGeometry(.9, .5, .08), neon('#ffe448'));
+  bowlScreen.position.set(0, 1.18, 2.0); bowlStationGroup.add(bowlScreen);
+  scene.add(bowlStationGroup);
+
+  // Motorsport Pavilion Wing (x = 1.5..14.5, z = -25..-11)
+  box(scene, [13, .16, 14], [8, -.08, -18], checkerTileMaterial());
+  box(scene, [13, .15, 14], [8, 5.08, -18], pbr('ceiling', { repeat: 4, color: 0x0d1526 }));
+  box(scene, [13, 5, .25], [8, 2.5, -25], wall);
+  box(scene, [.25, 5, 14], [1.5, 2.5, -18], wall);
+  box(scene, [.25, 5, 14], [14.5, 2.5, -18], wall);
+  const motorLight = new THREE.PointLight(0x60efff, 13, 14, 1.8); motorLight.position.set(8, 4.1, -18); scene.add(motorLight);
+  sign('APEX MOTORSPORT PAVILION', [8, 4.1, -24.82], '#3ff6ff', 5.2, .75);
+  const apexStationGroup = new THREE.Group(); apexStationGroup.position.set(6.8, 0, -17.0);
+  const rigBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, .18, 3.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .7, roughness: .25 }));
+  rigBase.position.y = .09; apexStationGroup.add(rigBase);
+  const simBody = new THREE.Mesh(new THREE.BoxGeometry(1.3, .45, 2.6), new THREE.MeshPhysicalMaterial({ color: 0xef4444, metalness: .65, roughness: .2, clearcoat: 1 }));
+  simBody.position.set(0, .42, 0); apexStationGroup.add(simBody);
+  const simCanopy = new THREE.Mesh(new THREE.BoxGeometry(.95, .36, 1.1), neon('#3ff6ff'));
+  simCanopy.position.set(0, .72, -.2); apexStationGroup.add(simCanopy);
+  const simArc = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.0, .12), new THREE.MeshBasicMaterial({ color: 0x0b1022 }));
+  simArc.position.set(0, 1.15, -1.45); apexStationGroup.add(simArc);
+  scene.add(apexStationGroup);
 
   // Premium Sports Pavilion (x = -25..-9, z = -8.4..8.4)
   box(scene, [16, .16, 16.8], [-17, -.08, 0], pbr('wood', { color: 0x7a4e2a, repeat: 5 }));
@@ -395,12 +451,20 @@ export function createRoom() {
   box(scene, [.85, 1.0, .85], [19.4, .5, -5.2], pbr('brushed', { color: 0x1e293b, metal: true }));
   const cup = new THREE.Mesh(new THREE.CylinderGeometry(.26, .12, .48, 12), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: .9, roughness: .18 }));
   cup.position.set(19.4, 1.24, -5.2); scene.add(cup);
-  sign('8-BALL CHAMPIONSHIP', [14.5, 3.2, -6.82], '#3ff6ff', 4.4, .75);
+  sign('EXECUTIVE BILLIARDS CLUB', [14.5, 3.2, -6.82], '#3ff6ff', 5.0, .75);
   sign('TABLE TENNIS OPEN', [20.82, 3.2, 4.2], '#ff4fd8', 4.4, .75).rotation.y = -Math.PI / 2;
+  // Executive Billiards pendant lamp over 3D Pool Table
+  const poolPendant = new THREE.Mesh(new THREE.BoxGeometry(2.2, .12, .45), brass);
+  poolPendant.position.set(14.5, 3.35, -2.2); scene.add(poolPendant);
+  const poolGlow = new THREE.PointLight(0xffe8a3, 9, 8, 1.8); poolGlow.position.set(14.5, 3.0, -2.2); scene.add(poolGlow);
 
   const recTables = [
     { group: recPoolGroup, game: GAMES.find(g => g.id === 'neon-pool'), screen: rpFelt, screenNormal: new THREE.Vector3(0, 1, 0) },
     { group: recPongGroup, game: GAMES.find(g => g.id === 'neon-pong'), screen: rttTop, screenNormal: new THREE.Vector3(0, 1, 0) },
+  ];
+  const wingStations = [
+    { group: bowlStationGroup, game: GAMES.find(g => g.id === 'neon-bowling'), screen: bowlScreen, screenNormal: new THREE.Vector3(0, 0, 1) },
+    { group: apexStationGroup, game: GAMES.find(g => g.id === 'apex-gp'), screen: simArc, screenNormal: new THREE.Vector3(0, 0, 1) },
   ];
 
   // Glowing Casino Lounge doorway portal at the rear wall.
@@ -463,7 +527,7 @@ export function createRoom() {
       if (hemi) hemi.intensity = 1.35; if (dir) dir.intensity = 0.75;
     }
   };
-  return { scene, cabinets, recTables, sportsStations, addPrize, setEnv,
+  return { scene, cabinets, recTables, sportsStations, wingStations, addPrize, setEnv,
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       for (const n of npcs) n.update(dt);

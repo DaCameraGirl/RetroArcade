@@ -1,24 +1,27 @@
 // Persistent state in localStorage. Every read is validated so a corrupt or
 // hand-edited save never stops the arcade from booting.
 const KEY = 'retroarcade3d_v1';
+const SCHEMA_VERSION = 2;
 
 const DEFAULT = () => ({
-  boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], plays: {}, dailyDone: {}, gameUnlocks: {},
+  version: SCHEMA_VERSION,
+  boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], plays: {}, dailyDone: {}, weeklyDone: {}, gameUnlocks: {},
+  profile: { name: 'GUEST', title: 'Resort Guest', joined: new Date().toISOString().slice(0, 10) },
+  stats: { totalTimeSec: 0, tourneyWins: 0, winsByGame: {} },
   settings: {
-    preset: null, cam: 'third', crt: true, view: null, sens: 1, envMode: 'neon',
+    preset: null, cam: 'third', crt: true, view: null, sens: 1, envMode: 'neon', reducedMotion: false,
     volumes: {}, master: 0.9, muted: false, difficulty: 'arcade', track: 'neon-drive', jukeboxOn: true,
     poolCue: 'classic', poolTable: 'emerald', pongPaddle: 'neon-cyan', pongArena: 'neon-arena',
     avatar: { gender: 'female', outfit: 'casual', hairStyle: 'long', skinColor: '#e5a65d', hairColor: '#3b2417', eyeColor: '#2c5f8a', clothingColor: '#e03c6e', pantsColor: '#1b2238', shoesColor: '#e03c6e', glasses: 'none', jewelry: 'none' },
   },
 });
 
-function load() {
-  let raw = null;
-  try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { raw = null; }
+function migrate(raw) {
   const d = DEFAULT();
   if (!raw || typeof raw !== 'object') return d;
   const obj = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const num = (v, f = 0) => Number.isFinite(v) ? v : f;
+  d.version = SCHEMA_VERSION;
   d.boards = obj(raw.boards);
   for (const k of Object.keys(d.boards)) {
     d.boards[k] = Array.isArray(d.boards[k]) ? d.boards[k].filter(e => e && Number.isFinite(e.s)).slice(0, 10) : [];
@@ -29,7 +32,20 @@ function load() {
   d.prizes = [...new Set(Array.isArray(raw.prizes) ? raw.prizes.filter(p => typeof p === 'string') : [])];
   d.plays = obj(raw.plays);
   d.dailyDone = obj(raw.dailyDone);
+  d.weeklyDone = obj(raw.weeklyDone);
   d.gameUnlocks = obj(raw.gameUnlocks);
+  const pr = obj(raw.profile);
+  d.profile = {
+    name: typeof pr.name === 'string' && pr.name.trim() ? pr.name.trim().slice(0, 16) : 'GUEST',
+    title: typeof pr.title === 'string' ? pr.title.slice(0, 28) : 'Resort Guest',
+    joined: typeof pr.joined === 'string' ? pr.joined : d.profile.joined,
+  };
+  const st = obj(raw.stats);
+  d.stats = {
+    totalTimeSec: Math.max(0, Math.floor(num(st.totalTimeSec))),
+    tourneyWins: Math.max(0, Math.floor(num(st.tourneyWins))),
+    winsByGame: obj(st.winsByGame),
+  };
   const s = obj(raw.settings);
   Object.assign(d.settings, {
     preset: typeof s.preset === 'string' ? s.preset : null,
@@ -38,6 +54,7 @@ function load() {
     view: s.view === 'full' || s.view === 'cabinet' ? s.view : null,
     sens: Math.min(3, Math.max(0.2, num(s.sens, 1))),
     envMode: ['neon', 'day', 'night', 'party'].includes(s.envMode) ? s.envMode : 'neon',
+    reducedMotion: s.reducedMotion === true,
     volumes: obj(s.volumes),
     master: Math.min(1, Math.max(0, num(s.master, 0.9))),
     muted: s.muted === true,
@@ -51,6 +68,12 @@ function load() {
     avatar: { ...d.settings.avatar, ...obj(s.avatar) },
   });
   return d;
+}
+
+function load() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { raw = null; }
+  return migrate(raw);
 }
 
 const data = load();
@@ -112,6 +135,40 @@ export const Save = {
     if (!date || data.dailyDone[date]) return 0;
     data.dailyDone[date] = Date.now();
     return this.addTickets(reward);
+  },
+  isWeeklyDone(week) { return !!data.weeklyDone[week]; },
+  completeWeekly(week, reward) {
+    if (!week || data.weeklyDone[week]) return 0;
+    data.weeklyDone[week] = Date.now();
+    return this.addTickets(reward);
+  },
+  setProfile(patch) { Object.assign(data.profile, patch); persist(); },
+  recordTime(sec) { data.stats.totalTimeSec += Math.max(0, Math.floor(sec)); persist(); },
+  recordWin(gameId) { data.stats.winsByGame[gameId] = (data.stats.winsByGame[gameId] || 0) + 1; persist(); },
+  recordTourneyWin() { data.stats.tourneyWins = (data.stats.tourneyWins || 0) + 1; persist(); },
+  resortRank() {
+    const achCount = Object.keys(data.ach).length;
+    const uniqueGames = Object.keys(data.plays).filter(k => !k.endsWith('_wins')).length;
+    const xp = achCount * 50 + uniqueGames * 30 + Math.floor(data.ticketsEarned / 10) + (data.stats.tourneyWins || 0) * 200;
+    const tiers = [
+      [0, 'Resort Guest'], [300, 'Bronze Regular'], [800, 'Silver Challenger'],
+      [1600, 'Gold VIP'], [3000, 'Platinum Legend'], [5000, 'Grand Resort Champion'],
+    ];
+    let title = tiers[0][1], nextXp = tiers[1][0];
+    for (let i = 0; i < tiers.length; i++) {
+      if (xp >= tiers[i][0]) { title = tiers[i][1]; nextXp = tiers[i + 1]?.[0] || xp; }
+    }
+    return { xp, title, nextXp, uniqueGames, achCount };
+  },
+  exportJSON() { return JSON.stringify(data, null, 2); },
+  importJSON(str) {
+    try {
+      const parsed = JSON.parse(str);
+      if (!parsed || typeof parsed !== 'object') return false;
+      Object.assign(data, migrate(parsed));
+      persist();
+      return true;
+    } catch { return false; }
   },
   reset() { Object.assign(data, DEFAULT()); persist(); },
 };

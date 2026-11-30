@@ -147,6 +147,21 @@ export function createPlayer(scene, obstacles = [], options = {}) {
         next.z = THREE.MathUtils.clamp(next.z, sportsRoom.minZ, sportsRoom.maxZ);
         if (next.x > -9.3 && (next.z < sportsRoom.archMinZ || next.z > sportsRoom.archMaxZ)) next.x = -9.3;
       }
+    } else if (next.z < -bounds.z && !options.bounds) {
+      // North Wings: Bowling Alley (x: -12.1..-1.9, arch -8.0..-5.0) & Motorsport Pavilion (x: 1.9..14.1, arch 5.0..8.0)
+      const inBowlArch = next.x >= -8.0 && next.x <= -5.0;
+      const inMotorArch = next.x >= 5.0 && next.x <= 8.0;
+      if (position.z >= -bounds.z && !inBowlArch && !inMotorArch) {
+        next.z = -bounds.z;
+      } else if (next.x < 0) {
+        next.x = THREE.MathUtils.clamp(next.x, -12.0, -2.0);
+        next.z = THREE.MathUtils.clamp(next.z, -24.2, -bounds.z);
+        if (next.z > -11.3 && !inBowlArch) next.z = -11.3;
+      } else {
+        next.x = THREE.MathUtils.clamp(next.x, 2.0, 14.0);
+        next.z = THREE.MathUtils.clamp(next.z, -24.2, -bounds.z);
+        if (next.z > -11.3 && !inMotorArch) next.z = -11.3;
+      }
     } else {
       next.z = THREE.MathUtils.clamp(next.z, -bounds.z, bounds.z);
     }
@@ -175,7 +190,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   function rayBoundsLimit(origin, dir, maxDist) {
     const minX = (options.bounds && !options.sportsRoom ? -bounds.x : sportsRoom.minX) - 0.12;
     const maxX = (options.bounds ? bounds.x : recRoom.maxX) + 0.12;
-    const minZ = -(bounds.z + 0.12);
+    const minZ = -(options.bounds ? bounds.z + 0.12 : 24.5);
     const maxZ = bounds.z + 0.12;
     let t = maxDist;
     if (Math.abs(dir.x) > 1e-4) {

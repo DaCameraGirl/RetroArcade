@@ -53,6 +53,28 @@ const STAGE_CONFIGS = [
     bossX: 5.1,
     rescueX: -5.4,
   },
+  {
+    name: 'SKYWAY GANTRY',
+    slopes: [-.035, .042, -.042, .042, 0],
+    ladders: [[-4.8], [3.6], [-4.2, 1.8], [-3.8]],
+    gaps: [{ floor: 1, x: 1.0, hw: 1.05 }, { floor: 2, x: -1.8, hw: 1.05 }, { floor: 3, x: 0.4, hw: 1.0 }],
+    elevators: [{ x: 1.0, minY: 1.6, maxY: 3.3, speed: 2.1, w: 1.3 }, { x: -1.8, minY: 3.1, maxY: 4.8, speed: 2.1, w: 1.3 }],
+    sparks: [{ floor: 1, x: -2.8, dir: 1 }, { floor: 2, x: 2.8, dir: -1 }, { floor: 3, x: -2.0, dir: 1 }],
+    hammerPos: [2.4, 2],
+    bossX: 5.1,
+    rescueX: -5.4,
+  },
+  {
+    name: 'REACTOR CORE',
+    slopes: [.045, -.05, .05, -.05, 0],
+    ladders: [[4.6, -2.0], [-4.6, 2.0], [4.4, -1.2], [-3.2, 4.4]],
+    gaps: [{ floor: 1, x: -0.5, hw: 1.1 }, { floor: 2, x: 1.2, hw: 1.1 }, { floor: 3, x: -1.4, hw: 1.1 }],
+    elevators: [{ x: -0.5, minY: 1.6, maxY: 4.8, speed: 2.2, w: 1.25 }, { x: 2.8, minY: 3.1, maxY: 4.8, speed: 2.2, w: 1.25 }],
+    sparks: [{ floor: 1, x: 2.5, dir: -1 }, { floor: 2, x: -3.2, dir: 1 }, { floor: 3, x: 3.0, dir: -1 }],
+    hammerPos: [0, 3],
+    bossX: 5.1,
+    rescueX: -5.4,
+  },
 ];
 
 export function createGirderGauntlet(ctx) {

@@ -233,7 +233,7 @@ export function createNeonPool(ctx) {
   document.body.appendChild(ui);
 
   // State
-  let balls = [], mode = 'bot', difficulty = 'medium', camMode = 'table';
+  let balls = [], mode = 'bot', ruleset = '8ball', difficulty = 'medium', camMode = 'table', assist = true;
   let turn = 1, state = 'menu', aimAngle = 0, power = 0.65;
   let spinX = 0, spinY = 0; // -1..1 side english, -1..1 back/top spin
   let p1Group = null, p2Group = null; // null = open, 'solids', 'stripes'
@@ -290,7 +290,16 @@ export function createNeonPool(ctx) {
     return turn === 1 ? p1Group : p2Group;
   }
 
+  function lowestBallId() {
+    const rem = balls.filter(b => b.active && b.id > 0).map(b => b.id);
+    return rem.length ? Math.min(...rem) : 9;
+  }
+
   function validTargetIds() {
+    if (ruleset === '9ball') {
+      const low = lowestBallId();
+      return low ? [low] : [];
+    }
     const grp = currentPlayerGroup();
     if (!grp) return balls.filter(b => b.active && b.id !== 0 && b.id !== 8).map(b => b.id);
     const rem = remainingInGroup(grp);
@@ -334,17 +343,35 @@ export function createNeonPool(ctx) {
     cueMesh.position.set(0, R, 2.1); scene.add(cueMesh);
     balls.push({ id: 0, mesh: cueMesh, vx: 0, vz: 0, active: true });
 
-    // Standard 8-ball rack order: 8 in center (index 4), solids & stripes on back corners
-    const order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15];
-    let idx = 0;
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col <= row; col++) {
-        const num = order[idx++];
-        const bx = (col - row * .5) * (R * 2.08);
-        const bz = -1.65 - row * (R * 1.82);
+    if (ruleset === '9ball') {
+      // Standard 9-ball diamond rack: 1 at apex, 9 in center
+      const diamond = [
+        [0, 0, 1],
+        [-0.5, 1, 2], [0.5, 1, 3],
+        [-1, 2, 4], [0, 2, 9], [1, 2, 5],
+        [-0.5, 3, 6], [0.5, 3, 7],
+        [0, 4, 8],
+      ];
+      for (const [col, row, num] of diamond) {
+        const bx = col * (R * 2.08);
+        const bz = -1.55 - row * (R * 1.82);
         const m = new THREE.Mesh(ballGeo, new THREE.MeshPhysicalMaterial({ map: ballTextures[num], roughness: .16, clearcoat: 1 }));
         m.position.set(bx, R, bz); scene.add(m);
         balls.push({ id: num, mesh: m, vx: 0, vz: 0, active: true });
+      }
+    } else {
+      // Standard 8-ball rack order: 8 in center (index 4), solids & stripes on back corners
+      const order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15];
+      let idx = 0;
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col <= row; col++) {
+          const num = order[idx++];
+          const bx = (col - row * .5) * (R * 2.08);
+          const bz = -1.65 - row * (R * 1.82);
+          const m = new THREE.Mesh(ballGeo, new THREE.MeshPhysicalMaterial({ map: ballTextures[num], roughness: .16, clearcoat: 1 }));
+          m.position.set(bx, R, bz); scene.add(m);
+          balls.push({ id: num, mesh: m, vx: 0, vz: 0, active: true });
+        }
       }
     }
     turn = 1; p1Group = null; p2Group = null;
@@ -379,17 +406,21 @@ export function createNeonPool(ctx) {
       }).join('');
 
       ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.78);pointer-events:auto">
-        <div style="max-width:540px;width:92%;background:rgba(12,18,34,.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(63,246,255,.25)">
-          <div style="font-size:20px;font-weight:bold;color:#3ff6ff;margin-bottom:4px">3D NEON POOL · OFFICIAL 8-BALL</div>
-          <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">Solids &amp; Stripes · Fouls &amp; Ball-in-Hand · English Spin · Tickets: ${Save.data.tickets}</div>
+        <div style="max-width:560px;width:92%;background:rgba(12,18,34,.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(63,246,255,.25)">
+          <div style="font-size:20px;font-weight:bold;color:#3ff6ff;margin-bottom:4px">EXECUTIVE BILLIARDS · ${ruleset === '9ball' ? 'OFFICIAL 9-BALL' : 'OFFICIAL 8-BALL'}</div>
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">${ruleset === '9ball' ? 'Lowest Ball First · Sink the 9-Ball to Win' : 'Solids &amp; Stripes · Fouls &amp; Ball-in-Hand'} · English Spin · Tickets: ${Save.data.tickets}</div>
+          <div style="margin-bottom:10px;font-size:12px">Game Rules:
+            ${[['8ball', '8-BALL'], ['9ball', '9-BALL']].map(([r, lbl]) => `<button data-rule="${r}" style="margin-left:4px;padding:4px 10px;border-radius:6px;border:1px solid ${ruleset === r ? '#3ff6ff' : '#334155'};background:${ruleset === r ? '#3ff6ff' : '#1e293b'};color:${ruleset === r ? '#051018' : '#cbd5e1'};font-weight:bold;cursor:pointer">${lbl}</button>`).join('')}
+          </div>
           <div style="margin-bottom:10px;font-size:12px">Bot Difficulty:
             ${['easy', 'medium', 'hard', 'expert'].map(d => `<button data-diff="${d}" style="margin-left:4px;padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === d ? '#ffe448' : '#334155'};background:${difficulty === d ? '#ffe448' : '#1e293b'};color:${difficulty === d ? '#111' : '#cbd5e1'};font-weight:bold;cursor:pointer">${BOT_PROFILES[d].label}</button>`).join('')}
           </div>
           <div style="margin-bottom:8px;font-size:11px;color:#cbd5e1">Cue Stick: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cueBtns}</div></div>
           <div style="margin-bottom:14px;font-size:11px;color:#cbd5e1">Table Felt: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${tblBtns}</div></div>
-          <div style="display:flex;gap:10px">
-            <button data-m="bot" style="flex:1;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:14px">PLAY VS BOT</button>
-            <button data-m="2p" style="flex:1;padding:10px;border-radius:10px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:14px">2 PLAYERS (LOCAL)</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button data-m="bot" style="flex:1;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:13px">PLAY VS BOT</button>
+            <button data-m="2p" style="flex:1;padding:10px;border-radius:10px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:13px">2P LOCAL</button>
+            <button data-m="practice" style="flex:1;padding:10px;border-radius:10px;background:#39ff9a;color:#052e16;font-weight:bold;border:0;cursor:pointer;font-size:13px">PRACTICE</button>
           </div>
           ${statusMsg ? `<div style="margin-top:8px;font-size:11px;color:#fbbf24">${statusMsg}</div>` : ''}
         </div>
@@ -415,17 +446,17 @@ export function createNeonPool(ctx) {
     }
 
     const turnColor = turn === 1 ? '#3ff6ff' : '#ff4fd8';
-    const turnLbl = turn === 1 ? 'P1 TURN' : (mode === 'bot' ? 'BOT TURN' : 'P2 TURN');
-    const rem1 = p1Group ? remainingInGroup(p1Group) : 7;
-    const rem2 = p2Group ? remainingInGroup(p2Group) : 7;
+    const turnLbl = mode === 'practice' ? 'PRACTICE' : (turn === 1 ? 'P1 TURN' : (mode === 'bot' ? 'BOT TURN' : 'P2 TURN'));
+    const rem1 = ruleset === '9ball' ? `TARGET: #${lowestBallId()}` : `${p1Lbl}: ${p1Group ? remainingInGroup(p1Group) : 7}`;
+    const rem2 = ruleset === '9ball' ? `9-BALL` : `${p2Lbl}: ${p2Group ? remainingInGroup(p2Group) : 7}`;
     const dotX = (50 + spinX * 36).toFixed(0);
     const dotY = (50 - spinY * 36).toFixed(0);
 
     ui.innerHTML = `
       <div style="position:fixed;top:52px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(10,16,30,.9);padding:7px 14px;border-radius:12px;border:1px solid ${turnColor};pointer-events:auto">
-        <span style="color:#3ff6ff;font-weight:bold">P1 (${p1Lbl}: ${rem1})</span>
+        <span style="color:#3ff6ff;font-weight:bold">${ruleset === '9ball' ? rem1 : `P1 (${rem1})`}</span>
         <span style="padding:3px 10px;border-radius:8px;background:${turnColor};color:#051018;font-weight:bold">${turnLbl}${ballInHand ? ' · BALL IN HAND' : ''}</span>
-        <span style="color:#ff4fd8;font-weight:bold">${oppName} (${p2Lbl}: ${rem2})</span>
+        <span style="color:#ff4fd8;font-weight:bold">${mode === 'practice' ? 'SOLO' : (ruleset === '9ball' ? `${oppName} · ${rem2}` : `${oppName} (${rem2})`)}</span>
       </div>
       ${statusMsg ? `<div style="position:fixed;top:98px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);padding:5px 12px;border-radius:8px;border:1px solid ${foulReason ? '#f43f5e' : '#475569'};color:${foulReason ? '#fda4af' : '#e2e8f0'};font-size:12px">${statusMsg}</div>` : ''}
       <div style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(10,16,30,.92);padding:8px 14px;border-radius:12px;border:1px solid rgba(63,246,255,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
@@ -436,15 +467,18 @@ export function createNeonPool(ctx) {
           <input data-pwr="1" type="range" min="20" max="100" value="${Math.round(power * 100)}" style="width:74px;accent-color:#ffe448">
           <span>${Math.round(power * 100)}%</span>
         </label>
-        ${ballInHand && (turn === 1 || mode === '2p')
+        ${ballInHand && (turn === 1 || mode !== 'bot')
           ? `<button data-place="1" style="padding:6px 12px;border-radius:8px;background:#22c55e;color:#052e16;font-weight:bold;border:0;cursor:pointer">PLACE CUE (SPACE)</button>`
           : `<button data-shoot="1" style="padding:6px 12px;border-radius:8px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">SHOOT (SPACE)</button>`}
+        <button data-assist="1" style="padding:5px 9px;border-radius:8px;background:${assist ? '#0e7490' : '#1e293b'};color:#fff;border:1px solid #334155;cursor:pointer">AIM: ${assist ? 'ON' : 'OFF'}</button>
         <button data-cam="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#3ff6ff;border:1px solid #334155;cursor:pointer">CAM: ${camLbl} (C)</button>
         <button data-menu="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;cursor:pointer">MENU</button>
       </div>`;
   }
 
   ui.addEventListener('click', e => {
+    const r = e.target.closest('[data-rule]')?.dataset.rule;
+    if (r) { ruleset = r; renderUI(); return; }
     const d = e.target.closest('[data-diff]')?.dataset.diff;
     if (d) { difficulty = d; renderUI(); return; }
     const cueId = e.target.closest('[data-cue]')?.dataset.cue;
@@ -461,8 +495,9 @@ export function createNeonPool(ctx) {
     }
     const m = e.target.closest('[data-m]')?.dataset.m;
     if (m) { mode = m; state = 'playing'; resetRack(); return; }
-    if (e.target.closest('[data-shoot]')) { if (state === 'playing' && !ballInHand && (turn === 1 || mode === '2p')) shoot(power); return; }
-    if (e.target.closest('[data-place]')) { if (state === 'playing' && ballInHand && (turn === 1 || mode === '2p')) { ballInHand = false; statusMsg = 'Cue placed! Aim and shoot.'; hud(); } return; }
+    if (e.target.closest('[data-shoot]')) { if (state === 'playing' && !ballInHand && (turn === 1 || mode !== 'bot')) shoot(power); return; }
+    if (e.target.closest('[data-place]')) { if (state === 'playing' && ballInHand && (turn === 1 || mode !== 'bot')) { ballInHand = false; statusMsg = 'Cue placed! Aim and shoot.'; hud(); } return; }
+    if (e.target.closest('[data-assist]')) { assist = !assist; renderUI(); return; }
     if (e.target.closest('[data-cam]')) {
       camMode = camMode === 'table' ? 'overhead' : camMode === 'overhead' ? 'cinematic' : 'table';
       renderUI(); return;
@@ -549,9 +584,9 @@ export function createNeonPool(ctx) {
         if (t > 0 && t < bestT) { bestT = t; hitBall = b; }
       }
     }
-    const endX = sx + dx * bestT, endZ = sz + dz * bestT;
+    const endX = sx + dx * (assist ? bestT : Math.min(bestT, 1.1)), endZ = sz + dz * (assist ? bestT : Math.min(bestT, 1.1));
     aimLine.geometry.setFromPoints([new THREE.Vector3(sx, R * 0.6, sz), new THREE.Vector3(endX, R * 0.6, endZ)]);
-    if (hitBall) {
+    if (hitBall && assist) {
       ghostBall.visible = true;
       ghostBall.position.set(endX, R, endZ);
       const nx = hitBall.mesh.position.x - endX, nz = hitBall.mesh.position.z - endZ;
@@ -626,8 +661,88 @@ export function createNeonPool(ctx) {
     const eightSunk = sunkThisTurn.includes(8);
     const activeGroup = currentPlayerGroup();
 
+    const objSunkBreak = sunkThisTurn.filter(bid => bid !== 0);
+    if (isBreak && objSunkBreak.length > 0 && !scratched && turn === 1) {
+      ctx.achieve(`${id}:break`);
+    }
+
+    if (ruleset === '9ball') {
+      let foul = false;
+      if (scratched) { foul = true; foulReason = 'Scratch! Cue ball pocketed.'; }
+      else if (firstHitId === null) { foul = true; foulReason = 'Foul! No object ball hit.'; }
+      else if (!validIds.includes(firstHitId)) { foul = true; foulReason = `Foul! Must hit #${validIds[0]} first.`; }
+
+      const nineSunk = sunkThisTurn.includes(9);
+      if (nineSunk) {
+        if (!foul) {
+          if (mode === 'practice') {
+            statusMsg = '9-Ball pocketed! Re-racking practice table...';
+            Audio.sfx('cheer');
+            resetRack();
+            return;
+          }
+          winner = turn;
+          state = 'over';
+          statusMsg = '9-Ball legally pocketed!';
+          const sunkCount = 9 - balls.filter(b => b.active && b.id > 0).length;
+          matchScore = winner === 1 ? (1100 + sunkCount * 140 + (difficulty === 'expert' ? 500 : difficulty === 'hard' ? 300 : 100)) : Math.max(150, sunkCount * 100);
+          if (winner === 1) {
+            winsCount++;
+            Save.data.plays[id + '_wins'] = winsCount;
+            ctx.achieve(`${id}:clear`);
+            ctx.achieve(`${id}:9ball`);
+            Audio.sfx('cheer');
+          } else {
+            Audio.sfx('die');
+          }
+          hud();
+          return;
+        } else {
+          // Respot 9-ball on foul
+          const nine = balls.find(b => b.id === 9);
+          if (nine) {
+            nine.active = true; nine.mesh.visible = true;
+            nine.mesh.position.set(0, R, -1.8); nine.vx = nine.vz = 0;
+          }
+        }
+      }
+
+      if (mode === 'practice') {
+        if (foul) { placeCueSafe(0, 2.1); ballInHand = true; statusMsg = `${foulReason} Ball-in-hand.`; }
+        else statusMsg = sunkThisTurn.length ? 'Nice shot! Continue practicing.' : 'Aim at the lowest ball.';
+        isBreak = false;
+        hud();
+        return;
+      }
+
+      if (foul) {
+        foulsCount++;
+        Audio.sfx('denied');
+        placeCueSafe(0, 2.1);
+        turn = turn === 1 ? 2 : 1;
+        ballInHand = true;
+        statusMsg = `${foulReason} Ball-in-hand for ${turn === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2')}!`;
+      } else if (objSunkBreak.length === 0) {
+        turn = turn === 1 ? 2 : 1;
+        statusMsg = `${turn === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2')}'s turn. Target: #${lowestBallId()}`;
+      } else {
+        statusMsg = `Nice shot! ${turn === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2')} continues on #${lowestBallId()}.`;
+      }
+      isBreak = false;
+      turnRimMat.color.setHex(turn === 1 ? 0x3ff6ff : 0xff4fd8);
+      botTimer = BOT_PROFILES[difficulty].think;
+      hud();
+      return;
+    }
+
     // Check 8-ball sunk
     if (eightSunk) {
+      if (mode === 'practice') {
+        statusMsg = '8-Ball pocketed! Re-racking practice table...';
+        Audio.sfx('cheer');
+        resetRack();
+        return;
+      }
       const cleared = activeGroup && remainingInGroup(activeGroup) === 0;
       if (cleared && !scratched && validIds.includes(8) && firstHitId === 8) {
         winner = turn;
@@ -676,7 +791,17 @@ export function createNeonPool(ctx) {
       return !grp || groupOf(bid) === grp;
     });
 
-    if (foul) {
+    if (mode === 'practice') {
+      if (foul) {
+        foulsCount++;
+        Audio.sfx('denied');
+        placeCueSafe(0, 2.1);
+        ballInHand = true;
+        statusMsg = `${foulReason} Ball-in-hand.`;
+      } else {
+        statusMsg = madeOwn ? 'Nice shot! Continue practicing.' : 'Aim and shoot.';
+      }
+    } else if (foul) {
       foulsCount++;
       Audio.sfx('denied');
       placeCueSafe(0, 2.1);
@@ -942,7 +1067,7 @@ export function createNeonPool(ctx) {
       const p1Sunk = p1Group ? 7 - remainingInGroup(p1Group) : 0;
       return {
         id, score: winner === 1 ? matchScore : p1Sunk * 150, lives: 1, level: 1,
-        state, mode, difficulty, camMode, turn, p1Group, p2Group, isBreak, statusMsg,
+        state, mode, ruleset, difficulty, camMode, assist, turn, p1Group, p2Group, isBreak, statusMsg,
         ballInHand, foulReason, winner, shotsFired, foulsCount,
         balls: balls.map(b => ({ id: b.id, active: b.active, x: b.mesh.position.x, z: b.mesh.position.z })),
         spinX, spinY, power, aimAngle,
