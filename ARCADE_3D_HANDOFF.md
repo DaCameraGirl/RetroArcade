@@ -1,5 +1,12 @@
 # RetroArcade 3D implementation status
 
+## Current Synchronization & Certification Status (Phase 11)
+
+- **Branch**: `arcade-3d` (remote: `https://github.com/DaCameraGirl/RetroArcade.git`)
+- **Base Commit Verified**: `fae8a8d` (*Add Game 30 (Apex Grand Prix) and Phases 6-10 Grand Resort Expansion*)
+- **Certification Status**: **NOT PRODUCTION-CERTIFIED** — smoke/entry-exit QA (`tests/arcade3d-resort-qa.mjs`, `tests/arcade3d-milestone-qa.mjs`) passed for 30 cabinets, but deeper gameplay verification (complete game sessions, authentic scoring rules, AI behavior, multi-level depth across all 30 games, save v2 migration/corruption recovery, and independent certification matrix) is pending in Phases 12–17.
+- **Production Preservation**: `main` (`473797a`) and existing public deployment are preserved untouched.
+
 ## 2026-11-30 Grand Entertainment Resort Expansion (30 Games, Phases 6–10) (`arcade-3d`)
 
 - **Game 30 — Apex Grand Prix & Motorsport Pavilion (Phase 8)** (`arcade/js/games/apex_gp.js`, `arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/games/engine.js`, `arcade/js/data.js`):
