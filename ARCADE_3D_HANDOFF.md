@@ -1,5 +1,22 @@
 # RetroArcade 3D implementation status
 
+## 2026-11-30 Sports Pavilion Expansion (29 Cabinets) & Luxury Casino Overhaul (`arcade-3d`)
+
+- **Premium Sports Pavilion** (`arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/main.js`, `arcade/js/data.js`, `arcade/js/core/audio.js`, `arcade/js/games/engine.js`):
+  - Added a dedicated West Wing **Sports Pavilion** (`x = -25..-9, z = -8.4..8.4`) accessed via an illuminated archway (`z = 2.7..6.1`) with stadium hardwood & turf-inlaid flooring, arena ceiling trusses, floodlight banks, trophy/memorabilia display cases, championship banners, spectator bleachers, and 3 distinctive interactive sports stations (`sportsStations`).
+  - Added 3 sports soundtracks (`g-hoops`, `g-golf`, `g-tennis`), 3 trophy prizes (`trophy-hoops`, `trophy-golf`, `trophy-tennis`), 3 daily challenges, and updated `lobby:all` to 29 cabinets.
+- **Game 27 — Neon Hoops Basketball** (`arcade/js/games/neon_hoops.js`):
+  - Hardwood half-court with 3-point arc, glass backboard, breakaway rim, animated 12-strand net, trajectory preview, rim/backboard collision physics, swish/bank-shot detection, streak multiplier (`×1`–`×5` ON FIRE), `TIMED 60s` / `3-PT CONTEST` / `PRACTICE` modes, and `Easy` / `Medium` / `Hard` difficulty.
+- **Game 28 — Royal Greens Golf** (`arcade/js/games/royal_greens_golf.js`):
+  - 9 distinct landscaped holes (pars 3–5, doglegs, bunkers, water hazards, trees, terrain elevation), 5 clubs (`Driver`, `3-Wood`, `5-Iron`, `Wedge`, `Putter`), wind physics, ball-following camera, optional trajectory preview, `9-HOLE TOUR` / `DRIVING RANGE` / `MINI GOLF` modes, and `Easy` / `Pro` difficulty.
+- **Game 29 — Grand Slam Tennis** (`arcade/js/games/grand_slam_tennis.js`):
+  - Regulation 3D hard court, animated net, stadium seating, umpire chair, animated player & AI avatars with rackets, serves/forehands/lobs/smashes, authentic tennis scoring (`0/15/30/40/DEUCE/AD/TIEBREAK`), `FULL MATCH` / `PRACTICE` modes, and `Easy` / `Medium` / `Hard` AI.
+- **Luxury Casino Overhaul** (`arcade/js/lounge/room.js`, `arcade/js/lounge/main.js`, `arcade/js/lobby/player.js`):
+  - Transformed the Casino Lounge into a grand resort-style atrium with veined marble flooring, plush burgundy/gold carpet runners, 3 tiered crystal & gold chandeliers, fluted marble/brass columns, velvet-rope stanchions, VIP marble & mahogany bar, and a dedicated **Grand Slots Room** West Wing (`x = -21..-11`) housing all 5 themed slot cabinets while preserving all 8 practice-credit stations.
+- **Verification & Evidence**:
+  - `tests/arcade3d-sports-qa.mjs`: Verified all 29 cabinets (`totalCabinets: 29`, `errors: []`) and saved screenshots/videos to `C:\Users\enter\Downloads\GAME_ASSETS\sports-evidence\`.
+  - `tests/arcade3d-luxury-casino-qa.mjs`: Verified the Luxury Casino Atrium and all 8 stations (`errors: []`) and saved evidence to `C:\Users\enter\Downloads\GAME_ASSETS\luxury-casino-evidence\`.
+
 ## 2026-11-29 Owner Gameplay Feedback & 26-Game Quality Milestone (`arcade-3d`)
 
 - **P0 — Player Avatar & Camera** (`arcade/js/lobby/player.js`, `arcade/js/lobby/avatar.js`, `arcade/js/core/input.js`, `arcade/js/core/assets.js`, `arcade/js/lobby/room.js`, `arcade/index.html`):

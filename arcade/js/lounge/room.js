@@ -19,17 +19,53 @@ function sign(text, color, w = 1.55, h = .4) {
   });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }));
 }
+function marbleMaterial() {
+  const tex = canvasTexture(512, 512, (g, w, h) => {
+    g.fillStyle = '#f3efe6'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(180, 165, 145, 0.35)'; g.lineWidth = 3;
+    for (let i = 0; i < 14; i++) {
+      g.beginPath();
+      g.moveTo((i * 73) % w, 0);
+      g.bezierCurveTo((i * 131) % w, h * 0.33, (i * 197) % w, h * 0.66, (i * 59 + 120) % w, h);
+      g.stroke();
+    }
+    g.strokeStyle = '#c89d48'; g.lineWidth = 6;
+    g.strokeRect(4, 4, w - 8, h - 8);
+    g.strokeStyle = 'rgba(200, 157, 72, 0.45)'; g.lineWidth = 2;
+    g.strokeRect(20, 20, w - 40, h - 40);
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 6);
+  return new THREE.MeshPhysicalMaterial({ map: tex, roughness: .16, metalness: .08, clearcoat: .75, clearcoatRoughness: .15 });
+}
 function carpetMaterial() {
   const tex = canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = '#251025'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2d0d1e'; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) {
-      g.strokeStyle = '#8d2d5e'; g.lineWidth = 5; g.strokeRect(x + 8, y + 8, 48, 48);
-      g.strokeStyle = '#d0a451'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 32, y + 8); g.lineTo(x + 56, y + 32); g.lineTo(x + 32, y + 56); g.lineTo(x + 8, y + 32); g.closePath(); g.stroke();
+      g.strokeStyle = '#7a1f48'; g.lineWidth = 5; g.strokeRect(x + 8, y + 8, 48, 48);
+      g.strokeStyle = '#d4a84f'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 32, y + 8); g.lineTo(x + 56, y + 32); g.lineTo(x + 32, y + 56); g.lineTo(x + 8, y + 32); g.closePath(); g.stroke();
       g.fillStyle = '#4b164d'; g.beginPath(); g.arc(x + 32, y + 32, 6, 0, Math.PI * 2); g.fill();
     }
   });
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 5);
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: .95 });
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: .92 });
+}
+function buildChandelier(x, y, z, scale = 1) {
+  const ch = new THREE.Group(); ch.position.set(x, y, z); ch.scale.setScalar(scale);
+  const gold = mat('#e5b95c', .9, .2);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .7, 8), gold);
+  rod.position.y = .35; ch.add(rod);
+  for (const [r, cy, c] of [[1.35, .05, '#ffe194'], [.9, -.22, '#ffd070'], [.48, -.46, '#fff3cc']]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .035, 8, 32), gold);
+    ring.rotation.x = Math.PI / 2; ring.position.y = cy; ch.add(ring);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(.075, 0), new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: .45, roughness: .05, clearcoat: 1 }));
+      crystal.position.set(Math.cos(a) * r, cy - .1, Math.sin(a) * r);
+      ch.add(crystal);
+    }
+  }
+  ch.add(glowSprite('#ffd880', 3.4 * scale, .26));
+  return ch;
 }
 function feltMaterial(station) {
   const tex = canvasTexture(512, 512, (g, w, h) => {
@@ -158,75 +194,116 @@ function paintReels(machine, time) {
 }
 
 export function createLoungeRoom() {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#130816'); scene.fog = new THREE.FogExp2('#160c18', .022);
-  scene.add(new THREE.HemisphereLight(0xf3d9cf, 0x190916, 1.3));
-  const key = new THREE.DirectionalLight(0xffd79a, .75); key.position.set(-4, 8, 6); scene.add(key);
-  for (const [x, z, c] of [[-5, -5, 0xff4f87], [5, -5, 0x6ffff1], [-5, 4, 0xffc75b], [5, 4, 0x956cff], [0, -9, 0xffbd6b]]) {
-    const lamp = new THREE.PointLight(c, 7.5, 9.5, 2); lamp.position.set(x, 3.2, z); scene.add(lamp);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#140a16'); scene.fog = new THREE.FogExp2('#180c18', .018);
+  scene.add(new THREE.HemisphereLight(0xffe9d2, 0x24101c, 1.55));
+  const key = new THREE.DirectionalLight(0xffe4b5, .95); key.position.set(-4, 10, 6); scene.add(key);
+  for (const [x, z, c] of [[-5, -5, 0xffd27d], [5, -5, 0xffe4a8], [-5, 4, 0xffc75b], [5, 4, 0x70f9ff], [0, -9, 0xffbd6b], [-16, 0, 0xff70d0]]) {
+    const lamp = new THREE.PointLight(c, 9, 12, 1.8); lamp.position.set(x, 3.6, z); scene.add(lamp);
   }
-  box(scene, [18, .18, 22], [0, -.09, 0], carpetMaterial());
-  const wall = pbr('bricks', { repeat: 4, color: 0x5d3542 });
-  box(scene, [18, 5, .24], [0, 2.5, -11], wall); box(scene, [18, 5, .24], [0, 2.5, 11], wall);
-  box(scene, [.24, 5, 22], [-9, 2.5, 0], wall); box(scene, [.24, 5, 22], [9, 2.5, 0], wall);
-  box(scene, [18, .15, 22], [0, 5.08, 0], mat('#231826'));
+  const marble = marbleMaterial();
+  const royalCarpet = carpetMaterial();
+  const goldTrim = mat('#d6a852', .88, .22);
+  const mahogany = pbr('wood', { color: 0x4a1d15, repeat: 3 });
 
-  for (let z = -8; z <= 8; z += 4) {
-    for (const x of [-5, 0, 5]) {
-      box(scene, [3.1, .05, .07], [x, 4.97, z], neon(z % 8 ? '#c93b9f' : '#f0b85a'));
-      const glow = glowSprite(z % 8 ? '#ff5ab5' : '#ffd275', 2.4, .25); glow.position.set(x, 4.8, z); scene.add(glow);
+  // Main Luxury Casino Atrium (x = -11..11, z = -12..12)
+  box(scene, [22, .18, 24], [0, -.09, 0], marble);
+  // Plush Burgundy & Gold Carpet Runners
+  box(scene, [3.2, .02, 19], [0, .012, .5], royalCarpet);
+  box(scene, [10.5, .02, 3.2], [-5.2, .012, 0], royalCarpet);
+  const wall = pbr('bricks', { repeat: 4, color: 0x4a2534 });
+  box(scene, [22, 5.4, .26], [0, 2.7, -12], wall);
+  box(scene, [22, 5.4, .26], [0, 2.7, 12], wall);
+  box(scene, [.26, 5.4, 24], [11, 2.7, 0], wall);
+  // West Wall split with grand gilded archway (z = -3.0..3.0) into the Grand Slots Room
+  box(scene, [.26, 5.4, 9], [-11, 2.7, -7.5], wall);
+  box(scene, [.26, 5.4, 9], [-11, 2.7, 7.5], wall);
+  box(scene, [.26, 1.5, 6], [-11, 4.65, 0], wall);
+  box(scene, [.34, 3.9, .22], [-11, 1.95, -3.0], goldTrim);
+  box(scene, [.34, 3.9, .22], [-11, 1.95, 3.0], goldTrim);
+  box(scene, [.34, .22, 6.2], [-11, 3.9, 0], goldTrim);
+  box(scene, [22, .15, 24], [0, 5.48, 0], mat('#1f1220'));
+
+  // Coffered Ceiling Gold Cove Strips
+  for (let z = -9; z <= 9; z += 4.5) {
+    for (const x of [-5.5, 0, 5.5]) {
+      box(scene, [3.6, .06, .08], [x, 5.36, z], neon(z % 9 ? '#d4a84f' : '#ffcf70'));
     }
   }
-  // Art-Deco ceiling chandelier centerpiece.
-  const chandelier = new THREE.Group(); chandelier.position.set(0, 4.55, -.5); scene.add(chandelier);
-  for (const [r, y, c] of [[1.35, .1, '#ffd478'], [.85, -.15, '#ff5ab5'], [.42, -.35, '#6ffff1']]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .035, 8, 32), neon(c));
-    ring.rotation.x = Math.PI / 2; ring.position.y = y; chandelier.add(ring);
-  }
-  chandelier.add(glowSprite('#ffd478', 3.4, .22));
+  // 3 Tiered Crystal & Gold Chandeliers
+  const chandelier = buildChandelier(0, 4.85, 0, 1.15); scene.add(chandelier);
+  const ch2 = buildChandelier(5.8, 4.85, -4.5, 0.82); scene.add(ch2);
+  const ch3 = buildChandelier(5.8, 4.85, 4.5, 0.82); scene.add(ch3);
 
-  for (const x of [-8.75, 8.75]) {
-    for (let z = -9; z <= 9; z += 3) {
-      box(scene, [.24, 4.6, .24], [x, 2.3, z], mat('#8e6644', .7, .32));
-      const lamp = glowSprite('#ffbf7c', .8, .62); lamp.position.set(x * .98, 3, z); scene.add(lamp);
+  // Fluted Marble & Brass Perimeter Columns
+  for (const x of [-10.7, 10.7]) {
+    for (let z = -10; z <= 10; z += 4) {
+      if (x < 0 && Math.abs(z) < 3.5) continue;
+      box(scene, [.34, 5.0, .34], [x, 2.5, z], mat('#e8dfd1', .15, .25));
+      box(scene, [.44, .18, .44], [x, .09, z], goldTrim);
+      box(scene, [.44, .18, .44], [x, 4.92, z], goldTrim);
+      const lamp = glowSprite('#ffd27d', .9, .55); lamp.position.set(x * .97, 3.2, z); scene.add(lamp);
     }
   }
 
-  // VIP Bar Counter at the far wall (z = -9.4).
-  const barMat = pbr('laminate', { color: 0x6b3228 });
-  const brass = mat('#d6a852', .85, .25);
-  box(scene, [5.2, 1.1, 1.15], [0, .55, -9.4], barMat);
-  box(scene, [5.4, .09, 1.3], [0, 1.12, -9.4], brass);
-  box(scene, [5.3, .05, .05], [0, .25, -8.72], brass);
-  const vipSign = sign('VIP LOUNGE · PRACTICE CREDITS', '#ffd87a', 4.4, .75);
-  vipSign.position.set(0, 3.2, -10.82); scene.add(vipSign);
-  for (const sx of [-1.8, 0, 1.8]) {
-    model('stool', { height: .72 }).then(m => { m.position.set(sx, 0, -8.15); scene.add(m); }).catch(() => {});
+  // Grand VIP Marble & Mahogany Bar Counter (z = -10.2)
+  box(scene, [6.4, 1.12, 1.25], [0, .56, -10.2], mahogany);
+  box(scene, [6.6, .1, 1.4], [0, 1.14, -10.2], marble);
+  box(scene, [6.5, .06, .06], [0, .24, -9.45], goldTrim);
+  box(scene, [5.8, 1.8, .25], [0, 2.3, -11.6], goldTrim);
+  const vipSign = sign('ROYAL RESORT · PRACTICE CREDITS', '#ffe194', 5.4, .82);
+  vipSign.position.set(0, 3.85, -11.78); scene.add(vipSign);
+  for (const sx of [-2.2, -0.75, 0.75, 2.2]) {
+    model('stool', { height: .74 }).then(m => { m.position.set(sx, 0, -8.85); scene.add(m); }).catch(() => {});
   }
 
-  // Zone neon headers above Slots (left) and Tables (right).
-  const slotsSign = sign('SLOTS', '#ff5ab5', 2.8, .55); slotsSign.position.set(-8.8, 3.9, 0); slotsSign.rotation.y = Math.PI / 2; scene.add(slotsSign);
-  const tablesSign = sign('TABLES', '#48d697', 2.8, .55); tablesSign.position.set(8.8, 3.9, 0); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
+  // Grand Slots Room (West Wing: x = -21..-11, z = -9..9)
+  box(scene, [10, .18, 18], [-16, -.09, 0], royalCarpet);
+  box(scene, [10, .15, 18], [-16, 5.48, 0], mat('#1a0d1f'));
+  box(scene, [10, 5.4, .26], [-16, 2.7, -9], wall);
+  box(scene, [10, 5.4, .26], [-16, 2.7, 9], wall);
+  box(scene, [.26, 5.4, 18], [-21, 2.7, 0], wall);
+  const chSlots = buildChandelier(-16, 4.85, 0, 0.95); scene.add(chSlots);
+  const slotsSign = sign('GRAND SLOTS ROOM', '#ff80d5', 4.4, .75); slotsSign.position.set(-10.8, 4.35, 0); slotsSign.rotation.y = Math.PI / 2; scene.add(slotsSign);
+  const tablesSign = sign('HIGH-LIMIT TABLES', '#ffd87a', 4.0, .68); tablesSign.position.set(10.8, 4.15, 0); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
+
+  // Velvet Rope Stanchions framing the High-Limit Table Gallery
+  for (const rz of [-7.5, -2.5, 2.5, 7.5]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.04, .08, .92, 10), goldTrim);
+    post.position.set(3.2, .46, rz); scene.add(post);
+  }
 
   const stations = STATIONS.map((station, i) => {
     const item = station.kind === 'slot' ? slotCabinet(station) : tableStation(station);
-    if (station.kind === 'slot') { item.group.position.set(-6.4, 0, -6 + i * 3); item.group.rotation.y = Math.PI / 2; }
-    else { item.group.position.set(5.7, 0, -5 + (i - 5) * 4); item.group.rotation.y = -Math.PI / 2; }
+    if (station.kind === 'slot') {
+      const slotPos = [
+        [-14.5, -6.2, Math.PI * 0.35],
+        [-17.8, -3.4, Math.PI * 0.45],
+        [-18.6, 0, Math.PI * 0.5],
+        [-17.8, 3.4, Math.PI * 0.55],
+        [-14.5, 6.2, Math.PI * 0.65],
+      ][i];
+      item.group.position.set(slotPos[0], 0, slotPos[1]);
+      item.group.rotation.y = slotPos[2];
+    } else {
+      item.group.position.set(6.8, 0, -5.2 + (i - 5) * 5.2);
+      item.group.rotation.y = -Math.PI / 2;
+    }
     scene.add(item.group); return item;
   });
 
   // Gold EXIT doorway portal back to the 3D Arcade.
-  box(scene, [3.1, 2.75, .18], [0, 1.375, 10.82], mat('#1b0b26', .3, .25));
-  box(scene, [.16, 2.85, .26], [-1.62, 1.42, 10.78], neon('#ffd87a'));
-  box(scene, [.16, 2.85, .26], [1.62, 1.42, 10.78], neon('#ffd87a'));
-  box(scene, [3.4, .16, .26], [0, 2.85, 10.78], neon('#ffd87a'));
-  const exit = sign('EXIT TO ARCADE', '#ffd87a', 3.6, .72); exit.position.set(0, 3.45, 10.82); exit.rotation.y = Math.PI; scene.add(exit);
-  const portalGlow = glowSprite('#ffd87a', 3.2, .24); portalGlow.position.set(0, 1.4, 10.5); scene.add(portalGlow);
+  box(scene, [3.2, 2.85, .18], [0, 1.425, 11.82], mat('#1b0b26', .3, .25));
+  box(scene, [.16, 2.95, .26], [-1.68, 1.47, 11.78], neon('#ffd87a'));
+  box(scene, [.16, 2.95, .26], [1.68, 1.47, 11.78], neon('#ffd87a'));
+  box(scene, [3.5, .16, .26], [0, 2.95, 11.78], neon('#ffd87a'));
+  const exit = sign('EXIT TO ARCADE', '#ffd87a', 3.8, .75); exit.position.set(0, 3.65, 11.82); exit.rotation.y = Math.PI; scene.add(exit);
+  const portalGlow = glowSprite('#ffd87a', 3.4, .24); portalGlow.position.set(0, 1.45, 11.4); scene.add(portalGlow);
 
-  for (const [x, z] of [[-7.6, -9.5], [7.6, -9.5], [-7.6, 9.5], [7.6, 9.5]]) {
-    model('plant', { height: 1.6 }).then(m => { m.position.set(x, 0, z); scene.add(m); }).catch(() => {});
+  for (const [x, z] of [[-9.4, -10.4], [9.4, -10.4], [-9.4, 10.4], [9.4, 10.4], [-19.8, -7.8], [-19.8, 7.8]]) {
+    model('plant', { height: 1.7 }).then(m => { m.position.set(x, 0, z); scene.add(m); }).catch(() => {});
   }
 
-  // Animated NPC bartender & lounge guests.
+  // Animated NPC bartender & resort guests.
   const npcs = [];
   const spawnNpc = (asset, h, x, z, ry, clip) => {
     model(asset, { height: h }).then(fig => {
@@ -234,16 +311,19 @@ export function createLoungeRoom() {
       const a = new Animator(fig); a.play(clip, { fade: 0 }); npcs.push(a);
     }).catch(() => {});
   };
-  spawnNpc('robot', 1.55, 0, -10.25, 0, 'Wave');
-  spawnNpc('astronaut', 1.6, 3.8, 3.5, Math.PI / 2, 'Idle');
-  spawnNpc('rabbit', 1.35, -4.4, -3.0, -Math.PI / 2, 'Idle');
+  spawnNpc('robot', 1.55, 0, -11.0, 0, 'Wave');
+  spawnNpc('astronaut', 1.6, 4.4, 3.8, Math.PI / 2, 'Idle');
+  spawnNpc('rabbit', 1.35, -13.5, -1.5, -Math.PI / 2, 'Idle');
 
   let lastPaint = -1, lastT = 0;
   return { scene, stations,
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       for (const n of npcs) n.update(dt);
-      chandelier.rotation.y = time * .2;
+      chandelier.rotation.y = time * .18;
+      ch2.rotation.y = -time * .15;
+      ch3.rotation.y = time * .15;
+      chSlots.rotation.y = time * .2;
       const tick = Math.floor(time * 12);
       for (const item of stations) {
         if (item.kind === 'slot' && tick !== lastPaint) paintReels(item, time);

@@ -20,9 +20,10 @@ function boot() {
     renderer = createRenderer($('gl'), Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
     room = createLoungeRoom();
     player = createPlayer(room.scene, room.stations, {
-      bounds: { x: 8.45, z: 10.45 },
-      extraBoxes: [[0, -9.35, 2.8, .85]],
-      startZ: 7.4,
+      bounds: { x: 10.45, z: 11.45 },
+      sportsRoom: { minX: -20.4, maxX: -10.45, minZ: -8.4, maxZ: 8.4, archMinZ: -2.8, archMaxZ: 2.8 },
+      extraBoxes: [[0, -10.2, 3.3, .8]],
+      startZ: 8.2,
     });
     bindTouch($('touch'));
     document.body.classList.toggle('touch', isTouch());
@@ -96,7 +97,7 @@ function frame(now) {
   if (mode === 'walk') {
     player.update(dt);
     const near = player.nearest(room.stations);
-    const atExit = player.position.z > 8.8 && Math.abs(player.position.x) < 2.2;
+    const atExit = player.position.z > 9.6 && Math.abs(player.position.x) < 2.2;
     const prompt = $('lounge-prompt');
     prompt.textContent = near ? `${near.station.title} · E / USE TO SIT AND PLAY` : atExit ? 'EXIT TO ARCADE · E / USE' : '';
     prompt.classList.toggle('hidden', !near && !atExit);
