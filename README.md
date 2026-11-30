@@ -2,15 +2,20 @@
 
 <div align="center">
 
-![JavaScript](https://img.shields.io/badge/JavaScript-64.6%25-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![CSS](https://img.shields.io/badge/CSS-30.5%25-1572B6?style=for-the-badge&logo=css&logoColor=white)
-![HTML](https://img.shields.io/badge/HTML-4.9%25-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![CSS](https://img.shields.io/badge/CSS-1572B6?style=for-the-badge&logo=css&logoColor=white)
+![HTML](https://img.shields.io/badge/HTML-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![Phaser 3](https://img.shields.io/badge/Phaser_3-8B5CF6?style=for-the-badge)
 
 **Retro casino arcade floor with honest playable rooms and cabinet/table rebuilds in progress**
 
 </div>
 
 ---
+
+![RetroArcade casino floor with Card Tables, Table Games, Poker Tables, Slot Machines and Classic Arcade](docs/screenshots/casino-floor-2026-11-27.jpg)
+
+<sub>Main floor as captured on 2026-11-27 (commit d13b43e).</sub>
 
 ## Playable Casino Floor
 
@@ -39,6 +44,12 @@ cd RetroArcade
 
 ---
 
+## 🧊 RetroArcade 3D (in development)
+
+A walkable 3D arcade is being built on the `arcade-3d` branch. Its public preview is the separate [RetroArcade-3D-Preview](https://github.com/DaCameraGirl/RetroArcade-3D-Preview) repo, playable at https://dacameragirl.github.io/RetroArcade-3D-Preview/arcade/. The casino on `main` described here is unchanged by that work.
+
+---
+
 ## 🛠️ Built With
 
 - **JavaScript** – Game logic & interactions
@@ -48,6 +59,12 @@ cd RetroArcade
 - **HTML** – Clean, semantic markup
 
 No build step. GitHub Pages loads Phaser from a pinned CDN script, then each dedicated game module owns its own scene. The shell Back button returns to the main arcade floor, and Pause now toggles the shell timer, pause overlay, and supported mounted game timers.
+
+---
+
+## Status and license
+
+The casino floor is live on GitHub Pages and in active development. Chips are play money only (Arcade Chips), nothing can be bought or cashed out. This repository has no LICENSE file, so no license is granted.
 
 ---
 
