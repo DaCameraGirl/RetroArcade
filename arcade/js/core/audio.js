@@ -164,6 +164,9 @@ export const TRACKS = [
   { id: 'g-gallery', bpm: 134, root: 44, scale: 'harmonic', prog: [0, 5, 3, 4], lead: 'square', bass: 'driving', drum: 'four', seed: 211 },
   { id: 'g-bowl', bpm: 114, root: 41, scale: 'major', prog: [0, 4, 5, 4], lead: 'pulse12', bass: 'walk', drum: 'four', seed: 223 },
   { id: 'g-shuffle', bpm: 108, root: 43, scale: 'dorian', prog: [0, 3, 4, 0], lead: 'tri', bass: 'walk', drum: 'half', seed: 227 },
+  { id: 'g-hoops', bpm: 132, root: 45, scale: 'minor', prog: [0, 3, 5, 4], lead: 'square', bass: 'driving', drum: 'fast', seed: 229 },
+  { id: 'g-golf', bpm: 102, root: 48, scale: 'lydian', prog: [0, 4, 5, 3], lead: 'tri', bass: 'walk', drum: 'half', seed: 233 },
+  { id: 'g-tennis', bpm: 138, root: 46, scale: 'mixolydian', prog: [0, 5, 3, 4], lead: 'pulse25', bass: 'driving', drum: 'fast', seed: 239 },
 ];
 
 function renderTrack(def) {

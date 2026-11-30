@@ -24,6 +24,9 @@ import { createRhythmBeatdown } from './rhythm_beatdown.js';
 import { createTargetGallery } from './target_gallery.js';
 import { createNeonBowling } from './neon_bowling.js';
 import { createNeonShuffleboard } from './neon_shuffleboard.js';
+import { createNeonHoops } from './neon_hoops.js';
+import { createRoyalGreensGolf } from './royal_greens_golf.js';
+import { createGrandSlamTennis } from './grand_slam_tennis.js';
 
 const REGISTRY = {
   'spore-runner': createSporeRunner,
@@ -52,6 +55,9 @@ const REGISTRY = {
   'target-gallery': createTargetGallery,
   'neon-bowling': createNeonBowling,
   'neon-shuffleboard': createNeonShuffleboard,
+  'neon-hoops': createNeonHoops,
+  'royal-greens-golf': createRoyalGreensGolf,
+  'grand-slam-tennis': createGrandSlamTennis,
 };
 
 export function createGame(id, ctx) {

@@ -67,7 +67,13 @@ export function createRoom() {
   const wall = pbr('bricks', { repeat: 5, color: 0x352558 });
   box(scene, [18, 5, .25], [0, 2.5, -11], wall);
   box(scene, [18, 5, .25], [0, 2.5, 11], wall);
-  box(scene, [.25, 5, 22], [-9, 2.5, 0], wall);
+  // West wall with 3.4m archway (z = 2.7..6.1) leading to the Premium Sports Pavilion
+  box(scene, [.25, 5, 13.7], [-9, 2.5, -4.15], wall);
+  box(scene, [.25, 5, 4.9], [-9, 2.5, 8.55], wall);
+  box(scene, [.25, 1.4, 3.4], [-9, 4.3, 4.4], wall);
+  box(scene, [.3, 3.6, .18], [-9, 1.8, 2.7], neon('#ff7a2f'));
+  box(scene, [.3, 3.6, .18], [-9, 1.8, 6.1], neon('#39ff9a'));
+  box(scene, [.3, .18, 3.55], [-9, 3.6, 4.4], neon('#ffe448'));
   // East wall with 3.6m archway (z = 5.8..9.4) leading to the Recreation Room
   box(scene, [.25, 5, 16.8], [9, 2.5, -2.6], wall);
   box(scene, [.25, 5, 1.6], [9, 2.5, 10.2], wall);
@@ -80,8 +86,10 @@ export function createRoom() {
   const pillar = pbr('brushed', { color: 0x4b4465, metal: true });
   for (const x of [-8.8, 8.8]) {
     if (x < 0) {
-      box(scene, [.08, .08, 22], [x, 1.45, 0], neon('#ff4bb6'));
-      box(scene, [.1, .1, 22], [x, .25, 0], brass);
+      box(scene, [.08, .08, 13.7], [x, 1.45, -4.15], neon('#ff4bb6'));
+      box(scene, [.1, .1, 13.7], [x, .25, -4.15], brass);
+      box(scene, [.08, .08, 4.9], [x, 1.45, 8.55], neon('#ff4bb6'));
+      box(scene, [.1, .1, 4.9], [x, .25, 8.55], brass);
     } else {
       box(scene, [.08, .08, 16.8], [x, 1.45, -2.6], neon('#ff4bb6'));
       box(scene, [.1, .1, 16.8], [x, .25, -2.6], brass);
@@ -142,7 +150,7 @@ export function createRoom() {
     scene.add(cabinet.group);
     const platform = box(scene, [1.6, .055, 1.55], [cx, .02, cz], neon(game.a));
     platform.material = new THREE.MeshBasicMaterial({ color: game.a, transparent: true, opacity: .15 });
-    if (px !== null) {
+    if (px !== null && !(pSide === -1 && cz > 2.2 && cz < 6.4)) {
       const posterTex = sideArtTexture(game);
       const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.65), new THREE.MeshStandardMaterial({ map: posterTex, emissiveMap: posterTex, emissive: 0xffffff, emissiveIntensity: .3, roughness: .38, side: THREE.DoubleSide }));
       poster.position.set(px, 3.55, cz); poster.rotation.y = ry; scene.add(poster);
@@ -244,6 +252,88 @@ export function createRoom() {
   sign('SODA', [-7.7, 2.35, 7.5], '#3ff6ff', 1.2, .35).rotation.y = Math.PI;
   sign('DRESSING ROOM', [-7.7, 2.65, 10.2], '#ff4fd8', 1.9, .38).rotation.y = Math.PI;
   sign('REC ROOM', [8.84, 4.15, 7.6], '#3ff6ff', 3.1, .65).rotation.y = -Math.PI / 2;
+  sign('SPORTS PAVILION', [-8.84, 4.15, 4.4], '#39ff9a', 3.3, .65).rotation.y = Math.PI / 2;
+
+  // Premium Sports Pavilion (x = -25..-9, z = -8.4..8.4)
+  box(scene, [16, .16, 16.8], [-17, -.08, 0], pbr('wood', { color: 0x7a4e2a, repeat: 5 }));
+  box(scene, [13.2, .02, 13.2], [-17, .012, 0], new THREE.MeshStandardMaterial({ color: 0x17472f, roughness: .82 }));
+  box(scene, [16, .15, 16.8], [-17, 5.08, 0], pbr('ceiling', { repeat: 4, color: 0x141826 }));
+  box(scene, [16, 5, .25], [-17, 2.5, -8.4], wall);
+  box(scene, [16, 5, .25], [-17, 2.5, 8.4], wall);
+  box(scene, [.25, 5, 16.8], [-25, 2.5, 0], wall);
+  // Stadium ceiling trusses & overhead floodlight banks
+  for (const sx of [-13.5, -17.5, -21.5]) {
+    box(scene, [.24, .28, 16.4], [sx, 4.82, 0], pillar);
+    box(scene, [.36, .08, 3.2], [sx, 4.64, 0], neon('#e6f4ff'));
+  }
+  const spLight1 = new THREE.PointLight(0xfff4d6, 14, 14, 1.7); spLight1.position.set(-14.5, 4.1, -3.5); scene.add(spLight1);
+  const spLight2 = new THREE.PointLight(0xd8f8ff, 14, 14, 1.7); spLight2.position.set(-14.5, 4.1, 3.5); scene.add(spLight2);
+  const spLight3 = new THREE.PointLight(0xd2ffdf, 14, 14, 1.7); spLight3.position.set(-21.2, 4.1, 0); scene.add(spLight3);
+  // Directional signage & Championship Banners
+  sign('HOOPS CLASSIC', [-14.5, 4.2, -8.22], '#ff7a2f', 3.6, .66);
+  sign('GRAND SLAM OPEN', [-14.5, 4.2, 8.22], '#ffe448', 3.6, .66).rotation.y = Math.PI;
+  sign('ROYAL GREENS LINKS', [-24.82, 4.2, 0], '#39ff9a', 4.6, .75).rotation.y = Math.PI / 2;
+  // Memorabilia & Trophy Display Cases
+  for (const [tx, tz, cColor] of [[-10.8, -6.8, 0xff7a2f], [-10.8, 6.8, 0x39ff9a]]) {
+    box(scene, [1.5, 1.0, .9], [tx, .5, tz], pbr('brushed', { color: 0x1e293b, metal: true }));
+    const tGlass = new THREE.Mesh(new THREE.BoxGeometry(1.4, .85, .8), new THREE.MeshPhysicalMaterial({ color: 0xcffafe, transparent: true, opacity: .18, roughness: .06 }));
+    tGlass.position.set(tx, 1.42, tz); scene.add(tGlass);
+    box(scene, [1.44, .05, .84], [tx, 1.86, tz], neon(cColor));
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(.22, .11, .42, 12), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: .92, roughness: .16 }));
+    cup.position.set(tx, 1.24, tz); scene.add(cup);
+  }
+  // Spectator Bleacher Seating
+  for (const [bx, bz, ry] of [[-17.0, -7.8, 0], [-17.0, 7.8, Math.PI]]) {
+    const b1 = box(scene, [6.0, .38, .65], [bx, .19, bz], new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: .65 }));
+    b1.rotation.y = ry;
+    box(scene, [6.0, .06, .68], [bx, .4, bz], new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: .5 }));
+  }
+  // 1) Neon Hoops Basketball Booth (-14.5, 0, -4.4)
+  const spHoopsGroup = new THREE.Group(); spHoopsGroup.position.set(-14.5, 0, -4.4);
+  const hoopsFloor = new THREE.Mesh(new THREE.BoxGeometry(2.6, .08, 2.8), new THREE.MeshStandardMaterial({ color: 0xc27838, roughness: .38 }));
+  hoopsFloor.position.y = .04; spHoopsGroup.add(hoopsFloor);
+  const hoopsLine = new THREE.Mesh(new THREE.BoxGeometry(2.2, .02, 2.4), new THREE.MeshBasicMaterial({ color: 0xff7a2f, wireframe: true }));
+  hoopsLine.position.y = .085; spHoopsGroup.add(hoopsLine);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 2.65, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .7 }));
+  pole.position.set(0, 1.32, -1.15); spHoopsGroup.add(pole);
+  const bBoard = new THREE.Mesh(new THREE.BoxGeometry(1.4, .95, .07), new THREE.MeshPhysicalMaterial({ color: 0xe0f7ff, transparent: true, opacity: .65, roughness: .1 }));
+  bBoard.position.set(0, 2.35, -.98); spHoopsGroup.add(bBoard);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.26, .03, 8, 20), new THREE.MeshStandardMaterial({ color: 0xff5a1f, emissive: 0xff3b00, emissiveIntensity: .35 }));
+  rim.rotation.x = Math.PI / 2; rim.position.set(0, 2.08, -.68); spHoopsGroup.add(rim);
+  const bball = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0xe8651a, roughness: .55 }));
+  bball.position.set(-.65, .22, .85); spHoopsGroup.add(bball);
+  const hoopsSign = sign('NEON HOOPS', '#ff7a2f', 2.1, .44); hoopsSign.position.set(0, 3.15, -.95); spHoopsGroup.add(hoopsSign);
+  scene.add(spHoopsGroup);
+
+  // 2) Royal Greens Golf Tee & Green (-21.2, 0, 0)
+  const spGolfGroup = new THREE.Group(); spGolfGroup.position.set(-21.2, 0, 0);
+  const golfTurf = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.72, .12, 24), new THREE.MeshStandardMaterial({ color: 0x22a34a, roughness: .85 }));
+  golfTurf.position.y = .06; spGolfGroup.add(golfTurf);
+  const golfHole = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .02, 16), new THREE.MeshBasicMaterial({ color: 0x0a0a0a }));
+  golfHole.position.set(-.5, .125, -.4); spGolfGroup.add(golfHole);
+  const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+  flagPole.position.set(-.5, 1.0, -.4); spGolfGroup.add(flagPole);
+  const flagPennant = new THREE.Mesh(new THREE.BoxGeometry(.45, .26, .02), new THREE.MeshStandardMaterial({ color: 0xff3b52, emissive: 0x550011 }));
+  flagPennant.position.set(-.26, 1.75, -.4); spGolfGroup.add(flagPennant);
+  const golfSign = sign('ROYAL GREENS GOLF', '#39ff9a', 2.4, .46); golfSign.position.set(-.2, 2.55, 0); golfSign.rotation.y = Math.PI / 2; spGolfGroup.add(golfSign);
+  scene.add(spGolfGroup);
+
+  // 3) Grand Slam Tennis Booth (-14.5, 0, 4.4)
+  const spTennisGroup = new THREE.Group(); spTennisGroup.position.set(-14.5, 0, 4.4);
+  const tennisCourt = new THREE.Mesh(new THREE.BoxGeometry(2.6, .08, 2.8), new THREE.MeshStandardMaterial({ color: 0x1d5bbf, roughness: .65 }));
+  tennisCourt.position.y = .04; spTennisGroup.add(tennisCourt);
+  const tNet = new THREE.Mesh(new THREE.BoxGeometry(2.5, .42, .05), new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: .78 }));
+  tNet.position.set(0, .29, 0); spTennisGroup.add(tNet);
+  const tBall = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd4ff2a, emissive: 0x3a4d00 }));
+  tBall.position.set(.5, .16, .6); spTennisGroup.add(tBall);
+  const tennisSign = sign('GRAND SLAM TENNIS', '#ffe448', 2.3, .44); tennisSign.position.set(0, 2.55, 1.1); tennisSign.rotation.y = Math.PI; spTennisGroup.add(tennisSign);
+  scene.add(spTennisGroup);
+
+  const sportsStations = [
+    { group: spHoopsGroup, game: GAMES.find(g => g.id === 'neon-hoops'), screen: hoopsFloor, screenNormal: new THREE.Vector3(0, 1, 0) },
+    { group: spGolfGroup, game: GAMES.find(g => g.id === 'royal-greens-golf'), screen: golfTurf, screenNormal: new THREE.Vector3(0, 1, 0) },
+    { group: spTennisGroup, game: GAMES.find(g => g.id === 'grand-slam-tennis'), screen: tennisCourt, screenNormal: new THREE.Vector3(0, 1, 0) },
+  ];
 
   // Dedicated Billiards & Table Tennis Recreation Room (x = 9..21, z = -7..10.5)
   const recFloor = box(scene, [12, .16, 17.5], [15, -.08, 1.75], pbr('wood', { color: 0x4b2e1e, repeat: 4 }));
@@ -373,7 +463,7 @@ export function createRoom() {
       if (hemi) hemi.intensity = 1.35; if (dir) dir.intensity = 0.75;
     }
   };
-  return { scene, cabinets, recTables, addPrize, setEnv,
+  return { scene, cabinets, recTables, sportsStations, addPrize, setEnv,
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       for (const n of npcs) n.update(dt);

@@ -155,7 +155,7 @@ function frame(now) {
   Input.poll();
   if (mode === 'lobby' && !UI.open) {
     player.update(dt); room.update(time);
-    const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []);
+    const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []);
     const dPrize = player.position.distanceTo(new THREE.Vector3(3.5, 0, 9.2));
     const dJuke = player.position.distanceTo(new THREE.Vector3(-3.6, 0, 9.2));
     const dSnacks = player.position.distanceTo(new THREE.Vector3(7.7, 0, 10.1));
@@ -212,7 +212,7 @@ function boot() {
     });
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
       updateAvatar(cfg) { player.rebuildAvatar(cfg); },
-      enterGame(id) { const c = room.cabinets.find(x => x.game.id === id); if (c) enterCabinet(c); },
+      enterGame(id) { const c = room.cabinets.find(x => x.game.id === id) || (room.sportsStations || []).find(x => x.game.id === id); if (c) enterCabinet(c); },
       onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
       resumeGame, restartGame, exitCabinet,
       setPreset(v) { renderer.setPreset(v); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
@@ -250,8 +250,8 @@ function boot() {
       UI.avatarMenu({ fromBoot: true, onSave: begin });
     }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
-      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: player.nearest(room.cabinets)?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
-      start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id); if (c) enterCabinet(c); },
+      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
       enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },
       poolQa: () => game,
       exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),

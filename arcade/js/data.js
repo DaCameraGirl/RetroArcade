@@ -79,6 +79,15 @@ export const GAMES = [
   { id: 'neon-shuffleboard', title: 'NEON SHUFFLEBOARD', tag: 'Salted wood puck precision', a: '#3ff6ff', b: '#ffe448', ticketRate: 360, music: 'g-shuffle',
     controls: 'Aim: A/D or Mouse. Power: W/S. Slide: Space or Click.',
     ctrl: { kb: 'A/D Aim · W/S Power · Space: Slide', mouse: 'Aim · Click: Slide', touch: 'Virtual Stick · A: Slide' } },
+  { id: 'neon-hoops', title: 'NEON HOOPS BASKETBALL', tag: 'Arcade shooting & 3-point challenges', a: '#ff7a2f', b: '#3ff6ff', ticketRate: 320, music: 'g-hoops',
+    controls: 'Aim: A/D or Mouse. Hold & Release Space/Click to shoot.',
+    ctrl: { kb: 'A/D Aim · Hold/Release Space: Shoot · 1/2/3 Mode', mouse: 'Aim Hoop · Hold/Release Click: Shoot', touch: 'Virtual Stick · Hold/Release A: Shoot' } },
+  { id: 'royal-greens-golf', title: 'ROYAL GREENS GOLF', tag: '9-hole championship 3D links & range', a: '#39ff9a', b: '#ffe448', ticketRate: 300, music: 'g-golf',
+    controls: 'Aim: A/D or Mouse. Club: Q/E. Swing: Hold/Release Space or Click.',
+    ctrl: { kb: 'A/D Aim · Q/E Club · Hold/Release Space: Swing', mouse: 'Aim · Hold/Release Click: Swing', touch: 'Virtual Stick · Hold/Release A: Swing' } },
+  { id: 'grand-slam-tennis', title: 'GRAND SLAM TENNIS', tag: '3D stadium court singles & tutorials', a: '#ffe448', b: '#39ff9a', ticketRate: 320, music: 'g-tennis',
+    controls: 'Move: WASD/Arrows or Mouse. Swing/Serve: Space/Click. Lob/Slice: X/Right-Click.',
+    ctrl: { kb: 'WASD/Arrows Move · Space: Forehand/Serve · X: Lob/Slice', mouse: 'Move · Click: Swing · Right-Click: Lob', touch: 'Virtual Stick · A: Swing · B: Lob' } },
 ];
 
 export const gameById = id => GAMES.find(g => g.id === id);
@@ -112,6 +121,9 @@ const perGame = {
   'target-gallery': [['score', 3500, 'Sharpshooter', 'Score 3,500 in Laser Target Gallery'], ['gold', null, 'Gold Mech Hit', 'Blast a golden target in Laser Target Gallery']],
   'neon-bowling': [['score', 1500, 'Kingpin', 'Score 1,500 in Neon Bowling'], ['strike', null, 'Neon Strike', 'Bowl a strike in Neon Bowling']],
   'neon-shuffleboard': [['score', 1200, 'Wax Master', 'Score 1,200 in Neon Shuffleboard'], ['hanger', null, 'Edge Hanger', 'Score 300+ in one Shuffleboard frame']],
+  'neon-hoops': [['score', 1500, 'Swish Master', 'Score 1,500 in Neon Hoops Basketball'], ['streak', null, 'On Fire!', 'Drain 5 shots in a row in Neon Hoops']],
+  'royal-greens-golf': [['score', 1200, 'Clubhouse Ace', 'Score 1,200 in Royal Greens Golf'], ['birdie', null, 'Under Par', 'Score a Birdie or Eagle in Royal Greens Golf']],
+  'grand-slam-tennis': [['score', 1400, 'Court Champion', 'Score 1,400 in Grand Slam Tennis'], ['win', null, 'Grand Slam', 'Win a match in Grand Slam Tennis']],
 };
 
 export const ACHIEVEMENTS = [];
@@ -120,7 +132,7 @@ for (const g of GAMES) {
   for (const [kind, val, name, desc] of perGame[g.id]) ACHIEVEMENTS.push({ id: `${g.id}:${kind}`, game: g.id, kind, val, name, desc });
 }
 ACHIEVEMENTS.push(
-  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 25 cabinets' },
+  { id: 'lobby:all', name: 'Floor Walker', desc: 'Play all 29 cabinets' },
   { id: 'lobby:dj', name: 'House DJ', desc: 'Pick a song on the jukebox' },
   { id: 'lobby:prize', name: 'Prize Winner', desc: 'Redeem your first prize' },
   { id: 'lobby:collector', name: 'Collector', desc: 'Own five prizes' },
@@ -147,6 +159,9 @@ export const PRIZES = [
   { id: 'trophy-pool', name: '8-Ball Champion Trophy', desc: 'Golden billiards trophy for your Trophy Room', cost: 280, cat: 'trophy', model: 'pool', h: 0.42 },
   { id: 'trophy-pong', name: 'Table Tennis Cup', desc: 'Golden ping pong cup for your Trophy Room', cost: 280, cat: 'trophy', model: 'pong', h: 0.42 },
   { id: 'trophy-hockey', name: 'Air Hockey Crown', desc: 'Neon championship puck trophy for your Trophy Room', cost: 300, cat: 'trophy', model: 'pool', h: 0.44 },
+  { id: 'trophy-hoops', name: 'Neon Hoops MVP Trophy', desc: 'Golden basketball trophy for your Trophy Room', cost: 320, cat: 'trophy', model: 'pool', h: 0.44 },
+  { id: 'trophy-golf', name: 'Royal Greens Claret Jug', desc: 'Championship golf trophy for your Trophy Room', cost: 340, cat: 'trophy', model: 'pong', h: 0.45 },
+  { id: 'trophy-tennis', name: 'Grand Slam Silver Cup', desc: 'Championship tennis trophy for your Trophy Room', cost: 340, cat: 'trophy', model: 'pong', h: 0.45 },
   { id: 'secret-token', name: 'Golden Master Token', desc: 'Rare arcade legend collectible', cost: 500, cat: 'trophy', model: 'dragon', h: 0.5 },
   { id: 'dragon', name: 'Dragon Trophy', desc: 'The grand prize. Hovers over the counter', cost: 600, model: 'dragon', h: 0.6, spot: 'top', cat: 'trophy' },
   { id: 'neon-gold', name: 'Gold Neon Trim', desc: 'Turns every cabinet edge gold', cost: 400, trim: '#ffd23f', cat: 'music' },
@@ -179,6 +194,9 @@ export const DAILY_CHALLENGES = [
   { id: 'dc-gallery', game: 'target-gallery', title: 'Laser Ace', desc: 'Score 1,400+ in Laser Target Gallery', targetScore: 1400, reward: 140 },
   { id: 'dc-bowl', game: 'neon-bowling', title: 'Strike King', desc: 'Score 600+ in Neon Bowling', targetScore: 600, reward: 135 },
   { id: 'dc-shuffle', game: 'neon-shuffleboard', title: 'Wax Slider', desc: 'Score 500+ in Neon Shuffleboard', targetScore: 500, reward: 130 },
+  { id: 'dc-hoops', game: 'neon-hoops', title: 'Downtown Swish', desc: 'Score 600+ in Neon Hoops Basketball', targetScore: 600, reward: 145 },
+  { id: 'dc-golf', game: 'royal-greens-golf', title: 'Fairway Ace', desc: 'Score 500+ in Royal Greens Golf', targetScore: 500, reward: 150 },
+  { id: 'dc-tennis', game: 'grand-slam-tennis', title: 'Match Winner', desc: 'Score 600+ in Grand Slam Tennis', targetScore: 600, reward: 145 },
 ];
 
 export const TOURNAMENTS = [
