@@ -11,9 +11,12 @@ import { arcadeHDR } from './core/assets.js';
 import { GAMES, PRIZES, ACHIEVEMENTS, getDailyChallenge, getWeeklyChallenge } from './data.js';
 
 const $ = id => document.getElementById(id);
+window.addEventListener('retroarcade3d:save-error', () => {
+  UI.toast('SAVE UNAVAILABLE', 'Browser storage failed. Progress may not persist after closing.');
+});
 const canvas = $('gl');
 let renderer, room, player, game = null, mode = 'boot', activeCabinet = null;
-let last = performance.now(), time = 0, transition = null, paused = false;
+let last = performance.now(), time = 0, transition = null, paused = false, finishingGame = false;
 
 function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
 function webglAvailable() {
@@ -58,7 +61,8 @@ function achieve(id, score = 0) {
   if (Save.unlockAch(key)) UI.toast('ACHIEVEMENT UNLOCKED', key.replace(':', ' · '));
 }
 async function finishGame(score) {
-  if (!game || mode !== 'playing') return;
+  if (!game || mode !== 'playing' || finishingGame) return;
+  finishingGame = true;
   game.pause(); paused = true;
   const id = game.id, data = GAMES.find(g => g.id === id);
   const tickets = Save.addTickets(Math.min(250, Math.floor(score / data.ticketRate) + 5));
@@ -118,6 +122,7 @@ function enterCabinet(cabinet) {
   activeCabinet = cabinet; mode = 'entering'; Input.clear(); UI.prompt(''); document.exitPointerLock?.();
   Audio.unlock(); Audio.resume(); Audio.sfx('coin'); Audio.stopMusic(.25);
   animateTransition(cameraTarget(cabinet), .48, () => {
+    finishingGame = false;
     game = createGame(cabinet.game.id, { renderer, hud: v => UI.hud(v), achieve, gameOver: finishGame });
     game.start(); mode = 'playing'; paused = false;
     Audio.unlock(); Audio.resume();
@@ -134,6 +139,7 @@ function enterCabinet(cabinet) {
 }
 function exitCabinet() {
   if (!game) return;
+  finishingGame = false;
   toggleControlsCard(false);
   game.dispose(); game = null; paused = false;
   Input.clear(); renderer.crt = false; mode = 'exiting';
@@ -149,7 +155,7 @@ function pauseGame() {
   paused = true; game.pause(); Audio.suspend(); UI.pauseMenu(game);
 }
 function resumeGame() { if (!game) return; paused = false; game.resume(); Audio.resume(); }
-function restartGame() { if (!game) return; paused = false; game.restart(); Audio.resume(); Audio.playMusic(activeCabinet?.game.music); }
+function restartGame() { if (!game) return; finishingGame = false; paused = false; game.restart(); Audio.resume(); Audio.playMusic(activeCabinet?.game.music); }
 function begin() {
   Audio.unlock();
   Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
@@ -302,6 +308,8 @@ function boot() {
       enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },
       poolQa: () => game,
       exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),
+      tennisPoint: winner => game?.qaAwardPoint?.(winner),
+      golfHole: () => game?.qaFinishHole?.(),
       hammer: () => game?.qaHammer?.(), barrel: () => game?.qaBarrel?.(), girderFloor: fl => game?.qaSetFloor?.(fl), doomLevel: lv => game?.qaSetLevel?.(lv), doomBoss: () => game?.qaSpawnBoss?.(),
     };
     requestAnimationFrame(frame);

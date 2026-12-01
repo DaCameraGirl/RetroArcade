@@ -1,6 +1,7 @@
 import { Audio } from '../core/audio.js';
 
 const KEY = 'retroarcade3d_lounge_v1';
+const MAX_CREDITS = 1000000000;
 const BETS = [5, 10, 20, 25, 50, 100];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const fmt = n => Math.floor(n).toLocaleString('en-US');
@@ -8,13 +9,33 @@ const fmt = n => Math.floor(n).toLocaleString('en-US');
 function loadBank() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved && Number.isFinite(saved.credits) && Number.isFinite(saved.jackpot))
-      return { credits: Math.max(0, Math.floor(saved.credits)), jackpot: Math.max(5000, Math.floor(saved.jackpot)) };
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      return {
+        credits: Number.isFinite(saved.credits)
+          ? Math.min(MAX_CREDITS, Math.max(0, Math.floor(saved.credits))) : 2000,
+        jackpot: Number.isFinite(saved.jackpot)
+          ? Math.min(MAX_CREDITS, Math.max(5000, Math.floor(saved.jackpot))) : 5000,
+      };
+    }
   } catch {}
   return { credits: 2000, jackpot: 5000 };
 }
 const bank = loadBank();
-const save = () => localStorage.setItem(KEY, JSON.stringify(bank));
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(bank));
+    return true;
+  } catch (error) {
+    window.dispatchEvent(new CustomEvent('retroarcade3d:save-error', { detail: { message: error.message } }));
+    return false;
+  }
+}
+function credit(amount) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
+  const added = Math.min(amount, MAX_CREDITS - bank.credits);
+  bank.credits += added;
+  return added;
+}
 const $ = s => document.querySelector(s);
 
 let active = null, busy = false, bet = 20, timer = null, lastResult = '', pendingBonus = null, lastWinAmount = 0;
@@ -112,10 +133,12 @@ function bonusView(type) {
 function settle(s, reels, wager, free = false) {
   const result = resultFor(s, reels, wager);
   let paid = result.win;
-  if (result.jackpot) { paid += bank.jackpot; bank.jackpot = 5000; celebrate(`${s.title} VIRTUAL JACKPOT · +${fmt(paid)} CREDITS!`); }
-  else if (paid) celebrate(`${s.title} · +${fmt(paid)} CREDITS!`);
+  if (result.jackpot) { paid += bank.jackpot; bank.jackpot = 5000; }
+  paid = credit(paid);
   lastWinAmount = paid;
-  bank.credits += paid; save(); meters();
+  if (result.jackpot && paid) celebrate(`${s.title} VIRTUAL JACKPOT · +${fmt(paid)} CREDITS!`);
+  else if (paid) celebrate(`${s.title} · +${fmt(paid)} CREDITS!`);
+  save(); meters();
   const state = { reels, spinning: false, win: paid }; spinState.set(s.id, state); active.displayState = state;
   busy = false; pendingBonus = result.bonus;
   if (result.bonus === 'haunted') {
@@ -134,19 +157,19 @@ function hauntedFreeSpins(s, count) {
   timer = setTimeout(() => {
     const result = resultFor(s, reels, bet);
     const paid = result.win + (reels.filter(r => r === 'GHOST').length >= 2 ? bet * 2 : 0);
-    lastWinAmount = paid;
-    bank.credits += paid; save(); meters();
-    const stop = { reels, spinning: false, win: paid }; spinState.set(s.id, stop); active.displayState = stop;
-    Audio.sfx(paid ? 'cheer' : 'tick');
-    if (paid) celebrate('HAUNTED FREE SPIN · +' + fmt(paid));
-    status(`Haunted free spin ${4 - count}/3 · +${fmt(paid)}`);
+    const credited = credit(paid); save(); meters();
+    lastWinAmount = credited;
+    const stop = { reels, spinning: false, win: credited }; spinState.set(s.id, stop); active.displayState = stop;
+    Audio.sfx(credited ? 'cheer' : 'tick');
+    if (credited) celebrate('HAUNTED FREE SPIN · +' + fmt(credited));
+    status(`Haunted free spin ${4 - count}/3 · +${fmt(credited)}`);
     slotView(); timer = setTimeout(() => hauntedFreeSpins(s, count - 1), 650);
   }, 950);
 }
 function spin() {
   if (!active || busy || active.kind !== 'slot' || bank.credits < bet) return;
   const s = active.station; busy = true; pendingBonus = null; lastWinAmount = 0;
-  bank.credits -= bet; bank.jackpot += Math.max(1, Math.floor(bet * .08)); save(); meters();
+  bank.credits -= bet; bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + Math.max(1, Math.floor(bet * .08))); save(); meters();
   const reels = Array.from({ length: s.reels }, () => pick(s.symbols));
   const spinning = { reels, spinning: true, win: 0 }; spinState.set(s.id, spinning); active.displayState = spinning;
   status('Reels spinning...'); slotView(); Audio.sfx('start');
@@ -169,25 +192,30 @@ function rouletteView() {
 }
 function roulette(choice) {
   if (busy || bank.credits < bet) return;
-  busy = true; lastWinAmount = 0; bank.credits -= bet; bank.jackpot += 1; save(); meters(); Audio.sfx('start');
+  busy = true; lastWinAmount = 0; bank.credits -= bet; bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + 1); save(); meters(); Audio.sfx('start');
   const panel = $('.lounge-roulette'); panel?.classList.add('rolling'); status('Wheel spinning...');
   timer = setTimeout(() => {
     const number = Math.floor(Math.random() * 37), red = RED.has(number);
     lastRoulette = { num: number, color: number === 0 ? 'green' : red ? 'red' : 'black' };
     const win = choice === 'zero' ? number === 0 : choice === 'red' ? number !== 0 && red : choice === 'black' ? number !== 0 && !red : choice === 'odd' ? number % 2 === 1 : choice === 'even' ? number !== 0 && number % 2 === 0 : Number(choice) === number;
     const paid = win ? bet * (choice === 'zero' || Number.isFinite(Number(choice)) ? 36 : 2) : 0;
-    lastWinAmount = paid; bank.credits += paid; save(); meters(); busy = false;
-    lastResult = `Ball landed on ${number} ${number === 0 ? 'GREEN' : red ? 'RED' : 'BLACK'} · ${win ? 'PAID ' + fmt(paid) : 'NO WIN'}`;
-    rouletteView(); if (win) celebrate('ROULETTE · +' + fmt(paid) + ' CREDITS!');
+    lastWinAmount = credit(paid); save(); meters(); busy = false;
+    lastResult = `Ball landed on ${number} ${number === 0 ? 'GREEN' : red ? 'RED' : 'BLACK'} · ${lastWinAmount ? 'PAID ' + fmt(lastWinAmount) : 'NO WIN'}`;
+    rouletteView(); if (lastWinAmount) celebrate('ROULETTE · +' + fmt(lastWinAmount) + ' CREDITS!');
     else Audio.sfx('tick');
   }, 1900);
 }
 function chooseBonus() {
   const prize = bet * pick([5, 8, 12, 18]);
-  lastWinAmount = prize; bank.credits += prize; save(); meters(); pendingBonus = null; Audio.sfx('cheer');
-  status('BONUS PRIZE · +' + fmt(prize) + ' fictional credits'); slotView(); celebrate('BONUS · +' + fmt(prize) + ' CREDITS!');
+  lastWinAmount = credit(prize); save(); meters(); pendingBonus = null; Audio.sfx('cheer');
+  status('BONUS PRIZE · +' + fmt(lastWinAmount) + ' fictional credits'); slotView(); celebrate('BONUS · +' + fmt(lastWinAmount) + ' CREDITS!');
 }
-function refill() { bank.credits += 2000; save(); meters(); status('2,000 free practice credits added.'); render(); }
+function refill() {
+  const added = credit(2000);
+  save(); meters();
+  status(added ? `${fmt(added)} free practice credits added.` : 'Practice credit balance limit reached.');
+  render();
+}
 function render() {
   if (!active) return;
   $('#lounge-game-title').textContent = active.station.title;
@@ -200,7 +228,11 @@ export const LoungeGames = {
   get busy() { return busy; },
   enter(item) { active = item; lastResult = ''; bet = item.station.bet || 25; pendingBonus = null; lastWinAmount = 0; render(); meters(); },
   leave() { if (busy) return false; active = null; $('#lounge-game-content').replaceChildren(); return true; },
-  syncCredits(credits) { bank.credits = Math.max(0, Math.floor(credits)); save(); meters(); },
+  syncCredits(credits) {
+    if (!Number.isFinite(credits)) return;
+    bank.credits = Math.min(MAX_CREDITS, Math.max(0, Math.floor(credits)));
+    save(); meters();
+  },
   click(action) {
     if (!active || !action) return;
     if (action === 'bet-down' && !busy) { bet = BETS[Math.max(0, BETS.indexOf(bet) - 1)]; Audio.sfx('select'); render(); }

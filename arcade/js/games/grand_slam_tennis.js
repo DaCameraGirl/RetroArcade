@@ -146,9 +146,11 @@ export function createGrandSlamTennis(ctx) {
   document.body.appendChild(ui);
 
   let mode = 'match', difficulty = 'easy';
-  let score = 0, shotsFired = 0, pPts = 0, aPts = 0, pGames = 0, aGames = 0, rally = 0;
+  let score = 0, shotsFired = 0, pPts = 0, aPts = 0, pGames = 0, aGames = 0, pSets = 0, aSets = 0, rally = 0;
+  const setScores = [];
   let serving = true, server = 'player', inPlay = false, bounceCount = 0, lastHitter = 'player';
-  let calloutTimer = 0, pSwing = 0, aSwing = 0, netPulse = 0;
+  let calloutTimer = 0, pSwing = 0, aSwing = 0, netPulse = 0, tiePoints = 0, tieStartServer = 'player';
+  let matchComplete = false, matchWon = false;
   const pPos = new THREE.Vector3(0, 0, 9.2);
   const aPos = new THREE.Vector3(0, 0, -9.2);
   const ballPos = new THREE.Vector3(0, 1.2, 8.6);
@@ -164,7 +166,7 @@ export function createGrandSlamTennis(ctx) {
   }
 
   function formatTennisScore() {
-    if (pGames === 6 && aGames === 6) return `TIEBREAK ${pPts}-${aPts}`;
+    if (mode === 'match' && pGames === 6 && aGames === 6) return `TIEBREAK ${pPts}-${aPts}`;
     if (pPts >= 3 && aPts >= 3) {
       if (pPts === aPts) return 'DEUCE';
       return pPts > aPts ? 'AD IN' : 'AD OUT';
@@ -189,7 +191,9 @@ export function createGrandSlamTennis(ctx) {
   }
 
   function startSession() {
-    score = 0; shotsFired = 0; pPts = 0; aPts = 0; pGames = 0; aGames = 0;
+    score = 0; shotsFired = 0; pPts = 0; aPts = 0; pGames = 0; aGames = 0; pSets = 0; aSets = 0;
+    tiePoints = 0; tieStartServer = 'player'; matchComplete = false; matchWon = false;
+    setScores.length = 0;
     server = 'player';
     resetPoint();
     ui.querySelectorAll('[data-gt^="mode:"]').forEach(b => {
@@ -254,39 +258,76 @@ export function createGrandSlamTennis(ctx) {
 
     if (mode === 'match') {
       const tiebreak = pGames === 6 && aGames === 6;
-      const winThresh = tiebreak ? 7 : 4;
-      if (pPts >= winThresh && pPts - aPts >= 2) {
+      if (tiebreak) {
+        tiePoints++;
+        if (pPts >= 7 && pPts - aPts >= 2) {
+          finishSet('player', true);
+          return;
+        }
+        if (aPts >= 7 && aPts - pPts >= 2) {
+          finishSet('ai', true);
+          return;
+        }
+        const serveChanges = Math.floor((tiePoints + 1) / 2);
+        server = serveChanges % 2 ? (tieStartServer === 'player' ? 'ai' : 'player') : tieStartServer;
+      } else if (pPts >= 4 && pPts - aPts >= 2) {
         pGames++;
         pPts = 0; aPts = 0;
         score += 400;
         server = server === 'player' ? 'ai' : 'player';
         setCallout('GAME PLAYER!', '#ffe448');
-      } else if (aPts >= winThresh && aPts - pPts >= 2) {
+        if (pGames >= 6 && pGames - aGames >= 2) {
+          finishSet('player');
+          return;
+        }
+        if (pGames === 6 && aGames === 6) { tieStartServer = server; tiePoints = 0; }
+      } else if (aPts >= 4 && aPts - pPts >= 2) {
         aGames++;
         pPts = 0; aPts = 0;
         server = server === 'player' ? 'ai' : 'player';
         setCallout('GAME OPPONENT', '#ff4fd8');
-      }
-      if (pGames >= 3 || aGames >= 3) {
-        if (pGames > aGames) {
-          score += 600;
-          ctx.achieve('grand-slam-tennis:win');
+        if (aGames >= 6 && aGames - pGames >= 2) {
+          finishSet('ai');
+          return;
         }
-        if (score >= 1400) ctx.achieve('grand-slam-tennis:score');
-        updateHud();
-        ctx.gameOver(score);
-        return;
+        if (pGames === 6 && aGames === 6) { tieStartServer = server; tiePoints = 0; }
       }
     }
+    resetPoint();
+  }
+
+  function finishSet(winner, tiebreak = false) {
+    if (tiebreak) {
+      if (winner === 'player') pGames = 7;
+      else aGames = 7;
+      server = tieStartServer;
+    }
+    setScores.push([pGames, aGames]);
+    if (winner === 'player') pSets++;
+    else aSets++;
+    setCallout(winner === 'player' ? `SET PLAYER · ${pSets}-${aSets}` : `SET OPPONENT · ${pSets}-${aSets}`, winner === 'player' ? '#39ff9a' : '#ff4fd8');
+    if (pSets === 2 || aSets === 2) {
+      matchComplete = true;
+      matchWon = pSets === 2;
+      if (matchWon) {
+        score += 600;
+        ctx.achieve('grand-slam-tennis:win');
+      }
+      if (score >= 1400) ctx.achieve('grand-slam-tennis:score');
+      updateHud();
+      ctx.gameOver(score);
+      return;
+    }
+    pGames = 0; aGames = 0; pPts = 0; aPts = 0; tiePoints = 0;
     resetPoint();
   }
 
   function updateHud() {
     ctx.hud({
       score,
-      level: `GAMES ${pGames}-${aGames}`,
-      lives: mode === 'practice' ? `RALLY ${rally}` : formatTennisScore(),
-      extra: difficulty.toUpperCase(),
+      level: mode === 'match' ? `SETS ${pSets}-${aSets}` : 'PRACTICE',
+      lives: mode === 'practice' ? `RALLY ${rally}` : `SET ${pGames}-${aGames} · ${formatTennisScore()}`,
+      extra: `AI ${difficulty.toUpperCase()}`,
     });
   }
 
@@ -297,7 +338,8 @@ export function createGrandSlamTennis(ctx) {
     resume() {},
     restart() { startSession(); updateHud(); },
     dispose() { ui.remove(); disposeTree(scene); },
-    qa: () => ({ id, score, level: pGames + aGames + 1, pGames, aGames, pPts, aPts, shotsFired, rally, mode, difficulty }),
+    qaAwardPoint: awardPoint,
+    qa: () => ({ id, score, level: pSets + aSets + 1, pSets, aSets, pGames, aGames, setScores: setScores.map(set => [...set]), pPts, aPts, tiePoints, server, shotsFired, rally, mode, difficulty, matchComplete, matchWon }),
     update(dt) {
       if (calloutTimer > 0) {
         calloutTimer -= dt;

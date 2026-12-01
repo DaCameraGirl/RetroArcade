@@ -96,7 +96,7 @@ export function createRoyalGreensGolf(ctx) {
   let holeIdx = 0, clubIdx = 0, strokes = 0, totalStrokes = 0, totalPar = 0, score = 0;
   let shotsFired = 0, bannerTimer = 0;
   let aimAngle = 0, power = 0, powerDir = 1, charging = false, wasDown = false;
-  let moving = false, windX = 0, windZ = 0;
+  let moving = false, windX = 0, windZ = 0, roundComplete = false;
   const ballPos = new THREE.Vector3();
   const ballVel = new THREE.Vector3();
   const lastSafe = new THREE.Vector3();
@@ -256,7 +256,47 @@ export function createRoyalGreensGolf(ctx) {
     totalPar = 0;
     score = 0;
     shotsFired = 0;
+    roundComplete = false;
     setupHole();
+  }
+
+  function finishHole() {
+    const diff = strokes - curHole.par;
+    const holePts = Math.max(80, 320 - diff * 110);
+    score += holePts;
+    totalStrokes += strokes;
+    totalPar += curHole.par;
+    if (diff <= -1) ctx.achieve('royal-greens-golf:birdie');
+    if (score >= 1200) ctx.achieve('royal-greens-golf:score');
+    fx.burst(new THREE.Vector3(curHole.cup[0], 0.4, curHole.cup[1]), 0x39ff9a, 24);
+    Audio.sfx('cheer');
+    const label = strokes === 1 ? 'HOLE IN ONE!' : diff <= -2 ? 'EAGLE!' : diff === -1 ? 'BIRDIE!' : diff === 0 ? 'PAR' : `+${diff} BOGEY`;
+    setBanner(`${label} (+${holePts})`, diff <= 0 ? '#39ff9a' : '#ffe448');
+
+    if (mode === 'tour') {
+      holeIdx++;
+      if (holeIdx >= HOLES.length) {
+        roundComplete = true;
+        updateHud();
+        ctx.gameOver(score);
+        return true;
+      }
+      setupHole();
+    } else if (mode === 'range') {
+      score += 150;
+      setupHole();
+    } else {
+      roundComplete = true;
+      updateHud();
+      ctx.gameOver(score);
+      return true;
+    }
+    return false;
+  }
+
+  function qaFinishHole() {
+    strokes = curHole.par;
+    return finishHole();
   }
 
   ui.addEventListener('click', e => {
@@ -313,7 +353,8 @@ export function createRoyalGreensGolf(ctx) {
     resume() {},
     restart() { startSession(); updateHud(); },
     dispose() { ui.remove(); disposeTree(scene); },
-    qa: () => ({ id, score, level: holeIdx + 1, strokes, totalStrokes, shotsFired, mode, difficulty, club: CLUBS[clubIdx].name }),
+    qaFinishHole,
+    qa: () => ({ id, score, level: holeIdx + 1, strokes, totalStrokes, totalPar, shotsFired, mode, difficulty, club: CLUBS[clubIdx].name, power, moving, roundComplete }),
     update(dt) {
       if (bannerTimer > 0) {
         bannerTimer -= dt;
@@ -417,48 +458,44 @@ export function createRoyalGreensGolf(ctx) {
           ballVel.set(0, 0, 0);
           setBanner('WATER HAZARD! +1 PENALTY', '#38bdf8');
           Audio.sfx('lose');
+          if (mode === 'tour' && strokes >= curHole.par + 5) {
+            finishHole();
+            return;
+          }
+        }
+
+        const outOfBounds = mode === 'tour' &&
+          (Math.abs(ballPos.x) > 22 || Math.abs(ballPos.z) > 39);
+        if (outOfBounds && moving) {
+          moving = false;
+          strokes++;
+          ballPos.copy(lastSafe);
+          ballVel.set(0, 0, 0);
+          setBanner('OUT OF BOUNDS! +1 PENALTY', '#ff7a2f');
+          Audio.sfx('lose');
+          if (strokes >= curHole.par + 5) {
+            finishHole();
+            return;
+          }
         }
 
         // Cup capture
         const cupDist = Math.hypot(ballPos.x - curHole.cup[0], ballPos.z - curHole.cup[1]);
         const cupR = difficulty === 'easy' ? 0.55 : 0.38;
         const speedH = Math.hypot(ballVel.x, ballVel.z);
-        if (cupDist < cupR && speedH < 6.8 && ballPos.y <= gy + 0.35) {
+        if (!inWater && !outOfBounds && cupDist < cupR && speedH < 6.8 && ballPos.y <= gy + 0.35) {
           moving = false;
           ballVel.set(0, 0, 0);
-          const diff = strokes - curHole.par;
-          const label = strokes === 1 ? 'HOLE IN ONE!' : diff <= -2 ? 'EAGLE!' : diff === -1 ? 'BIRDIE!' : diff === 0 ? 'PAR' : `+${diff} BOGEY`;
-          const holePts = Math.max(80, 320 - diff * 110);
-          score += holePts;
-          totalStrokes += strokes;
-          totalPar += curHole.par;
-          if (diff <= -1) ctx.achieve('royal-greens-golf:birdie');
-          if (score >= 1200) ctx.achieve('royal-greens-golf:score');
-          fx.burst(new THREE.Vector3(curHole.cup[0], 0.4, curHole.cup[1]), 0x39ff9a, 24);
-          Audio.sfx('cheer');
-          setBanner(`${label} (+${holePts})`, diff <= 0 ? '#39ff9a' : '#ffe448');
-
-          if (mode === 'tour') {
-            holeIdx++;
-            if (holeIdx >= HOLES.length) {
-              updateHud();
-              ctx.gameOver(score);
-              return;
-            }
-            setupHole();
-          } else if (mode === 'range') {
-            score += 150;
-            setupHole();
-          } else {
-            updateHud();
-            ctx.gameOver(score);
-            return;
-          }
+          if (finishHole()) return;
         } else if (speedH < 0.14 && ballPos.y <= gy + 0.02) {
           moving = false;
           ballVel.set(0, 0, 0);
           autoSelectClub();
           syncButtons();
+          if (mode === 'tour' && strokes >= curHole.par + 5) {
+            setBanner(`MAX ${strokes} · PICK UP`, '#ff7a2f');
+            if (finishHole()) return;
+          }
         }
       }
 

@@ -6,6 +6,7 @@ import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
+const SHOT_FLIGHT_TIME = 1.5;
 
 function basketballTexture() {
   return canvasTexture(256, 256, (g, w, h) => {
@@ -188,7 +189,7 @@ export function createNeonHoops(ctx) {
       Aim with <b>A/D</b> or <b>Mouse</b> · Hold & Release <b>Space / Click</b> near the green zone to drain shots!
     </div>
     <div style="position:fixed;bottom:68px;left:50%;transform:translateX(-50%);width:260px;height:18px;background:rgba(8,12,24,.9);border:2px solid #475569;border-radius:10px;overflow:hidden">
-      <div style="position:absolute;left:64%;width:18%;top:0;bottom:0;background:rgba(57,255,154,.38);border-left:2px solid #39ff9a;border-right:2px solid #39ff9a"></div>
+    <div style="position:absolute;left:60%;width:16%;top:0;bottom:0;background:rgba(57,255,154,.38);border-left:2px solid #39ff9a;border-right:2px solid #39ff9a"></div>
       <div id="nh-power" style="height:100%;width:0%;background:linear-gradient(90deg,#3ff6ff,#39ff9a,#ffe448,#ff3b52);transition:width .03s linear"></div>
     </div>
   `;
@@ -275,9 +276,10 @@ export function createNeonHoops(ctx) {
     const rimWorld = new THREE.Vector3(hoopGroup.position.x, RIM_Y, hoopGroup.position.z + RIM_Z_LOCAL);
     const dx = (rimWorld.x + aimX * 1.15) - startPos.x;
     const dz = rimWorld.z - startPos.z;
-    const pFactor = 0.62 + power * 0.56; // sweet spot ~0.72 power -> pFactor ~1.02
-    const flightT = 1.04;
-    vel.set(dx / flightT, (4.85 * pFactor) + (rimWorld.y - startPos.y) / flightT, (dz / flightT) * (0.94 + power * 0.14));
+    const flightT = SHOT_FLIGHT_TIME;
+    const powerError = power - 0.68;
+    const launchY = (rimWorld.y - startPos.y + 0.5 * 9.8 * flightT * flightT) / flightT;
+    vel.set(dx / flightT, launchY + powerError * 2.4, (dz / flightT) * (1 + powerError * 0.1));
     Audio.sfx('shoot');
     if (mode === '3pt') ballsLeft--;
   }
@@ -299,7 +301,11 @@ export function createNeonHoops(ctx) {
     resume() {},
     restart() { startSession(); updateHud(); },
     dispose() { ui.remove(); disposeTree(scene); },
-    qa: () => ({ id, score, level: 1, lives: mode === 'arcade' ? Math.ceil(timer) : ballsLeft, shotsFired, made, streak, bestStreak, mode, difficulty }),
+    qa: () => ({
+      id, score, level: 1, lives: mode === 'arcade' ? Math.ceil(timer) : ballsLeft,
+      shotsFired, made, streak, bestStreak, mode, difficulty, power, inFlight,
+      ball: ball.position.toArray(), callout: ui.querySelector('#nh-callout')?.textContent || '',
+    }),
     update(dt) {
       elapsed += dt;
       if (calloutTimer > 0) {
@@ -353,11 +359,13 @@ export function createNeonHoops(ctx) {
         }
         // Preview arc
         const rimWorld = new THREE.Vector3(hoopGroup.position.x, RIM_Y, hoopGroup.position.z + RIM_Z_LOCAL);
-        const pFactor = charging ? 0.62 + power * 0.56 : 1.02;
+        const previewPower = charging ? power : 0.68;
+        const powerError = previewPower - 0.68;
+        const launchY = (rimWorld.y - startPos.y + 0.5 * 9.8 * SHOT_FLIGHT_TIME * SHOT_FLIGHT_TIME) / SHOT_FLIGHT_TIME;
         const pVel = new THREE.Vector3(
-          ((rimWorld.x + aimX * 1.15) - startPos.x) / 1.04,
-          (4.85 * pFactor) + (rimWorld.y - startPos.y) / 1.04,
-          ((rimWorld.z - startPos.z) / 1.04) * (charging ? (0.94 + power * 0.14) : 1.02)
+          ((rimWorld.x + aimX * 1.15) - startPos.x) / SHOT_FLIGHT_TIME,
+          launchY + powerError * 2.4,
+          ((rimWorld.z - startPos.z) / SHOT_FLIGHT_TIME) * (1 + powerError * 0.1)
         );
         for (let i = 0; i < dots.length; i++) {
           const t = (i + 1) * 0.065;
@@ -370,39 +378,24 @@ export function createNeonHoops(ctx) {
         }
       } else {
         dots.forEach(d => { d.visible = false; });
-        const prevY = ball.position.y;
+        const prevX = ball.position.x, prevY = ball.position.y, prevZ = ball.position.z;
+        ball.position.x += vel.x * dt;
+        ball.position.y += vel.y * dt - 0.5 * 9.8 * dt * dt;
+        ball.position.z += vel.z * dt;
         vel.y -= 9.8 * dt;
-        ball.position.addScaledVector(vel, dt);
         ball.rotation.x -= dt * 9;
 
-        // Backboard collision
-        const bz = hoopGroup.position.z + 0.06;
-        if (ball.position.z - BALL_R < bz && ball.position.z > hoopGroup.position.z - 0.3 &&
-            Math.abs(ball.position.x - hoopGroup.position.x) < 1.15 &&
-            ball.position.y > 2.75 && ball.position.y < 4.15 && vel.z < 0) {
-          vel.z = -vel.z * 0.58;
-          ball.position.z = bz + BALL_R;
-          hitBoard = true;
-          Audio.sfx('hit');
-        }
-
-        // Rim collision & score check
         const rx = hoopGroup.position.x;
         const rz = hoopGroup.position.z + RIM_Z_LOCAL;
-        const horizDist = Math.hypot(ball.position.x - rx, ball.position.z - rz);
         const rimTolerance = difficulty === 'easy' ? 0.06 : 0.02;
+        const crossedRim = prevY >= RIM_Y && ball.position.y < RIM_Y && vel.y < 0;
+        const crossingT = crossedRim ? clamp((prevY - RIM_Y) / (prevY - ball.position.y), 0, 1) : 0;
+        const crossingX = prevX + (ball.position.x - prevX) * crossingT;
+        const crossingZ = prevZ + (ball.position.z - prevZ) * crossingT;
+        const crossingDist = Math.hypot(crossingX - rx, crossingZ - rz);
+        const scoreRadius = RIM_R - BALL_R * 0.55 + rimTolerance;
 
-        if (Math.abs(ball.position.y - RIM_Y) < BALL_R + 0.05 && horizDist > RIM_R - BALL_R * 0.55 && horizDist < RIM_R + BALL_R + 0.04) {
-          const nx = (ball.position.x - rx) / (horizDist || 1);
-          const nz = (ball.position.z - rz) / (horizDist || 1);
-          vel.x = vel.x * -0.45 + nx * 1.4;
-          vel.z = vel.z * -0.45 + nz * 1.4;
-          vel.y = Math.abs(vel.y) * 0.45 + 1.1;
-          hitRim = true;
-          Audio.sfx('hit');
-        }
-
-        if (!scoredThisShot && prevY >= RIM_Y && ball.position.y < RIM_Y && vel.y < 0 && horizDist < RIM_R + rimTolerance) {
+        if (!scoredThisShot && crossedRim && crossingDist < scoreRadius) {
           scoredThisShot = true;
           made++;
           streak++;
@@ -418,6 +411,29 @@ export function createNeonHoops(ctx) {
           Audio.sfx('cheer');
           fx.burst(new THREE.Vector3(rx, RIM_Y, rz), swish ? 0x39ff9a : 0xff7a2f, 22);
           setCallout(swish ? `SWISH! +${pts}` : hitBoard ? `BANK SHOT! +${pts}` : `SCORE! +${pts}`, swish ? '#39ff9a' : '#ffe448');
+        }
+
+        // Backboard collision
+        const bz = hoopGroup.position.z + 0.06;
+        if (!scoredThisShot && ball.position.z - BALL_R < bz && ball.position.z > hoopGroup.position.z - 0.3 &&
+            Math.abs(ball.position.x - hoopGroup.position.x) < 1.15 &&
+            ball.position.y > 2.75 && ball.position.y < 4.15 && vel.z < 0) {
+          vel.z = -vel.z * 0.58;
+          ball.position.z = bz + BALL_R;
+          hitBoard = true;
+          Audio.sfx('hit');
+        }
+
+        const horizDist = Math.hypot(ball.position.x - rx, ball.position.z - rz);
+        if (!scoredThisShot && Math.abs(ball.position.y - RIM_Y) < BALL_R + 0.05 &&
+            horizDist > RIM_R - BALL_R * 0.55 && horizDist < RIM_R + BALL_R + 0.04) {
+          const nx = (ball.position.x - rx) / (horizDist || 1);
+          const nz = (ball.position.z - rz) / (horizDist || 1);
+          vel.x = vel.x * -0.45 + nx * 1.4;
+          vel.z = vel.z * -0.45 + nz * 1.4;
+          vel.y = Math.abs(vel.y) * 0.45 + 1.1;
+          hitRim = true;
+          Audio.sfx('hit');
         }
 
         // Floor bounce / reset

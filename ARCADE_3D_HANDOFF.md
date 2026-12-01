@@ -7,6 +7,16 @@
 - **Certification Status**: **NOT PRODUCTION-CERTIFIED** — smoke/entry-exit QA (`tests/arcade3d-resort-qa.mjs`, `tests/arcade3d-milestone-qa.mjs`) passed for 30 cabinets, but deeper gameplay verification (complete game sessions, authentic scoring rules, AI behavior, multi-level depth across all 30 games, save v2 migration/corruption recovery, and independent certification matrix) is pending in Phases 12–17.
 - **Production Preservation**: `main` (`473797a`) and existing public deployment are preserved untouched.
 
+## 2026-12-01 Sports Gameplay & Wallet Reliability (Phase 12)
+
+- **Neon Hoops** (`arcade/js/games/neon_hoops.js`): Calibrated the charging window to the shot arc, use time-stable ballistic integration, resolve rim-plane crossings before rim deflection, and keep the power preview aligned with the actual trajectory. A controlled release now produces a repeatable swish and score.
+- **Royal Greens Golf** (`arcade/js/games/royal_greens_golf.js`): Added out-of-bounds stroke/penalty recovery and a per-hole pickup limit so a nine-hole tour can progress even after repeated misses. Hole results consistently update round totals and completion.
+- **Grand Slam Tennis** (`arcade/js/games/grand_slam_tennis.js`): Replaced the short game-count ending with a best-of-three match, six-game sets, win-by-two rules, 7-point tiebreaks, alternating tiebreak serves, set history, and explicit match win/loss state.
+- **Tickets, prizes & casino credits** (`arcade/js/core/save.js`, `arcade/js/main.js`, `arcade/js/lounge/games.js`, `arcade/js/lounge/main.js`): Validate ticket award/spend amounts, make game-over payouts idempotent, cap balances, keep redemptions atomic, cap fictional practice-credit balances/payouts, and notify players when browser storage fails instead of silently appearing to save.
+- **Targeted gameplay verification** (`tests/arcade3d-sports-qa.mjs`, `tests/lounge-credits-qa.mjs`): Exercised a scored basketball swish, charged golf drive and nine-hole tour completion, an actual tennis point, tiebreak serve order, full match completion, single-award behavior for repeated game-over callbacks, ticket/prize persistence after reload, and a casino slot wager with credit persistence after reload plus recovery from a corrupt jackpot field. The sports browser run also confirms clean launch/exit for the selected cabinets.
+- **Evidence**: `qa/gameplay-evidence/final/` (sports screenshots, completed-tour screenshot, QA reports, and `videos/sports-gameplay.webm` plus `credits/videos/lounge-credit-spin.webm`).
+- **Still pending**: The three sports games now have targeted gameplay coverage; deeper complete-session and scoring verification remains open for the rest of the 30-game catalog, alongside broader save migration/corruption and independent certification work. Branch remains **NOT PRODUCTION-CERTIFIED**.
+
 ## 2026-11-30 Grand Entertainment Resort Expansion (30 Games, Phases 6–10) (`arcade-3d`)
 
 - **Game 30 — Apex Grand Prix & Motorsport Pavilion (Phase 8)** (`arcade/js/games/apex_gp.js`, `arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/games/engine.js`, `arcade/js/data.js`):

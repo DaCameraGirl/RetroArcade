@@ -13,6 +13,12 @@ const position = new THREE.Vector3();
 const normal = new THREE.Vector3();
 const syncCam = () => { const b = $('lounge-cam-btn'); if (b) b.textContent = Save.settings.cam === 'third' ? '3RD PERSON (V)' : '1ST PERSON (V)'; };
 function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
+window.addEventListener('retroarcade3d:save-error', () => {
+  const message = 'PRACTICE CREDIT SAVE FAILED · this balance may not persist.';
+  $('lounge-status').textContent = message;
+  const line = document.querySelector('#lounge-status-line');
+  if (line) line.textContent = message;
+});
 function returnToArcade() { location.href = './' + (location.search || ''); }
 
 function boot() {

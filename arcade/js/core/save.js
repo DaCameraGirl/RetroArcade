@@ -2,6 +2,8 @@
 // hand-edited save never stops the arcade from booting.
 const KEY = 'retroarcade3d_v1';
 const SCHEMA_VERSION = 2;
+const MAX_TICKETS = 999999;
+const MAX_TICKETS_EARNED = 9999999;
 
 const DEFAULT = () => ({
   version: SCHEMA_VERSION,
@@ -82,7 +84,11 @@ let writeTimer = null;
 
 function persist() {
   clearTimeout(writeTimer);
-  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  } catch (error) {
+    window.dispatchEvent(new CustomEvent('retroarcade3d:save-error', { detail: { message: error.message } }));
+  }
   listeners.forEach(fn => fn(data));
 }
 
@@ -117,13 +123,28 @@ export const Save = {
   unlockAch(id) { if (data.ach[id]) return false; data.ach[id] = Date.now(); persist(); return true; },
   hasUnlock(id) { return !!data.gameUnlocks[id]; },
   unlockItem(id) { if (data.gameUnlocks[id]) return false; data.gameUnlocks[id] = Date.now(); persist(); return true; },
-  addTickets(n) { n = Math.max(0, Math.floor(n)); data.tickets += n; data.ticketsEarned += n; persist(); return n; },
-  spendTickets(n) { if (data.tickets < n) return false; data.tickets -= n; persist(); return true; },
+  addTickets(n) {
+    if (!Number.isSafeInteger(n) || n <= 0) return 0;
+    const awarded = Math.min(n, MAX_TICKETS - data.tickets, MAX_TICKETS_EARNED - data.ticketsEarned);
+    if (awarded <= 0) return 0;
+    data.tickets += awarded;
+    data.ticketsEarned += awarded;
+    persist();
+    return awarded;
+  },
+  spendTickets(n) {
+    if (!Number.isSafeInteger(n) || n < 0 || data.tickets < n) return false;
+    if (n === 0) return true;
+    data.tickets -= n;
+    persist();
+    return true;
+  },
   ownsPrize(id) { return data.prizes.includes(id); },
   addPrize(id) { if (!data.prizes.includes(id)) { data.prizes.push(id); persist(); } },
   redeemPrize(prize) {
-    if (!prize || this.ownsPrize(prize.id)) return false;
-    const cost = Math.max(0, Math.floor(prize.cost || 0));
+    if (!prize || typeof prize.id !== 'string' || !prize.id || this.ownsPrize(prize.id)) return false;
+    const cost = prize.cost ?? 0;
+    if (!Number.isSafeInteger(cost) || cost < 0) return false;
     if (data.tickets < cost) return false;
     data.tickets -= cost;
     data.prizes.push(prize.id);
@@ -132,13 +153,13 @@ export const Save = {
   },
   isDailyDone(date) { return !!data.dailyDone[date]; },
   completeDaily(date, reward) {
-    if (!date || data.dailyDone[date]) return 0;
+    if (!date || data.dailyDone[date] || !Number.isSafeInteger(reward) || reward < 0) return 0;
     data.dailyDone[date] = Date.now();
     return this.addTickets(reward);
   },
   isWeeklyDone(week) { return !!data.weeklyDone[week]; },
   completeWeekly(week, reward) {
-    if (!week || data.weeklyDone[week]) return 0;
+    if (!week || data.weeklyDone[week] || !Number.isSafeInteger(reward) || reward < 0) return 0;
     data.weeklyDone[week] = Date.now();
     return this.addTickets(reward);
   },
