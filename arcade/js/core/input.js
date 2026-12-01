@@ -80,7 +80,7 @@ function gamepadState() {
 export const Input = {
   stick, look, pointer,
   get enabled() { return enabled; },
-  set enabled(v) { enabled = v; if (!v) { held.clear(); edge.clear(); } },
+  set enabled(v) { enabled = v; if (!v) this.clear(); },
   down(action) {
     if (!enabled) return false;
     if (touchHeld.has(action)) return true;

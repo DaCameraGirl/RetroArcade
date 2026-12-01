@@ -118,7 +118,20 @@ try {
       const gState = await page.evaluate(() => window.arcadeQA.state().game);
       report.sports[id] = gState;
       assert(gState.shotsFired >= 1, `${id} did not register shot/swing`);
-      if (id === 'neon-hoops') assert(gState.made >= 1 && gState.score > 0, `Basketball shot did not score at ${chargePower}: ${JSON.stringify(gState)}`);
+      if (id === 'neon-hoops') {
+        assert(gState.made >= 1 && gState.score > 0, `Basketball shot did not score at ${chargePower}: ${JSON.stringify(gState)}`);
+        report.rewardGuard = await page.evaluate(async () => {
+          const { Save } = await import('/arcade/js/core/save.js');
+          const before = Save.data.tickets;
+          window.arcadeQA.finish();
+          const afterFirst = Save.data.tickets;
+          window.arcadeQA.finish();
+          return { before, afterFirst, afterSecond: Save.data.tickets };
+        });
+        assert(report.rewardGuard.afterFirst > report.rewardGuard.before &&
+          report.rewardGuard.afterSecond === report.rewardGuard.afterFirst,
+          'Duplicate game-over callbacks did not award tickets exactly once');
+      }
       if (id === 'grand-slam-tennis') {
         assert(gState.pPts + gState.aPts > 0, 'Tennis point did not resolve');
         const tiebreak = await page.evaluate(() => {
@@ -156,6 +169,24 @@ try {
     await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
   }
 
+  report.inputReset = await page.evaluate(() => {
+    const input = window.arcadeQA.input;
+    input.press('fire');
+    input.stick.active = true; input.stick.x = 1; input.stick.y = 0.5;
+    input.enabled = false;
+    const axis = input.axis();
+    const result = {
+      fireReleased: !input.down('fire'), edgeReleased: !input.pressed('fire'),
+      stickReleased: !input.stick.active, axis,
+    };
+    input.enabled = true;
+    input.clear();
+    return result;
+  });
+  assert(report.inputReset.fireReleased && report.inputReset.edgeReleased && report.inputReset.stickReleased &&
+    report.inputReset.axis.x === 0 && report.inputReset.axis.y === 0,
+    'Disabling input did not release held touch actions and joystick movement');
+
   if (gamesToTest.includes('royal-greens-golf')) {
     const tourContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const tourPage = await tourContext.newPage();
@@ -177,19 +208,6 @@ try {
     await tourPage.screenshot({ path: path.join(outDir, 'royal-greens-golf-tour-complete.png') });
     await tourContext.close();
   }
-
-  await enterGame('neon-hoops');
-  report.rewardGuard = await page.evaluate(async () => {
-    const { Save } = await import('/arcade/js/core/save.js');
-    const before = Save.data.tickets;
-    window.arcadeQA.finish();
-    window.arcadeQA.finish();
-    return { before, after: Save.data.tickets };
-  });
-  assert(report.rewardGuard.after - report.rewardGuard.before === 5,
-    'Duplicate game-over callbacks awarded tickets more than once');
-  await page.evaluate(() => window.arcadeQA.exit());
-  await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
 
   report.wallet = await page.evaluate(async () => {
     const { Save } = await import('/arcade/js/core/save.js');

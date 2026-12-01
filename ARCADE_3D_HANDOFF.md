@@ -23,6 +23,12 @@
 - **Targeted visual verification**: Browser-launched the lobby and Neon Hoops with no reported browser errors; the focused basketball shot still scored 275 points. Lobby screenshot: `qa/gameplay-evidence/final/arcade-lobby.png`.
 - **Still pending**: End-to-end gameplay and responsive-control verification across the remaining catalog and broader visual polish/certification work. Branch remains **NOT PRODUCTION-CERTIFIED**.
 
+## 2026-12-01 Touch Input Reset Reliability (Phase 14)
+
+- **Input lifecycle** (`arcade/js/core/input.js`): Disabling the shared input map now clears held and edge-triggered actions from touch and keyboard as well as the analog touch stick and pointer state, preventing a held mobile control from sticking across pauses/transitions.
+- **Targeted regression check** (`tests/arcade3d-sports-qa.mjs`): Verified disabling input releases a held touch action, pending press edge, and joystick axis; the same browser run retained the Neon Hoops 275-point swish, idempotent rewards, and wallet reload persistence.
+- **Still pending**: Full touch-device gesture/control verification and complete gameplay coverage of the remaining catalog. Branch remains **NOT PRODUCTION-CERTIFIED**.
+
 ## 2026-11-30 Grand Entertainment Resort Expansion (30 Games, Phases 6–10) (`arcade-3d`)
 
 - **Game 30 — Apex Grand Prix & Motorsport Pavilion (Phase 8)** (`arcade/js/games/apex_gp.js`, `arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/games/engine.js`, `arcade/js/data.js`):
