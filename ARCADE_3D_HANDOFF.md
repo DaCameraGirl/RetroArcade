@@ -17,6 +17,12 @@
 - **Evidence**: `qa/gameplay-evidence/final/` (sports screenshots, completed-tour screenshot, QA reports, and `videos/sports-gameplay.webm` plus `credits/videos/lounge-credit-spin.webm`).
 - **Still pending**: The three sports games now have targeted gameplay coverage; deeper complete-session and scoring verification remains open for the rest of the 30-game catalog, alongside broader save migration/corruption and independent certification work. Branch remains **NOT PRODUCTION-CERTIFIED**.
 
+## 2026-12-01 Animated Cabinet Visuals (Phase 13)
+
+- **CRT and controls** (`arcade/js/lobby/cabinet.js`, `arcade/js/lobby/room.js`): Drive the existing cabinet CRT shader with room time for gently moving scanlines and low-amplitude phosphor flicker; animate button-cap emissive output alongside the joystick and attract screens.
+- **Targeted visual verification**: Browser-launched the lobby and Neon Hoops with no reported browser errors; the focused basketball shot still scored 275 points. Lobby screenshot: `qa/gameplay-evidence/final/arcade-lobby.png`.
+- **Still pending**: End-to-end gameplay and responsive-control verification across the remaining catalog and broader visual polish/certification work. Branch remains **NOT PRODUCTION-CERTIFIED**.
+
 ## 2026-11-30 Grand Entertainment Resort Expansion (30 Games, Phases 6–10) (`arcade-3d`)
 
 - **Game 30 — Apex Grand Prix & Motorsport Pavilion (Phase 8)** (`arcade/js/games/apex_gp.js`, `arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/games/engine.js`, `arcade/js/data.js`):

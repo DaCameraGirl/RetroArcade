@@ -84,6 +84,7 @@ try {
   await page.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-start').disabled, undefined, { timeout: 30000 });
   await page.locator('#boot-start').dispatchEvent('click');
   await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
+  await page.screenshot({ path: path.join(outDir, 'arcade-lobby.png') });
 
   // Test cabinet entry, update, exit, and optionally the full catalog.
   for (const id of gamesToTest) {
@@ -177,15 +178,8 @@ try {
     await tourContext.close();
   }
 
-  const rewardContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const rewardPage = await rewardContext.newPage();
-  await rewardPage.goto(`${base}/arcade/?qa=1`, { waitUntil: 'domcontentloaded' });
-  await rewardPage.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-start').disabled, undefined, { timeout: 30000 });
-  await rewardPage.locator('#boot-start').dispatchEvent('click');
-  await rewardPage.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
-  await rewardPage.evaluate(() => window.arcadeQA.enter('neon-hoops'));
-  await rewardPage.waitForFunction(() => window.arcadeQA.state().game?.id === 'neon-hoops', undefined, { timeout: 12000 });
-  report.rewardGuard = await rewardPage.evaluate(async () => {
+  await enterGame('neon-hoops');
+  report.rewardGuard = await page.evaluate(async () => {
     const { Save } = await import('/arcade/js/core/save.js');
     const before = Save.data.tickets;
     window.arcadeQA.finish();
@@ -194,7 +188,8 @@ try {
   });
   assert(report.rewardGuard.after - report.rewardGuard.before === 5,
     'Duplicate game-over callbacks awarded tickets more than once');
-  await rewardContext.close();
+  await page.evaluate(() => window.arcadeQA.exit());
+  await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
 
   report.wallet = await page.evaluate(async () => {
     const { Save } = await import('/arcade/js/core/save.js');

@@ -560,6 +560,10 @@ export function createRoom() {
       // Subtle animated joystick & video monitor wall.
       cabinets.forEach((c, i) => {
         c.stick.rotation.z = Math.sin(time * 2.4 + i) * .12;
+        c.screenMat.uniforms.time.value = time;
+        c.buttons.forEach((button, j) => {
+          button.material.emissiveIntensity = .35 + .12 * (.5 + .5 * Math.sin(time * 2.2 + i * .7 + j * 2.1));
+        });
       });
       const vTick = Math.floor(time * 8);
       if (vTick !== lastVideo) {

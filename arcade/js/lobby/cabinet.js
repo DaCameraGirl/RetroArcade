@@ -31,10 +31,11 @@ export function screenMaterial(map) {
         if (sy > open + 0.002) { gl_FragColor = vec4(0.0,0.0,0.0,1.0); return; }
         vec3 c = texture2D(map, uv).rgb;
         if (isRT > 0.5) c = aces(c * 1.05);
-        float scan = 0.78 + 0.22*sin(uv.y*lines*6.2831);
+        float scan = 0.78 + 0.22*sin((uv.y*lines+time*0.5)*6.2831);
         float mask = 0.92 + 0.08*sin(uv.x*lines*1.333*6.2831*0.5);
         vec2 v = uv*(1.0-uv.yx); float vig = pow(max(v.x*v.y*16.0,0.0), 0.22);
-        c = c*scan*mask*vig*glow;
+        float flicker = 0.99 + 0.01*sin(time*20.0);
+        c = c*scan*mask*vig*glow*flicker;
         c += vec3(0.02,0.03,0.04)*vig; // phosphor floor
         c += (1.0-open)*vec3(0.8,0.9,1.0)*band; // line flash
         c *= band;
