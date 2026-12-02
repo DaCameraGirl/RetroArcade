@@ -16,7 +16,9 @@
 - **Gameplay**: Neon Hoops scored a 275-point swish and verified one-time ticket payout; Royal Greens completed a nine-hole tour at 34 strokes against par 34; Grand Slam resolved a point, verified tiebreak scoring/serve order, and completed a best-of-three match.
 - **Existing safeguards**: Touch input reset and wallet award/spend/reload checks passed unchanged.
 - **Evidence**: `qa/gameplay-evidence/final/sports-qa-report.json`, `qa/gameplay-evidence/final/sports-transition-qa-report.json`, and the focused sports screenshots. The previously verified 30-cabinet report remains preserved and was not rerun.
-- **Production preservation**: No production casino, wallet implementation, or public-preview changes were made. PR #1 remains subject to the existing owner release-approval process; merge and deployment were not performed.
+- **Release**: PR #1 was approved, merged to `main` as `c0b7ebfe7cd9c054ddcc3e874a0bd68f2aabce7c`, and deployed successfully through GitHub Pages workflow run `46912041770`.
+- **Live verification**: The existing RetroArcade landing page and the new `/arcade/` route both return HTTP 200. The landing page retains the casino entry and now links to the 3D arcade.
+- **Preservation**: Casino game mechanics and wallet implementation were not changed. The existing landing page received the approved 3D-arcade entry and Pulse counters/launch tracking; the previously verified 30-cabinet report remains preserved.
 
 ## Current Synchronization & Certification Status (Phase 11)
 
