@@ -183,9 +183,10 @@ try {
 
   await enterGame('spore-runner');
   const before = (await state()).game;
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(240);
-  await page.keyboard.up('ArrowUp');
+  await page.evaluate(() => window.arcadeQA.input.press('up'));
+  await page.waitForFunction(previous => window.arcadeQA.state().game?.score > previous,
+    before.score, { timeout: 10000 });
+  await page.evaluate(() => window.arcadeQA.input.release('up'));
   const moved = (await state()).game;
   assert(moved.score >= 10 && moved.remaining < before.remaining, 'A real maze movement did not collect and score a pellet');
   const ticketsBefore = await page.evaluate(async () => (await import('/arcade/js/core/save.js')).Save.data.tickets);
@@ -227,6 +228,27 @@ try {
   assert(restarted.level === 1 && restarted.score === 0 && restarted.lives === 3 && restarted.state === 'playing',
     `Restart retained stale Spore Runner progression: ${JSON.stringify(restarted)}`);
   report.sporeRunner.restart = { level: restarted.level, score: restarted.score, lives: restarted.lives };
+
+  for (let life = 0; life < 3; life++) {
+    assert(await page.evaluate(() => window.arcadeQA.sporeHurt()), `Life ${life + 1} loss was rejected`);
+    if (life < 2) {
+      await page.waitForFunction(() => window.arcadeQA.state().game?.invuln <= 0, undefined, { timeout: 10000 });
+    }
+  }
+  try {
+    await page.waitForFunction(() => window.arcadeQA.state().game?.lives === 0 &&
+      !document.querySelector('#modal').classList.contains('hidden'), undefined, { timeout: 10000 });
+  } catch (error) {
+    const modal = await page.locator('#modal').evaluate(element => ({
+      hidden: element.classList.contains('hidden'),
+      text: document.querySelector('#modal-box').innerText,
+    }));
+    throw new Error(`${error.message}; state=${JSON.stringify(await state())}; modal=${JSON.stringify(modal)}`);
+  }
+  const gameOver = (await state()).game;
+  assert(gameOver.lives === 0 && (await state()).mode === 'playing', `Spore Runner did not reach its game-over flow`);
+  report.sporeRunner.gameOver = { lives: gameOver.lives, state: gameOver.state };
+  await dismissGameOver();
   assert(errors.length === 0, `Browser errors occurred: ${errors.join('\n')}`);
   await fs.writeFile(path.join(outDir, 'gameplay-repair-report.json'), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));

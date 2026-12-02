@@ -312,6 +312,7 @@ function boot() {
       golfHole: () => game?.qaFinishHole?.(),
       bowlingRoll: pinfall => game?.qaRoll?.(pinfall) ?? false,
       sporeComplete: () => game?.qaCompleteBoard?.() ?? false,
+      sporeHurt: () => game?.qaHurt?.() ?? false,
       restart: () => game?.restart?.(),
       hammer: () => game?.qaHammer?.(), barrel: () => game?.qaBarrel?.(), girderFloor: fl => game?.qaSetFloor?.(fl), doomLevel: lv => game?.qaSetLevel?.(lv), doomBoss: () => game?.qaSpawnBoss?.(),
     };

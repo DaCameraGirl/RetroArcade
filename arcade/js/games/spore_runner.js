@@ -403,11 +403,16 @@ export function createSporeRunner(ctx) {
       }
       return state === 'levelcomplete';
     },
+    qaHurt() {
+      if (state !== 'playing') return false;
+      hurt();
+      return true;
+    },
     qa() {
       return {
         id: 'spore-runner', score, lives, level, state,
         enemies: beetles.filter(b => b.active && !b.eaten).length,
-        remaining, fruitVisible: fruit.visible, chompAngle, shotsFired: 0, bullets: 0,
+        remaining, fruitVisible: fruit.visible, chompAngle, invuln, shotsFired: 0, bullets: 0,
         player: firefly.position.toArray(), elapsed: time, power,
         mapSignature: [...map].map(cell => cell ? '1' : '0').join(''),
         camera: { aspect: camera.aspect, fov: camera.fov, position: camera.position.toArray() },

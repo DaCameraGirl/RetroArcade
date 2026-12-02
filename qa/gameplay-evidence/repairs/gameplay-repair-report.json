@@ -42,6 +42,10 @@
       "level": 1,
       "score": 0,
       "lives": 3
+    },
+    "gameOver": {
+      "lives": 0,
+      "state": "paused"
     }
   },
   "errors": []
