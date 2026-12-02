@@ -1,0 +1,156 @@
+{
+  "cabinets": {
+    "spore-runner": {
+      "id": "spore-runner",
+      "level": 1,
+      "score": 0
+    },
+    "brick-blitz": {
+      "id": "brick-blitz",
+      "level": 1,
+      "score": 0
+    },
+    "rock-drift": {
+      "id": "rock-drift",
+      "level": 1,
+      "score": 0
+    },
+    "orbit-siege": {
+      "id": "orbit-siege",
+      "level": 1,
+      "score": 0
+    },
+    "swarm-strike": {
+      "id": "swarm-strike",
+      "level": 1,
+      "score": 0
+    },
+    "sky-shield": {
+      "id": "sky-shield",
+      "level": 1,
+      "score": 0
+    },
+    "critter-crossing": {
+      "id": "critter-crossing",
+      "level": 1,
+      "score": 0
+    },
+    "garden-wyrm": {
+      "id": "garden-wyrm",
+      "level": 1,
+      "score": 0
+    },
+    "pyramid-pogo": {
+      "id": "pyramid-pogo",
+      "level": 1,
+      "score": 100
+    },
+    "burrow-blaster": {
+      "id": "burrow-blaster",
+      "level": 1,
+      "score": 0
+    },
+    "girder-gauntlet": {
+      "id": "girder-gauntlet",
+      "level": 1,
+      "score": 0
+    },
+    "feather-fury": {
+      "id": "feather-fury",
+      "level": 1,
+      "score": 0
+    },
+    "sky-joust": {
+      "id": "sky-joust",
+      "level": 2,
+      "score": 0
+    },
+    "garden-of-doom": {
+      "id": "garden-of-doom",
+      "level": 1,
+      "score": 0
+    },
+    "whack-a-bot": {
+      "id": "whack-a-bot",
+      "level": 1,
+      "score": 0
+    },
+    "neon-pool": {
+      "id": "neon-pool",
+      "level": 1,
+      "score": 0
+    },
+    "neon-pong": {
+      "id": "neon-pong",
+      "level": 1,
+      "score": 0
+    },
+    "neon-air-hockey": {
+      "id": "neon-air-hockey",
+      "level": 1,
+      "score": 0
+    },
+    "cosmic-pinball": {
+      "id": "cosmic-pinball",
+      "level": 1,
+      "score": 0
+    },
+    "skee-roll-blitz": {
+      "id": "skee-roll-blitz",
+      "level": 1,
+      "score": 0
+    },
+    "claw-crane-mania": {
+      "id": "claw-crane-mania",
+      "level": 1,
+      "score": 0
+    },
+    "turbo-drift-gp": {
+      "id": "turbo-drift-gp",
+      "level": 1,
+      "score": 5
+    },
+    "rhythm-beatdown": {
+      "id": "rhythm-beatdown",
+      "level": 1,
+      "score": 0
+    },
+    "target-gallery": {
+      "id": "target-gallery",
+      "level": 1,
+      "score": 0
+    },
+    "neon-bowling": {
+      "id": "neon-bowling",
+      "level": 1,
+      "score": 0
+    },
+    "neon-shuffleboard": {
+      "id": "neon-shuffleboard",
+      "level": 1,
+      "score": 0
+    },
+    "neon-hoops": {
+      "id": "neon-hoops",
+      "level": 1,
+      "score": 0
+    },
+    "royal-greens-golf": {
+      "id": "royal-greens-golf",
+      "level": 1,
+      "score": 0
+    },
+    "grand-slam-tennis": {
+      "id": "grand-slam-tennis",
+      "level": 1,
+      "score": 0
+    },
+    "apex-gp": {
+      "id": "apex-gp",
+      "level": 1,
+      "score": 0
+    }
+  },
+  "sessionEnds": 30,
+  "errors": []
+}

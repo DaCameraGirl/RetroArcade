@@ -2,8 +2,8 @@
   "cabinets": {
     "spore-runner": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1214
+      "fps": 20,
+      "geometries": 1215
     },
     "brick-blitz": {
       "ok": true,
@@ -12,12 +12,12 @@
     },
     "rock-drift": {
       "ok": true,
-      "fps": 22,
+      "fps": 24,
       "geometries": 1301
     },
     "orbit-siege": {
       "ok": true,
-      "fps": 20,
+      "fps": 21,
       "geometries": 1305
     },
     "swarm-strike": {
@@ -37,118 +37,118 @@
     },
     "garden-wyrm": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1455
+      "fps": 21,
+      "geometries": 1489
     },
     "pyramid-pogo": {
       "ok": true,
       "fps": 20,
-      "geometries": 1304
+      "geometries": 1338
     },
     "burrow-blaster": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1427
+      "fps": 22,
+      "geometries": 1461
     },
     "girder-gauntlet": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1465
+      "fps": 21,
+      "geometries": 1499
     },
     "feather-fury": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1457
+      "fps": 21,
+      "geometries": 1491
     },
     "sky-joust": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1504
+      "fps": 21,
+      "geometries": 1619
     },
     "garden-of-doom": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1603
+      "fps": 21,
+      "geometries": 1637
     },
     "whack-a-bot": {
       "ok": true,
       "fps": 20,
-      "geometries": 1414
+      "geometries": 1448
     },
     "neon-pool": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1458
+      "fps": 21,
+      "geometries": 1492
     },
     "neon-pong": {
       "ok": true,
       "fps": 20,
-      "geometries": 1439
+      "geometries": 1473
     },
     "neon-air-hockey": {
       "ok": true,
       "fps": 20,
-      "geometries": 1431
+      "geometries": 1465
     },
     "cosmic-pinball": {
       "ok": true,
       "fps": 20,
-      "geometries": 1415
+      "geometries": 1449
     },
     "skee-roll-blitz": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1416
+      "fps": 21,
+      "geometries": 1450
     },
     "claw-crane-mania": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1424
+      "fps": 21,
+      "geometries": 1458
     },
     "turbo-drift-gp": {
       "ok": true,
       "fps": 20,
-      "geometries": 1410
+      "geometries": 1444
     },
     "rhythm-beatdown": {
       "ok": true,
       "fps": 20,
-      "geometries": 1410
+      "geometries": 1444
     },
     "target-gallery": {
       "ok": true,
       "fps": 20,
-      "geometries": 1412
+      "geometries": 1446
     },
     "neon-bowling": {
       "ok": true,
       "fps": 20,
-      "geometries": 1435
+      "geometries": 1469
     },
     "neon-shuffleboard": {
       "ok": true,
       "fps": 20,
-      "geometries": 1412
+      "geometries": 1446
     },
     "neon-hoops": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1448
+      "fps": 21,
+      "geometries": 1482
     },
     "royal-greens-golf": {
       "ok": true,
       "fps": 20,
-      "geometries": 1423
+      "geometries": 1462
     },
     "grand-slam-tennis": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1429
+      "fps": 21,
+      "geometries": 1463
     },
     "apex-gp": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1408
+      "fps": 21,
+      "geometries": 1442
     }
   },
   "phases": {
@@ -162,11 +162,11 @@
       "shotsFired": 1,
       "bullets": 0,
       "player": [
-        0.3071307295757363,
+        0.3163878398208614,
         0.21,
-        -0.9951302223770169
+        0.5843359538338113
       ],
-      "elapsed": 0.8735000000000003
+      "elapsed": 1.5698999999999077
     },
     "billiards": {
       "id": "neon-pool",
@@ -193,8 +193,8 @@
         {
           "id": 0,
           "active": true,
-          "x": 0.35278023991465957,
-          "z": 2.4930145097012715
+          "x": 0.33539510508783515,
+          "z": 2.6566081185936885
         },
         {
           "id": 1,
@@ -259,11 +259,11 @@
       "remainingStripes": 1,
       "bullets": 0,
       "player": [
-        0.35278023991465957,
+        0.33539510508783515,
         0.155,
-        2.4930145097012715
+        2.6566081185936885
       ],
-      "elapsed": 0.65
+      "elapsed": 0.6332999999999301
     },
     "motorsport": {
       "id": "apex-gp",
@@ -276,11 +276,11 @@
       "camMode": "cockpit",
       "shotsFired": 0,
       "player": [
-        0.0265527032205169,
+        0.22994208681157616,
         0.04,
-        40.200195856780056
+        39.91349171626635
       ],
-      "elapsed": 0.6168000000000465
+      "elapsed": 1.523500000000117
     },
     "resort": {
       "posBowl": [

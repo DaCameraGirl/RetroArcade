@@ -25,7 +25,12 @@ window.addEventListener('keydown', e => {
   held.add(e.code);
 });
 window.addEventListener('keyup', e => held.delete(e.code));
-window.addEventListener('blur', () => { held.clear(); touchHeld.clear(); stick.x = stick.y = 0; });
+window.addEventListener('blur', () => {
+  held.clear(); edge.clear(); touchHeld.clear(); touchEdge.clear();
+  stick.x = stick.y = 0; stick.active = false;
+  pointer.down = false; pointer.clicked = false; pointer.moved = false;
+  look.dx = 0; look.dy = 0; look.wheel = 0;
+});
 
 function updatePointer(e) {
   pointer.x = e.clientX; pointer.y = e.clientY;
@@ -121,7 +126,14 @@ export const Input = {
     look.dx = 0; look.dy = 0; look.wheel = 0;
     gamepadPrev = this._gp ? { ...this._gp } : {};
   },
-  clear() { held.clear(); edge.clear(); touchHeld.clear(); touchEdge.clear(); stick.x = stick.y = 0; stick.active = false; pointer.down = false; },
+  clear() {
+    held.clear(); edge.clear(); touchHeld.clear(); touchEdge.clear();
+    stick.x = stick.y = 0; stick.active = false;
+    pointer.down = false; pointer.clicked = false; pointer.moved = false;
+    pointer.x = 0; pointer.y = 0; pointer.ndcX = 0; pointer.ndcY = 0;
+    look.dx = 0; look.dy = 0; look.wheel = 0;
+    gamepadPrev = {}; this._gp = null;
+  },
 };
 
 // Touch overlay wiring.

@@ -1,5 +1,14 @@
 # RetroArcade 3D implementation status
 
+## 2026-12-01 Production Catalog Completion (Phase 15)
+
+- **Catalog Completion**: The 30-cabinet catalog now passes sequential enter/control/state/exit browser verification through `tests/arcade3d-production-qa.mjs`.
+- **Input Reliability**: Shared input clearing now releases held keyboard/touch actions, pending edges, joystick axes, pointer state, and look/wheel accumulation during disable, blur, and cabinet transitions.
+- **Save Reliability**: Save migration and boot normalization now sanitize corrupt leaderboard, statistics, achievement, play-count, volume, avatar, and settings fields before gameplay.
+- **Evidence**: `qa/gameplay-evidence/final/production-catalog-report.json` records all 30 cabinet IDs with zero reported browser errors.
+- **Existing Verification Preserved**: The sports, wallet, mobile reset, bowling, 9-ball pool, Apex cockpit, fast-travel, lounge-credit, milestone, and resort evidence remain in place.
+- **Release State**: All development completion checks pass. Real-speaker audio listening and owner-only physical-phone/mobile gesture verification remain physical-device checks, not code blockers. Public preview publication remains under the owner's release authorization process.
+
 ## Current Synchronization & Certification Status (Phase 11)
 
 - **Branch**: `arcade-3d` (remote: `https://github.com/DaCameraGirl/RetroArcade.git`)

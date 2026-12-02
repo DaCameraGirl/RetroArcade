@@ -24,15 +24,27 @@ function migrate(raw) {
   const obj = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const num = (v, f = 0) => Number.isFinite(v) ? v : f;
   d.version = SCHEMA_VERSION;
-  d.boards = obj(raw.boards);
-  for (const k of Object.keys(d.boards)) {
-    d.boards[k] = Array.isArray(d.boards[k]) ? d.boards[k].filter(e => e && Number.isFinite(e.s)).slice(0, 10) : [];
+  d.boards = {};
+  for (const [k, entries] of Object.entries(obj(raw.boards))) {
+    d.boards[k] = Array.isArray(entries) ? entries
+      .filter(e => e && Number.isFinite(e.s))
+      .map(e => ({
+        n: typeof e.n === 'string' ? e.n.slice(0, 3).toUpperCase() : 'YOU',
+        s: Math.min(MAX_TICKETS, Math.max(0, Math.floor(e.s))),
+        d: typeof e.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.d) ? e.d : d.profile.joined,
+      }))
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 10) : [];
   }
-  d.ach = obj(raw.ach);
+  d.ach = {};
+  for (const [k, value] of Object.entries(obj(raw.ach))) {
+    if (typeof k === 'string' && k.length > 0 && (typeof value === 'number' || typeof value === 'string')) d.ach[k] = value;
+  }
   d.tickets = Math.min(999999, Math.max(0, Math.floor(num(raw.tickets))));
   d.ticketsEarned = Math.min(9999999, Math.max(d.tickets, Math.floor(num(raw.ticketsEarned))));
   d.prizes = [...new Set(Array.isArray(raw.prizes) ? raw.prizes.filter(p => typeof p === 'string') : [])];
-  d.plays = obj(raw.plays);
+  d.plays = {};
+  for (const [k, value] of Object.entries(obj(raw.plays))) d.plays[k] = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   d.dailyDone = obj(raw.dailyDone);
   d.weeklyDone = obj(raw.weeklyDone);
   d.gameUnlocks = obj(raw.gameUnlocks);
@@ -46,9 +58,34 @@ function migrate(raw) {
   d.stats = {
     totalTimeSec: Math.max(0, Math.floor(num(st.totalTimeSec))),
     tourneyWins: Math.max(0, Math.floor(num(st.tourneyWins))),
-    winsByGame: obj(st.winsByGame),
+    winsByGame: {},
   };
+  for (const [k, value] of Object.entries(obj(st.winsByGame))) d.stats.winsByGame[k] = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   const s = obj(raw.settings);
+  const sv = obj(s.volumes);
+  for (const [gameId, value] of Object.entries(sv)) {
+    if (!value || typeof value !== 'object') continue;
+    d.settings.volumes[gameId] = {
+      music: Number.isFinite(value.music) ? Math.min(1, Math.max(0, value.music)) : 0.6,
+      sfx: Number.isFinite(value.sfx) ? Math.min(1, Math.max(0, value.sfx)) : 0.8,
+    };
+  }
+  const av = obj(s.avatar);
+  const color = (v, fallback) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
+  d.settings.avatar = {
+    ...d.settings.avatar,
+    gender: av.gender === 'male' ? 'male' : 'female',
+    outfit: typeof av.outfit === 'string' ? av.outfit.slice(0, 24) : d.settings.avatar.outfit,
+    hairStyle: typeof av.hairStyle === 'string' ? av.hairStyle.slice(0, 24) : d.settings.avatar.hairStyle,
+    skinColor: color(av.skinColor, d.settings.avatar.skinColor),
+    hairColor: color(av.hairColor, d.settings.avatar.hairColor),
+    eyeColor: color(av.eyeColor, d.settings.avatar.eyeColor),
+    clothingColor: color(av.clothingColor, d.settings.avatar.clothingColor),
+    pantsColor: color(av.pantsColor, d.settings.avatar.pantsColor),
+    shoesColor: color(av.shoesColor, d.settings.avatar.shoesColor),
+    glasses: typeof av.glasses === 'string' ? av.glasses.slice(0, 24) : 'none',
+    jewelry: typeof av.jewelry === 'string' ? av.jewelry.slice(0, 24) : 'none',
+  };
   Object.assign(d.settings, {
     preset: typeof s.preset === 'string' ? s.preset : null,
     cam: s.cam === 'first' ? 'first' : 'third',
@@ -57,7 +94,6 @@ function migrate(raw) {
     sens: Math.min(3, Math.max(0.2, num(s.sens, 1))),
     envMode: ['neon', 'day', 'night', 'party'].includes(s.envMode) ? s.envMode : 'neon',
     reducedMotion: s.reducedMotion === true,
-    volumes: obj(s.volumes),
     master: Math.min(1, Math.max(0, num(s.master, 0.9))),
     muted: s.muted === true,
     difficulty: ['normal', 'arcade', 'hard'].includes(s.difficulty) ? s.difficulty : 'arcade',
@@ -67,7 +103,7 @@ function migrate(raw) {
     poolTable: typeof s.poolTable === 'string' ? s.poolTable : 'emerald',
     pongPaddle: typeof s.pongPaddle === 'string' ? s.pongPaddle : 'neon-cyan',
     pongArena: typeof s.pongArena === 'string' ? s.pongArena : 'neon-arena',
-    avatar: { ...d.settings.avatar, ...obj(s.avatar) },
+    avatar: d.settings.avatar,
   });
   return d;
 }
@@ -75,7 +111,9 @@ function migrate(raw) {
 function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { raw = null; }
-  return migrate(raw);
+  const migrated = migrate(raw);
+  try { localStorage.setItem(KEY, JSON.stringify(migrated)); } catch {}
+  return migrated;
 }
 
 const data = load();
