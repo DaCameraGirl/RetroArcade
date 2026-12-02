@@ -1,0 +1,48 @@
+{
+  "bowling": {
+    "pinsetterInputLock": {
+      "shotsFired": 0,
+      "recordedRolls": 1
+    },
+    "inputDeliveries": {
+      "shotsFired": 3,
+      "recordedRolls": 3,
+      "mobileAspect": 0.46208530805687204
+    },
+    "perfectGame": {
+      "rolls": 12,
+      "pinfall": 300,
+      "over": true
+    },
+    "sparesAndTenthFrame": {
+      "rolls": 21,
+      "pinfall": 150,
+      "over": true
+    }
+  },
+  "sporeRunner": {
+    "completion": {
+      "level": 1,
+      "scoreBefore": 10,
+      "scoreAfter": 1200,
+      "ticketsAwarded": 7
+    },
+    "progression": {
+      "level": 2,
+      "remaining": 82,
+      "distinctLayout": true
+    },
+    "mobileBounds": {
+      "minX": -0.8821830919348262,
+      "maxX": 0.8821830919348262,
+      "minY": -0.20052603690455303,
+      "maxY": 0.1965322774768479
+    },
+    "restart": {
+      "level": 1,
+      "score": 0,
+      "lives": 3
+    }
+  },
+  "errors": []
+}

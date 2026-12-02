@@ -310,6 +310,9 @@ function boot() {
       exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),
       tennisPoint: winner => game?.qaAwardPoint?.(winner),
       golfHole: () => game?.qaFinishHole?.(),
+      bowlingRoll: pinfall => game?.qaRoll?.(pinfall) ?? false,
+      sporeComplete: () => game?.qaCompleteBoard?.() ?? false,
+      restart: () => game?.restart?.(),
       hammer: () => game?.qaHammer?.(), barrel: () => game?.qaBarrel?.(), girderFloor: fl => game?.qaSetFloor?.(fl), doomLevel: lv => game?.qaSetLevel?.(lv), doomBoss: () => game?.qaSpawnBoss?.(),
     };
     requestAnimationFrame(frame);

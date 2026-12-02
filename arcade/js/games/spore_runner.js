@@ -146,8 +146,26 @@ export function createSporeRunner(ctx) {
     portal.rotation.y = Math.PI / 2; portal.position.set(sx * 6.55, .36, 0); scene.add(portal);
   }
 
-  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 60);
-  camera.position.set(0, 10.6, 10.2); camera.lookAt(0, 0, 0);
+  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
+  const cameraElevation = THREE.MathUtils.degToRad(48);
+  function fitBoard(width = innerWidth, height = innerHeight) {
+    const aspect = width / height;
+    const verticalSafeArea = .78;
+    const horizontalSafeArea = .92;
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const boardWidth = W * TILE + .9;
+    const boardDepth = H * TILE * Math.sin(cameraElevation) + 1.1;
+    const distance = Math.max(
+      boardWidth / (2 * tanHalfFov * aspect * horizontalSafeArea),
+      boardDepth / (2 * tanHalfFov * verticalSafeArea),
+    );
+    camera.aspect = aspect;
+    camera.position.set(0, Math.sin(cameraElevation) * distance, Math.cos(cameraElevation) * distance);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+  }
+  fitBoard();
+  const removeResizeListener = ctx.renderer.onResize?.((width, height) => fitBoard(width, height));
   const fx = new Fx(scene, ctx.renderer.preset.particles, 450);
 
   // Articulated chomping yellow Pac-hero.
@@ -214,7 +232,7 @@ export function createSporeRunner(ctx) {
   }
   function build() {
     removeLevel(); generation++; const currentGeneration = generation;
-    map = maze(1984 + level * 307); x = 7; y = 9; dirName = 'right'; power = 0; chain = 0; moveClock = 0; bugClock = 0;
+    map = maze(1984 + level * 307); x = 7; y = 9; dirName = 'right'; power = 0; chain = 0; moveClock = 0; bugClock = 0; invuln = 0;
     // BFS from spawn (7, 9) so every pellet is guaranteed reachable
     const reachable = new Set([idx(x, y)]);
     const bfs = [[x, y]];
@@ -266,6 +284,7 @@ export function createSporeRunner(ctx) {
     return dist > 5 ? { x, y } : { x: bug.scatter[0], y: bug.scatter[1] };
   }
   function pickup() {
+    if (state !== 'playing') return;
     const slot = pelletSlots.get(idx(x, y)); if (!slot) return;
     pelletSlots.delete(idx(x, y)); remaining--;
     place(slot.part.mesh, slot.i, x, y, .001); slot.part.mesh.instanceMatrix.needsUpdate = true;
@@ -326,7 +345,10 @@ export function createSporeRunner(ctx) {
     if (direction && moveClock <= 0) {
       const n = neighbors(map, x, y).find(n => n.d === direction);
       if (n) {
-        dirName = direction; x = n.x; y = n.y; moveClock = .13 - Math.min(.04, level * .006); pickup(); collision();
+        dirName = direction; x = n.x; y = n.y; moveClock = .13 - Math.min(.04, level * .006); pickup();
+        if (state !== 'playing') return;
+        collision();
+        if (state !== 'playing') return;
         if (fruit.visible && x === 7 && y === 5) { fruit.visible = false; fruitNext = time + 18; score += 500; Audio.sfx('pickup'); fx.burst(fruit.position, 0xff4062, 24); ctx.hud({ score }); }
       }
     }
@@ -368,8 +390,31 @@ export function createSporeRunner(ctx) {
   return { id: 'spore-runner', title: 'SPORE RUNNER', scene, camera,
     start() { state = 'playing'; Save.countPlay('spore-runner'); ctx.achieve('spore-runner:play'); build(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
-    restart() { hideOverlay(); score = 0; lives = 3; level = 1; state = 'playing'; build(); },
-    dispose() { disposed = true; hideOverlay(); overlay.remove(); fx.dispose(); removeLevel(); scene.remove(firefly); floor.geometry.dispose(); wallGeo.dispose(); capGeo.dispose(); },
-    qa() { return { id: 'spore-runner', score, lives, level, state, enemies: beetles.filter(b => b.active && !b.eaten).length, remaining, fruitVisible: fruit.visible, chompAngle, shotsFired: 0, bullets: 0, player: firefly.position.toArray(), elapsed: time, power }; },
+    restart() { hideOverlay(); score = 0; lives = 3; level = 1; time = 0; levelCompleteTimer = 0; state = 'playing'; build(); },
+    dispose() { disposed = true; removeResizeListener?.(); hideOverlay(); overlay.remove(); fx.dispose(); removeLevel(); scene.remove(firefly); floor.geometry.dispose(); wallGeo.dispose(); capGeo.dispose(); },
+    qaCompleteBoard() {
+      if (state !== 'playing') return false;
+      for (const cell of [...pelletSlots.keys()]) {
+        if (state !== 'playing') break;
+        x = cell % W;
+        y = Math.floor(cell / W);
+        firefly.position.copy(pos(x, y));
+        pickup();
+      }
+      return state === 'levelcomplete';
+    },
+    qa() {
+      return {
+        id: 'spore-runner', score, lives, level, state,
+        enemies: beetles.filter(b => b.active && !b.eaten).length,
+        remaining, fruitVisible: fruit.visible, chompAngle, shotsFired: 0, bullets: 0,
+        player: firefly.position.toArray(), elapsed: time, power,
+        mapSignature: [...map].map(cell => cell ? '1' : '0').join(''),
+        camera: { aspect: camera.aspect, fov: camera.fov, position: camera.position.toArray() },
+        boardCorners: [[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]].map(([gx, gy]) =>
+          pos(gx, gy).project(camera).toArray(),
+        ),
+      };
+    },
   };
 }

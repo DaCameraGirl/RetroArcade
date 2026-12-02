@@ -128,6 +128,11 @@ export function createNeonBowling(ctx) {
   const baseCamPos = new THREE.Vector3(0, 2.35, 8.2);
   camera.position.copy(baseCamPos);
   camera.lookAt(0, 0.35, -3.5);
+  const removeResizeListener = ctx.renderer.onResize?.((width, height) => {
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    layoutBowlingOverlay(width);
+  });
 
   // Luxury bowling hall floor & walls
   const floor = new THREE.Mesh(
@@ -228,6 +233,17 @@ export function createNeonBowling(ctx) {
   overlay.id = 'bowling-overlay';
   overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(63,246,255,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
   document.body.appendChild(overlay);
+  function layoutBowlingOverlay(width = innerWidth) {
+    const compact = width <= 600;
+    overlay.style.top = compact ? '56px' : '';
+    overlay.style.bottom = compact ? 'auto' : '16px';
+    overlay.style.width = compact ? 'min(96vw, 680px)' : '';
+    overlay.style.minWidth = compact ? '0' : 'min(94vw,680px)';
+    overlay.style.maxHeight = compact ? '38vh' : '';
+    overlay.style.overflowY = compact ? 'auto' : '';
+    overlay.style.padding = compact ? '8px' : '10px 14px';
+  }
+  layoutBowlingOverlay();
 
   let mode = 'vs-ai'; // 'solo' | 'vs-ai' | '2p' | 'tournament' | 'practice'
   let aiDiff = 'medium';
@@ -237,6 +253,7 @@ export function createNeonBowling(ctx) {
   let aimX = 0, aimAngle = 0;
   let charging = false, power = 0.78, powerDir = 1;
   let rolling = false, rollTimer = 0, pinsetterTimer = 0;
+  let throwArmed = true;
   let bx = 0, bz = 5.6, vx = 0, vz = 0;
   let pins = [];
   let players = [];
@@ -281,6 +298,7 @@ export function createNeonBowling(ctx) {
     bz = 5.6;
     vx = vz = 0;
     charging = false;
+    throwArmed = !Input.down('fire') && !Input.pointer.down;
     ballMat.color.setHex(BALL_WEIGHTS[weightIdx].color);
   }
 
@@ -396,6 +414,7 @@ export function createNeonBowling(ctx) {
   function launchBall(customAimX, customAngle, customPower, customSpin) {
     if (rolling || over || pinsetterTimer > 0) return;
     rolling = true;
+    throwArmed = false;
     rollTimer = 0;
     shotsFired++;
     const bw = BALL_WEIGHTS[weightIdx];
@@ -568,13 +587,16 @@ export function createNeonBowling(ctx) {
       aimAngle = clamp(aimX * -0.06, -0.14, 0.14);
       bx = aimX;
 
-      if (Input.down('fire') || Input.pointer.down) {
+      const fireDown = Input.down('fire') || Input.pointer.down;
+      if (!fireDown) throwArmed = true;
+      if (throwArmed && fireDown) {
         charging = true;
         power = clamp(power + powerDir * dt * 0.85, 0.42, 1.0);
         if (power >= 1.0) powerDir = -1;
         if (power <= 0.42) powerDir = 1;
-      } else if (charging || Input.pressed('fire') || Input.pointer.clicked) {
+      } else if (throwArmed && (charging || Input.pressed('fire') || Input.pointer.clicked)) {
         charging = false;
+        throwArmed = false;
         launchBall();
       }
       aimArrow.visible = true;
@@ -673,7 +695,7 @@ export function createNeonBowling(ctx) {
     pause() { paused = true; overlay.style.display = 'none'; },
     resume() { paused = false; overlay.style.display = 'block'; },
     restart() { reset(); },
-    dispose() { overlay.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { removeResizeListener?.(); overlay.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       return {
         id,
@@ -683,10 +705,29 @@ export function createNeonBowling(ctx) {
         level: currentFrame + 1,
         mode,
         shotsFired,
+        rolling,
+        over,
+        currentFrame,
+        rollInFrame,
+        pinsetterTimer,
+        rolls: players[0]?.rolls.slice() || [],
+        cameraAspect: camera.aspect,
         bullets: 0,
         player: [bx, 0.21, bz],
         elapsed,
       };
+    },
+    qaRoll(pinfall) {
+      if (!Number.isInteger(pinfall) || pinfall < 0 || pinfall > standingBeforeRoll ||
+        rolling || over || pinsetterTimer > 0 || players[activePlayer]?.isAI) return false;
+      let remaining = pinfall;
+      for (const pin of pins) {
+        if (pin.down || remaining === 0) continue;
+        pin.down = true;
+        remaining--;
+      }
+      finishRoll();
+      return true;
     },
   };
 }

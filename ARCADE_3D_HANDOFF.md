@@ -1,5 +1,14 @@
 # RetroArcade 3D implementation status
 
+## 2026-12-02 Owner Gameplay Acceptance Repairs
+
+- **Branch/base**: `repair/gameplay-acceptance-2026-12`, based on released `main` checkpoint `99ccfda`. Public release remains unchanged.
+- **Championship Bowling** (`arcade/js/games/neon_bowling.js`): Added a per-delivery input arming latch. A released/held keyboard, mouse, or touch action cannot retrigger a second ball after the rack reset; inputs during pinsetter evaluation are discarded. The game camera now tracks viewport aspect changes, and portrait layout moves the control panel clear of touch actions. Focused acceptance checks verified one delivery per input, portrait touch input, a 300-pin perfect game, 150-pin spare scoring, tenth-frame fill balls, and match completion.
+- **Spore Runner** (`arcade/js/games/spore_runner.js`): Stop processing the movement/collision portion of a tick as soon as the last pellet enters the level-complete state, preventing an end-of-board collision from replacing progression with game over. Added responsive camera framing with a lower-screen safe area for touch controls, resize handling, and a clean timer reset on restart. The existing deterministic seeded maze generation produced distinct level 1/2 layouts in acceptance.
+- **Focused gameplay QA** (`tests/arcade3d-gameplay-repair-qa.mjs`, `npm run test:gameplay-repair`): Exercises real bowling keyboard/mouse/touch deliveries and the pinsetter lock, then frame/scoring/game-over paths; plays and scores a Spore Runner move, completes a board, checks bonus tickets and next-board progression, verifies portrait safe bounds, and restarts.
+- **Evidence**: `qa/gameplay-evidence/repairs/` (bowling mobile delivery/tenth frame, Spore Runner completion/mobile screenshots, acceptance JSON, and `videos/gameplay-repair-acceptance.webm`). Browser errors: 0.
+- **Scope**: No other cabinet was changed because the owner-provided gameplay defects and existing repository evidence did not identify another concrete failing mechanic; previously recorded catalog and sports results remain preserved and were not rerun. Broader release authorization is still separate from this repair.
+
 ## 2026-12-01 Production Catalog Completion (Phase 15)
 
 - **Catalog Completion**: The 30-cabinet catalog now passes sequential enter/control/state/exit browser verification through `tests/arcade3d-production-qa.mjs`.
