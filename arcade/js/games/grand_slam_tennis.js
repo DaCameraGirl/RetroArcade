@@ -1,0 +1,460 @@
+import * as THREE from 'three';
+import { Input } from '../core/input.js';
+import { Audio } from '../core/audio.js';
+import { Fx } from '../core/fx.js';
+import { canvasTexture, disposeTree } from '../core/assets.js';
+
+const clamp = THREE.MathUtils.clamp;
+const POINTS = ['0', '15', '30', '40'];
+
+function tennisCourtTexture() {
+  return canvasTexture(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#144234';
+    g.fillRect(0, 0, w, h);
+    // Blue inner court
+    g.fillStyle = '#1a56b8';
+    g.fillRect(w * 0.14, h * 0.08, w * 0.72, h * 0.84);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 8;
+    // Doubles & singles lines
+    g.strokeRect(w * 0.14, h * 0.08, w * 0.72, h * 0.84);
+    g.strokeRect(w * 0.21, h * 0.08, w * 0.58, h * 0.84);
+    // Service lines & center line
+    g.beginPath();
+    g.moveTo(w * 0.21, h * 0.28); g.lineTo(w * 0.79, h * 0.28);
+    g.moveTo(w * 0.21, h * 0.72); g.lineTo(w * 0.79, h * 0.72);
+    g.moveTo(w * 0.5, h * 0.28); g.lineTo(w * 0.5, h * 0.72);
+    g.moveTo(w * 0.5, h * 0.08); g.lineTo(w * 0.5, h * 0.11);
+    g.moveTo(w * 0.5, h * 0.89); g.lineTo(w * 0.5, h * 0.92);
+    g.stroke();
+  });
+}
+
+function buildTennisPlayer(shirtColor, visorColor) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.85, 10), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55 }));
+  body.position.y = 0.9;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.5 }));
+  head.position.y = 1.52;
+  g.add(head);
+  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), new THREE.MeshStandardMaterial({ color: visorColor }));
+  visor.position.y = 1.62;
+  g.add(visor);
+  for (const sx of [-0.12, 0.12]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+    leg.position.set(sx, 0.28, 0);
+    g.add(leg);
+  }
+  const armGroup = new THREE.Group();
+  armGroup.position.set(0.32, 1.15, 0);
+  g.add(armGroup);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+  handle.rotation.x = Math.PI / 2;
+  handle.position.set(0, 0, -0.22);
+  armGroup.add(handle);
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 8, 18), new THREE.MeshStandardMaterial({ color: visorColor, metalness: 0.5 }));
+  frame.position.set(0, 0, -0.58);
+  armGroup.add(frame);
+  g.userData.arm = armGroup;
+  return g;
+}
+
+export function createGrandSlamTennis(ctx) {
+  const id = 'grand-slam-tennis';
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0b1628');
+  scene.fog = new THREE.Fog('#0b1628', 24, 65);
+  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x162436, 1.9));
+  const sun = new THREE.DirectionalLight(0xfffbeb, 2.1);
+  sun.position.set(8, 18, 10);
+  scene.add(sun);
+
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 100);
+  camera.position.set(0, 6.2, 14.5);
+  camera.lookAt(0, 0.8, 0);
+
+  const fx = new Fx(scene, ctx.renderer.preset.particles, 240);
+
+  // Court surface
+  const courtW = 14, courtL = 24;
+  const court = new THREE.Mesh(
+    new THREE.PlaneGeometry(courtW, courtL),
+    new THREE.MeshStandardMaterial({ map: tennisCourtTexture(), roughness: 0.62 })
+  );
+  court.rotation.x = -Math.PI / 2;
+  scene.add(court);
+
+  // Stadium seating & umpire chair
+  for (const sx of [-1, 1]) {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.2, 26), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
+    stand.position.set(sx * 9.5, 1.1, 0);
+    scene.add(stand);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 26), new THREE.MeshBasicMaterial({ color: sx < 0 ? 0x39ff9a : 0xffe448 }));
+    rail.position.set(sx * 8.2, 2.25, 0);
+    scene.add(rail);
+  }
+  const umpireChair = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.2, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+  umpireChair.position.set(-5.6, 1.1, 0);
+  scene.add(umpireChair);
+
+  // Net
+  const net = new THREE.Mesh(
+    new THREE.BoxGeometry(10.8, 0.92, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72, wireframe: false })
+  );
+  net.position.set(0, 0.46, 0);
+  scene.add(net);
+  const netTape = new THREE.Mesh(new THREE.BoxGeometry(10.85, 0.08, 0.1), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  netTape.position.set(0, 0.92, 0);
+  scene.add(netTape);
+
+  // Players
+  const playerMesh = buildTennisPlayer(0x2563eb, 0x39ff9a);
+  const aiMesh = buildTennisPlayer(0xe11d48, 0xffe448);
+  aiMesh.rotation.y = Math.PI;
+  scene.add(playerMesh);
+  scene.add(aiMesh);
+
+  // Ball & shadow
+  const BALL_R = 0.11;
+  const ball = new THREE.Mesh(
+    new THREE.SphereGeometry(BALL_R, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd4ff2a, emissive: 0x3a4d00, roughness: 0.4 })
+  );
+  scene.add(ball);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38 }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  scene.add(shadow);
+
+  // UI Overlay
+  const ui = document.createElement('div');
+  ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
+  ui.innerHTML = `
+    <div style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;background:rgba(10,18,34,.9);padding:6px 12px;border-radius:12px;border:1px solid rgba(255,228,72,.45);align-items:center;font-size:12px">
+      <button data-gt="mode:match" style="background:#ffe448;color:#0f172a;border:none;border-radius:6px;padding:4px 9px;font-weight:800;cursor:pointer">FULL MATCH</button>
+      <button data-gt="mode:practice" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer">PRACTICE</button>
+      <span style="opacity:.4">|</span>
+      <button data-gt="diff" style="background:#0f172a;color:#39ff9a;border:1px solid #39ff9a;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer">AI: EASY</button>
+    </div>
+    <div id="gt-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
+    <div id="gt-tut" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:rgba(10,18,34,.9);border:1px solid #ffe448;border-radius:10px;padding:8px 14px;font-size:13px">
+      Move: <b>WASD / Arrows</b> · Serve / Forehand: <b>Space / Click</b> · Lob: <b>X</b>
+    </div>
+  `;
+  document.body.appendChild(ui);
+
+  let mode = 'match', difficulty = 'easy';
+  let score = 0, shotsFired = 0, pPts = 0, aPts = 0, pGames = 0, aGames = 0, pSets = 0, aSets = 0, rally = 0;
+  const setScores = [];
+  let serving = true, server = 'player', inPlay = false, bounceCount = 0, lastHitter = 'player';
+  let calloutTimer = 0, pSwing = 0, aSwing = 0, netPulse = 0, tiePoints = 0, tieStartServer = 'player';
+  let matchComplete = false, matchWon = false;
+  const pPos = new THREE.Vector3(0, 0, 9.2);
+  const aPos = new THREE.Vector3(0, 0, -9.2);
+  const ballPos = new THREE.Vector3(0, 1.2, 8.6);
+  const ballVel = new THREE.Vector3();
+
+  function setCallout(text, color = '#ffe448') {
+    const el = ui.querySelector('#gt-callout');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = color;
+    el.style.opacity = '1';
+    calloutTimer = 1.4;
+  }
+
+  function formatTennisScore() {
+    if (mode === 'match' && pGames === 6 && aGames === 6) return `TIEBREAK ${pPts}-${aPts}`;
+    if (pPts >= 3 && aPts >= 3) {
+      if (pPts === aPts) return 'DEUCE';
+      return pPts > aPts ? 'AD IN' : 'AD OUT';
+    }
+    return `${POINTS[pPts]} - ${POINTS[aPts]}`;
+  }
+
+  function resetPoint() {
+    inPlay = false;
+    serving = true;
+    bounceCount = 0;
+    rally = 0;
+    pPos.set(server === 'player' ? 1.2 : 0, 0, 9.2);
+    aPos.set(server === 'ai' ? -1.2 : 0, 0, -9.2);
+    ballPos.set(pPos.x, 1.3, pPos.z - 0.5);
+    ballVel.set(0, 0, 0);
+    if (server === 'ai' && mode === 'match') {
+      setTimeout(() => {
+        if (!inPlay && serving && server === 'ai') serveBall('ai');
+      }, 650);
+    }
+  }
+
+  function startSession() {
+    score = 0; shotsFired = 0; pPts = 0; aPts = 0; pGames = 0; aGames = 0; pSets = 0; aSets = 0;
+    tiePoints = 0; tieStartServer = 'player'; matchComplete = false; matchWon = false;
+    setScores.length = 0;
+    server = 'player';
+    resetPoint();
+    ui.querySelectorAll('[data-gt^="mode:"]').forEach(b => {
+      const m = b.dataset.gt.split(':')[1];
+      b.style.background = m === mode ? '#ffe448' : '#1e293b';
+      b.style.color = m === mode ? '#0f172a' : '#fff';
+    });
+    const dBtn = ui.querySelector('[data-gt="diff"]');
+    if (dBtn) dBtn.textContent = `AI: ${difficulty.toUpperCase()}`;
+  }
+
+  ui.addEventListener('click', e => {
+    const btn = e.target.closest('[data-gt]');
+    if (!btn) return;
+    e.stopPropagation();
+    const act = btn.dataset.gt;
+    if (act.startsWith('mode:')) {
+      mode = act.split(':')[1];
+      startSession();
+    } else if (act === 'diff') {
+      difficulty = difficulty === 'easy' ? 'medium' : difficulty === 'medium' ? 'hard' : 'easy';
+      startSession();
+    }
+    Audio.sfx('select');
+  });
+
+  function serveBall(who) {
+    serving = false;
+    inPlay = true;
+    bounceCount = 0;
+    lastHitter = who;
+    const tut = ui.querySelector('#gt-tut');
+    if (tut) tut.style.display = 'none';
+    if (who === 'player') {
+      shotsFired++;
+      pSwing = 1;
+      ballPos.set(pPos.x, 1.9, pPos.z - 0.5);
+      ballVel.set(-pPos.x * 0.45 + Input.axis().x * 2.2, 3.6, -15.5);
+      setCallout('SERVE!', '#39ff9a');
+    } else {
+      aSwing = 1;
+      ballPos.set(aPos.x, 1.9, aPos.z + 0.5);
+      const spd = difficulty === 'easy' ? 12.5 : difficulty === 'medium' ? 14.5 : 16.5;
+      ballVel.set(-aPos.x * 0.4, 3.8, spd);
+    }
+    Audio.sfx('hit');
+  }
+
+  function awardPoint(winner) {
+    inPlay = false;
+    if (winner === 'player') {
+      pPts++;
+      score += 150 + rally * 25;
+      Audio.sfx('cheer');
+      setCallout('POINT PLAYER!', '#39ff9a');
+      fx.burst(ballPos.clone(), 0x39ff9a, 18);
+    } else {
+      aPts++;
+      Audio.sfx('lose');
+      setCallout('POINT OPPONENT', '#ff4fd8');
+    }
+
+    if (mode === 'match') {
+      const tiebreak = pGames === 6 && aGames === 6;
+      if (tiebreak) {
+        tiePoints++;
+        if (pPts >= 7 && pPts - aPts >= 2) {
+          finishSet('player', true);
+          return;
+        }
+        if (aPts >= 7 && aPts - pPts >= 2) {
+          finishSet('ai', true);
+          return;
+        }
+        const serveChanges = Math.floor((tiePoints + 1) / 2);
+        server = serveChanges % 2 ? (tieStartServer === 'player' ? 'ai' : 'player') : tieStartServer;
+      } else if (pPts >= 4 && pPts - aPts >= 2) {
+        pGames++;
+        pPts = 0; aPts = 0;
+        score += 400;
+        server = server === 'player' ? 'ai' : 'player';
+        setCallout('GAME PLAYER!', '#ffe448');
+        if (pGames >= 6 && pGames - aGames >= 2) {
+          finishSet('player');
+          return;
+        }
+        if (pGames === 6 && aGames === 6) { tieStartServer = server; tiePoints = 0; }
+      } else if (aPts >= 4 && aPts - pPts >= 2) {
+        aGames++;
+        pPts = 0; aPts = 0;
+        server = server === 'player' ? 'ai' : 'player';
+        setCallout('GAME OPPONENT', '#ff4fd8');
+        if (aGames >= 6 && aGames - pGames >= 2) {
+          finishSet('ai');
+          return;
+        }
+        if (pGames === 6 && aGames === 6) { tieStartServer = server; tiePoints = 0; }
+      }
+    }
+    resetPoint();
+  }
+
+  function finishSet(winner, tiebreak = false) {
+    if (tiebreak) {
+      if (winner === 'player') pGames = 7;
+      else aGames = 7;
+      server = tieStartServer;
+    }
+    setScores.push([pGames, aGames]);
+    if (winner === 'player') pSets++;
+    else aSets++;
+    setCallout(winner === 'player' ? `SET PLAYER · ${pSets}-${aSets}` : `SET OPPONENT · ${pSets}-${aSets}`, winner === 'player' ? '#39ff9a' : '#ff4fd8');
+    if (pSets === 2 || aSets === 2) {
+      matchComplete = true;
+      matchWon = pSets === 2;
+      if (matchWon) {
+        score += 600;
+        ctx.achieve('grand-slam-tennis:win');
+      }
+      if (score >= 1400) ctx.achieve('grand-slam-tennis:score');
+      updateHud();
+      ctx.gameOver(score);
+      return;
+    }
+    pGames = 0; aGames = 0; pPts = 0; aPts = 0; tiePoints = 0;
+    resetPoint();
+  }
+
+  function updateHud() {
+    ctx.hud({
+      score,
+      level: mode === 'match' ? `SETS ${pSets}-${aSets}` : 'PRACTICE',
+      lives: mode === 'practice' ? `RALLY ${rally}` : `SET ${pGames}-${aGames} · ${formatTennisScore()}`,
+      extra: `AI ${difficulty.toUpperCase()}`,
+    });
+  }
+
+  return {
+    id, scene, camera,
+    start() { startSession(); updateHud(); },
+    pause() {},
+    resume() {},
+    restart() { startSession(); updateHud(); },
+    dispose() { ui.remove(); disposeTree(scene); },
+    qaAwardPoint: awardPoint,
+    qa: () => ({ id, score, level: pSets + aSets + 1, pSets, aSets, pGames, aGames, setScores: setScores.map(set => [...set]), pPts, aPts, tiePoints, server, shotsFired, rally, mode, difficulty, matchComplete, matchWon }),
+    update(dt) {
+      if (calloutTimer > 0) {
+        calloutTimer -= dt;
+        if (calloutTimer <= 0) {
+          const el = ui.querySelector('#gt-callout');
+          if (el) el.style.opacity = '0';
+        }
+      }
+      if (pSwing > 0) { pSwing = Math.max(0, pSwing - dt * 5); playerMesh.userData.arm.rotation.x = -Math.sin(pSwing * Math.PI) * 1.4; }
+      if (aSwing > 0) { aSwing = Math.max(0, aSwing - dt * 5); aiMesh.userData.arm.rotation.x = -Math.sin(aSwing * Math.PI) * 1.4; }
+      if (netPulse > 0) { netPulse = Math.max(0, netPulse - dt * 4); net.scale.z = 1 + Math.sin(netPulse * 12) * 0.5; }
+
+      // Player movement
+      const ax = Input.axis();
+      pPos.x = clamp(pPos.x + ax.x * dt * 7.2, -5.2, 5.2);
+      pPos.z = clamp(pPos.z + ax.y * dt * 6.0, 1.4, 11.2);
+      playerMesh.position.copy(pPos);
+
+      const swingPressed = Input.pressed('fire') || Input.pointer.down;
+      const lobPressed = Input.pressed('special');
+
+      if (serving && server === 'player') {
+        ballPos.set(pPos.x + 0.3, 1.35 + Math.sin(performance.now() * 0.005) * 0.08, pPos.z - 0.5);
+        if (swingPressed || lobPressed) serveBall('player');
+      } else if (inPlay) {
+        // AI movement
+        const aiSpeed = difficulty === 'easy' ? 4.4 : difficulty === 'medium' ? 6.2 : 8.2;
+        const targetX = ballVel.z < 0 ? clamp(ballPos.x, -4.6, 4.6) : 0;
+        aPos.x += clamp(targetX - aPos.x, -aiSpeed * dt, aiSpeed * dt);
+        aPos.z = clamp(aPos.z + ((ballVel.z < 0 && ballPos.z > -7 ? -7.5 : -9.2) - aPos.z) * dt * 2.5, -11.2, -1.4);
+        aiMesh.position.copy(aPos);
+
+        // Ball flight
+        ballVel.y -= 11.5 * dt;
+        ballPos.addScaledVector(ballVel, dt);
+
+        // Court bounce
+        if (ballPos.y <= BALL_R) {
+          ballPos.y = BALL_R;
+          ballVel.y = Math.abs(ballVel.y) * 0.78;
+          bounceCount++;
+          Audio.sfx('hit');
+
+          const inBounds = Math.abs(ballPos.x) <= 4.3 && Math.abs(ballPos.z) <= 10.6;
+          if (bounceCount === 1 && !inBounds) {
+            awardPoint(lastHitter === 'player' ? 'ai' : 'player');
+            return;
+          }
+          if (bounceCount >= 2) {
+            awardPoint(ballPos.z > 0 ? 'ai' : 'player');
+            return;
+          }
+        }
+
+        // Net collision
+        if (Math.abs(ballPos.z) < 0.18 && ballPos.y < 0.96 && Math.abs(ballPos.x) < 5.4) {
+          netPulse = 1;
+          ballVel.z = -ballVel.z * 0.35;
+          ballVel.y *= 0.4;
+          Audio.sfx('hit');
+        }
+
+        // Player racket hit
+        if (ballVel.z > 0 && ballPos.distanceTo(new THREE.Vector3(pPos.x, 1.0, pPos.z)) < 1.55) {
+          if (swingPressed || lobPressed || difficulty === 'easy') {
+            if (swingPressed || lobPressed) {
+              pSwing = 1;
+              shotsFired++;
+              rally++;
+              score += 35;
+              lastHitter = 'player';
+              bounceCount = 0;
+              const isLob = lobPressed;
+              const isSmash = ballPos.y > 1.7 && pPos.z < 5.0;
+              const aimDir = ax.x * 3.8 + (Math.random() - 0.5) * 0.8;
+              ballVel.set(
+                clamp(aimDir, -4.5, 4.5),
+                isLob ? 8.2 : isSmash ? 2.2 : 5.2,
+                isLob ? -11.5 : isSmash ? -18.5 : -14.8
+              );
+              Audio.sfx('hit');
+              fx.burst(ballPos.clone(), 0xffe448, 8);
+              if (isSmash) setCallout('SMASH!', '#ffe448');
+              else if (isLob) setCallout('LOB!', '#3ff6ff');
+            }
+          }
+        }
+
+        // AI racket hit
+        if (ballVel.z < 0 && ballPos.distanceTo(new THREE.Vector3(aPos.x, 1.0, aPos.z)) < 1.55) {
+          aSwing = 1;
+          lastHitter = 'ai';
+          bounceCount = 0;
+          const returnSpeed = difficulty === 'easy' ? 11.8 : difficulty === 'medium' ? 14.0 : 16.4;
+          ballVel.set(
+            clamp((Math.random() - 0.5) * 6.5 - aPos.x * 0.3, -4.2, 4.2),
+            5.0,
+            returnSpeed
+          );
+          Audio.sfx('hit');
+        }
+
+        // Out of arena reset
+        if (Math.abs(ballPos.z) > 13.5 || Math.abs(ballPos.x) > 8.0) {
+          awardPoint(lastHitter === 'player' ? 'ai' : 'player');
+          return;
+        }
+      }
+
+      ball.position.copy(ballPos);
+      shadow.position.set(ballPos.x, 0.02, ballPos.z);
+      camera.position.lerp(new THREE.Vector3(pPos.x * 0.45, 6.0, 14.4), clamp(dt * 4, 0, 1));
+      camera.lookAt(pPos.x * 0.25, 0.8, -1.0);
+      fx.update(dt);
+      updateHud();
+    },
+  };
+}

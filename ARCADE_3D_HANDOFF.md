@@ -1,0 +1,193 @@
+# RetroArcade 3D implementation status
+
+## 2026-12-01 Production Catalog Completion (Phase 15)
+
+- **Catalog Completion**: The 30-cabinet catalog now passes sequential enter/control/state/exit browser verification through `tests/arcade3d-production-qa.mjs`.
+- **Input Reliability**: Shared input clearing now releases held keyboard/touch actions, pending edges, joystick axes, pointer state, and look/wheel accumulation during disable, blur, and cabinet transitions.
+- **Save Reliability**: Save migration and boot normalization now sanitize corrupt leaderboard, statistics, achievement, play-count, volume, avatar, and settings fields before gameplay.
+- **Evidence**: `qa/gameplay-evidence/final/production-catalog-report.json` records all 30 cabinet IDs with zero reported browser errors.
+- **Existing Verification Preserved**: The sports, wallet, mobile reset, bowling, 9-ball pool, Apex cockpit, fast-travel, lounge-credit, milestone, and resort evidence remain in place.
+- **Release State**: All development completion checks pass. Real-speaker audio listening and owner-only physical-phone/mobile gesture verification remain physical-device checks, not code blockers. Public preview publication remains under the owner's release authorization process.
+
+## 2026-12-02 Focused Sports Release Gate (Phase 16)
+
+- **Scope**: Completed focused browser QA for Neon Hoops, Royal Greens Golf, and Grand Slam Tennis only; no new cabinets or full-catalog retest.
+- **Transitions**: All three cabinets entered and exited with zero reported browser errors. The test now dismisses the actual initials/game-over UI before continuing between games, avoiding a stale modal blocking the next cabinet.
+- **Gameplay**: Neon Hoops scored a 275-point swish and verified one-time ticket payout; Royal Greens completed a nine-hole tour at 34 strokes against par 34; Grand Slam resolved a point, verified tiebreak scoring/serve order, and completed a best-of-three match.
+- **Existing safeguards**: Touch input reset and wallet award/spend/reload checks passed unchanged.
+- **Evidence**: `qa/gameplay-evidence/final/sports-qa-report.json`, `qa/gameplay-evidence/final/sports-transition-qa-report.json`, and the focused sports screenshots. The previously verified 30-cabinet report remains preserved and was not rerun.
+- **Production preservation**: No production casino, wallet implementation, or public-preview changes were made. PR #1 remains subject to the existing owner release-approval process; merge and deployment were not performed.
+
+## Current Synchronization & Certification Status (Phase 11)
+
+- **Branch**: `arcade-3d` (remote: `https://github.com/DaCameraGirl/RetroArcade.git`)
+- **Base Commit Verified**: `fae8a8d` (*Add Game 30 (Apex Grand Prix) and Phases 6-10 Grand Resort Expansion*)
+- **Certification Status**: **NOT PRODUCTION-CERTIFIED** — smoke/entry-exit QA (`tests/arcade3d-resort-qa.mjs`, `tests/arcade3d-milestone-qa.mjs`) passed for 30 cabinets, but deeper gameplay verification (complete game sessions, authentic scoring rules, AI behavior, multi-level depth across all 30 games, save v2 migration/corruption recovery, and independent certification matrix) is pending in Phases 12–17.
+- **Production Preservation**: `main` (`473797a`) and existing public deployment are preserved untouched.
+
+## 2026-12-01 Sports Gameplay & Wallet Reliability (Phase 12)
+
+- **Neon Hoops** (`arcade/js/games/neon_hoops.js`): Calibrated the charging window to the shot arc, use time-stable ballistic integration, resolve rim-plane crossings before rim deflection, and keep the power preview aligned with the actual trajectory. A controlled release now produces a repeatable swish and score.
+- **Royal Greens Golf** (`arcade/js/games/royal_greens_golf.js`): Added out-of-bounds stroke/penalty recovery and a per-hole pickup limit so a nine-hole tour can progress even after repeated misses. Hole results consistently update round totals and completion.
+- **Grand Slam Tennis** (`arcade/js/games/grand_slam_tennis.js`): Replaced the short game-count ending with a best-of-three match, six-game sets, win-by-two rules, 7-point tiebreaks, alternating tiebreak serves, set history, and explicit match win/loss state.
+- **Tickets, prizes & casino credits** (`arcade/js/core/save.js`, `arcade/js/main.js`, `arcade/js/lounge/games.js`, `arcade/js/lounge/main.js`): Validate ticket award/spend amounts, make game-over payouts idempotent, cap balances, keep redemptions atomic, cap fictional practice-credit balances/payouts, and notify players when browser storage fails instead of silently appearing to save.
+- **Targeted gameplay verification** (`tests/arcade3d-sports-qa.mjs`, `tests/lounge-credits-qa.mjs`): Exercised a scored basketball swish, charged golf drive and nine-hole tour completion, an actual tennis point, tiebreak serve order, full match completion, single-award behavior for repeated game-over callbacks, ticket/prize persistence after reload, and a casino slot wager with credit persistence after reload plus recovery from a corrupt jackpot field. The sports browser run also confirms clean launch/exit for the selected cabinets.
+- **Evidence**: `qa/gameplay-evidence/final/` (sports screenshots, completed-tour screenshot, QA reports, and `videos/sports-gameplay.webm` plus `credits/videos/lounge-credit-spin.webm`).
+- **Still pending**: The three sports games now have targeted gameplay coverage; deeper complete-session and scoring verification remains open for the rest of the 30-game catalog, alongside broader save migration/corruption and independent certification work. Branch remains **NOT PRODUCTION-CERTIFIED**.
+
+## 2026-12-01 Animated Cabinet Visuals (Phase 13)
+
+- **CRT and controls** (`arcade/js/lobby/cabinet.js`, `arcade/js/lobby/room.js`): Drive the existing cabinet CRT shader with room time for gently moving scanlines and low-amplitude phosphor flicker; animate button-cap emissive output alongside the joystick and attract screens.
+- **Targeted visual verification**: Browser-launched the lobby and Neon Hoops with no reported browser errors; the focused basketball shot still scored 275 points. Lobby screenshot: `qa/gameplay-evidence/final/arcade-lobby.png`.
+- **Still pending**: End-to-end gameplay and responsive-control verification across the remaining catalog and broader visual polish/certification work. Branch remains **NOT PRODUCTION-CERTIFIED**.
+
+## 2026-12-01 Touch Input Reset Reliability (Phase 14)
+
+- **Input lifecycle** (`arcade/js/core/input.js`): Disabling the shared input map now clears held and edge-triggered actions from touch and keyboard as well as the analog touch stick and pointer state, preventing a held mobile control from sticking across pauses/transitions.
+- **Targeted regression check** (`tests/arcade3d-sports-qa.mjs`): Verified disabling input releases a held touch action, pending press edge, and joystick axis; the same browser run retained the Neon Hoops 275-point swish, idempotent rewards, and wallet reload persistence.
+- **Still pending**: Full touch-device gesture/control verification and complete gameplay coverage of the remaining catalog. Branch remains **NOT PRODUCTION-CERTIFIED**.
+
+## 2026-11-30 Grand Entertainment Resort Expansion (30 Games, Phases 6–10) (`arcade-3d`)
+
+- **Game 30 — Apex Grand Prix & Motorsport Pavilion (Phase 8)** (`arcade/js/games/apex_gp.js`, `arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/games/engine.js`, `arcade/js/data.js`):
+  - Added Game 30 (`apex-gp`) bringing the resort roster to an even **30 games** (`lobby:all` updated to 30).
+  - Dedicated North-East **Motorsport Pavilion** (`x = 1.5..14.5, z = -25..-11`) accessed via illuminated archway (`x = 4.8..8.2, z = -11`) with checkered pit-lane floor and 3D simulator rig.
+  - 4 original closed-loop circuits (*Harbor Neon Circuit*, *Sunset Canyon*, *Cyber Speedway*, *Alpine Switchback*), 4 original vehicles (*Valkyrie GT*, *Apex Formula*, *Neon Interceptor*, *Titan Drift*), **Cockpit Cam** (animated steering wheel & dash) & **Chase Cam**, 3 AI opponents, `SINGLE RACE`, `CHAMPIONSHIP`, and `TIME TRIAL` modes, and `Rookie`/`Pro`/`Master` difficulty.
+- **Championship Bowling Alley (Phase 6)** (`arcade/js/games/neon_bowling.js`, `arcade/js/lobby/room.js`):
+  - Dedicated North-West **Championship Bowling Alley** (`x = -12.5..-1.5, z = -25..-11`) accessed via illuminated archway (`x = -8.2..-4.8, z = -11`).
+  - Upgraded `neon-bowling` with 3 polished lanes, animated pinsetter sweep bar, ball return hood & rack, adjustable ball weight (`8–16 lb`), aiming, power & hook spin, pin-to-pin chain-reaction physics, authentic 10-frame scoring, `SOLO`, `VS AI`, `2P LOCAL`, `TOURNAMENT`, and `PRACTICE` modes, and new achievements (`neon-bowling:turkey`, `neon-bowling:champ`).
+- **Executive Billiards Club (Phase 7)** (`arcade/js/games/neon_pool.js`, `arcade/js/lobby/room.js`):
+  - Upgraded East Wing into **Executive Billiards Club** with brass pendant lighting and lounge signage.
+  - Added **9-Ball** diamond rack & official lowest-ball-first ruleset alongside **8-Ball**, **Practice** mode, toggleable **Trajectory Assist**, and achievements (`neon-pool:9ball`, `neon-pool:break`).
+- **Multi-Level Depth Upgrades**:
+  - Expanded `girder_gauntlet.js` (`STAGE_CONFIGS`) from 4 to **6** distinct stages (`SKYWAY GANTRY`, `REACTOR CORE`).
+  - Expanded `whack_a_bot.js` (`BOARD_CONFIGS`) from 4 to **6** distinct board layouts (`CROSSFIRE 5-STAR`, `CIRCUIT RING`).
+- **Resort Championship System (Phase 9) & Grand Resort Experience (Phase 10)** (`arcade/js/core/save.js`, `arcade/js/core/ui.js`, `arcade/js/main.js`, `arcade/index.html`):
+  - Versioned save schema (`v2` migration from `v1`), Player Profile & Career Stats, Resort Rank XP, Weekly Challenges (`getWeeklyChallenge()`), expanded `TOURNAMENTS`, and JSON Save Export/Import/Reset.
+  - Interactive **Resort Directory & Fast Travel** (`KeyN` / `RESORT MAP (N)` button), live 2D **Minimap HUD**, and **Reduced Motion** accessibility toggle.
+- **Verification & Evidence**:
+  - `tests/arcade3d-resort-qa.mjs`: Verified all **30** games, Bowling, 9-Ball Pool, Apex GP Cockpit Cam, and Fast Travel (`qa/resort-expansion/resort-qa-report.json` + screenshots).
+
+## 2026-11-30 Sports Pavilion Expansion (29 Cabinets) & Luxury Casino Overhaul (`arcade-3d`)
+
+- **Premium Sports Pavilion** (`arcade/js/lobby/room.js`, `arcade/js/lobby/player.js`, `arcade/js/main.js`, `arcade/js/data.js`, `arcade/js/core/audio.js`, `arcade/js/games/engine.js`):
+  - Added a dedicated West Wing **Sports Pavilion** (`x = -25..-9, z = -8.4..8.4`) accessed via an illuminated archway (`z = 2.7..6.1`) with stadium hardwood & turf-inlaid flooring, arena ceiling trusses, floodlight banks, trophy/memorabilia display cases, championship banners, spectator bleachers, and 3 distinctive interactive sports stations (`sportsStations`).
+  - Added 3 sports soundtracks (`g-hoops`, `g-golf`, `g-tennis`), 3 trophy prizes (`trophy-hoops`, `trophy-golf`, `trophy-tennis`), 3 daily challenges, and updated `lobby:all` to 29 cabinets.
+- **Game 27 — Neon Hoops Basketball** (`arcade/js/games/neon_hoops.js`):
+  - Hardwood half-court with 3-point arc, glass backboard, breakaway rim, animated 12-strand net, trajectory preview, rim/backboard collision physics, swish/bank-shot detection, streak multiplier (`×1`–`×5` ON FIRE), `TIMED 60s` / `3-PT CONTEST` / `PRACTICE` modes, and `Easy` / `Medium` / `Hard` difficulty.
+- **Game 28 — Royal Greens Golf** (`arcade/js/games/royal_greens_golf.js`):
+  - 9 distinct landscaped holes (pars 3–5, doglegs, bunkers, water hazards, trees, terrain elevation), 5 clubs (`Driver`, `3-Wood`, `5-Iron`, `Wedge`, `Putter`), wind physics, ball-following camera, optional trajectory preview, `9-HOLE TOUR` / `DRIVING RANGE` / `MINI GOLF` modes, and `Easy` / `Pro` difficulty.
+- **Game 29 — Grand Slam Tennis** (`arcade/js/games/grand_slam_tennis.js`):
+  - Regulation 3D hard court, animated net, stadium seating, umpire chair, animated player & AI avatars with rackets, serves/forehands/lobs/smashes, authentic tennis scoring (`0/15/30/40/DEUCE/AD/TIEBREAK`), `FULL MATCH` / `PRACTICE` modes, and `Easy` / `Medium` / `Hard` AI.
+- **Luxury Casino Overhaul** (`arcade/js/lounge/room.js`, `arcade/js/lounge/main.js`, `arcade/js/lobby/player.js`):
+  - Transformed the Casino Lounge into a grand resort-style atrium with veined marble flooring, plush burgundy/gold carpet runners, 3 tiered crystal & gold chandeliers, fluted marble/brass columns, velvet-rope stanchions, VIP marble & mahogany bar, and a dedicated **Grand Slots Room** West Wing (`x = -21..-11`) housing all 5 themed slot cabinets while preserving all 8 practice-credit stations.
+- **Verification & Evidence**:
+  - `tests/arcade3d-sports-qa.mjs`: Verified all 29 cabinets (`totalCabinets: 29`, `errors: []`) and saved screenshots/videos to `C:\Users\enter\Downloads\GAME_ASSETS\sports-evidence\`.
+  - `tests/arcade3d-luxury-casino-qa.mjs`: Verified the Luxury Casino Atrium and all 8 stations (`errors: []`) and saved evidence to `C:\Users\enter\Downloads\GAME_ASSETS\luxury-casino-evidence\`.
+
+## 2026-11-29 Owner Gameplay Feedback & 26-Game Quality Milestone (`arcade-3d`)
+
+- **P0 — Player Avatar & Camera** (`arcade/js/lobby/player.js`, `arcade/js/lobby/avatar.js`, `arcade/js/core/input.js`, `arcade/js/core/assets.js`, `arcade/js/lobby/room.js`, `arcade/index.html`):
+  - Fixed third-person camera clipping into the character's head and body with ray-bounds limiting, minimum clearance (`>= 1.2m` safety shell), and obstacle over-shoulder lift.
+  - Added smooth camera rotation damping, adjustable scroll/`+`/`-` zoom (`2.1m`–`6.0m`), and camera reset (`KeyC`).
+  - Added dual pulsing floor rings and floating `"★ YOU"` badge to clearly distinguish the player from NPC visitors.
+  - Upgraded male and female avatars with sculpted expressive faces (blinking eyelids, irises, eyebrows, smiles), fitted multi-part hairstyles, glasses, and proper male/female bone attachments (`MiddleHand.L`, `Foot.L`, `Foot.R`).
+- **P1 — Pac-Man Level Completion (`spore-runner`)** (`arcade/js/games/spore_runner.js`):
+  - Added BFS reachability guarantee from spawn so every pellet and power pellet is reachable.
+  - Displays remaining dots (`LEVEL X · N DOTS`) in the HUD, triggers a `LEVEL COMPLETE!` overlay with bonus points and tickets when `remaining === 0`, and advances to the next maze with increased difficulty.
+- **P1 — Neon Air Hockey (`neon-air-hockey`)** (`arcade/js/games/neon_air_hockey.js`):
+  - Added `Easy` (default), `Medium`, `Hard`, and `Expert` difficulty settings, `VS BOT`, `2-PLAYER`, and `PRACTICE` modes, capped puck velocity, 3-step sub-stepped collisions, puck/mallet shadows, neon goal creases, and goal celebration banners.
+- **P1 — 3D Ping Pong (`neon-pong`)** (`arcade/js/games/neon_pong.js`):
+  - Defaulted to forgiving `Easy` mode, added an interactive 4-step `PRACTICE TUTORIAL` (`+25` tickets), upgraded paddles with collars/handles/butt caps, added forward/backward swing velocity + contact-position directional aiming + spin + smash mechanics, scaled ball shadows, and tournament court barriers/lines.
+- **P1 — 3D Neon Pool (`neon-pool`)** (`arcade/js/games/neon_pool.js`):
+  - Added pocket mouth cushion openings so balls entering pockets are never bounced away by flat rails, plus recessed pocket wells and animated ball-drop physics.
+  - Replaced laminate surface with smooth woven billiard baize felt, added diamond rail sights, multi-part cue stick with striking animation, high-contrast numbered balls, and a full Billiards Lounge room (hardwood floor, wainscoting, cue rack, neon sign, high-mounted 3-shade pendant light).
+- **P2 — Garden of Doom Visual Overhaul (`garden-of-doom`)** (`arcade/js/games/doom/models.js`):
+  - Replaced balloon-sphere trees with sculpted multi-branched stylized trees per world, upgraded the cottage/HQ with porch overhang, door, framed windows, and chimney, added rolling horizon hills, clouds, stepping-stone paths, and distant neighborhood houses, and enhanced zombie facial expressions and scale.
+- **Cheetah Pulse & 26-Cabinet Audit** (`arcade/js/main.js`, `tests/arcade3d-milestone-qa.mjs`):
+  - Deduplicated per-cabinet `play:` event tracking in `arcade/js/main.js` wrapped in `try/catch` so analytics never blocks gameplay.
+  - Verified all 26 cabinets, P0 avatar/camera, P1 fixes, and P2 Garden of Doom in headless Chromium (`0` console/page errors), with acceptance screenshots and videos saved to `C:\Users\enter\Downloads\GAME_ASSETS\milestone-evidence\`.
+
+## 2026-11-29 Phase 5: Ultimate Arcade Experience, P0 Avatar Locomotion & Garden of Doom Overhaul (`arcade-3d`)
+
+- **P0 Avatar Locomotion & Camera Accessibility** (`arcade/js/core/input.js`, `arcade/js/core/assets.js`, `arcade/js/lobby/player.js`, `arcade/index.html`, `arcade/lounge.html`, `arcade/js/main.js`, `arcade/js/lounge/main.js`):
+  - Added `ShiftRight` to `KEYMAP.run`, fixed procedural rig fallback walk/run state matching and `Animator.play()` weight/crossfade guards, clamped third-person camera `desired.y >= 0.25`, added avatar model-load fallback, and added visible `3RD PERSON (V)` / `1ST PERSON (V)` HUD toggle buttons in both the Arcade Lobby and Casino Lounge.
+- **Arcade Rewards System & Personal Trophy Room** (`arcade/js/data.js`, `arcade/js/core/save.js`, `arcade/js/core/ui.js`, `arcade/js/lobby/avatar.js`):
+  - Atomic `Save.redeemPrize()` prevents duplicate rewards and save manipulation; expanded `PRIZES` with collectible trophies (`Garden Guardian Trophy`, `Bot Basher Trophy`, `Dragon Trophy`) and exclusive avatar gear (`Neon Kicks`, `Cyber Visor`, `Champion Crown`, `Starlight Medallion`, `Cyber Neon Jacket`).
+  - Added `PERSONAL TROPHY ROOM` and `DAILY CHALLENGE` modals (`getDailyChallenge()` with `Save.completeDaily()` bonus ticket payouts).
+- **Living Arcade Environment** (`arcade/js/lobby/room.js`):
+  - Added patrolling walking NPCs (`avatar_male`, `cat`), animated Prize Counter Attendant (`rabbit` waving behind counter), Snack & Soda concession/vending stands, and `Atmosphere` switcher (`neon`, `day`, `night`, `party`).
+- **Garden of Doom Player Experience Overhaul** (`arcade/js/games/garden_of_doom.js`, `arcade/js/games/doom/ui.js`, `arcade/js/games/doom/models.js`, `arcade/js/games/doom/data.js`):
+  - Guided 7-step interactive tutorial (sunlight, planting, defending lanes, upgrading, Doom Chorus, shoveling, wave completion) with animated arrows, highlighted 3D rings, optional `speechSynthesis` voice, and `SKIP TUTORIAL`.
+  - Large character-portrait plant cards, cooldown overlays, green/gold/orange/red 3D tile indicators, mouse/touch raycasting, 6-World Campaign Map, Mission Briefings, Victory/Defeat screens, and **Giant Singing Carnivorous Sunflower** with animated jaw, Web Audio melody, and humorous lyrics.
+- **Feather Fury & Whack-A-Bot Phase 5 Upgrades** (`arcade/js/games/feather_fury.js`, `arcade/js/games/whack_a_bot.js`):
+  - Feather Fury: TNT explosive chain-reaction crates, flying/patrolling targets, and dramatic slow-motion destruction (`0.32x` time-scale).
+  - Whack-A-Bot: Articulated animated malfunctioning robot heads/mouths/arms, humorous synthesized robot voices, golden bonus rounds, and multi-hit Mega Bosses.
+- **Verification**:
+  - Verified all 15 cabinets (`allCabinetsOk: true`, `errors: []`), avatar locomotion, Daily Challenge, and Trophy Room in headless Chromium.
+  - Saved live P0 and Garden of Doom new-player acceptance recordings in `C:\Users\enter\Downloads\GAME_ASSETS\`.
+  - **Outstanding**: Owner personal verification of live deployed preview (`https://dacameragirl.github.io/RetroArcade-3D-Preview/arcade/`), real-speaker audio listening, and full 30-level human playtest.
+
+## 2026-11-28 Garden of Doom Major Gameplay & Visual Overhaul (`arcade-3d`)
+
+- **12 Killer Garden Plants** (`arcade/js/games/doom/data.js`, `arcade/js/games/doom/models.js`, `arcade/js/games/garden_of_doom.js`):
+  - `Savage Sunflower` (sun + melee bite with teeth), `Killer Cactus` (shades + piercing spikes), `Frost Fern` (55% chill), `Venus Doomtrap` (swallows non-bosses whole), `Toxic Mushroom` (poison clouds), `Electric Orchid` (3-target chain lightning), `Vampire Rose` (lifesteal fangs), `Coconut Crusher` (rolling bowling coconuts + knockback), `Thorn Ivy` (roots/immobilizes zombies), `Jalapeno Inferno` (full-lane firestorm), `Pumpkin Cannon` (3x3 explosive pumpkin carnage), `Angry Watermelon` (heavy splash + knockback), each with 3-tier upgrades.
+- **6 Worlds x 5 Levels = 30 Unique Levels & 8 Mission Types**:
+  - Worlds: `Suburban Backyard`, `Haunted Cemetery`, `Abandoned Farm`, `Toxic Swamp`, `Midnight Carnival`, `Zombie Apocalypse`, each with unique scenery, hazards, and giant bosses + `g-doom-boss` music (`arcade/js/core/audio.js`).
+  - Missions: `Garden Defense`, `Rescue Mission` (protect garden gnomes), `Zombie Stampede` (hardware-scaled fast horde), `Survival Onslaught`, `Boss Battle`, `Garden Takeover` (destructible zombie outposts), `Limited Resources`, `Midnight Massacre` (cursor spotlight in darkness), and `Mystery Seeds`.
+  - Comedic zombie damage: zombies drop their trousers at <=55% HP to reveal polka-dot boxers.
+- **Verified Automated Suites (all passing, 0 errors, 60 FPS across 15 cabinets)**:
+  - `tests/arcade3d-doom-worlds.mjs` (6 worlds, 6 bosses, 12 plants, `qa/arcade3d/doom-worlds-contact-sheet.png`, `qa/arcade3d/doom-gameplay.webm`)
+  - `tests/arcade3d-diversity.mjs` (30 Feather Fury + 30 Garden of Doom + 4 Girder Gauntlet unique levels)
+  - `tests/arcade3d.mjs`, `tests/arcade3d-phase2.mjs`, `tests/arcade3d-campaign60.mjs`, `tests/arcade3d-camera.mjs`, `tests/lounge3d.mjs`
+
+## 2026-11-28 Phase 4 Level Diversity & 15th Cabinet (Whack-A-Bot) Checkpoint (`90a6413`)
+
+- **Whack-A-Bot (15th Cabinet)** (`arcade/js/games/whack_a_bot.js`): Added 3D whack-a-mole arcade table with 4 rotating board layouts (`Classic 3×3`, `Twin Banks 3×4`, `Diamond Ring`, `Overdrive 4×4`), standard/gold/bomb/boss bots, mechanical neon mallet swings, combo multipliers (`×1`–`×5`), difficulty scaling, `g-whack` soundtrack, and cabinet side/marquee art (`qa/arcade3d/whack-a-bot.png`).
+- **Level Diversity Overhaul**:
+  - **Girder Gauntlet** (`arcade/js/games/girder_gauntlet.js`): Replaced the single repeating stage with 4 distinct floor configurations (`Crane Tower`, `Rivet Gaps & Lifts`, `Foundry Criss-Cross`, `Boss Summit`) featuring broken girder jumping gaps, moving vertical elevators, varied ladder positions, and patrolling flame-spark hazards.
+  - **Feather Fury** (`arcade/js/games/feather_fury.js`): 30 unique fortress configurations across 8 architectural archetypes, varied materials (`wood`, `ice`, `stone`), elevations, and curated bird squads.
+  - **Garden of Doom** (`arcade/js/games/garden_of_doom.js`): 30 unique layouts with per-level environmental obstacles (mossy boulders, garden ponds, midnight gravestones), varied starting sun, and wave counts.
+  - **Brick Blitz, Orbit Siege, Swarm Strike, Sky Joust, Burrow Blaster**: Added distinct multi-pattern brick walls, invader/swarm formations, island layouts, and pre-dug tunnel chambers per level/wave.
+- **Automated Diversity & Visual Contact Sheet** (`tests/arcade3d-diversity.mjs`): Verified `30/30` unique Feather Fury configurations, `30/30` unique Garden of Doom configurations, and `4/4` unique Girder Gauntlet floors, and generated `qa/arcade3d/level-diversity-contact-sheet.png` (18 thumbnails).
+
+## 2026-11-28 Phase 3 Character Quality, Gameplay Depth & 60-Level Verification
+
+- **Garden of Doom** (`arcade/js/games/garden_of_doom.js`): Expressive 3D plant characters (eyes, eyebrows, leaves, stems, silhouettes, idle/attack-recoil/hurt animations), 3-tier plant upgrades on occupied tiles (`75`/`150` sun, golden crown + faster/twin/triple fire), larger animated GLB creatures (`monster`, `emperor_scorpion`, `gator`) with floating HP bars, icy frost shells when chilled, spin-shrink defeat animations, custom crowned bosses every 5th level with minion summons, and 3 10-level biomes (Sunny Meadow, Sunset Patio, Midnight Graveyard).
+- **Feather Fury** (`arcade/js/games/feather_fury.js`): Larger expressive birds with bellies/wings/tail feathers, expressive pig-goblin targets with ears, and slingshot elastic rubber bands across 30 levels.
+- **Sky Joust** (`arcade/js/games/sky_joust.js`): 1.28× armored knight riders + articulated feathered birds and every-3rd-wave 1.75× Dread Knight Bosses (`hp: 3`).
+- **Pyramid Pogo** (`arcade/js/games/pyramid_pogo.js`): Closer camera framing (`0, 6.4, 11.4`), larger 1.15m rabbit, coiled 3D spring-serpent & spiked enemies, and tile activation rings.
+- **Space & Vehicle Games** (`swarm_strike.js`, `rock_drift.js`): Shield rings during invulnerability, thruster glow, and animated `lionfish` boss-row models.
+- **Difficulty Selection**: Added `normal`, `arcade`, `hard` difficulty setting in `arcade/js/core/save.js` and `arcade/js/core/ui.js`.
+- **60-Level Campaign Coverage**: `tests/arcade3d-campaign60.mjs` passed (`pass: true`, all 30 Garden of Doom levels planted + 5 mowers verified; all 30 Feather Fury levels launched + structures/targets verified; 0 errors).
+
+## 2026-11-28 Phase 2 Visual, Rigged Avatar & Verification Checkpoint
+
+- **Rigged Male & Female Avatars + Live 3D Preview**: Replaced the primitive cylinder/box avatar with skeletal-rigged Quaternius/GLB_FACTORY human models (`avatar.glb` for female, `avatar_male.glb` and `avatar_male_long.glb` for male with tintable `Shirt`/`Pants`/`Skin`/`Hair`/`Eyes` materials) in `arcade/js/lobby/avatar.js` and `arcade/js/lobby/player.js`. Added `AVATAR` modal in `arcade/js/core/ui.js` with a live drag-to-rotate 3D preview canvas, outfits (`casual`, `longsleeve`, `skirt`), hairstyles, glasses, jewelry, and color swatches. Verified in `qa/arcade3d/avatar-female.png` and `qa/arcade3d/avatar-male.png`.
+- **Phase 2 Visual Overhauls**:
+  - **Sky Joust** (`arcade/js/games/sky_joust.js`): Armored knights riding articulated feathered birds, floating grass/rock islands with a center waterfall, medieval castle skyline, sunset clouds, and textured molten lava floor.
+  - **Feather Fury** (`arcade/js/games/feather_fury.js`): Sunny/sunset/twilight sky progression across 30 levels, rolling hills, trees, clouds, stone-pedestal slingshot, textured wood/stone/ice fortresses, and 1–3 star ratings.
+  - **Garden of Doom** (`arcade/js/games/garden_of_doom.js`): Fixed cottage shed roof, added sunny sky, hills, trees, white picket fence, 5×9 textured checkerboard lawn, 5 plant cards with cooldowns, 5 lane lawn mowers, animated `monster`/`emperor_scorpion`/`gator` enemies, and 30 levels.
+  - **Burrow Blaster** (`arcade/js/games/burrow_blaster.js`): Underground rock cavern perimeter, glowing cyan crystal deposits, textured soil strata (`pbr('soil')`), and animated `scorpion`/`monster` creatures.
+  - **Girder Gauntlet** (`arcade/js/games/girder_gauntlet.js`): Glowing foundry furnace vents and floor hazard trim.
+  - **Swarm Strike** (`arcade/js/games/swarm_strike.js`): Scaled and animated `lionfish` boss-row models via `Animator`.
+  - **Brick Blitz / Orbit Siege / Pyramid Pogo / Rock Drift**: Added synthwave sunset & wireframe mountains (`brick_blitz.js`), ringed moon & crater ridges (`orbit_siege.js`), coiled 3D spring-serpent & spiked enemies (`pyramid_pogo.js`), and distant gas giant (`rock_drift.js`).
+- **Audio & Save Persistence Fix**: Removed the 120ms debounce in `arcade/js/core/save.js` so mute, volume, and avatar settings persist immediately across page reloads.
+
+## Verification (Automated vs. Manual)
+
+- `tests/arcade3d.mjs`: Passed all 14 cabinets (`errors: 0`, `externalRequests: 0`, `audioAllRunning: true`, `geometryStable: true` at `890`, `54–60` FPS across all 14 games, all 9 mechanic checks passing, mobile touch entry/fire/exit passing, WebGL fallback, corrupt save recovery, and original casino Frog Crossing launch passing).
+- `tests/arcade3d-phase2.mjs`: Passed (`pass: true`, `audioBufferCheck.maxAmp: 0.434`, cabinet switching across `spore-runner`, `feather-fury`, and `garden-of-doom` keeping `AudioContext.state === 'running'` and `musicSources === 1` with incrementing `sfxCount`, mute persistence across reload, and level-30 state verification for Garden of Doom and Feather Fury).
+- `tests/arcade3d-camera.mjs`: Passed all 9 checks (`29` FPS / `34.89 ms` GPU during headless video capture).
+- `tests/lounge3d.mjs`: Passed (`pass: true`, `errors: 0`, `external: 0`, `60` FPS / `5.86 ms` GPU, all 8 casino stations + return to arcade).
+- **Remaining Manual Verification**: Human playtesting through all 30 levels of Garden of Doom and Feather Fury, real-speaker audio listening across desktop/iOS/Android browsers, and sustained mobile/Chromebook frame-rate profiling remain open.
+
+Branch: `arcade-3d`. The original `main` branch and `spades-online/` have not been edited.
+
+## Implemented
+
+- One shared Three.js renderer with four graphics presets, adaptive pixel ratio, bloom/CRT on higher presets and nonblocking WebGL GPU timer queries.
+- Walkable neon arcade floor, 14 cabinet models with animated attract screens, first and third person visitor camera, keyboard and touch controls, cabinet camera transition, jukebox, prize counter, and walkable 3D Casino Lounge (`arcade/lounge.html`).
+- Shared 3D game runtime for 14 themed cabinets with scoring, lives, levels, bullets or movement, pause, restart, sound, high scores, tickets and achievements.
+- WebGL fallback, corrupt save recovery, browser regression harness and gameplay screenshots in `qa/arcade3d/` and `qa/lounge3d/`.
+- A 3D arcade entry on the casino floor; the existing casino games remain in their original modules.

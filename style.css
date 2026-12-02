@@ -3865,3 +3865,18 @@ body.deck-arcade.is-playing #play-area .controls select {
     width: clamp(54px, 16vw, 70px) !important;
   }
 }
+/* Separate experimental 3D floor entry; the casino shell is otherwise unchanged. */
+.arcade-3d-entry { display:block; max-width:580px; margin:24px auto 12px; padding:18px 22px; border:2px solid #44eafa; border-radius:12px; background:linear-gradient(120deg,#240638,#082a39); box-shadow:0 0 24px #27e4ff66,inset 0 0 20px #ff39b533; color:#fff; text-align:center; font:700 20px/1.4 Arial,sans-serif; letter-spacing:.12em; text-decoration:none; }
+.arcade-3d-entry span { display:block; margin-top:5px; color:#a4f6ff; font:14px/1.4 Arial,sans-serif; letter-spacing:normal; }
+.arcade-3d-entry:hover,.arcade-3d-entry:focus-visible { border-color:#ffe65d; box-shadow:0 0 32px #ffe65d99; }
+
+/* Cheetah Pulse visitor counter: neon chips under the lobby grid, never shown during play. Hidden parts stay hidden until real numbers load. */
+.pulse-footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:10px auto 18px;font-size:.74rem;color:#ccc}
+.pulse-counter{border:1px solid #ff3cac;border-radius:999px;padding:2px 9px;letter-spacing:.03em;background:rgba(20,0,40,.55)}
+.pulse-counter[hidden]{display:none}
+.pulse-counter b{color:#00f0ff;font-weight:800}
+.pulse-privacy{color:inherit;opacity:.65}
+.pulse-footer:not(:has(.pulse-counter:not([hidden]))){display:none}
+body.deck-arcade .pulse-footer{position:absolute;left:0;right:0;bottom:2px;z-index:28;margin:0;font-size:.68rem}
+body.is-playing .pulse-footer{display:none}
+@media (max-width: 760px){body.deck-arcade #game-grid-wrap:has(.pulse-counter:not([hidden])) .arcade-hint{bottom:58px}}

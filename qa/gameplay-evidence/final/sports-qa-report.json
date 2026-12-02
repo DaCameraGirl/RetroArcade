@@ -1,0 +1,179 @@
+{
+  "cabinets": {
+    "neon-hoops": {
+      "ok": true,
+      "fps": 21,
+      "geometries": 1270
+    },
+    "royal-greens-golf": {
+      "ok": true,
+      "fps": 20,
+      "geometries": 1345
+    },
+    "grand-slam-tennis": {
+      "ok": true,
+      "fps": 20,
+      "geometries": 1351
+    }
+  },
+  "sports": {
+    "neon-hoops": {
+      "id": "neon-hoops",
+      "score": 275,
+      "level": 1,
+      "lives": 57,
+      "shotsFired": 1,
+      "made": 1,
+      "streak": 1,
+      "bestStreak": 1,
+      "mode": "arcade",
+      "difficulty": "easy",
+      "power": 0,
+      "inFlight": false,
+      "ball": [
+        0,
+        1.35,
+        2.4
+      ],
+      "callout": "SWISH! +275"
+    },
+    "royal-greens-golf": {
+      "id": "royal-greens-golf",
+      "score": 0,
+      "level": 1,
+      "strokes": 1,
+      "totalStrokes": 0,
+      "totalPar": 0,
+      "shotsFired": 1,
+      "mode": "tour",
+      "difficulty": "easy",
+      "club": "DRIVER",
+      "power": 0,
+      "moving": true,
+      "roundComplete": false
+    },
+    "grand-slam-tennis": {
+      "id": "grand-slam-tennis",
+      "score": 0,
+      "level": 1,
+      "pSets": 0,
+      "aSets": 0,
+      "pGames": 0,
+      "aGames": 0,
+      "setScores": [],
+      "pPts": 0,
+      "aPts": 1,
+      "tiePoints": 0,
+      "server": "player",
+      "shotsFired": 1,
+      "rally": 0,
+      "mode": "match",
+      "difficulty": "easy",
+      "matchComplete": false,
+      "matchWon": false
+    },
+    "tennisTiebreak": {
+      "id": "grand-slam-tennis",
+      "score": 6000,
+      "level": 2,
+      "pSets": 0,
+      "aSets": 1,
+      "pGames": 0,
+      "aGames": 0,
+      "setScores": [
+        [
+          6,
+          7
+        ]
+      ],
+      "pPts": 0,
+      "aPts": 0,
+      "tiePoints": 0,
+      "server": "player",
+      "shotsFired": 0,
+      "rally": 0,
+      "mode": "match",
+      "difficulty": "easy",
+      "matchComplete": false,
+      "matchWon": false,
+      "serveOrder": [
+        "ai",
+        "ai",
+        "player"
+      ]
+    },
+    "tennisMatch": {
+      "id": "grand-slam-tennis",
+      "score": 12600,
+      "level": 3,
+      "pSets": 2,
+      "aSets": 0,
+      "pGames": 6,
+      "aGames": 0,
+      "setScores": [
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          0
+        ]
+      ],
+      "pPts": 0,
+      "aPts": 0,
+      "tiePoints": 0,
+      "server": "player",
+      "shotsFired": 0,
+      "rally": 0,
+      "mode": "match",
+      "difficulty": "easy",
+      "matchComplete": true,
+      "matchWon": true
+    },
+    "golfTour": {
+      "id": "royal-greens-golf",
+      "score": 2880,
+      "level": 10,
+      "strokes": 5,
+      "totalStrokes": 34,
+      "totalPar": 34,
+      "shotsFired": 0,
+      "mode": "tour",
+      "difficulty": "easy",
+      "club": "DRIVER",
+      "power": 0,
+      "moving": false,
+      "roundComplete": true
+    }
+  },
+  "errors": [],
+  "rewardGuard": {
+    "before": 0,
+    "afterFirst": 5,
+    "afterSecond": 5
+  },
+  "inputReset": {
+    "fireReleased": true,
+    "edgeReleased": true,
+    "stickReleased": true,
+    "axis": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "wallet": {
+    "invalidAward": 0,
+    "earned": 50,
+    "invalidSpend": false,
+    "spent": true,
+    "redeemed": true,
+    "balance": 20,
+    "ticketsEarned": 50,
+    "afterReload": {
+      "balance": 20,
+      "ticketsEarned": 50,
+      "ownsPrize": true
+    }
+  }
+}

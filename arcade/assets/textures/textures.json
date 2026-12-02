@@ -1,0 +1,155 @@
+{
+ "carpet": {
+  "id": "Carpet016",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Carpet016",
+  "maps": [
+   "ao",
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "laminate": {
+  "id": "Wood066",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Wood066",
+  "maps": [
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "brushed": {
+  "id": "Metal032",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Metal032",
+  "maps": [
+   "color",
+   "metal",
+   "normal",
+   "rough"
+  ]
+ },
+ "plaster": {
+  "id": "PaintedPlaster017",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=PaintedPlaster017",
+  "maps": [
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "ceiling": {
+  "id": "OfficeCeiling006",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=OfficeCeiling006",
+  "maps": [
+   "ao",
+   "color",
+   "metal",
+   "normal",
+   "rough"
+  ]
+ },
+ "grass": {
+  "id": "Grass001",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Grass001",
+  "maps": [
+   "ao",
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "soil": {
+  "id": "Ground037",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Ground037",
+  "maps": [
+   "ao",
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "rock": {
+  "id": "Rock030",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Rock030",
+  "maps": [
+   "ao",
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "moss": {
+  "id": "Moss002",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Moss002",
+  "maps": [
+   "ao",
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "plastic": {
+  "id": "Plastic010",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Plastic010",
+  "maps": [
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "wood": {
+  "id": "Wood049",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Wood049",
+  "maps": [
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "asphalt": {
+  "id": "Asphalt031",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Asphalt031",
+  "maps": [
+   "ao",
+   "color",
+   "normal",
+   "rough"
+  ]
+ },
+ "bricks": {
+  "id": "Bricks105",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "page": "https://ambientcg.com/view?id=Bricks105",
+  "maps": [
+   "ao",
+   "color",
+   "normal",
+   "rough"
+  ]
+ }
+}

@@ -1,0 +1,692 @@
+import * as THREE from 'three';
+import { Input } from '../core/input.js';
+import { Audio } from '../core/audio.js';
+import { Save } from '../core/save.js';
+import { Fx } from '../core/fx.js';
+import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
+
+const clamp = THREE.MathUtils.clamp;
+
+const BALL_WEIGHTS = [
+  { lb: 8, color: 0x38bdf8, speedMul: 1.12, mass: 0.72, hookMul: 1.25 },
+  { lb: 10, color: 0x39ff9a, speedMul: 1.06, mass: 0.86, hookMul: 1.12 },
+  { lb: 12, color: 0xff4fd8, speedMul: 1.00, mass: 1.00, hookMul: 1.00 },
+  { lb: 14, color: 0xffe448, speedMul: 0.94, mass: 1.18, hookMul: 0.88 },
+  { lb: 16, color: 0xff4a3f, speedMul: 0.88, mass: 1.36, hookMul: 0.78 },
+];
+
+const AI_OPPONENTS = {
+  easy: { name: 'Rookie Riley', skill: 0.45, strikeChance: 0.14, spareChance: 0.38 },
+  medium: { name: 'Pro Vance', skill: 0.72, strikeChance: 0.34, spareChance: 0.65 },
+  hard: { name: 'Champ Sterling', skill: 0.92, strikeChance: 0.58, spareChance: 0.84 },
+};
+
+function makeLaneTexture() {
+  return canvasTexture(256, 512, (g, w, h) => {
+    g.fillStyle = '#c88b4b';
+    g.fillRect(0, 0, w, h);
+    // Polished maple boards
+    for (let i = 0; i < 32; i++) {
+      const shade = 182 + ((i * 37) % 28);
+      g.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.66)}, ${Math.floor(shade * 0.34)})`;
+      g.fillRect((i / 32) * w, 0, w / 32 + 1, h);
+    }
+    // Foul line
+    g.fillStyle = '#111827';
+    g.fillRect(0, h * 0.82, w, 6);
+    // Targeting arrows
+    g.fillStyle = '#3b200e';
+    for (let i = -3; i <= 3; i++) {
+      const ax = w * 0.5 + i * 26;
+      const ay = h * 0.62 - Math.abs(i) * 10;
+      g.beginPath();
+      g.moveTo(ax, ay - 10);
+      g.lineTo(ax - 5, ay + 6);
+      g.lineTo(ax + 5, ay + 6);
+      g.closePath();
+      g.fill();
+    }
+    // Approach dots
+    for (let i = -3; i <= 3; i++) {
+      g.beginPath();
+      g.arc(w * 0.5 + i * 26, h * 0.88, 3, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+}
+
+function makePinTexture() {
+  return canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#f8fafc';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ef4444';
+    g.fillRect(0, h * 0.22, w, h * 0.08);
+    g.fillRect(0, h * 0.34, w, h * 0.06);
+  });
+}
+
+function computeBowlingScores(rolls) {
+  const frames = [];
+  let idx = 0;
+  let total = 0;
+  for (let f = 0; f < 10; f++) {
+    if (f < 9) {
+      const r1 = rolls[idx];
+      if (r1 === undefined) { frames.push({ r1: '', r2: '', total: null }); continue; }
+      if (r1 === 10) {
+        const b1 = rolls[idx + 1], b2 = rolls[idx + 2];
+        const frameScore = (b1 !== undefined && b2 !== undefined) ? 10 + b1 + b2 : null;
+        if (frameScore !== null) total += frameScore;
+        frames.push({ r1: 'X', r2: '', total: frameScore !== null ? total : null });
+        idx += 1;
+      } else {
+        const r2 = rolls[idx + 1];
+        if (r2 === undefined) {
+          frames.push({ r1: r1 === 0 ? '-' : String(r1), r2: '', total: null });
+          idx += 1;
+        } else {
+          const isSpare = r1 + r2 === 10;
+          const b1 = rolls[idx + 2];
+          const frameScore = isSpare ? (b1 !== undefined ? 10 + b1 : null) : (r1 + r2);
+          if (frameScore !== null) total += frameScore;
+          frames.push({
+            r1: r1 === 0 ? '-' : String(r1),
+            r2: isSpare ? '/' : (r2 === 0 ? '-' : String(r2)),
+            total: frameScore !== null ? total : null,
+          });
+          idx += 2;
+        }
+      }
+    } else {
+      // 10th frame
+      const r1 = rolls[idx], r2 = rolls[idx + 1], r3 = rolls[idx + 2];
+      if (r1 === undefined) { frames.push({ r1: '', r2: '', r3: '', total: null }); continue; }
+      const s1 = r1 === 10 ? 'X' : (r1 === 0 ? '-' : String(r1));
+      const s2 = r2 === undefined ? '' : (r1 !== 10 && r1 + r2 === 10 ? '/' : (r2 === 10 ? 'X' : (r2 === 0 ? '-' : String(r2))));
+      const s3 = r3 === undefined ? '' : (r3 === 10 ? 'X' : (r3 === 0 ? '-' : String(r3)));
+      const needsThird = r1 === 10 || (r2 !== undefined && r1 + r2 === 10);
+      const complete = r2 !== undefined && (!needsThird || r3 !== undefined);
+      const frameScore = complete ? r1 + r2 + (r3 || 0) : null;
+      if (frameScore !== null) total += frameScore;
+      frames.push({ r1: s1, r2: s2, r3: s3, total: frameScore !== null ? total : null });
+    }
+  }
+  return { frames, total };
+}
+
+export function createNeonBowling(ctx) {
+  const id = 'neon-bowling';
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#090316');
+  scene.fog = new THREE.Fog('#090316', 14, 34);
+  scene.add(new THREE.HemisphereLight(0xffe8d6, 0x1a0e30, 2.0));
+  const key = new THREE.DirectionalLight(0xfff5e4, 1.9);
+  key.position.set(2.5, 8.5, 5.5);
+  scene.add(key);
+
+  const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 60);
+  const baseCamPos = new THREE.Vector3(0, 2.35, 8.2);
+  camera.position.copy(baseCamPos);
+  camera.lookAt(0, 0.35, -3.5);
+
+  // Luxury bowling hall floor & walls
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 28),
+    pbr('wood', { color: 0x26152c, roughness: 0.7 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.18;
+  scene.add(floor);
+
+  const laneTex = makeLaneTexture();
+  const laneMat = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.18, metalness: 0.08 });
+  const pinTex = makePinTexture();
+  const pinMat = new THREE.MeshStandardMaterial({ map: pinTex, roughness: 0.22, metalness: 0.05 });
+
+  // Build 3 polished lanes (Center = active lane, Left/Right = neighbor lanes for resort atmosphere)
+  for (const lx of [-3.4, 0, 3.4]) {
+    const lane = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 15.2), laneMat);
+    lane.position.set(lx, -0.09, -0.4);
+    scene.add(lane);
+    for (const gx of [-1.28, 1.28]) {
+      const gutter = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.08, 15.2),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      gutter.position.set(lx + gx, -0.1, -0.4);
+      scene.add(gutter);
+      const rail = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.06, 15.2),
+        new THREE.MeshBasicMaterial({ color: gx < 0 ? 0x3ff6ff : 0xff4fd8, toneMapped: false })
+      );
+      rail.position.set(lx + gx * 1.09, 0.02, -0.4);
+      scene.add(rail);
+    }
+    // Overhead masking unit at pin deck
+    const mask = new THREE.Mesh(
+      new THREE.BoxGeometry(2.7, 1.25, 0.6),
+      new THREE.MeshStandardMaterial({ color: 0x1a1033, roughness: 0.35, metalness: 0.4 })
+    );
+    mask.position.set(lx, 1.45, -6.2);
+    scene.add(mask);
+    const maskTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.08, 0.08),
+      new THREE.MeshBasicMaterial({ color: lx === 0 ? 0xffe448 : 0x3ff6ff, toneMapped: false })
+    );
+    maskTrim.position.set(lx, 0.85, -5.88);
+    scene.add(maskTrim);
+  }
+
+  // Ball return hood & track on the left of center lane
+  const returnTrack = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.12, 12.2),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
+  );
+  returnTrack.position.set(-1.55, 0.08, 0.8);
+  scene.add(returnTrack);
+  const returnHood = new THREE.Mesh(
+    new THREE.BoxGeometry(0.68, 0.55, 1.15),
+    new THREE.MeshStandardMaterial({ color: 0x1e1038, metalness: 0.5, roughness: 0.25 })
+  );
+  returnHood.position.set(-1.62, 0.32, 6.2);
+  scene.add(returnHood);
+  // Display balls on return rack
+  BALL_WEIGHTS.forEach((bw, idx) => {
+    const rb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 12, 10),
+      new THREE.MeshPhysicalMaterial({ color: bw.color, metalness: 0.35, roughness: 0.18, clearcoat: 1 })
+    );
+    rb.position.set(-1.62, 0.68, 5.8 + idx * 0.22);
+    scene.add(rb);
+  });
+
+  // Animated Pinsetter Sweep Bar & Rack (center lane)
+  const sweepBar = new THREE.Mesh(
+    new THREE.BoxGeometry(2.28, 0.16, 0.14),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25 })
+  );
+  sweepBar.position.set(0, 1.25, -4.4);
+  scene.add(sweepBar);
+
+  const pinGeo = new THREE.CylinderGeometry(0.055, 0.1, 0.5, 10);
+  const ballMat = new THREE.MeshPhysicalMaterial({ color: BALL_WEIGHTS[2].color, metalness: 0.38, roughness: 0.16, clearcoat: 1 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), ballMat);
+  scene.add(ball);
+
+  const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffe448 }));
+  aimArrow.rotation.x = -Math.PI / 2;
+  scene.add(aimArrow);
+
+  const spinArc = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 20), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+  spinArc.rotation.x = -Math.PI / 2;
+  scene.add(spinArc);
+
+  const fx = new Fx(scene, ctx.renderer.preset.particles, 260);
+
+  // Overlay UI for 10-frame scoreboard, weight/spin/power, and mode selection
+  const overlay = document.createElement('div');
+  overlay.id = 'bowling-overlay';
+  overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(63,246,255,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
+  document.body.appendChild(overlay);
+
+  let mode = 'vs-ai'; // 'solo' | 'vs-ai' | '2p' | 'tournament' | 'practice'
+  let aiDiff = 'medium';
+  let tourneyRound = 0; // 0: QF, 1: SF, 2: Final
+  let weightIdx = 2; // 12 lb default
+  let spin = 0; // -5..+5
+  let aimX = 0, aimAngle = 0;
+  let charging = false, power = 0.78, powerDir = 1;
+  let rolling = false, rollTimer = 0, pinsetterTimer = 0;
+  let bx = 0, bz = 5.6, vx = 0, vz = 0;
+  let pins = [];
+  let players = [];
+  let activePlayer = 0;
+  let currentFrame = 0; // 0..9
+  let rollInFrame = 0; // 0..2
+  let standingBeforeRoll = 10;
+  let shotsFired = 0, paused = false, over = false, elapsed = 0;
+  let consecutiveStrikes = 0;
+
+  function setupPins(resetAll = true) {
+    if (resetAll) {
+      for (const p of pins) scene.remove(p.mesh);
+      pins = [];
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col <= row; col++) {
+          const px = (col - row * 0.5) * 0.34;
+          const pz = -5.0 - row * 0.32;
+          const m = new THREE.Mesh(pinGeo, pinMat);
+          m.position.set(px, 0.25, pz);
+          scene.add(m);
+          pins.push({ mesh: m, x: px, z: pz, vx: 0, vz: 0, tilt: 0, down: false, scored: false });
+        }
+      }
+      standingBeforeRoll = 10;
+    } else {
+      // Clear fallen pins, keep standing pins upright
+      for (const p of pins) {
+        if (p.down) {
+          p.mesh.visible = false;
+          p.scored = true;
+        }
+      }
+      standingBeforeRoll = pins.filter(p => !p.down).length;
+    }
+  }
+
+  function resetBall() {
+    rolling = false;
+    rollTimer = 0;
+    bx = aimX;
+    bz = 5.6;
+    vx = vz = 0;
+    charging = false;
+    ballMat.color.setHex(BALL_WEIGHTS[weightIdx].color);
+  }
+
+  function initPlayers() {
+    if (mode === 'solo' || mode === 'practice') {
+      players = [{ name: 'YOU', isAI: false, rolls: [], score: 0 }];
+    } else if (mode === '2p') {
+      players = [
+        { name: 'PLAYER 1', isAI: false, rolls: [], score: 0 },
+        { name: 'PLAYER 2', isAI: false, rolls: [], score: 0 },
+      ];
+    } else if (mode === 'vs-ai') {
+      players = [
+        { name: 'YOU', isAI: false, rolls: [], score: 0 },
+        { name: AI_OPPONENTS[aiDiff].name.toUpperCase(), isAI: true, rolls: [], score: 0 },
+      ];
+    } else {
+      const roundDiffs = ['easy', 'medium', 'hard'];
+      const opp = AI_OPPONENTS[roundDiffs[tourneyRound]];
+      players = [
+        { name: 'YOU', isAI: false, rolls: [], score: 0 },
+        { name: `${opp.name.toUpperCase()} (R${tourneyRound + 1})`, isAI: true, rolls: [], score: 0 },
+      ];
+    }
+    activePlayer = 0;
+    currentFrame = 0;
+    rollInFrame = 0;
+    consecutiveStrikes = 0;
+  }
+
+  function renderOverlay() {
+    const p = players[activePlayer];
+    const bw = BALL_WEIGHTS[weightIdx];
+    const modesHtml = [
+      ['solo', 'SOLO'],
+      ['vs-ai', 'VS AI'],
+      ['2p', '2P LOCAL'],
+      ['tournament', 'TOURNAMENT'],
+      ['practice', 'PRACTICE'],
+    ].map(([m, label]) => `<button data-mode="${m}" style="padding:3px 7px;border-radius:6px;border:1px solid ${mode === m ? '#3ff6ff' : '#334155'};background:${mode === m ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:10px">${label}</button>`).join('');
+
+    const rowsHtml = players.map((pl, pi) => {
+      const { frames, total } = computeBowlingScores(pl.rolls);
+      pl.score = total;
+      const cells = frames.map((fr, fi) => {
+        const cur = pi === activePlayer && fi === currentFrame;
+        return `<div style="border:1px solid ${cur ? '#ffe448' : '#334155'};padding:2px 3px;text-align:center;min-width:34px;background:${cur ? 'rgba(255,228,72,0.12)' : 'transparent'}">
+          <div style="font-size:9px;color:#94a3b8">${fi + 1}</div>
+          <div style="font-size:10px;letter-spacing:1px">${fr.r1 || '&nbsp;'} ${fr.r2 || ''} ${fr.r3 || ''}</div>
+          <div style="font-size:11px;color:#3ff6ff">${fr.total !== null ? fr.total : ''}</div>
+        </div>`;
+      }).join('');
+      return `<div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+        <div style="min-width:92px;font-size:11px;color:${pi === activePlayer ? '#ffe448' : '#cbd5e1'}">${pl.name}</div>
+        <div style="display:flex;gap:2px;overflow-x:auto">${cells}</div>
+        <div style="min-width:42px;text-align:right;font-size:13px;color:#39ff9a">${total}</div>
+      </div>`;
+    }).join('');
+
+    overlay.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">
+        <div style="display:flex;gap:4px;flex-wrap:wrap">${modesHtml}</div>
+        <div style="display:flex;gap:6px;align-items:center;font-size:11px">
+          <button data-act="w-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">-</button>
+          <span style="color:#ffe448">${bw.lb} lb</span>
+          <button data-act="w+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">+</button>
+          <span style="margin-left:6px">Spin:</span>
+          <button data-act="s-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">◀</button>
+          <span style="color:#3ff6ff;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
+          <button data-act="s+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">▶</button>
+          <span style="margin-left:6px;color:#ff4fd8">Pwr ${Math.round(power * 100)}%</span>
+        </div>
+      </div>
+      ${mode === 'practice' ? `<div style="font-size:11px;color:#94a3b8">PRACTICE MODE · Frame reset after 2 rolls · Turn: ${p.name}</div>` : rowsHtml}
+    `;
+  }
+
+  overlay.addEventListener('click', e => {
+    const m = e.target.closest('[data-mode]')?.dataset.mode;
+    if (m) {
+      mode = m;
+      tourneyRound = 0;
+      reset();
+      return;
+    }
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!act || rolling) return;
+    if (act === 'w-') weightIdx = Math.max(0, weightIdx - 1);
+    if (act === 'w+') weightIdx = Math.min(BALL_WEIGHTS.length - 1, weightIdx + 1);
+    if (act === 's-') spin = Math.max(-5, spin - 1);
+    if (act === 's+') spin = Math.min(5, spin + 1);
+    ballMat.color.setHex(BALL_WEIGHTS[weightIdx].color);
+    renderOverlay();
+  });
+
+  function reset() {
+    aimX = 0;
+    aimAngle = 0;
+    power = 0.82;
+    over = false;
+    paused = false;
+    elapsed = 0;
+    shotsFired = 0;
+    pinsetterTimer = 0;
+    sweepBar.position.y = 1.25;
+    initPlayers();
+    setupPins(true);
+    resetBall();
+    renderOverlay();
+    ctx.hud({ score: 0, lives: 10, level: mode === 'tournament' ? `R${tourneyRound + 1} · F1/10` : 'FRAME 1/10' });
+  }
+
+  function launchBall(customAimX, customAngle, customPower, customSpin) {
+    if (rolling || over || pinsetterTimer > 0) return;
+    rolling = true;
+    rollTimer = 0;
+    shotsFired++;
+    const bw = BALL_WEIGHTS[weightIdx];
+    const ax = customAimX ?? aimX;
+    const ang = customAngle ?? aimAngle;
+    const pwr = customPower ?? power;
+    const sp = customSpin ?? spin;
+    bx = ax;
+    bz = 5.6;
+    const speed = (9.5 + pwr * 4.5) * bw.speedMul;
+    vx = Math.sin(ang) * speed + ax * 0.12;
+    vz = -Math.cos(ang) * speed;
+    spin = sp;
+    Audio.sfx('jump');
+  }
+
+  function finishRoll() {
+    const knockedNow = pins.filter(p => p.down && !p.scored).length;
+    const pl = players[activePlayer];
+
+    if (mode === 'practice') {
+      rollInFrame++;
+      if (rollInFrame >= 2 || pins.every(p => p.down)) {
+        rollInFrame = 0;
+        pinsetterTimer = 0.55;
+        setupPins(true);
+      } else {
+        setupPins(false);
+      }
+      resetBall();
+      renderOverlay();
+      return;
+    }
+
+    pl.rolls.push(knockedNow);
+    const totalDown = pins.filter(p => p.down).length;
+
+    if (!pl.isAI && knockedNow === 10 && rollInFrame === 0) {
+      consecutiveStrikes++;
+      ctx.achieve(`${id}:strike`);
+      if (consecutiveStrikes >= 3) ctx.achieve(`${id}:turkey`);
+      Audio.sfx('cheer');
+      fx.burst(new THREE.Vector3(0, 0.8, -5.0), 0xffe448, 26);
+    } else if (!pl.isAI && totalDown === 10) {
+      consecutiveStrikes = 0;
+      Audio.sfx('power');
+    } else {
+      consecutiveStrikes = 0;
+    }
+
+    const { total } = computeBowlingScores(pl.rolls);
+    pl.score = total;
+
+    // Advance frame / player turn
+    let turnDone = false;
+    let resetRack = false;
+    if (currentFrame < 9) {
+      if (rollInFrame === 0 && knockedNow === 10) {
+        turnDone = true;
+        resetRack = true;
+      } else if (rollInFrame === 1) {
+        turnDone = true;
+        resetRack = true;
+      } else {
+        rollInFrame = 1;
+      }
+    } else {
+      // 10th frame
+      const fRolls = pl.rolls.slice(pl.rolls.length - (rollInFrame + 1));
+      if (rollInFrame === 0) {
+        rollInFrame = 1;
+        if (knockedNow === 10) resetRack = true;
+      } else if (rollInFrame === 1) {
+        const sum2 = fRolls[0] + fRolls[1];
+        if (fRolls[0] === 10 || sum2 === 10) {
+          rollInFrame = 2;
+          if (totalDown === 10) resetRack = true;
+        } else {
+          turnDone = true;
+          resetRack = true;
+        }
+      } else {
+        turnDone = true;
+        resetRack = true;
+      }
+    }
+
+    if (turnDone) {
+      rollInFrame = 0;
+      activePlayer++;
+      if (activePlayer >= players.length) {
+        activePlayer = 0;
+        currentFrame++;
+      }
+    }
+
+    if (currentFrame >= 10) {
+      // Match finished!
+      const p0 = players[0].score;
+      const arcadeScore = p0 * 10 + (consecutiveStrikes * 100);
+      if (mode === 'tournament' && p0 >= (players[1]?.score || 0)) {
+        if (tourneyRound < 2) {
+          tourneyRound++;
+          Audio.sfx('cheer');
+          initPlayers();
+          setupPins(true);
+          resetBall();
+          renderOverlay();
+          ctx.hud({ score: arcadeScore, lives: 10, level: `R${tourneyRound + 1} · F1/10` });
+          return;
+        } else {
+          ctx.achieve(`${id}:champ`);
+        }
+      }
+      over = true;
+      renderOverlay();
+      ctx.gameOver(arcadeScore);
+      return;
+    }
+
+    if (resetRack) {
+      pinsetterTimer = 0.6;
+      setupPins(true);
+    } else {
+      setupPins(false);
+    }
+    resetBall();
+    renderOverlay();
+    ctx.hud({
+      score: players[0].score * 10,
+      lives: 10 - currentFrame,
+      level: mode === 'tournament' ? `R${tourneyRound + 1} · F${currentFrame + 1}/10` : `FRAME ${currentFrame + 1}/10`,
+    });
+  }
+
+  function update(dt) {
+    if (paused || over) return;
+    dt = Math.min(dt, 0.04);
+    elapsed += dt;
+
+    if (pinsetterTimer > 0) {
+      pinsetterTimer -= dt;
+      sweepBar.position.y = 0.25 + Math.abs(pinsetterTimer - 0.3) * 3.0;
+      if (pinsetterTimer <= 0) sweepBar.position.y = 1.25;
+      fx.update(dt, camera);
+      return;
+    }
+
+    const curPlayer = players[activePlayer];
+    if (!rolling && curPlayer?.isAI) {
+      // AI aims and bowls automatically after a short beat
+      if (rollTimer === 0) rollTimer = 0.01;
+      rollTimer += dt;
+      if (rollTimer > 0.75) {
+        const roundDiffs = ['easy', 'medium', 'hard'];
+        const prof = AI_OPPONENTS[mode === 'tournament' ? roundDiffs[tourneyRound] : aiDiff];
+        const aimSpread = (1 - prof.skill) * 0.48;
+        const aiX = (Math.random() - 0.5) * aimSpread;
+        const aiAng = -aiX * 0.06 + (Math.random() - 0.5) * aimSpread * 0.15;
+        launchBall(aiX, aiAng, 0.78 + Math.random() * 0.18, (Math.random() - 0.5) * 2);
+      }
+      fx.update(dt, camera);
+      return;
+    }
+
+    if (!rolling) {
+      const a = Input.axis();
+      aimX = clamp(aimX + a.x * dt * 1.8, -0.92, 0.92);
+      if (Input.pointer.moved) aimX = clamp(Input.pointer.ndcX * 0.95, -0.92, 0.92);
+      aimAngle = clamp(aimX * -0.06, -0.14, 0.14);
+      bx = aimX;
+
+      if (Input.down('fire') || Input.pointer.down) {
+        charging = true;
+        power = clamp(power + powerDir * dt * 0.85, 0.42, 1.0);
+        if (power >= 1.0) powerDir = -1;
+        if (power <= 0.42) powerDir = 1;
+      } else if (charging || Input.pressed('fire') || Input.pointer.clicked) {
+        charging = false;
+        launchBall();
+      }
+      aimArrow.visible = true;
+      aimArrow.position.set(bx, 0.22, 4.85);
+      aimArrow.rotation.y = aimAngle;
+      spinArc.visible = true;
+      spinArc.position.set(bx, 0.03, 5.6);
+      camera.position.lerp(baseCamPos, dt * 5);
+      camera.lookAt(0, 0.35, -3.5);
+    } else {
+      aimArrow.visible = false;
+      spinArc.visible = false;
+      rollTimer += dt;
+
+      const bw = BALL_WEIGHTS[weightIdx];
+      // Hook curve from spin
+      vx += spin * 0.42 * bw.hookMul * dt;
+      bx += vx * dt;
+      bz += vz * dt;
+      ball.rotation.x -= dt * Math.abs(vz) * 1.6;
+      ball.rotation.z -= spin * dt * 2.2;
+
+      // Gutter check
+      if (Math.abs(bx) > 1.12) {
+        bx = Math.sign(bx) * 1.24;
+        vx = 0;
+        spin = 0;
+      }
+
+      // Ball-to-pin collisions
+      for (const p of pins) {
+        if (p.down) continue;
+        const dx = p.x - bx;
+        const dz = p.z - bz;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.31) {
+          p.down = true;
+          const nx = dx / (dist || 0.01);
+          const nz = dz / (dist || 0.01);
+          const impulse = (6.5 + Math.abs(vz) * 0.35) * bw.mass;
+          p.vx = nx * impulse + (Math.random() - 0.5) * 1.2;
+          p.vz = nz * impulse;
+          vx *= (1 - 0.14 / bw.mass);
+          fx.burst(p.mesh.position, 0xffe448, 8);
+          Audio.sfx('hit');
+        }
+      }
+
+      // Pin-to-pin chain reaction physics
+      for (let i = 0; i < pins.length; i++) {
+        const p = pins[i];
+        if (!p.down || p.scored) continue;
+        p.x += p.vx * dt;
+        p.z += p.vz * dt;
+        p.vx *= 0.94;
+        p.vz *= 0.94;
+        p.tilt = Math.min(Math.PI / 2, p.tilt + dt * 9.5);
+        p.mesh.position.set(p.x, 0.25 - (p.tilt / (Math.PI / 2)) * 0.15, p.z);
+        p.mesh.rotation.x = p.tilt;
+        p.mesh.rotation.z = p.vx * 0.12;
+        for (let j = 0; j < pins.length; j++) {
+          if (i === j) continue;
+          const o = pins[j];
+          if (o.down) continue;
+          if (Math.hypot(p.x - o.x, p.z - o.z) < 0.28) {
+            o.down = true;
+            o.vx = p.vx * 0.85 + (o.x - p.x) * 4.5;
+            o.vz = p.vz * 0.85 + (o.z - p.z) * 4.5;
+            fx.burst(o.mesh.position, 0x3ff6ff, 5);
+            Audio.sfx('hit');
+          }
+        }
+      }
+
+      // Dynamic follow camera
+      camera.position.lerp(new THREE.Vector3(bx * 0.35, 1.9, clamp(bz + 3.2, -1.2, 8.2)), dt * 4.5);
+      camera.lookAt(0, 0.25, -5.2);
+
+      if (bz < -6.4 || rollTimer > 2.6) {
+        finishRoll();
+      }
+    }
+
+    ball.position.set(bx, 0.21, bz);
+    fx.update(dt, camera);
+  }
+
+  return {
+    id,
+    title: 'CHAMPIONSHIP BOWLING',
+    scene,
+    camera,
+    start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
+    update,
+    render() {},
+    pause() { paused = true; overlay.style.display = 'none'; },
+    resume() { paused = false; overlay.style.display = 'block'; },
+    restart() { reset(); },
+    dispose() { overlay.remove(); fx.dispose(); disposeTree(scene); },
+    qa() {
+      return {
+        id,
+        score: players[0]?.score ? players[0].score * 10 : 0,
+        pinfall: players[0]?.score || 0,
+        lives: 10 - currentFrame,
+        level: currentFrame + 1,
+        mode,
+        shotsFired,
+        bullets: 0,
+        player: [bx, 0.21, bz],
+        elapsed,
+      };
+    },
+  };
+}

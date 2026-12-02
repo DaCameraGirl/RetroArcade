@@ -1,5 +1,7 @@
 # 🕹️ RetroArcade
 
+> **3D arcade development:** The `arcade-3d` branch contains the 30-cabinet RetroArcade 3D resort at [`arcade/`](arcade/). See [`ARCADE_3D_HANDOFF.md`](ARCADE_3D_HANDOFF.md) for implementation and QA evidence. The production casino on `main` is unchanged.
+
 <div align="center">
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-64.6%25-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)

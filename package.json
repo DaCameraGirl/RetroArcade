@@ -1,0 +1,29 @@
+{
+  "name": "retroarcade",
+  "version": "1.0.0",
+  "description": "RetroArcade 3D Grand Entertainment Resort on the arcade-3d development branch. The production casino on main is unchanged.",
+  "main": "games.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node tests/arcade3d-milestone-qa.mjs && node tests/arcade3d-resort-qa.mjs && node tests/arcade3d-sports-qa.mjs && node tests/lounge-credits-qa.mjs",
+    "test:production": "node tests/arcade3d-production-qa.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DaCameraGirl/RetroArcade.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/DaCameraGirl/RetroArcade/issues"
+  },
+  "homepage": "https://github.com/DaCameraGirl/RetroArcade#readme",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "initialBank": {
+    "credits": 1234,
+    "jackpot": 5000
+  },
+  "before": 1234,
+  "bet": 10,
+  "settled": {
+    "credits": 1224,
+    "jackpot": 5001
+  },
+  "restored": {
+    "credits": 1224,
+    "jackpot": 5001
+  },
+  "errors": []
+}
