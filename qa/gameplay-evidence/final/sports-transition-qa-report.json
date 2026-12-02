@@ -1,0 +1,21 @@
+{
+  "cabinets": {
+    "neon-hoops": {
+      "ok": true,
+      "fps": 21,
+      "geometries": 1270
+    },
+    "royal-greens-golf": {
+      "ok": true,
+      "fps": 20,
+      "geometries": 1345
+    },
+    "grand-slam-tennis": {
+      "ok": true,
+      "fps": 20,
+      "geometries": 1351
+    }
+  },
+  "sports": {},
+  "errors": []
+}

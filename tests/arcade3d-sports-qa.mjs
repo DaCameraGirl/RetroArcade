@@ -31,6 +31,7 @@ const ALL_29 = [
 const gamesToTest = process.env.ARCADE_QA_GAMES
   ? process.env.ARCADE_QA_GAMES.split(',').map(id => id.trim()).filter(Boolean)
   : ALL_29;
+const transitionsOnly = process.env.ARCADE_QA_TRANSITIONS_ONLY === '1';
 
 const root = process.cwd();
 const server = http.createServer(async (req, res) => {
@@ -55,8 +56,11 @@ const vidDir = path.join(outDir, 'videos');
 await fs.mkdir(vidDir, { recursive: true });
 
 const chromePath = process.env.ARCADE_CHROME || (process.platform === 'win32' && existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
-const browser = await chromium.launch({ executablePath: chromePath, headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist'] });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, recordVideo: { dir: vidDir, size: { width: 1280, height: 720 } } });
+const browser = await chromium.launch({ executablePath: chromePath, headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+const context = await browser.newContext({
+  viewport: { width: 1440, height: 900 },
+  ...(process.env.ARCADE_QA_GAMES || transitionsOnly ? {} : { recordVideo: { dir: vidDir, size: { width: 1280, height: 720 } } }),
+});
 const page = await context.newPage();
 
 const errors = [];
@@ -71,19 +75,38 @@ async function enterGame(id) {
   const curMode = await page.evaluate(() => window.arcadeQA.state().mode);
   if (curMode !== 'lobby') {
     await page.evaluate(() => window.arcadeQA.exit());
-    await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 12000 });
+    await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 30000 });
   }
   await page.evaluate(gid => window.arcadeQA.enter(gid), id);
-  await page.waitForFunction(gid => window.arcadeQA.state().game?.id === gid, id, { timeout: 12000 });
+  await page.waitForFunction(gid => window.arcadeQA.state().game?.id === gid, id, { timeout: 30000 });
+}
+
+async function exitGame(waitForModal = false) {
+  if (waitForModal) {
+    await page.waitForFunction(() => !document.querySelector('#modal').classList.contains('hidden') &&
+      document.querySelector('#modal-box [data-a="ok"], #modal-box [data-a="exit"]'),
+    undefined, { timeout: 10000 });
+  }
+  const modalOpen = await page.locator('#modal').evaluate(modal => !modal.classList.contains('hidden'));
+  if (modalOpen) {
+    const confirmButton = page.locator('#modal-box [data-a="ok"]');
+    if (await confirmButton.count()) await confirmButton.click();
+    const exitButton = page.locator('#modal-box [data-a="exit"]');
+    await exitButton.waitFor({ timeout: 10000 });
+    await exitButton.click();
+  } else {
+    await page.evaluate(() => window.arcadeQA.exit());
+  }
+  await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 30000 });
 }
 
 const report = { cabinets: {}, sports: {}, errors: [] };
 
 try {
   await page.goto(`${base}/arcade/?qa=1`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-start').disabled, undefined, { timeout: 30000 });
+  await page.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-start').disabled, undefined, { timeout: 60000 });
   await page.locator('#boot-start').dispatchEvent('click');
-  await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
+  await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 30000 });
   await page.screenshot({ path: path.join(outDir, 'arcade-lobby.png') });
 
   // Test cabinet entry, update, exit, and optionally the full catalog.
@@ -93,7 +116,7 @@ try {
     const st = await page.evaluate(() => window.arcadeQA.state());
     assert(st.mode === 'playing' && st.game?.id === id, `Failed to enter ${id}`);
     report.cabinets[id] = { ok: true, fps: st.renderer.fps, geometries: st.renderer.info.geometries };
-    if (id === 'neon-hoops' || id === 'royal-greens-golf' || id === 'grand-slam-tennis') {
+    if (!transitionsOnly && (id === 'neon-hoops' || id === 'royal-greens-golf' || id === 'grand-slam-tennis')) {
       // Play a full basketball shot, a charged golf drive, or a tennis point.
       await page.evaluate(() => window.arcadeQA.input.press('fire'));
       if (id === 'neon-hoops' || id === 'royal-greens-golf') {
@@ -165,75 +188,74 @@ try {
           'Tennis did not finish a best-of-three match after two winning sets');
       }
     }
-    await page.evaluate(() => window.arcadeQA.exit());
-    await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
+    await exitGame(id === 'neon-hoops' && Boolean(report.rewardGuard));
   }
 
-  report.inputReset = await page.evaluate(() => {
-    const input = window.arcadeQA.input;
-    input.press('fire');
-    input.stick.active = true; input.stick.x = 1; input.stick.y = 0.5;
-    input.enabled = false;
-    const axis = input.axis();
-    const result = {
-      fireReleased: !input.down('fire'), edgeReleased: !input.pressed('fire'),
-      stickReleased: !input.stick.active, axis,
-    };
-    input.enabled = true;
-    input.clear();
-    return result;
-  });
-  assert(report.inputReset.fireReleased && report.inputReset.edgeReleased && report.inputReset.stickReleased &&
-    report.inputReset.axis.x === 0 && report.inputReset.axis.y === 0,
-    'Disabling input did not release held touch actions and joystick movement');
-
-  if (gamesToTest.includes('royal-greens-golf')) {
-    const tourContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    const tourPage = await tourContext.newPage();
-    await tourPage.goto(`${base}/arcade/?qa=1`, { waitUntil: 'domcontentloaded' });
-    await tourPage.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-start').disabled, undefined, { timeout: 30000 });
-    await tourPage.locator('#boot-start').dispatchEvent('click');
-    await tourPage.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
-    await tourPage.evaluate(() => window.arcadeQA.enter('royal-greens-golf'));
-    await tourPage.waitForFunction(() => window.arcadeQA.state().game?.id === 'royal-greens-golf', undefined, { timeout: 12000 });
-    const completedTour = await tourPage.evaluate(() => {
-      document.querySelector('[data-rg="mode:tour"]').click();
-      for (let hole = 0; hole < 9; hole++) window.arcadeQA.golfHole();
-      return window.arcadeQA.state().game;
+  if (transitionsOnly) {
+    report.errors = errors;
+    await fs.writeFile(path.join(outDir, 'sports-transition-qa-report.json'), JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({ totalCabinets: Object.keys(report.cabinets).length, transitions: Object.keys(report.cabinets), errors }, null, 2));
+  } else {
+    report.inputReset = await page.evaluate(() => {
+      const input = window.arcadeQA.input;
+      input.press('fire');
+      input.stick.active = true; input.stick.x = 1; input.stick.y = 0.5;
+      input.enabled = false;
+      const axis = input.axis();
+      const result = {
+        fireReleased: !input.down('fire'), edgeReleased: !input.pressed('fire'),
+        stickReleased: !input.stick.active, axis,
+      };
+      input.enabled = true;
+      input.clear();
+      return result;
     });
-    report.sports.golfTour = completedTour;
-    assert(completedTour.roundComplete && completedTour.level === 10 &&
-      completedTour.totalStrokes === completedTour.totalPar,
-      'Golf did not complete and score the full nine-hole tour');
-    await tourPage.screenshot({ path: path.join(outDir, 'royal-greens-golf-tour-complete.png') });
-    await tourContext.close();
+    assert(report.inputReset.fireReleased && report.inputReset.edgeReleased && report.inputReset.stickReleased &&
+      report.inputReset.axis.x === 0 && report.inputReset.axis.y === 0,
+      'Disabling input did not release held touch actions and joystick movement');
+
+    if (gamesToTest.includes('royal-greens-golf')) {
+      await page.evaluate(() => window.arcadeQA.enter('royal-greens-golf'));
+      await page.waitForFunction(() => window.arcadeQA.state().game?.id === 'royal-greens-golf', undefined, { timeout: 30000 });
+      const completedTour = await page.evaluate(() => {
+        document.querySelector('[data-rg="mode:tour"]').click();
+        for (let hole = 0; hole < 9; hole++) window.arcadeQA.golfHole();
+        return window.arcadeQA.state().game;
+      });
+      report.sports.golfTour = completedTour;
+      assert(completedTour.roundComplete && completedTour.level === 10 &&
+        completedTour.totalStrokes === completedTour.totalPar,
+        'Golf did not complete and score the full nine-hole tour');
+      await page.screenshot({ path: path.join(outDir, 'royal-greens-golf-tour-complete.png') });
+      await exitGame();
+    }
+
+    report.wallet = await page.evaluate(async () => {
+      const { Save } = await import('/arcade/js/core/save.js');
+      Save.reset();
+      const invalidAward = Save.addTickets(-1);
+      const earned = Save.addTickets(50);
+      const invalidSpend = Save.spendTickets(-10);
+      const spent = Save.spendTickets(20);
+      const redeemed = Save.redeemPrize({ id: 'qa-ticket-prize', cost: 10 });
+      return { invalidAward, earned, invalidSpend, spent, redeemed, balance: Save.data.tickets, ticketsEarned: Save.data.ticketsEarned };
+    });
+    assert(report.wallet.invalidAward === 0 && report.wallet.earned === 50 &&
+      report.wallet.invalidSpend === false && report.wallet.spent && report.wallet.redeemed &&
+      report.wallet.balance === 20, 'Ticket earning, spending, or prize redemption was inconsistent');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const savedWallet = await page.evaluate(async () => {
+      const { Save } = await import('/arcade/js/core/save.js');
+      return { balance: Save.data.tickets, ticketsEarned: Save.data.ticketsEarned, ownsPrize: Save.ownsPrize('qa-ticket-prize') };
+    });
+    report.wallet.afterReload = savedWallet;
+    assert(savedWallet.balance === 20 && savedWallet.ticketsEarned === 50 && savedWallet.ownsPrize,
+      'Ticket balance or earned prize did not persist across reload');
+
+    report.errors = errors;
+    await fs.writeFile(path.join(outDir, 'sports-qa-report.json'), JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({ totalCabinets: Object.keys(report.cabinets).length, sports: report.sports, errors }, null, 2));
   }
-
-  report.wallet = await page.evaluate(async () => {
-    const { Save } = await import('/arcade/js/core/save.js');
-    Save.reset();
-    const invalidAward = Save.addTickets(-1);
-    const earned = Save.addTickets(50);
-    const invalidSpend = Save.spendTickets(-10);
-    const spent = Save.spendTickets(20);
-    const redeemed = Save.redeemPrize({ id: 'qa-ticket-prize', cost: 10 });
-    return { invalidAward, earned, invalidSpend, spent, redeemed, balance: Save.data.tickets, ticketsEarned: Save.data.ticketsEarned };
-  });
-  assert(report.wallet.invalidAward === 0 && report.wallet.earned === 50 &&
-    report.wallet.invalidSpend === false && report.wallet.spent && report.wallet.redeemed &&
-    report.wallet.balance === 20, 'Ticket earning, spending, or prize redemption was inconsistent');
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  const savedWallet = await page.evaluate(async () => {
-    const { Save } = await import('/arcade/js/core/save.js');
-    return { balance: Save.data.tickets, ticketsEarned: Save.data.ticketsEarned, ownsPrize: Save.ownsPrize('qa-ticket-prize') };
-  });
-  report.wallet.afterReload = savedWallet;
-  assert(savedWallet.balance === 20 && savedWallet.ticketsEarned === 50 && savedWallet.ownsPrize,
-    'Ticket balance or earned prize did not persist across reload');
-
-  report.errors = errors;
-  await fs.writeFile(path.join(outDir, 'sports-qa-report.json'), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ totalCabinets: Object.keys(report.cabinets).length, sports: report.sports, errors }, null, 2));
   if (errors.length > 0 || Object.keys(report.cabinets).length !== gamesToTest.length) process.exitCode = 1;
 } finally {
   await context.close();

@@ -2,17 +2,17 @@
   "cabinets": {
     "neon-hoops": {
       "ok": true,
-      "fps": 27,
+      "fps": 21,
       "geometries": 1270
     },
     "royal-greens-golf": {
       "ok": true,
-      "fps": 46,
+      "fps": 20,
       "geometries": 1345
     },
     "grand-slam-tennis": {
       "ok": true,
-      "fps": 45,
+      "fps": 20,
       "geometries": 1351
     }
   },
@@ -41,7 +41,7 @@
       "id": "royal-greens-golf",
       "score": 0,
       "level": 1,
-      "strokes": 2,
+      "strokes": 1,
       "totalStrokes": 0,
       "totalPar": 0,
       "shotsFired": 1,
@@ -49,7 +49,7 @@
       "difficulty": "easy",
       "club": "DRIVER",
       "power": 0,
-      "moving": false,
+      "moving": true,
       "roundComplete": false
     },
     "grand-slam-tennis": {
@@ -148,6 +148,20 @@
     }
   },
   "errors": [],
+  "rewardGuard": {
+    "before": 0,
+    "afterFirst": 5,
+    "afterSecond": 5
+  },
+  "inputReset": {
+    "fireReleased": true,
+    "edgeReleased": true,
+    "stickReleased": true,
+    "axis": {
+      "x": 0,
+      "y": 0
+    }
+  },
   "wallet": {
     "invalidAward": 0,
     "earned": 50,
@@ -161,19 +175,5 @@
       "ticketsEarned": 50,
       "ownsPrize": true
     }
-  },
-  "inputReset": {
-    "fireReleased": true,
-    "stickReleased": true,
-    "axis": {
-      "x": 0,
-      "y": 0
-    },
-    "edgeReleased": true
-  },
-  "rewardGuard": {
-    "before": 0,
-    "afterFirst": 5,
-    "afterSecond": 5
   }
 }
