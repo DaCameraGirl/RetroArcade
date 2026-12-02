@@ -9,6 +9,15 @@
 - **Existing Verification Preserved**: The sports, wallet, mobile reset, bowling, 9-ball pool, Apex cockpit, fast-travel, lounge-credit, milestone, and resort evidence remain in place.
 - **Release State**: All development completion checks pass. Real-speaker audio listening and owner-only physical-phone/mobile gesture verification remain physical-device checks, not code blockers. Public preview publication remains under the owner's release authorization process.
 
+## 2026-12-02 Focused Sports Release Gate (Phase 16)
+
+- **Scope**: Completed focused browser QA for Neon Hoops, Royal Greens Golf, and Grand Slam Tennis only; no new cabinets or full-catalog retest.
+- **Transitions**: All three cabinets entered and exited with zero reported browser errors. The test now dismisses the actual initials/game-over UI before continuing between games, avoiding a stale modal blocking the next cabinet.
+- **Gameplay**: Neon Hoops scored a 275-point swish and verified one-time ticket payout; Royal Greens completed a nine-hole tour at 34 strokes against par 34; Grand Slam resolved a point, verified tiebreak scoring/serve order, and completed a best-of-three match.
+- **Existing safeguards**: Touch input reset and wallet award/spend/reload checks passed unchanged.
+- **Evidence**: `qa/gameplay-evidence/final/sports-qa-report.json`, `qa/gameplay-evidence/final/sports-transition-qa-report.json`, and the focused sports screenshots. The previously verified 30-cabinet report remains preserved and was not rerun.
+- **Production preservation**: No production casino, wallet implementation, or public-preview changes were made. PR #1 remains subject to the existing owner release-approval process; merge and deployment were not performed.
+
 ## Current Synchronization & Certification Status (Phase 11)
 
 - **Branch**: `arcade-3d` (remote: `https://github.com/DaCameraGirl/RetroArcade.git`)
