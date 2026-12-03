@@ -10,6 +10,18 @@
 - **Delivery**: Implementation commit `412baef6404ce5300743b602cc00e1a292434e9a`; PR #3 is open against `main` and mergeable. GitHub reports no PR status checks for this branch (the repository currently has only the Pages deployment workflow, sourced from `main`). The repair has not been merged or deployed.
 - **Scope**: No other cabinet was changed because the owner-provided gameplay defects and existing repository evidence did not identify another concrete failing mechanic; previously recorded catalog and sports results remain preserved and were not rerun. Broader release authorization is still separate from this repair.
 
+## Final Release Handoff — PR #3 (Awaiting Owner Authorization)
+
+- **Release candidate**: `DaCameraGirl/RetroArcade#3`, `repair/gameplay-acceptance-2026-12` at `58cc3662b39eba69d6098b80d3121775688957e6`, based on released `main` at `99ccfdaa5da65a80f8b4960c324075695d495d75`. The repair commits are `412baef6404ce5300743b602cc00e1a292434e9a`, `48969f2112ec79feee1e864e4f1dc5425c0bfbf0`, and `58cc3662b39eba69d6098b80d3121775688957e6`. PR #3 is open and mergeable. No PR checks are configured/reported; do not treat the Pages workflow as a test gate.
+- **Regression evidence**:
+  - `qa/gameplay-evidence/repairs/gameplay-repair-report.json` records Bowling single-input/pinsetter lock, 300-pin perfect game, 150-pin spare/tenth-frame game, and Spore Runner scoring, reward, distinct next board, portrait framing, restart, lives, and game-over results (`errors: []`).
+  - `qa/gameplay-evidence/repairs/` contains the representative screenshots and `videos/gameplay-repair-acceptance.webm`.
+  - `qa/gameplay-evidence/final/production-catalog-report.json` records prior 30-cabinet entry/control/state/exit checks; it is not a full-gameplay certification.
+  - `qa/gameplay-evidence/final/sports-qa-report.json`, `sports-transition-qa-report.json`, `qa/resort-expansion/resort-qa-report.json`, and the existing milestone/wallet evidence preserve earlier focused regression results. Those passing suites were not rerun for this repair.
+- **Release gate**: Wait for explicit owner authorization. Until then, do not merge PR #3, push to `main`, or publish a preview. The current GitHub Pages configuration is legacy branch publishing from `main` at `/`; the repair branch is not the deployment source.
+- **Deploy after authorization**: Merge PR #3 to `main` using the approved merge method and record the resulting main commit SHA. Monitor the `pages-build-deployment` workflow for a successful run on that SHA. Then GET `https://dacameragirl.github.io/RetroArcade/` and `https://dacameragirl.github.io/RetroArcade/arcade/` and confirm both return HTTP 200. Report the deployed main commit and Pages run URL; do not describe the PR-head SHA as deployed.
+- **Rollback**: With owner/incident authorization, create a revert commit from current `main` for the release commit (`git revert -m 1 <merge-sha>` for a merge commit, or `git revert <release-sha>` for a squash commit). Push the revert through the repository’s normal reviewed PR path; never reset or force-push `main`. Wait for the Pages deployment of the revert to succeed, verify the same two public URLs, and report the rollback commit and workflow run.
+
 ## 2026-12-01 Production Catalog Completion (Phase 15)
 
 - **Catalog Completion**: The 30-cabinet catalog now passes sequential enter/control/state/exit browser verification through `tests/arcade3d-production-qa.mjs`.
