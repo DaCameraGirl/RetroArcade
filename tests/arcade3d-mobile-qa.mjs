@@ -116,6 +116,47 @@ try {
     throw error;
   }
 
+  // Walk out of the actual fresh spawn before any QA teleport. The
+  // earlier prompt tests could pass even when a visitor started trapped.
+  await page.setViewportSize({ width: 320, height: 568 });
+  const spawn = await page.evaluate(() => window.arcadeQA.state().lobbyPosition);
+  assert(spawn[0] >= 3 && spawn[0] <= 4 && spawn[2] >= 6 && spawn[2] <= 8, 'spawn is not in the open aisle');
+  const navStick = await page.locator('#stick').boundingBox();
+  const sx = navStick.x + navStick.width / 2, sy = navStick.y + navStick.height / 2;
+  const rightEdgeHitsStick = await page.evaluate(([x,y]) => !!document.elementFromPoint(x,y)?.closest('#stick'),
+    [navStick.x + navStick.width - 5, sy]);
+  assert(rightEdgeHitsStick, 'the look area intercepts the joystick on a narrow phone');
+  const cdp = engineName === 'chromium' ? await context.newCDPSession(page) : null;
+  async function navTouch(type, points) {
+    if (cdp) {
+      await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    } else {
+      // WebKit has no CDP; use hit-tested pointer events.
+      await page.evaluate(({type, points}) => {
+        for (const p of points.length ? points : [{x:0,y:0,id:1},{x:0,y:0,id:2}]) {
+          const key = 'navTarget' + p.id;
+          if (type === 'touchStart' && !window[key]) window[key] = document.elementFromPoint(p.x,p.y);
+          window[key]?.dispatchEvent(new PointerEvent({touchStart:'pointerdown',touchMove:'pointermove',touchEnd:'pointerup',touchCancel:'pointercancel'}[type],
+            {pointerId:p.id, pointerType:'touch', clientX:p.x, clientY:p.y, bubbles:true}));
+          if (type === 'touchEnd' || type === 'touchCancel') delete window[key];
+        }
+      }, {type, points});
+    }
+  }
+  await navTouch('touchStart', [{x:sx,y:sy,id:1}]);
+  await navTouch('touchMove', [{x:sx,y:sy-navStick.height*.44,id:1}]);
+  await page.waitForFunction(z => window.arcadeQA.state().lobbyPosition[2] < z - 3, spawn[2], {timeout:15000});
+  const walked = await page.evaluate(() => window.arcadeQA.state().lobbyPosition);
+  assert(Math.abs(walked[0]-spawn[0]) < .15, 'straight walking is deflected by cabinets');
+  await navTouch('touchEnd', []);
+  await page.waitForTimeout(250);
+  const stopped = await page.evaluate(() => window.arcadeQA.state().lobbyPosition);
+  await page.waitForTimeout(250);
+  const released = await page.evaluate(() => window.arcadeQA.state().lobbyPosition);
+  assert(Math.hypot(stopped[0]-released[0],stopped[2]-released[2]) < .05, 'player keeps walking after release');
+  report.interactions.freshSpawnNavigation = {spawn, walked, stopped, joystickHitTest: true};
+  if (cdp) await cdp.detach();
+
   // 2. Lobby HUD & touch layout checks across all 6 phone viewports
   for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
