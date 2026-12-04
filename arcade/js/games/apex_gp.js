@@ -1,17 +1,18 @@
 import * as THREE from 'three';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
-import { canvasTexture, disposeTree } from '../core/assets.js';
+import { canvasTexture, disposeTree, loadModel } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 
 const VEHICLES = [
-  { id: 'valkyrie', name: 'Valkyrie GT', style: 'gt', color: 0x3ff6ff, accent: 0xf8fafc, caliper: 0xff3fb4, maxSpd: 34.5, accel: 20.5, turn: 2.38, grip: 0.92 },
-  { id: 'formula', name: 'Apex Formula', style: 'formula', color: 0xef4444, accent: 0xffe448, caliper: 0xffe448, maxSpd: 36.5, accel: 22.5, turn: 2.68, grip: 0.95 },
-  { id: 'interceptor', name: 'Neon Interceptor', style: 'hyper', color: 0xff4fd8, accent: 0x1e293b, caliper: 0x3ff6ff, maxSpd: 38.8, accel: 19.5, turn: 2.24, grip: 0.90 },
-  { id: 'titan', name: 'Titan Drift', style: 'drift', color: 0x39ff9a, accent: 0x0f172a, caliper: 0xff8a3f, maxSpd: 33.5, accel: 24.5, turn: 2.52, grip: 0.87 },
+  { id: 'valkyrie', name: 'Valkyrie GT3', model: 'apex_gt3', style: 'gt', color: 0x3ff6ff, accent: 0xf8fafc, caliper: 0xff3fb4, maxSpd: 34.5, accel: 20.5, turn: 2.38, grip: 0.92 },
+  { id: 'formula', name: 'Apex Formula', model: 'apex_formula', style: 'formula', color: 0xef4444, accent: 0xffe448, caliper: 0xffe448, maxSpd: 36.5, accel: 22.5, turn: 2.68, grip: 0.95 },
+  { id: 'interceptor', name: 'Neon Interceptor', model: 'apex_hyper', style: 'hyper', color: 0xff4fd8, accent: 0x1e293b, caliper: 0x3ff6ff, maxSpd: 38.8, accel: 19.5, turn: 2.24, grip: 0.90 },
+  { id: 'titan', name: 'Titan Prototype', model: 'apex_prototype', style: 'prototype', color: 0x39ff9a, accent: 0x0f172a, caliper: 0xff8a3f, maxSpd: 33.5, accel: 24.5, turn: 2.52, grip: 0.87 },
 ];
 
 const CIRCUITS = [
@@ -87,290 +88,49 @@ function makeShadowTexture() {
   });
 }
 
-function extrudeCenteredX(pts, width, bevel = 0.03) {
-  const shape = new THREE.Shape();
-  shape.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
-  shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: width,
-    bevelEnabled: bevel > 0,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelSegments: 2,
-    curveSegments: 8,
-  });
-  // Extrude is in XY with depth along Z; rotate so profile X->Z (length), Y->Y (height), depth->X (width)
-  geo.rotateY(Math.PI / 2);
-  geo.translate(-width / 2, 0, 0);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function buildWheel(radius, width, caliperColor, shared) {
-  const steerPivot = new THREE.Group();
-  const spinGroup = new THREE.Group();
-  steerPivot.add(spinGroup);
-
-  const tireGeo = new THREE.CylinderGeometry(radius, radius, width, 20);
-  tireGeo.rotateZ(Math.PI / 2);
-  const tire = new THREE.Mesh(tireGeo, shared.tireMat);
-  spinGroup.add(tire);
-
-  const shoulderGeo = new THREE.TorusGeometry(radius * 0.78, width * 0.14, 8, 20);
-  shoulderGeo.rotateY(Math.PI / 2);
-  for (const s of [-1, 1]) {
-    const sh = new THREE.Mesh(shoulderGeo, shared.tireMat);
-    sh.position.x = s * (width * 0.38);
-    spinGroup.add(sh);
-  }
-
-  const rimGeo = new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width * 0.86, 16);
-  rimGeo.rotateZ(Math.PI / 2);
-  spinGroup.add(new THREE.Mesh(rimGeo, shared.darkRimMat));
-
-  const spokeGeo = new THREE.BoxGeometry(width * 0.9, radius * 0.11, radius * 1.16);
-  for (let i = 0; i < 5; i++) {
-    const spoke = new THREE.Mesh(spokeGeo, shared.alloyMat);
-    spoke.rotation.x = (i * Math.PI) / 5;
-    spinGroup.add(spoke);
-  }
-
-  const hubGeo = new THREE.CylinderGeometry(radius * 0.16, radius * 0.16, width * 0.96, 10);
-  hubGeo.rotateZ(Math.PI / 2);
-  spinGroup.add(new THREE.Mesh(hubGeo, shared.alloyMat));
-
-  // Brake disc & caliper (stationary inside steerPivot, does not spin with wheel)
-  const discGeo = new THREE.CylinderGeometry(radius * 0.5, radius * 0.5, width * 0.2, 14);
-  discGeo.rotateZ(Math.PI / 2);
-  steerPivot.add(new THREE.Mesh(discGeo, shared.discMat));
-
-  const caliperMat = new THREE.MeshStandardMaterial({ color: caliperColor, metalness: 0.4, roughness: 0.35 });
-  const caliper = new THREE.Mesh(new THREE.BoxGeometry(width * 0.26, radius * 0.34, radius * 0.24), caliperMat);
-  caliper.position.set(0, radius * 0.22, radius * 0.28);
-  steerPivot.add(caliper);
-
-  return { steerPivot, spinGroup };
-}
-
-function buildCarMesh(spec, shadowTex) {
+function buildGlbCarRig(spec, shadowTex) {
   const root = new THREE.Group();
-  const bodyGroup = new THREE.Group();
-  root.add(bodyGroup);
-
-  const isFormula = spec.style === 'formula';
-  const isHyper = spec.style === 'hyper';
-
-  const bodyMat = new THREE.MeshPhysicalMaterial({
-    color: spec.color,
-    metalness: 0.68,
-    roughness: 0.2,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.12,
-  });
-  const accMat = new THREE.MeshPhysicalMaterial({
-    color: spec.accent,
-    metalness: 0.55,
-    roughness: 0.25,
-    clearcoat: 0.8,
-  });
-  const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.35, roughness: 0.48 });
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x071324,
-    metalness: 0.15,
-    roughness: 0.08,
-    clearcoat: 1.0,
-    transparent: true,
-    opacity: 0.9,
-  });
-  const headMat = new THREE.MeshBasicMaterial({ color: 0xe0f8ff, toneMapped: false });
-  const brakeMat = new THREE.MeshStandardMaterial({
-    color: 0xef4444,
-    emissive: 0xdc2626,
-    emissiveIntensity: 1.0,
-    roughness: 0.25,
-  });
-  const flameMat = new THREE.MeshBasicMaterial({
-    color: 0x3ff6ff,
-    transparent: true,
-    opacity: 0.85,
-    toneMapped: false,
-  });
-
-  const wheelShared = {
-    tireMat: new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.86, metalness: 0.05 }),
-    darkRimMat: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.72 }),
-    alloyMat: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.88 }),
-    discMat: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.82 }),
-  };
-
-  // Ground shadow plane
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.35, 4.15),
+    new THREE.PlaneGeometry(2.45, 4.65),
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.025;
+  shadow.position.y = 0.02;
   root.add(shadow);
 
-  // Carbon-fiber aerodynamic floor / undertray & splitter
-  const floorGeo = extrudeCenteredX([
-    [1.82, 0.09], [1.72, 0.15], [-1.72, 0.15], [-1.88, 0.10], [-1.88, 0.06], [1.82, 0.06],
-  ], isFormula ? 1.38 : 1.66, 0.015);
-  bodyGroup.add(new THREE.Mesh(floorGeo, carbonMat));
+  const rig = {
+    group: root,
+    bodyGroup: null,
+    steerPivots: [],
+    spinGroups: [],
+    brakeMat: null,
+    flameMeshes: [],
+  };
 
-  // Main sculpted fuselage / monocoque side profile (-Z is forward)
-  const hullProfile = isFormula
-    ? [[1.62, 0.14], [1.72, 0.22], [1.15, 0.34], [0.45, 0.44], [-0.35, 0.56], [-1.25, 0.48], [-1.52, 0.34], [-1.52, 0.16]]
-    : [[1.68, 0.15], [1.76, 0.28], [1.22, 0.44], [0.55, 0.50], [-0.45, 0.56], [-1.32, 0.50], [-1.62, 0.38], [-1.62, 0.16]];
-  const hullWidth = isFormula ? 0.74 : 1.38;
-  bodyGroup.add(new THREE.Mesh(extrudeCenteredX(hullProfile, hullWidth, 0.045), bodyMat));
+  loadModel(spec.model).then(g => {
+    const model = SkeletonUtils.clone(g.scene);
+    model.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = false;
+        o.receiveShadow = false;
+        if (o.material) o.material.envMapIntensity = 1.0;
+      }
+      if (o.name === 'BodyGroup') rig.bodyGroup = o;
+      else if (o.name === 'Steer_FL' || o.name === 'Steer_FR') rig.steerPivots.push({ pivot: o, baseYaw: 0 });
+      else if (o.name === 'Wheel_FL' || o.name === 'Wheel_FR' || o.name === 'Wheel_RL' || o.name === 'Wheel_RR') {
+        rig.spinGroups.push({ group: o, dir: -1 });
+      } else if (o.name === 'BrakeLights' && o.isMesh) {
+        o.material = o.material.clone();
+        rig.brakeMat = o.material;
+      } else if (o.name === 'NitroFlame_-1' || o.name === 'NitroFlame_1') {
+        o.visible = false;
+        rig.flameMeshes.push(o);
+      }
+    });
+    root.add(model);
+  });
 
-  // Tapered aerodynamic nose cone
-  const noseGeo = extrudeCenteredX(
-    [[1.82, 0.13], [1.76, 0.23], [0.95, 0.43], [0.95, 0.15]],
-    isFormula ? 0.42 : 0.96,
-    0.035
-  );
-  bodyGroup.add(new THREE.Mesh(noseGeo, accMat));
-
-  // Sculpted sidepods with recessed dark cooling intakes
-  const podProfile = [[0.85, 0.14], [0.72, 0.38], [-0.55, 0.42], [-1.15, 0.28], [-1.15, 0.14]];
-  const podGeo = extrudeCenteredX(podProfile, isFormula ? 0.36 : 0.22, 0.03);
-  const podX = isFormula ? 0.54 : 0.72;
-  for (const side of [-1, 1]) {
-    const pod = new THREE.Mesh(podGeo, bodyMat);
-    pod.position.x = side * podX;
-    bodyGroup.add(pod);
-
-    const intake = new THREE.Mesh(new THREE.BoxGeometry(isFormula ? 0.26 : 0.16, 0.16, 0.12), carbonMat);
-    intake.position.set(side * podX, 0.28, -0.76);
-    bodyGroup.add(intake);
-  }
-
-  // Canopy / Cockpit + Halo or Roof Scoop
-  if (isFormula) {
-    const airbox = new THREE.Mesh(
-      extrudeCenteredX([[0.15, 0.54], [-0.15, 0.80], [-0.95, 0.58], [-0.95, 0.46]], 0.34, 0.025),
-      accMat
-    );
-    bodyGroup.add(airbox);
-
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.028, 8, 18, Math.PI), carbonMat);
-    halo.rotation.x = Math.PI / 2 - 0.18;
-    halo.position.set(0, 0.56, -0.15);
-    bodyGroup.add(halo);
-
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), accMat);
-    helmet.position.set(0, 0.54, 0.05);
-    bodyGroup.add(helmet);
-  } else {
-    const canopyGeo = extrudeCenteredX(
-      isHyper
-        ? [[0.78, 0.44], [0.22, 0.74], [-0.48, 0.72], [-1.12, 0.48], [-1.12, 0.38]]
-        : [[0.72, 0.46], [0.18, 0.78], [-0.52, 0.76], [-1.06, 0.48], [-1.06, 0.40]],
-      0.92,
-      0.035
-    );
-    bodyGroup.add(new THREE.Mesh(canopyGeo, glassMat));
-
-    const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.56), accMat);
-    scoop.position.set(0, 0.79, 0.26);
-    bodyGroup.add(scoop);
-  }
-
-  // Front wing / splitter + endplates
-  const frontWing = new THREE.Mesh(new THREE.BoxGeometry(isFormula ? 1.82 : 1.72, 0.04, 0.36), carbonMat);
-  frontWing.position.set(0, 0.11, -1.78);
-  bodyGroup.add(frontWing);
-  for (const side of [-1, 1]) {
-    const endPlate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.42), accMat);
-    endPlate.position.set(side * (isFormula ? 0.91 : 0.86), 0.17, -1.78);
-    bodyGroup.add(endPlate);
-  }
-
-  // Multi-element rear wing + swan-neck pylons + endplates
-  const wingY = isFormula ? 0.78 : 0.76;
-  const wingZ = 1.54;
-  const mainPlane = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.045, 0.28), accMat);
-  mainPlane.position.set(0, wingY, wingZ);
-  mainPlane.rotation.x = 0.14;
-  bodyGroup.add(mainPlane);
-
-  const upperFlap = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.035, 0.14), bodyMat);
-  upperFlap.position.set(0, wingY + 0.08, wingZ + 0.11);
-  upperFlap.rotation.x = 0.28;
-  bodyGroup.add(upperFlap);
-
-  for (const side of [-1, 1]) {
-    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.18), carbonMat);
-    pylon.position.set(side * 0.32, wingY - 0.16, wingZ - 0.04);
-    pylon.rotation.x = 0.22;
-    bodyGroup.add(pylon);
-
-    const endPlate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.32, 0.44), carbonMat);
-    endPlate.position.set(side * 0.83, wingY - 0.02, wingZ + 0.02);
-    bodyGroup.add(endPlate);
-  }
-
-  // Rear diffuser fins
-  for (const dx of [-0.34, 0, 0.34]) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.34), carbonMat);
-    fin.position.set(dx, 0.14, 1.66);
-    bodyGroup.add(fin);
-  }
-
-  // Headlight blades & rear brake light bar
-  for (const side of [-1, 1]) {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.14), headMat);
-    hl.position.set(side * (isFormula ? 0.36 : 0.56), 0.26, -1.64);
-    hl.rotation.y = side * -0.18;
-    bodyGroup.add(hl);
-  }
-  const brakeBar = new THREE.Mesh(new THREE.BoxGeometry(isFormula ? 0.34 : 1.18, 0.055, 0.06), brakeMat);
-  brakeBar.position.set(0, 0.34, 1.63);
-  bodyGroup.add(brakeBar);
-
-  // Twin exhaust tips & nitro afterburner cones
-  const flameMeshes = [];
-  const pipeGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.22, 10);
-  pipeGeo.rotateX(Math.PI / 2);
-  const flameGeo = new THREE.ConeGeometry(0.08, 0.58, 10);
-  flameGeo.rotateX(Math.PI / 2);
-  flameGeo.translate(0, 0, 0.29);
-  for (const side of [-1, 1]) {
-    const pipe = new THREE.Mesh(pipeGeo, wheelShared.alloyMat);
-    pipe.position.set(side * 0.22, 0.22, 1.66);
-    bodyGroup.add(pipe);
-
-    const flame = new THREE.Mesh(flameGeo, flameMat);
-    flame.position.set(side * 0.22, 0.22, 1.72);
-    flame.visible = false;
-    bodyGroup.add(flame);
-    flameMeshes.push(flame);
-  }
-
-  // Realistic 4-wheel assembly (front wheels steer, all 4 spin)
-  const steerPivots = [];
-  const spinGroups = [];
-  const wheelX = isFormula ? 0.86 : 0.84;
-  const frontZ = -1.12;
-  const rearZ = 1.08;
-  for (const [wx, wz, isFront, radius, width] of [
-    [-wheelX, frontZ, true, 0.31, 0.24],
-    [wheelX, frontZ, true, 0.31, 0.24],
-    [-wheelX, rearZ, false, 0.33, 0.30],
-    [wheelX, rearZ, false, 0.33, 0.30],
-  ]) {
-    const w = buildWheel(radius, width, spec.caliper, wheelShared);
-    w.steerPivot.position.set(wx, radius, wz);
-    if (wx < 0) w.steerPivot.rotation.y = Math.PI;
-    root.add(w.steerPivot);
-    if (isFront) steerPivots.push({ pivot: w.steerPivot, baseYaw: wx < 0 ? Math.PI : 0 });
-    spinGroups.push({ group: w.spinGroup, dir: wx < 0 ? 1 : -1, radius });
-  }
-
-  return { group: root, bodyGroup, steerPivots, spinGroups, brakeMat, flameMeshes };
+  return rig;
 }
 
 function buildRibbonTrack(samples, trackWidth, curbColor, asphaltTex, checkTex) {
@@ -505,6 +265,10 @@ export function createApexGP(ctx) {
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
   sun.position.set(18, 35, 14);
   scene.add(sun);
+  const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.9);
+  rimLight.position.set(-16, 14, -22);
+  scene.add(rimLight);
+  Promise.all(VEHICLES.map(v => loadModel(v.model))).catch(() => {});
 
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 220);
 
@@ -520,11 +284,13 @@ export function createApexGP(ctx) {
   dash.position.set(0, -0.44, -0.78);
   cockpitGroup.add(dash);
 
+  const noseGeo = new THREE.CylinderGeometry(0.12, 0.28, 0.9, 12);
+  noseGeo.rotateX(-Math.PI / 2);
   const noseTip = new THREE.Mesh(
-    extrudeCenteredX([[0.6, 0.0], [0.0, 0.18], [-0.4, 0.18], [-0.4, 0.0]], 0.44, 0.02),
+    noseGeo,
     new THREE.MeshPhysicalMaterial({ color: 0x3ff6ff, metalness: 0.65, roughness: 0.2, clearcoat: 1 })
   );
-  noseTip.position.set(0, -0.52, -1.35);
+  noseTip.position.set(0, -0.44, -1.35);
   cockpitGroup.add(noseTip);
 
   const wheelPivot = new THREE.Group();
@@ -624,7 +390,7 @@ export function createApexGP(ctx) {
     const nx = Math.cos(startAngle), nz = -Math.sin(startAngle);
     for (let i = 0; i < count; i++) {
       const vSpec = i === 0 ? VEHICLES[vehicleIdx] : VEHICLES[(vehicleIdx + i) % VEHICLES.length];
-      const rig = buildCarMesh(vSpec, shadowTex);
+      const rig = buildGlbCarRig(vSpec, shadowTex);
       const row = Math.floor(i / 2);
       const col = (i % 2 === 0 ? -1.85 : 1.85);
       const backIdx = (samples.length - 1 - row * 4) % (samples.length - 1);
@@ -828,9 +594,11 @@ export function createApexGP(ctx) {
       c.wheelSpin += c.speed * dt * 3.1;
       for (const sp of c.rig.steerPivots) sp.pivot.rotation.y = sp.baseYaw + c.steer * 0.42;
       for (const sg of c.rig.spinGroups) sg.group.rotation.x = sg.dir * c.wheelSpin;
-      c.rig.bodyGroup.rotation.z = THREE.MathUtils.lerp(c.rig.bodyGroup.rotation.z, -c.steer * clamp(c.speed / 28, 0, 1) * 0.08, dt * 10);
-      c.rig.bodyGroup.rotation.x = THREE.MathUtils.lerp(c.rig.bodyGroup.rotation.x, (throttle < -0.1 ? 0.04 : boosting ? -0.035 : 0), dt * 10);
-      c.rig.brakeMat.emissiveIntensity = throttle < -0.1 ? 3.2 : 0.9;
+      if (c.rig.bodyGroup) {
+        c.rig.bodyGroup.rotation.z = THREE.MathUtils.lerp(c.rig.bodyGroup.rotation.z, -c.steer * clamp(c.speed / 28, 0, 1) * 0.06, dt * 10);
+        c.rig.bodyGroup.rotation.x = THREE.MathUtils.lerp(c.rig.bodyGroup.rotation.x, (throttle < -0.1 ? 0.035 : boosting ? -0.03 : 0), dt * 10);
+      }
+      if (c.rig.brakeMat) c.rig.brakeMat.emissiveIntensity = throttle < -0.1 ? 4.0 : 1.2;
       for (const fl of c.rig.flameMeshes) {
         fl.visible = boosting;
         if (boosting) fl.scale.set(1, 1, 0.8 + Math.random() * 0.5);
