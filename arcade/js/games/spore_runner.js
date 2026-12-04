@@ -147,6 +147,7 @@ export function createSporeRunner(ctx) {
   }
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
+  camera.userData.customFit = true;
   const cameraElevation = THREE.MathUtils.degToRad(48);
   function fitBoard(width = innerWidth, height = innerHeight) {
     const aspect = width / height;

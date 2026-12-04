@@ -381,8 +381,13 @@ export const UI = {
       <p class="center muted">Jump directly to any entertainment wing</p>
       ${wings.map(w => `<div class="prize"><div><b>${w.name}</b><span>${w.desc}</span></div>
         <button class="mbtn primary" data-tp="${w.id}">GO</button></div>`).join('')}
+      <h3>PLAY A CABINET</h3>
+      <p class="center muted">Choose any of the ${GAMES.length} games directly.</p>
+      <div class="cabinet-directory">${GAMES.map(g => `<button class="mbtn" data-cabinet="${g.id}">${g.title}</button>`).join('')}</div>
       <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
+      const cabinet = e.target.closest('[data-cabinet]')?.dataset.cabinet;
+      if (cabinet) { this.close(); this.app.enterGame(cabinet); return; }
       const tp = e.target.closest('[data-tp]')?.dataset.tp;
       if (tp) {
         const w = wings.find(x => x.id === tp);

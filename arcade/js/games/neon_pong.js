@@ -283,8 +283,8 @@ export function createNeonPong(ctx) {
         return `<button data-arena="${a.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#ff4fd8' : '#334155'};background:${sel ? '#3a0e3a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${a.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${a.cost})`}</button>`;
       }).join('');
 
-      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.78);pointer-events:auto">
-        <div style="max-width:540px;width:92%;background:rgba(12,18,34,.96);border:2px solid #ff4fd8;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(255,79,216,.25)">
+      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,8,18,.78);pointer-events:auto">
+        <div style="max-width:540px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,.96);border:2px solid #ff4fd8;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(255,79,216,.25)">
           <div style="font-size:20px;font-weight:bold;color:#ff4fd8;margin-bottom:4px">3D PING PONG · TABLE TENNIS</div>
           <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">11-Point Official Rules (Win by 2) · Forehand/Backhand · Spin &amp; Smash · Tickets: ${Save.data.tickets}</div>
           <div style="margin-bottom:8px;font-size:12px">Match Format:
@@ -325,13 +325,13 @@ export function createNeonPong(ctx) {
 
     const deuce = p1Pts >= 10 && p2Pts >= 10;
     ui.innerHTML = `
-      <div style="position:fixed;top:52px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(10,16,30,.9);padding:7px 14px;border-radius:12px;border:1px solid #ff4fd8;pointer-events:auto">
+      <div class="game-top-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(10,16,30,.9);padding:7px 12px;border-radius:12px;border:1px solid #ff4fd8;pointer-events:auto;font-size:12px">
         <span style="color:#3ff6ff;font-weight:bold">P1: ${p1Pts} (Sets: ${p1Games})</span>
         <span style="padding:3px 9px;border-radius:8px;background:#1e293b;color:#ffe448;font-weight:bold">BO${bestOf}${deuce ? ' · DEUCE' : ''} · ${server === 1 ? 'P1 SERVE' : (mode === 'bot' ? 'BOT SERVE' : 'P2 SERVE')}</span>
         <span style="color:#ff4fd8;font-weight:bold">${oppName}: ${p2Pts} (Sets: ${p2Games})</span>
       </div>
       ${statusMsg ? `<div style="position:fixed;top:98px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);padding:5px 12px;border-radius:8px;border:1px solid #475569;color:#e2e8f0;font-size:12px">${statusMsg}</div>` : ''}
-      <div style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(10,16,30,.92);padding:8px 14px;border-radius:12px;border:1px solid rgba(255,79,216,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
+      <div class="game-bottom-bar" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;align-items:center;background:rgba(10,16,30,.92);padding:8px 12px;border-radius:12px;border:1px solid rgba(255,79,216,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
         <span style="color:#9cf;font-size:11px">${mode === 'bot' ? 'Mouse / WASD / Touch · SPACE/Click: Serve &amp; Smash' : 'P1: WASD+SPACE · P2: Arrows+ENTER'}</span>
         <button data-smash="1" style="padding:5px 10px;border-radius:8px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">${state === 'serve' ? 'SERVE (SPACE)' : 'SMASH (SPACE)'}</button>
         <button data-menu="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;cursor:pointer">MENU</button>

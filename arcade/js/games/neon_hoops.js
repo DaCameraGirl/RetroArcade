@@ -177,18 +177,18 @@ export function createNeonHoops(ctx) {
   const ui = document.createElement('div');
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
   ui.innerHTML = `
-    <div id="nh-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;background:rgba(10,14,28,.88);padding:6px 12px;border-radius:12px;border:1px solid rgba(255,122,47,.45);align-items:center;font-size:12px">
-      <button data-nh="mode:arcade" style="background:#ff7a2f;color:#080c18;border:none;border-radius:6px;padding:4px 9px;font-weight:800;cursor:pointer">TIMED 60s</button>
-      <button data-nh="mode:3pt" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer">3-PT CONTEST</button>
-      <button data-nh="mode:practice" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer">PRACTICE</button>
+    <div id="nh-bar" class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);pointer-events:auto;background:rgba(10,14,28,.88);padding:6px 10px;border-radius:12px;border:1px solid rgba(255,122,47,.45);align-items:center;font-size:12px">
+      <button data-nh="mode:arcade" style="background:#ff7a2f;color:#080c18;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:800;cursor:pointer">TIMED 60s</button>
+      <button data-nh="mode:3pt" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">3-PT CONTEST</button>
+      <button data-nh="mode:practice" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">PRACTICE</button>
       <span style="opacity:.4">|</span>
-      <button data-nh="diff" style="background:#0f172a;color:#3ff6ff;border:1px solid #3ff6ff;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer">DIFF: EASY</button>
+      <button data-nh="diff" style="background:#0f172a;color:#3ff6ff;border:1px solid #3ff6ff;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">DIFF: EASY</button>
     </div>
-    <div id="nh-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);font-size:22px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
-    <div id="nh-tut" style="position:fixed;bottom:112px;left:50%;transform:translateX(-50%);background:rgba(8,12,26,.9);border:1px solid #3ff6ff;border-radius:10px;padding:8px 14px;font-size:13px;color:#e2e8f0">
+    <div id="nh-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:22px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
+    <div id="nh-tut" class="game-tut-bar" style="position:fixed;bottom:112px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(8,12,26,.9);border:1px solid #3ff6ff;border-radius:10px;padding:8px 14px;font-size:13px;color:#e2e8f0">
       Aim with <b>A/D</b> or <b>Mouse</b> · Hold & Release <b>Space / Click</b> near the green zone to drain shots!
     </div>
-    <div style="position:fixed;bottom:68px;left:50%;transform:translateX(-50%);width:260px;height:18px;background:rgba(8,12,24,.9);border:2px solid #475569;border-radius:10px;overflow:hidden">
+    <div class="game-power-bar" style="position:fixed;bottom:68px;left:50%;transform:translateX(-50%);width:min(260px,calc(100vw - 32px));height:18px;background:rgba(8,12,24,.9);border:2px solid #475569;border-radius:10px;overflow:hidden">
     <div style="position:absolute;left:60%;width:16%;top:0;bottom:0;background:rgba(57,255,154,.38);border-left:2px solid #39ff9a;border-right:2px solid #39ff9a"></div>
       <div id="nh-power" style="height:100%;width:0%;background:linear-gradient(90deg,#3ff6ff,#39ff9a,#ffe448,#ff3b52);transition:width .03s linear"></div>
     </div>

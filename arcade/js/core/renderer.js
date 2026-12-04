@@ -155,3 +155,12 @@ export function fitCamera(camera, aspect, w, h, distance, fovMin = 35) {
   camera.fov = Math.max(fovMin, THREE.MathUtils.radToDeg(Math.max(vfovForH, vfovForW)));
   camera.updateProjectionMatrix();
 }
+
+// Preserve horizontal field of view on narrow portrait viewports without
+// altering desktop landscape framing.
+export function responsiveFov(baseFov, aspect, refAspect = 1.25, maxFov = 102) {
+  if (!Number.isFinite(aspect) || aspect >= refAspect) return baseFov;
+  const hFovHalf = Math.tan(THREE.MathUtils.degToRad(baseFov) * 0.5) * refAspect;
+  const vFov = THREE.MathUtils.radToDeg(2 * Math.atan(hFovHalf / Math.max(0.35, aspect)));
+  return Math.min(maxFov, Math.max(baseFov, vFov));
+}

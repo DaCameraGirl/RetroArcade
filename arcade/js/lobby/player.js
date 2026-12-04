@@ -219,7 +219,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     camDist += (targetDist - camDist) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 1);
 
     const axes = Input.axis();
-    const running = Input.down('run');
+    const running = Input.down('run') || (Input.stick.active && Math.hypot(Input.stick.x, Input.stick.y) > 0.9);
     const speed = running ? 7 : 4.3;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));

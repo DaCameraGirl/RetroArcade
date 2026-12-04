@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createRenderer } from './core/renderer.js';
+import { createRenderer, responsiveFov } from './core/renderer.js';
 import { Input, bindTouch, isTouch } from './core/input.js';
 import { Save } from './core/save.js';
 import { Audio, TRACKS } from './core/audio.js';
@@ -7,7 +7,7 @@ import { UI } from './core/ui.js';
 import { createRoom } from './lobby/room.js';
 import { createPlayer } from './lobby/player.js';
 import { createGame } from './games/engine.js';
-import { arcadeHDR } from './core/assets.js';
+import { arcadeHDR, setAnisotropy } from './core/assets.js';
 import { GAMES, PRIZES, ACHIEVEMENTS, getDailyChallenge, getWeeklyChallenge } from './data.js';
 
 const $ = id => document.getElementById(id);
@@ -124,6 +124,7 @@ function enterCabinet(cabinet) {
   animateTransition(cameraTarget(cabinet), .48, () => {
     finishingGame = false;
     game = createGame(cabinet.game.id, { renderer, hud: v => UI.hud(v), achieve, gameOver: finishGame });
+    UI.hud({ score: 0, hi: Save.hi(cabinet.game.id), level: '', lives: '', title: cabinet.game.title });
     game.start(); mode = 'playing'; paused = false;
     Audio.unlock(); Audio.resume();
     Audio.setVolumes({ ...Save.volume(game.id), master: Save.settings.master, muted: Save.settings.muted });
@@ -167,6 +168,12 @@ function drawMinimap() {
   const mm = $('minimap');
   if (!mm || mode !== 'lobby' || time - lastMinimap < 0.08) return;
   lastMinimap = time;
+  if (document.body.classList.contains('touch')) {
+    const hudTop = document.querySelector('#lobby-hud .hud-top');
+    if (hudTop) mm.style.top = `${Math.ceil(hudTop.getBoundingClientRect().bottom + 8)}px`;
+  } else if (mm.style.top) {
+    mm.style.top = '';
+  }
   const g = mm.getContext('2d');
   const w = mm.width, h = mm.height;
   g.clearRect(0, 0, w, h);
@@ -192,6 +199,23 @@ function drawMinimap() {
   g.fillStyle = '#ffe448';
   g.beginPath(); g.arc(px, pz, 3.8, 0, Math.PI * 2); g.fill();
 }
+const raycaster = new THREE.Raycaster();
+const tapNdc = new THREE.Vector2();
+function findTappedStation(ndcX, ndcY) {
+  const stations = [...room.cabinets, ...(room.recTables || []), ...(room.sportsStations || []), ...(room.wingStations || [])];
+  tapNdc.set(ndcX, ndcY);
+  raycaster.setFromCamera(tapNdc, player.camera);
+  const hits = raycaster.intersectObjects(stations.map(s => s.group), true);
+  if (!hits.length) return null;
+  let obj = hits[0].object;
+  while (obj) {
+    const found = stations.find(s => s.group === obj);
+    if (found) return found;
+    obj = obj.parent;
+  }
+  return null;
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - last) / 1000, .05); last = now; time += dt;
@@ -216,6 +240,15 @@ function frame(now) {
     else if (dSecret < 2.0) UI.prompt('GOLDEN SECRET TOKEN · E / USE');
     else if (player.position.z > 8.8 && Math.abs(player.position.x) < 2.1) UI.prompt('CASINO LOUNGE · E / USE to enter');
     else UI.prompt('');
+    const hasPrompt = !!(near || dPrize < 2.7 || dJuke < 2.7 || dSnacks < 2.4 || dVend < 2.4 || dDress < 2.4 || dTourney < 2.5 || dSecret < 2.0 || (player.position.z > 8.8 && Math.abs(player.position.x) < 2.1));
+    $('btn-use')?.classList.toggle('ready', hasPrompt);
+    if (Input.lookTap.pending) {
+      const tapped = findTappedStation(Input.lookTap.ndcX, Input.lookTap.ndcY);
+      if (tapped) {
+        if (player.position.distanceTo(tapped.group.position) < 4.2) enterCabinet(tapped);
+        else UI.toast(tapped.game.title, 'Walk closer or open Resort Map to jump there');
+      }
+    }
     if (Input.pressed('view')) { player.toggleView(); syncCamBtn(); }
     if (Input.pressed('pause')) UI.lobbyMenu();
     drawMinimap();
@@ -242,24 +275,40 @@ function frame(now) {
   }
   const scene = mode === 'playing' && game ? game.scene : room.scene;
   const camera = mode === 'playing' && game ? game.camera : player.camera;
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.frame(scene, camera, time); renderer.measure(dt * 1000);
+  camera.aspect = innerWidth / innerHeight;
+  if (camera.userData.baseFov == null) camera.userData.baseFov = camera.fov;
+  if (!camera.userData.customFit) {
+    camera.fov = responsiveFov(camera.userData.baseFov, camera.aspect, mode === 'playing' ? 1.25 : 1.0, mode === 'playing' ? 102 : 86);
+  }
+  camera.updateProjectionMatrix();
+  if (!window.arcadeQA?.skipRender) { renderer.frame(scene, camera, time); renderer.measure(dt * 1000); }
   Input.endFrame();
+}
+function ensureHdrEnv() {
+  if (!renderer.preset.reflect || renderer.hdrEnv) return;
+  arcadeHDR(renderer.renderer).then(hdr => {
+    if (hdr) {
+      renderer.hdrEnv = hdr.env;
+      if (renderer.preset.reflect) {
+        room.scene.environment = hdr.env;
+        if (game) game.scene.environment = hdr.env;
+      }
+    }
+  });
 }
 function boot() {
   if (!webglAvailable()) { show('boot', false); show('nogl', true); return; }
   try {
+    setAnisotropy(isTouch() ? 1 : 4);
     renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
     room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets);
-    arcadeHDR(renderer.renderer).then(hdr => {
-      if (hdr) { renderer.hdrEnv = hdr.env; if (renderer.preset.reflect) room.scene.environment = hdr.env; }
-    });
+    ensureHdrEnv();
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
       updateAvatar(cfg) { player.rebuildAvatar(cfg); },
       enterGame(id) { const c = room.cabinets.find(x => x.game.id === id) || (room.sportsStations || []).find(x => x.game.id === id) || (room.wingStations || []).find(x => x.game.id === id); if (c) enterCabinet(c); },
       onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
       resumeGame, restartGame, exitCabinet,
-      setPreset(v) { renderer.setPreset(v); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
+      setPreset(v) { renderer.setPreset(v); ensureHdrEnv(); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
       viewMode() { return Save.settings.view || 'full'; }, setViewMode(v) { Save.setSetting('view', v); },
       setCamMode(v) { Save.setSetting('cam', v); syncCamBtn(); },
       setEnvMode(v) { Save.setSetting('envMode', v); room.setEnv(v); },
@@ -284,6 +333,7 @@ function boot() {
     $('avatar-btn')?.addEventListener('click', () => { document.exitPointerLock?.(); UI.avatarMenu(); });
     $('resort-btn')?.addEventListener('click', () => { document.exitPointerLock?.(); UI.resortDirectory(); });
     $('minimap')?.addEventListener('click', () => { document.exitPointerLock?.(); UI.resortDirectory(); });
+    $('prompt')?.addEventListener('click', () => { if (mode === 'lobby' && !UI.open) Input.tap('interact'); });
     $('cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCamBtn(); });
     $('mute-btn')?.addEventListener('click', toggleMute);
     $('gh-help')?.addEventListener('click', () => toggleControlsCard());
@@ -298,7 +348,7 @@ function boot() {
     canvas.addEventListener('click', () => { if (mode === 'lobby' && !isTouch() && !UI.open) canvas.requestPointerLock?.(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'playing') pauseGame(); });
     window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); });
-    window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); });
+    window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); lastMinimap = -1; drawMinimap(); });
     if (new URLSearchParams(location.search).has('chooseAvatar')) {
       UI.avatarMenu({ fromBoot: true, onSave: begin });
     }

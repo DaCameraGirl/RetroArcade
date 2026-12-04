@@ -9,7 +9,7 @@ export function createDoomUI(callbacks) {
   const style = document.createElement('style');
   style.textContent = `
     #doom-ui-root button { pointer-events:auto; font-family:inherit; }
-    .doom-top { position:fixed; top:50px; left:50%; transform:translateX(-50%); display:flex; gap:6px; align-items:center; flex-wrap:nowrap; justify-content:center; max-width:98vw; pointer-events:none; white-space:nowrap; }
+    .doom-top { position:fixed; top:50px; left:50%; transform:translateX(-50%); display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:center; max-width:98vw; pointer-events:none; }
     .doom-pill { background:rgba(10,16,28,.88); border:1px solid rgba(120,255,154,.45); border-radius:999px; padding:4px 10px; font-size:11px; display:flex; align-items:center; gap:6px; box-shadow:0 4px 16px rgba(0,0,0,.45); pointer-events:auto; max-width:52vw; overflow:hidden; text-overflow:ellipsis; }
     .doom-btn { cursor:pointer; background:rgba(24,38,54,.92); color:#dff; border:1px solid rgba(120,255,154,.55); border-radius:999px; padding:4px 9px; font-size:11px; font-weight:700; transition:transform .12s, background .12s; }
     .doom-btn:hover { transform:translateY(-1px); background:#234438; }
@@ -22,11 +22,16 @@ export function createDoomUI(callbacks) {
     .doom-card.sel { border-color:#78ff9a; box-shadow:0 0 12px rgba(120,255,154,.55); transform:translateY(-2px); }
     .doom-card.off { opacity:.52; }
     .doom-card-cd { position:absolute; left:0; bottom:0; right:0; background:rgba(0,0,0,.62); pointer-events:none; }
-    .doom-modal { position:fixed; inset:0; background:rgba(5,9,18,.9); z-index:45; display:none; align-items:center; justify-content:center; padding:16px; pointer-events:auto; overflow:auto; }
-    .doom-modal-box { background:linear-gradient(180deg,#121d2e,#0b111d); border:2px solid rgba(120,255,154,.55); border-radius:16px; padding:18px 20px; width:min(740px,95vw); max-height:90vh; overflow:auto; box-shadow:0 16px 48px rgba(0,0,0,.75); }
+    .doom-modal { position:fixed; inset:0; background:rgba(5,9,18,.9); z-index:45; display:none; align-items:center; justify-content:center; padding:16px; pointer-events:auto; overflow:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+    .doom-modal-box { background:linear-gradient(180deg,#121d2e,#0b111d); border:2px solid rgba(120,255,154,.55); border-radius:16px; padding:18px 20px; width:min(740px,95vw); max-height:90dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; box-shadow:0 16px 48px rgba(0,0,0,.75); }
     .doom-cta { cursor:pointer; background:linear-gradient(180deg,#2fd46b,#199646); color:#04160a; font-weight:900; border:none; border-radius:10px; padding:10px 18px; font-size:14px; letter-spacing:.5px; }
     .doom-cta.sec { background:#1e2d40; color:#cfe8ff; border:1px solid #486280; }
     @keyframes doomPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.05); } }
+    @media (max-width: 768px), (pointer: coarse) {
+      .doom-top { top:max(98px, calc(env(safe-area-inset-top) + 90px)); }
+      .doom-dock { bottom:max(8px, env(safe-area-inset-bottom)); max-width:98vw; padding:6px 8px; }
+      .doom-card { width:68px; padding:4px 3px; font-size:10px; }
+    }
     @keyframes doomBounce { from { transform:translateY(0); } to { transform:translateY(4px); } }
   `;
   root.appendChild(style);

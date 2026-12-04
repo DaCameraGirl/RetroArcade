@@ -15,8 +15,10 @@ const touchEdge = new Set();
 const stick = { x: 0, y: 0, active: false };
 const look = { dx: 0, dy: 0, wheel: 0 };
 const pointer = { x: 0, y: 0, ndcX: 0, ndcY: 0, down: false, clicked: false, moved: false };
+const lookTap = { pending: false, x: 0, y: 0, ndcX: 0, ndcY: 0 };
 let enabled = true;
 let gamepadPrev = {};
+let suppressSyntheticMouseUntil = 0;
 
 window.addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -50,6 +52,7 @@ window.addEventListener('mousemove', e => {
   dragX = e.clientX; dragY = e.clientY;
 });
 window.addEventListener('mousedown', e => {
+  if (performance.now() < suppressSyntheticMouseUntil) return;
   if (e.button === 0) {
     updatePointer(e);
     if (!e.target.closest('button, a, input, select, #modal, .doom-dock, .doom-top, .doom-tut, .doom-modal')) {
@@ -62,6 +65,28 @@ window.addEventListener('mousedown', e => {
   }
 });
 window.addEventListener('mouseup', e => { if (e.button === 0) pointer.down = false; if (!(e.buttons & 3)) dragLook = false; });
+
+let activeTouchPointerId = null;
+window.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || e.button !== 0) return;
+  suppressSyntheticMouseUntil = performance.now() + 700;
+  if (e.target.id !== 'gl' || activeTouchPointerId !== null) return;
+  activeTouchPointerId = e.pointerId;
+  try { e.target.setPointerCapture(e.pointerId); } catch {}
+  updatePointer(e);
+  pointer.down = true; pointer.clicked = true;
+});
+window.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' || e.pointerId !== activeTouchPointerId) return;
+  updatePointer(e);
+});
+const endTouchPointer = e => {
+  if (e.pointerType === 'mouse' || e.pointerId !== activeTouchPointerId) return;
+  activeTouchPointerId = null;
+  pointer.down = false;
+};
+window.addEventListener('pointerup', endTouchPointer);
+window.addEventListener('pointercancel', endTouchPointer);
 window.addEventListener('wheel', e => {
   if (e.target && e.target.closest?.('#modal, .doom-modal')) return;
   const walkMode = document.body.classList.contains('lobby-mode') || document.body.classList.contains('lounge-page');
@@ -83,7 +108,7 @@ function gamepadState() {
 }
 
 export const Input = {
-  stick, look, pointer,
+  stick, look, pointer, lookTap,
   get enabled() { return enabled; },
   set enabled(v) { enabled = v; if (!v) this.clear(); },
   down(action) {
@@ -122,7 +147,7 @@ export const Input = {
   tap(action) { touchEdge.add(action); },
   poll() { this._gp = gamepadState(); if (this._gp) { look.dx += this._gp.lx * 9; look.dy += this._gp.ly * 9; } },
   endFrame() {
-    edge.clear(); touchEdge.clear(); pointer.clicked = false; pointer.moved = false;
+    edge.clear(); touchEdge.clear(); pointer.clicked = false; pointer.moved = false; lookTap.pending = false;
     look.dx = 0; look.dy = 0; look.wheel = 0;
     gamepadPrev = this._gp ? { ...this._gp } : {};
   },
@@ -131,6 +156,7 @@ export const Input = {
     stick.x = stick.y = 0; stick.active = false;
     pointer.down = false; pointer.clicked = false; pointer.moved = false;
     pointer.x = 0; pointer.y = 0; pointer.ndcX = 0; pointer.ndcY = 0;
+    lookTap.pending = false;
     look.dx = 0; look.dy = 0; look.wheel = 0;
     gamepadPrev = {}; this._gp = null;
   },
@@ -143,9 +169,12 @@ export function bindTouch(root) {
   const lookZone = root.querySelector('#look-zone');
   let stickId = null, lookId = null, lx = 0, ly = 0;
 
-  const setKnob = (x, y) => { knob.style.transform = `translate(${x * 41}px, ${-y * 41}px)`; };
+  const setKnob = (x, y) => {
+    const travel = (stickEl.clientWidth || 140) * 0.3;
+    knob.style.transform = `translate(${x * travel}px, ${-y * travel}px)`;
+  };
   stickEl.addEventListener('pointerdown', e => {
-    stickId = e.pointerId; stickEl.setPointerCapture(e.pointerId); stick.active = true; moveStick(e);
+    stickId = e.pointerId; try { stickEl.setPointerCapture(e.pointerId); } catch {} stick.active = true; moveStick(e);
   });
   function moveStick(e) {
     const r = stickEl.getBoundingClientRect();
@@ -158,12 +187,25 @@ export function bindTouch(root) {
   const endStick = e => { if (e.pointerId !== stickId) return; stickId = null; stick.active = false; stick.x = stick.y = 0; setKnob(0, 0); };
   stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick);
 
-  lookZone.addEventListener('pointerdown', e => { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; lookZone.setPointerCapture(e.pointerId); });
+  let lookStartX = 0, lookStartY = 0, lookStartT = 0;
+  lookZone.addEventListener('pointerdown', e => {
+    lookId = e.pointerId; lx = lookStartX = e.clientX; ly = lookStartY = e.clientY; lookStartT = performance.now();
+    try { lookZone.setPointerCapture(e.pointerId); } catch {}
+  });
   lookZone.addEventListener('pointermove', e => {
     if (e.pointerId !== lookId) return;
     look.dx += (e.clientX - lx) * 2.2; look.dy += (e.clientY - ly) * 2.2; lx = e.clientX; ly = e.clientY;
   });
-  const endLook = e => { if (e.pointerId === lookId) lookId = null; };
+  const endLook = e => {
+    if (e.pointerId !== lookId) return;
+    if (e.type === 'pointerup' && Math.hypot(e.clientX - lookStartX, e.clientY - lookStartY) < 12 && performance.now() - lookStartT < 320) {
+      lookTap.pending = true;
+      lookTap.x = e.clientX; lookTap.y = e.clientY;
+      lookTap.ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+      lookTap.ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
+    }
+    lookId = null;
+  };
   lookZone.addEventListener('pointerup', endLook); lookZone.addEventListener('pointercancel', endLook);
 
   const btn = (id, action) => {

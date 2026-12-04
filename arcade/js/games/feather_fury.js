@@ -273,7 +273,7 @@ export function createFeatherFury(ctx) {
 
   const dock = document.createElement('div');
   dock.id = 'feather-dock';
-  dock.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:25;background:rgba(12,16,24,.88);padding:8px 14px;border-radius:12px;border:1px solid rgba(98,200,255,.4);font-family:monospace;color:#fff;align-items:center';
+  dock.style.cssText = 'position:fixed;bottom:max(14px, env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);z-index:25;background:rgba(12,16,24,.88);padding:8px 12px;border-radius:12px;border:1px solid rgba(98,200,255,.4);font-family:monospace;color:#fff;align-items:center;font-size:12px';
   document.body.appendChild(dock);
 
   let blocks = [], targets = [], activeBirds = [], queue = [];
@@ -300,12 +300,12 @@ export function createFeatherFury(ctx) {
     state = 'paused';
     const overlay = document.createElement('div');
     overlay.id = 'feather-levels';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(6,10,18,.88);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:monospace';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(6,10,18,.88);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:#fff;font-family:monospace';
     const btns = Array.from({ length: 30 }, (_, i) => {
       const lv = i + 1, ok = lv <= progress.unlocked, st = progress.stars[lv] || 0;
-      return `<button data-lv="${lv}" ${ok ? '' : 'disabled'} style="width:52px;height:46px;border-radius:8px;border:1px solid ${st ? '#ffe448' : '#456'};background:${lv === currentLevel ? '#2a4a68' : ok ? '#182430' : '#111'};color:${ok ? '#fff' : '#555'};cursor:${ok ? 'pointer' : 'default'};font-weight:bold">${lv}<br><small style="color:#ffe448">${'★'.repeat(st)}</small></button>`;
+      return `<button data-lv="${lv}" ${ok ? '' : 'disabled'} style="min-width:46px;height:46px;border-radius:8px;border:1px solid ${st ? '#ffe448' : '#456'};background:${lv === currentLevel ? '#2a4a68' : ok ? '#182430' : '#111'};color:${ok ? '#fff' : '#555'};cursor:${ok ? 'pointer' : 'default'};font-weight:bold">${lv}<br><small style="color:#ffe448">${'★'.repeat(st)}</small></button>`;
     }).join('');
-    overlay.innerHTML = `<h2 style="margin-bottom:12px">FEATHER FURY · SELECT LEVEL (1–30)</h2><div style="display:grid;grid-template-columns:repeat(6,56px);gap:8px">${btns}</div><button id="ff-close-lv" style="margin-top:16px;padding:8px 18px;border-radius:8px;background:#62c8ff;color:#08121c;font-weight:bold;border:0;cursor:pointer">RESUME</button>`;
+    overlay.innerHTML = `<h2 style="margin:auto 0 12px;text-align:center;font-size:clamp(14px,3.5vw,20px)">FEATHER FURY · SELECT LEVEL (1–30)</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:8px;width:min(380px,92vw)">${btns}</div><button id="ff-close-lv" style="margin:16px 0 auto;padding:10px 20px;min-height:44px;border-radius:8px;background:#62c8ff;color:#08121c;font-weight:bold;border:0;cursor:pointer">RESUME</button>`;
     document.body.appendChild(overlay);
     overlay.addEventListener('click', e => {
       const b = e.target.closest('[data-lv]');

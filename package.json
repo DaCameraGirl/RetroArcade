@@ -10,7 +10,8 @@
   "scripts": {
     "test": "node tests/arcade3d-milestone-qa.mjs && node tests/arcade3d-resort-qa.mjs && node tests/arcade3d-sports-qa.mjs && node tests/lounge-credits-qa.mjs",
     "test:production": "node tests/arcade3d-production-qa.mjs",
-    "test:gameplay-repair": "node tests/arcade3d-gameplay-repair-qa.mjs"
+    "test:gameplay-repair": "node tests/arcade3d-gameplay-repair-qa.mjs",
+    "test:mobile": "node tests/arcade3d-mobile-qa.mjs"
   },
   "repository": {
     "type": "git",

@@ -163,8 +163,8 @@ export function createNeonAirHockey(ctx) {
   function renderUI() {
     if (state === 'menu') {
       ui.style.pointerEvents = 'auto';
-      ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,4,18,.78);backdrop-filter:blur(6px)">
-        <div style="max-width:460px;width:92%;background:rgba(12,18,36,.96);border:2px solid #3ff6ff;border-radius:16px;padding:20px 22px;box-shadow:0 0 32px rgba(63,246,255,.28)">
+      ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(6,4,18,.78);backdrop-filter:blur(6px)">
+        <div style="max-width:460px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,36,.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(63,246,255,.28)">
           <div style="font-size:24px;font-weight:900;color:#3ff6ff;letter-spacing:1.2px">NEON AIR HOCKEY</div>
           <div style="font-size:12px;color:#94a3b8;margin-top:4px">Smooth puck physics · Easy default for casual play</div>
           <div style="margin-top:14px">
@@ -189,7 +189,7 @@ export function createNeonAirHockey(ctx) {
     }
     ui.style.pointerEvents = 'none';
     ui.innerHTML = `
-      <div style="position:absolute;top:64px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(8,14,28,.82);border:1px solid rgba(63,246,255,.38);border-radius:12px;padding:6px 14px;font-size:13px">
+      <div class="game-top-bar" style="position:absolute;top:64px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(8,14,28,.82);border:1px solid rgba(63,246,255,.38);border-radius:12px;padding:6px 14px;font-size:13px">
         <span style="color:#3ff6ff;font-weight:900">P1: ${p1Goals}</span>
         <span style="color:#94a3b8">vs</span>
         <span style="color:#ff4fd8;font-weight:900">${mode === 'practice' ? 'WALL' : (mode === '2p' ? 'P2' : 'BOT')}: ${p2Goals}</span>
