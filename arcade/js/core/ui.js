@@ -530,7 +530,7 @@ export const UI = {
         return `<div class="prize"><div><b>${p.name}</b><span>${p.desc}</span></div>
           <button class="mbtn ${own ? (p.gear && !equipped ? 'primary' : '') : (t >= p.cost ? 'primary' : '')}" data-p="${p.id}" ${own && !p.gear ? 'disabled' : ''} style="min-width:110px">${btnTxt}</button></div>`;
       }).join('')}
-      <p class="muted center">Earn tickets across all 17 cabinets. Trophies appear in 3D on the counter &amp; Trophy Room.</p>
+      <p class="muted center">Earn tickets across all ${GAMES.length} cabinets. Trophies appear in 3D on the counter &amp; Trophy Room.</p>
       <div class="menu-list"><button class="mbtn" data-a="trophy">TROPHY ROOM</button><button class="mbtn primary" data-a="close">DONE</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
       const c = e.target.closest('[data-cat]')?.dataset.cat;

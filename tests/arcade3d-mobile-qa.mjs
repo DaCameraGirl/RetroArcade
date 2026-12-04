@@ -109,7 +109,12 @@ try {
   // Tap INSERT COIN (no force:true — tests button stability!)
   await page.setViewportSize({ width: 390, height: 844 });
   await page.tap('#boot-start');
-  await page.waitForSelector('#lobby-hud:not(.hidden)', { timeout: 10000 });
+  try {
+    await page.waitForSelector('#lobby-hud:not(.hidden)', { timeout: 10000 });
+  } catch (error) {
+    console.error('Boot tap diagnostic:', await page.evaluate(() => ({ boot: document.querySelector('#boot-status')?.textContent, mode: window.arcadeQA?.state()?.mode, hud: document.querySelector('#lobby-hud')?.className })), report.errors);
+    throw error;
+  }
 
   // 2. Lobby HUD & touch layout checks across all 6 phone viewports
   for (const vp of VIEWPORTS) {
@@ -220,7 +225,33 @@ try {
   await page.locator('#modal [data-a="resume"]').tap();
   await page.waitForSelector('#modal', { state: 'hidden', timeout: 5000 });
 
-  report.interactions = { movedDist: Number(movedDist.toFixed(2)), yawDelta: Number((afterYaw - beforeYaw).toFixed(3)), modalOk };
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.tap('#menu-btn');
+  await page.locator('#modal [data-a="boards"]').tap();
+  assert(await page.locator('#modal [data-g]').count() === 30, 'High scores must list all cabinet boards');
+  await page.locator('#modal [data-a="back"]').tap();
+  await page.locator('#modal [data-a="help"]').tap();
+  assert((await page.locator('#modal-box').innerText()).length > 100, 'How to Play instructions are missing');
+  await page.locator('#modal [data-a="back"]').tap();
+  await page.locator('#modal [data-a="settings"]').tap();
+  await page.locator('#modal [data-a="back"]').tap();
+  const walletBefore = await page.evaluate(async () => {
+    const { Save } = await import('/arcade/js/core/save.js');
+    Save.addTickets(1000);
+    return { tickets: Save.data.tickets, prizes: Save.data.prizes.length };
+  });
+  await page.locator('#modal [data-a="prizes"]').tap();
+  await page.locator('#modal [data-p="duck"]').tap();
+  const walletAfter = await page.evaluate(async () => {
+    const { Save } = await import('/arcade/js/core/save.js');
+    return { tickets: Save.data.tickets, prizes: Save.data.prizes.length, duck: Save.ownsPrize('duck') };
+  });
+  assert(walletAfter.tickets === walletBefore.tickets - 40 && walletAfter.prizes === walletBefore.prizes + 1 && walletAfter.duck,
+    `One prize tap must make one wallet transaction: ${JSON.stringify({ walletBefore, walletAfter })}`);
+  await page.locator('#modal [data-a="close"]').tap();
+  await page.waitForSelector('#modal', { state: 'hidden', timeout: 5000 });
+
+  report.interactions = { movedDist: Number(movedDist.toFixed(2)), yawDelta: Number((afterYaw - beforeYaw).toFixed(3)), modalOk, walletBefore, walletAfter };
 
   // 4. Test games on portrait (390x844, 320x568) and landscape (844x390), plus pause -> exit to arcade
   const gameChecks = [
@@ -274,6 +305,10 @@ try {
       });
       assert(boardVisible, 'Spore Runner board corners clipped on 390x844');
       hudCheck.boardVisible = boardVisible;
+    }
+    if (gc.id === 'neon-hoops') {
+      const bar = await page.locator('#nh-bar').boundingBox();
+      assert(bar && bar.x + bar.width < gc.vp.width * 0.43, 'Landscape Hoops menu covers the center aiming area');
     }
 
     await page.waitForFunction(() => document.querySelector('#toasts').childElementCount === 0, undefined, { timeout: 6000 });
