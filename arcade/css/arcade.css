@@ -83,6 +83,9 @@ button { font-family:inherit; cursor:pointer; }
 #btn-use { right:max(22px, env(safe-area-inset-right)); bottom:130px; background:radial-gradient(circle at 35% 30%, #ffe86b, #a18311); color:#000; font-size:11px; }
 #btn-use.ready { box-shadow:0 0 0 3px #fff, 0 0 22px var(--yellow); opacity:1; }
 .tbtn.down { transform:scale(.92); opacity:1; }
+body.lobby-mode #stick { z-index:1; }
+body.lobby-mode #look-zone { z-index:0; }
+body.lobby-mode .tbtn { z-index:2; }
 body.lobby-mode #btn-a, body.lobby-mode #btn-b { display:none; }
 body.game-mode #look-zone { display:none; }
 body.game-mode #touch.sky #stick { display:none; }
