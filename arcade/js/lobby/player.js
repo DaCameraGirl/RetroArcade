@@ -52,7 +52,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     [-17.0, -7.8, 3.2, .65], [-17.0, 7.8, 3.2, .65],
   ];
   const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .1, 100);
-  const position = new THREE.Vector3(0, 0, options.startZ ?? 7);
+  const position = new THREE.Vector3(options.startX ?? 0, 0, options.startZ ?? 7);
   const avatar = new THREE.Group();
 
   const playerRing = new THREE.Mesh(
@@ -91,15 +91,17 @@ export function createPlayer(scene, obstacles = [], options = {}) {
 
   const colliderData = obstacles.map(c => {
     c.group.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(c.group);
+    // The neon sprites and spill are not solid cabinet parts.
+    const box = options.bounds ? new THREE.Box3().setFromObject(c.group) :
+      new THREE.Box3(new THREE.Vector3(-.40, 0, -.44), new THREE.Vector3(.40, 1.90, .46)).applyMatrix4(c.group.matrixWorld);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
     return {
       box: box.clone().expandByScalar(.08),
       cx: center.x,
       cz: center.z,
-      hx: Math.max(.75, size.x * .5 + .32),
-      hz: Math.max(.72, size.z * .5 + .32),
+      hx: options.bounds ? Math.max(.75, size.x * .5 + .32) : size.x * .5 + .27,
+      hz: options.bounds ? Math.max(.72, size.z * .5 + .32) : size.z * .5 + .27,
     };
   });
   const cameraObstacles = colliderData.map(d => d.box);
@@ -181,6 +183,32 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     }
   }
 
+  // A union of the hall, doorways and wings. Test the candidate, rather
+  // than pushing a player sideways into the next obstacle or through a wall.
+  const regions = [
+    [-8.55, 8.55, -10.55, 10.55],
+    [-9.3, -8.55, 2.9, 5.9], [-24.4, -9.3, -7.9, 7.9],
+    [8.55, 9.3, 6.1, 9.1], [9.3, 20.4, -6.5, 10],
+    [-8, -5, -11.3, -10.55], [-12, -2, -24.2, -11.3],
+    [5, 8, -11.3, -10.55], [2, 14, -24.2, -11.3],
+  ];
+  function walkable(x, z) {
+    return regions.some(([minX,maxX,minZ,maxZ]) => x >= minX && x <= maxX && z >= minZ && z <= maxZ)
+      && !colliderData.some(c => Math.abs(x-c.cx) < c.hx && Math.abs(z-c.cz) < c.hz)
+      && !extraBoxes.some(([cx,cz,hx,hz]) => Math.abs(x-cx) < hx && Math.abs(z-cz) < hz);
+  }
+
+  function moveOnFloor(next, motion, distance) {
+    // Substep even at low frame rates. A blocked axis does not block the
+    // other: the visitor slides naturally along cabinets and walls.
+    const steps = Math.max(1, Math.ceil(distance / .1));
+    const dx = motion.x * distance / steps, dz = motion.z * distance / steps;
+    for (let i = 0; i < steps; i++) {
+      if (walkable(next.x + dx, next.z)) next.x += dx;
+      if (walkable(next.x, next.z + dz)) next.z += dz;
+    }
+  }
+
   function resetCamera() {
     targetYaw = facing + Math.PI;
     targetPitch = DEFAULT_PITCH;
@@ -219,14 +247,19 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     camDist += (targetDist - camDist) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 1);
 
     const axes = Input.axis();
-    const running = Input.down('run') || (Input.stick.active && Math.hypot(Input.stick.x, Input.stick.y) > 0.9);
+    const running = Input.down('run') || (options.bounds && Input.stick.active && Math.hypot(Input.stick.x, Input.stick.y) > 0.9);
     const speed = running ? 7 : 4.3;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const motion = forward.multiplyScalar(axes.y).addScaledVector(right, axes.x);
     if (motion.lengthSq() > 1) motion.normalize();
-    const next = position.clone().addScaledVector(motion, speed * dt);
-    walkCollision(next);
+    const next = position.clone();
+    if (options.bounds) {
+      next.addScaledVector(motion, speed * dt);
+      walkCollision(next);
+    } else {
+      moveOnFloor(next, motion, speed * dt);
+    }
     const moved = next.distanceToSquared(position) > .000001;
     position.copy(next);
     if (moved) {
@@ -299,6 +332,12 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   return {
     camera, position, avatar, update, rebuildAvatar, resetCamera,
     get look() { return { yaw, pitch, dist: camDist }; },
+    teleport(x, z) {
+      if (!options.bounds && !walkable(x, z)) return false;
+      position.set(x, 0, z); avatar.position.copy(position);
+      initialized = false;
+      return true;
+    },
     get animState() { return animator?.name || (ready ? 'Idle' : 'Loading'); },
     get modelReady() { return ready; },
     toggleView() { Save.setSetting('cam', Save.settings.cam === 'third' ? 'first' : 'third'); initialized = false; },

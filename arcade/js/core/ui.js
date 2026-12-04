@@ -370,7 +370,7 @@ export const UI = {
   },
   resortDirectory() {
     const wings = [
-      { id: 'main', name: 'Main Arcade Hall', desc: '30 classic & modern 3D arcade cabinets, Prize Counter & Jukebox', pos: [0, 0, 5] },
+      { id: 'main', name: 'Main Arcade Hall', desc: '30 classic & modern 3D arcade cabinets, Prize Counter & Jukebox', pos: [3.5, 0, 7] },
       { id: 'bowling', name: 'Championship Bowling Alley', desc: 'Polished hardwood lanes, 10-frame scoring, AI & 2P local', pos: [-6.5, 0, -14.2] },
       { id: 'motorsport', name: 'Motorsport Pavilion', desc: 'Apex Grand Prix 4-circuit racing simulator & cockpits', pos: [6.5, 0, -14.2] },
       { id: 'billiards', name: 'Executive Billiards Club', desc: '8-Ball & 9-Ball pool tables, Table Tennis & Lounge', pos: [12.5, 0, 1.5] },

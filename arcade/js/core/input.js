@@ -19,6 +19,7 @@ const lookTap = { pending: false, x: 0, y: 0, ndcX: 0, ndcY: 0 };
 let enabled = true;
 let gamepadPrev = {};
 let suppressSyntheticMouseUntil = 0;
+let resetTouchControls = () => {};
 
 window.addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -27,12 +28,8 @@ window.addEventListener('keydown', e => {
   held.add(e.code);
 });
 window.addEventListener('keyup', e => held.delete(e.code));
-window.addEventListener('blur', () => {
-  held.clear(); edge.clear(); touchHeld.clear(); touchEdge.clear();
-  stick.x = stick.y = 0; stick.active = false;
-  pointer.down = false; pointer.clicked = false; pointer.moved = false;
-  look.dx = 0; look.dy = 0; look.wheel = 0;
-});
+window.addEventListener('blur', () => Input.clear());
+document.addEventListener('visibilitychange', () => { if (document.hidden) Input.clear(); });
 
 function updatePointer(e) {
   pointer.x = e.clientX; pointer.y = e.clientY;
@@ -124,6 +121,7 @@ export const Input = {
     return (KEYMAP[action] || []).some(c => edge.has(c));
   },
   axis() {
+    if (!enabled) return { x: 0, y: 0 };
     let x = 0, y = 0;
     if (this.down('left')) x -= 1;
     if (this.down('right')) x += 1;
@@ -152,6 +150,7 @@ export const Input = {
     gamepadPrev = this._gp ? { ...this._gp } : {};
   },
   clear() {
+    resetTouchControls(); dragLook = false; activeTouchPointerId = null;
     held.clear(); edge.clear(); touchHeld.clear(); touchEdge.clear();
     stick.x = stick.y = 0; stick.active = false;
     pointer.down = false; pointer.clicked = false; pointer.moved = false;
@@ -174,6 +173,7 @@ export function bindTouch(root) {
     knob.style.transform = `translate(${x * travel}px, ${-y * travel}px)`;
   };
   stickEl.addEventListener('pointerdown', e => {
+    if (!enabled || stickId !== null) return;
     stickId = e.pointerId; try { stickEl.setPointerCapture(e.pointerId); } catch {} stick.active = true; moveStick(e);
   });
   function moveStick(e) {
@@ -181,24 +181,35 @@ export function bindTouch(root) {
     let x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
     let y = -(e.clientY - (r.top + r.height / 2)) / (r.height / 2);
     const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
-    stick.x = Math.abs(x) < 0.12 ? 0 : x; stick.y = Math.abs(y) < 0.12 ? 0 : y; setKnob(x, y);
+    if (document.body.classList.contains('lobby-mode')) {
+      const radius = Math.hypot(x, y);
+      const strength = Math.min(1, Math.max(0, (radius - .10) / .68));
+      stick.x = radius ? x / radius * strength : 0;
+      stick.y = radius ? y / radius * strength : 0;
+    } else {
+      stick.x = Math.abs(x) < 0.12 ? 0 : x; stick.y = Math.abs(y) < 0.12 ? 0 : y;
+    }
+    setKnob(x, y);
   }
   stickEl.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
   const endStick = e => { if (e.pointerId !== stickId) return; stickId = null; stick.active = false; stick.x = stick.y = 0; setKnob(0, 0); };
-  stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick);
+  stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick); stickEl.addEventListener('lostpointercapture', endStick);
 
-  let lookStartX = 0, lookStartY = 0, lookStartT = 0;
+  let lookStartX = 0, lookStartY = 0, lookStartT = 0, lookTravel = 0;
   lookZone.addEventListener('pointerdown', e => {
-    lookId = e.pointerId; lx = lookStartX = e.clientX; ly = lookStartY = e.clientY; lookStartT = performance.now();
+    if (!enabled || lookId !== null) return;
+    lookTravel = 0; lookId = e.pointerId; lx = lookStartX = e.clientX; ly = lookStartY = e.clientY; lookStartT = performance.now();
     try { lookZone.setPointerCapture(e.pointerId); } catch {}
   });
   lookZone.addEventListener('pointermove', e => {
     if (e.pointerId !== lookId) return;
-    look.dx += (e.clientX - lx) * 2.2; look.dy += (e.clientY - ly) * 2.2; lx = e.clientX; ly = e.clientY;
+    lookTravel = Math.max(lookTravel, Math.hypot(e.clientX - lookStartX, e.clientY - lookStartY));
+    const gain = document.body.classList.contains('lobby-mode') ? 3 : 2.2;
+    look.dx += (e.clientX - lx) * gain; look.dy += (e.clientY - ly) * gain; lx = e.clientX; ly = e.clientY;
   });
   const endLook = e => {
     if (e.pointerId !== lookId) return;
-    if (e.type === 'pointerup' && Math.hypot(e.clientX - lookStartX, e.clientY - lookStartY) < 12 && performance.now() - lookStartT < 320) {
+    if (e.type === 'pointerup' && lookTravel < 12 && Math.hypot(e.clientX - lookStartX, e.clientY - lookStartY) < 12 && performance.now() - lookStartT < 320) {
       lookTap.pending = true;
       lookTap.x = e.clientX; lookTap.y = e.clientY;
       lookTap.ndcX = (e.clientX / window.innerWidth) * 2 - 1;
@@ -206,7 +217,16 @@ export function bindTouch(root) {
     }
     lookId = null;
   };
-  lookZone.addEventListener('pointerup', endLook); lookZone.addEventListener('pointercancel', endLook);
+  lookZone.addEventListener('pointerup', endLook); lookZone.addEventListener('pointercancel', endLook); lookZone.addEventListener('lostpointercapture', endLook);
+  resetTouchControls = () => {
+    const sid = stickId, lid = lookId;
+    stickId = lookId = null;
+    for (const [el, id] of [[stickEl, sid], [lookZone, lid]]) {
+      if (id !== null && el.hasPointerCapture(id)) el.releasePointerCapture(id);
+    }
+    setKnob(0, 0);
+    root.querySelectorAll('.tbtn.down').forEach(el => el.classList.remove('down'));
+  };
 
   const btn = (id, action) => {
     const el = root.querySelector(id);
