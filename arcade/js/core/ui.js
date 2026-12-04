@@ -381,8 +381,13 @@ export const UI = {
       <p class="center muted">Jump directly to any entertainment wing</p>
       ${wings.map(w => `<div class="prize"><div><b>${w.name}</b><span>${w.desc}</span></div>
         <button class="mbtn primary" data-tp="${w.id}">GO</button></div>`).join('')}
+      <h3>PLAY A CABINET</h3>
+      <p class="center muted">Choose any of the ${GAMES.length} games directly.</p>
+      <div class="cabinet-directory">${GAMES.map(g => `<button class="mbtn" data-cabinet="${g.id}">${g.title}</button>`).join('')}</div>
       <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
+      const cabinet = e.target.closest('[data-cabinet]')?.dataset.cabinet;
+      if (cabinet) { this.close(); this.app.enterGame(cabinet); return; }
       const tp = e.target.closest('[data-tp]')?.dataset.tp;
       if (tp) {
         const w = wings.find(x => x.id === tp);
@@ -525,7 +530,7 @@ export const UI = {
         return `<div class="prize"><div><b>${p.name}</b><span>${p.desc}</span></div>
           <button class="mbtn ${own ? (p.gear && !equipped ? 'primary' : '') : (t >= p.cost ? 'primary' : '')}" data-p="${p.id}" ${own && !p.gear ? 'disabled' : ''} style="min-width:110px">${btnTxt}</button></div>`;
       }).join('')}
-      <p class="muted center">Earn tickets across all 17 cabinets. Trophies appear in 3D on the counter &amp; Trophy Room.</p>
+      <p class="muted center">Earn tickets across all ${GAMES.length} cabinets. Trophies appear in 3D on the counter &amp; Trophy Room.</p>
       <div class="menu-list"><button class="mbtn" data-a="trophy">TROPHY ROOM</button><button class="mbtn primary" data-a="close">DONE</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
       const c = e.target.closest('[data-cat]')?.dataset.cat;

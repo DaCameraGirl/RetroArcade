@@ -1,0 +1,1199 @@
+{
+  "viewports": {
+    "320x568": {
+      "boot": {
+        "vw": 320,
+        "vh": 568,
+        "scrollable": true,
+        "startBtn": {
+          "w": 179,
+          "h": 44,
+          "right": 250
+        },
+        "avatarBtn": {
+          "w": 244,
+          "h": 44,
+          "right": 282
+        }
+      },
+      "lobby": {
+        "bodyClasses": "touch lobby-mode",
+        "hudOverflowX": false,
+        "hudBottom": 102,
+        "minimap": null,
+        "stick": {
+          "left": 10,
+          "right": 122,
+          "top": 444,
+          "bottom": 556,
+          "w": 112,
+          "h": 112
+        },
+        "btnUse": {
+          "left": 240,
+          "right": 308,
+          "top": 484,
+          "bottom": 552,
+          "w": 68,
+          "h": 68
+        },
+        "hintVisible": false,
+        "overlaps": {
+          "minimap_btnUse": null,
+          "minimap_stick": null,
+          "stick_btnUse": false,
+          "minimap_hud": null
+        }
+      }
+    },
+    "360x800": {
+      "boot": {
+        "vw": 360,
+        "vh": 800,
+        "scrollable": true,
+        "startBtn": {
+          "w": 179,
+          "h": 44,
+          "right": 270
+        },
+        "avatarBtn": {
+          "w": 244,
+          "h": 44,
+          "right": 302
+        }
+      },
+      "lobby": {
+        "bodyClasses": "touch lobby-mode",
+        "hudOverflowX": false,
+        "hudBottom": 102,
+        "minimap": null,
+        "stick": {
+          "left": 10,
+          "right": 122,
+          "top": 676,
+          "bottom": 788,
+          "w": 112,
+          "h": 112
+        },
+        "btnUse": {
+          "left": 280,
+          "right": 348,
+          "top": 716,
+          "bottom": 784,
+          "w": 68,
+          "h": 68
+        },
+        "hintVisible": false,
+        "overlaps": {
+          "minimap_btnUse": null,
+          "minimap_stick": null,
+          "stick_btnUse": false,
+          "minimap_hud": null
+        }
+      }
+    },
+    "390x844": {
+      "boot": {
+        "vw": 390,
+        "vh": 844,
+        "scrollable": true,
+        "startBtn": {
+          "w": 179,
+          "h": 44,
+          "right": 285
+        },
+        "avatarBtn": {
+          "w": 244,
+          "h": 44,
+          "right": 317
+        }
+      },
+      "lobby": {
+        "bodyClasses": "touch lobby-mode",
+        "hudOverflowX": false,
+        "hudBottom": 102,
+        "minimap": null,
+        "stick": {
+          "left": 10,
+          "right": 122,
+          "top": 720,
+          "bottom": 832,
+          "w": 112,
+          "h": 112
+        },
+        "btnUse": {
+          "left": 310,
+          "right": 378,
+          "top": 760,
+          "bottom": 828,
+          "w": 68,
+          "h": 68
+        },
+        "hintVisible": false,
+        "overlaps": {
+          "minimap_btnUse": null,
+          "minimap_stick": null,
+          "stick_btnUse": false,
+          "minimap_hud": null
+        }
+      }
+    },
+    "430x932": {
+      "boot": {
+        "vw": 430,
+        "vh": 932,
+        "scrollable": true,
+        "startBtn": {
+          "w": 179,
+          "h": 44,
+          "right": 305
+        },
+        "avatarBtn": {
+          "w": 244,
+          "h": 44,
+          "right": 337
+        }
+      },
+      "lobby": {
+        "bodyClasses": "touch lobby-mode",
+        "hudOverflowX": false,
+        "hudBottom": 102,
+        "minimap": null,
+        "stick": {
+          "left": 10,
+          "right": 122,
+          "top": 808,
+          "bottom": 920,
+          "w": 112,
+          "h": 112
+        },
+        "btnUse": {
+          "left": 350,
+          "right": 418,
+          "top": 848,
+          "bottom": 916,
+          "w": 68,
+          "h": 68
+        },
+        "hintVisible": false,
+        "overlaps": {
+          "minimap_btnUse": null,
+          "minimap_stick": null,
+          "stick_btnUse": false,
+          "minimap_hud": null
+        }
+      }
+    },
+    "568x320": {
+      "boot": {
+        "vw": 568,
+        "vh": 320,
+        "scrollable": true,
+        "startBtn": {
+          "w": 164,
+          "h": 42,
+          "right": 245
+        },
+        "avatarBtn": {
+          "w": 224,
+          "h": 42,
+          "right": 487
+        }
+      },
+      "lobby": {
+        "bodyClasses": "touch lobby-mode",
+        "hudOverflowX": false,
+        "hudBottom": 52,
+        "minimap": null,
+        "stick": {
+          "left": 10,
+          "right": 114,
+          "top": 206,
+          "bottom": 310,
+          "w": 104,
+          "h": 104
+        },
+        "btnUse": {
+          "left": 494,
+          "right": 556,
+          "top": 246,
+          "bottom": 308,
+          "w": 62,
+          "h": 62
+        },
+        "hintVisible": false,
+        "overlaps": {
+          "minimap_btnUse": null,
+          "minimap_stick": null,
+          "stick_btnUse": false,
+          "minimap_hud": null
+        }
+      }
+    },
+    "844x390": {
+      "boot": {
+        "vw": 844,
+        "vh": 390,
+        "scrollable": true,
+        "startBtn": {
+          "w": 164,
+          "h": 42,
+          "right": 383
+        },
+        "avatarBtn": {
+          "w": 224,
+          "h": 42,
+          "right": 625
+        }
+      },
+      "lobby": {
+        "bodyClasses": "touch lobby-mode",
+        "hudOverflowX": false,
+        "hudBottom": 52,
+        "minimap": null,
+        "stick": {
+          "left": 10,
+          "right": 114,
+          "top": 276,
+          "bottom": 380,
+          "w": 104,
+          "h": 104
+        },
+        "btnUse": {
+          "left": 770,
+          "right": 832,
+          "top": 316,
+          "bottom": 378,
+          "w": 62,
+          "h": 62
+        },
+        "hintVisible": false,
+        "overlaps": {
+          "minimap_btnUse": null,
+          "minimap_stick": null,
+          "stick_btnUse": false,
+          "minimap_hud": null
+        }
+      }
+    }
+  },
+  "interactions": {
+    "movedDist": 0.45,
+    "yawDelta": 0.311,
+    "modalOk": true
+  },
+  "games": {
+    "spore-runner": {
+      "pause": {
+        "left": 332,
+        "right": 376,
+        "top": 54,
+        "bottom": 98
+      },
+      "help": {
+        "left": 196,
+        "right": 326,
+        "top": 54,
+        "bottom": 98
+      },
+      "lives": {
+        "left": 12,
+        "right": 39,
+        "top": 54,
+        "bottom": 63
+      },
+      "stick": {
+        "left": 10,
+        "right": 122,
+        "top": 720,
+        "bottom": 832
+      },
+      "btnA": {
+        "left": 320,
+        "right": 378,
+        "top": 768,
+        "bottom": 826
+      },
+      "btnB": {
+        "left": 250,
+        "right": 308,
+        "top": 774,
+        "bottom": 832
+      },
+      "overlaps": {
+        "pause_help": false,
+        "pause_btnA": false,
+        "help_btnA": false,
+        "lives_stick": false,
+        "stick_btnB": false
+      },
+      "boardVisible": true
+    },
+    "neon-bowling": {
+      "pause": {
+        "left": 262,
+        "right": 306,
+        "top": 54,
+        "bottom": 98
+      },
+      "help": {
+        "left": 126,
+        "right": 256,
+        "top": 54,
+        "bottom": 98
+      },
+      "lives": {
+        "left": 12,
+        "right": 30,
+        "top": 54,
+        "bottom": 63
+      },
+      "stick": {
+        "left": 10,
+        "right": 122,
+        "top": 444,
+        "bottom": 556
+      },
+      "btnA": {
+        "left": 250,
+        "right": 308,
+        "top": 492,
+        "bottom": 550
+      },
+      "btnB": {
+        "left": 180,
+        "right": 238,
+        "top": 498,
+        "bottom": 556
+      },
+      "overlaps": {
+        "pause_help": false,
+        "pause_btnA": false,
+        "help_btnA": false,
+        "lives_stick": false,
+        "stick_btnB": false
+      }
+    },
+    "neon-pool": {
+      "pause": {
+        "left": 332,
+        "right": 376,
+        "top": 54,
+        "bottom": 98
+      },
+      "help": {
+        "left": 196,
+        "right": 326,
+        "top": 54,
+        "bottom": 98
+      },
+      "lives": {
+        "left": 12,
+        "right": 102,
+        "top": 54,
+        "bottom": 63
+      },
+      "stick": {
+        "left": 10,
+        "right": 122,
+        "top": 720,
+        "bottom": 832
+      },
+      "btnA": {
+        "left": 320,
+        "right": 378,
+        "top": 768,
+        "bottom": 826
+      },
+      "btnB": {
+        "left": 250,
+        "right": 308,
+        "top": 774,
+        "bottom": 832
+      },
+      "overlaps": {
+        "pause_help": false,
+        "pause_btnA": false,
+        "help_btnA": false,
+        "lives_stick": false,
+        "stick_btnB": false
+      }
+    },
+    "neon-hoops": {
+      "pause": {
+        "left": 786,
+        "right": 830,
+        "top": 54,
+        "bottom": 98
+      },
+      "help": {
+        "left": 650,
+        "right": 780,
+        "top": 54,
+        "bottom": 98
+      },
+      "lives": {
+        "left": 12,
+        "right": 39,
+        "top": 54,
+        "bottom": 63
+      },
+      "stick": {
+        "left": 10,
+        "right": 114,
+        "top": 276,
+        "bottom": 380
+      },
+      "btnA": {
+        "left": 778,
+        "right": 832,
+        "top": 322,
+        "bottom": 376
+      },
+      "btnB": {
+        "left": 714,
+        "right": 768,
+        "top": 326,
+        "bottom": 380
+      },
+      "overlaps": {
+        "pause_help": false,
+        "pause_btnA": false,
+        "help_btnA": false,
+        "lives_stick": false,
+        "stick_btnB": false
+      }
+    }
+  },
+  "errors": [],
+  "catalog": {
+    "320x568": {
+      "spore-runner": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "brick-blitz": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "rock-drift": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "orbit-siege": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "swarm-strike": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "sky-shield": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 1
+      },
+      "critter-crossing": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "garden-wyrm": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "pyramid-pogo": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "burrow-blaster": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "girder-gauntlet": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "feather-fury": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "sky-joust": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "garden-of-doom": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "whack-a-bot": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-pool": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-pong": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-air-hockey": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "cosmic-pinball": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "skee-roll-blitz": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "claw-crane-mania": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "turbo-drift-gp": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "rhythm-beatdown": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "target-gallery": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-bowling": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-shuffleboard": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-hoops": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "royal-greens-golf": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "grand-slam-tennis": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "apex-gp": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      }
+    },
+    "360x800": {
+      "spore-runner": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "brick-blitz": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "rock-drift": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "orbit-siege": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "swarm-strike": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "sky-shield": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 1
+      },
+      "critter-crossing": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "garden-wyrm": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "pyramid-pogo": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "burrow-blaster": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "girder-gauntlet": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "feather-fury": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "sky-joust": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "garden-of-doom": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "whack-a-bot": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-pool": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-pong": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-air-hockey": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "cosmic-pinball": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "skee-roll-blitz": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "claw-crane-mania": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "turbo-drift-gp": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "rhythm-beatdown": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "target-gallery": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-bowling": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-shuffleboard": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-hoops": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "royal-greens-golf": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "grand-slam-tennis": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "apex-gp": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      }
+    },
+    "390x844": {
+      "spore-runner": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "brick-blitz": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "rock-drift": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "orbit-siege": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "swarm-strike": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "sky-shield": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 1
+      },
+      "critter-crossing": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "garden-wyrm": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "pyramid-pogo": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "burrow-blaster": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "girder-gauntlet": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "feather-fury": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "sky-joust": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "garden-of-doom": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "whack-a-bot": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-pool": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-pong": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-air-hockey": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "cosmic-pinball": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "skee-roll-blitz": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "claw-crane-mania": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "turbo-drift-gp": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "rhythm-beatdown": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "target-gallery": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-bowling": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-shuffleboard": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-hoops": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "royal-greens-golf": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "grand-slam-tennis": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "apex-gp": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      }
+    },
+    "430x932": {
+      "spore-runner": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "brick-blitz": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "rock-drift": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "orbit-siege": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "swarm-strike": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "sky-shield": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 1
+      },
+      "critter-crossing": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "garden-wyrm": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "pyramid-pogo": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "burrow-blaster": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "girder-gauntlet": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "feather-fury": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "sky-joust": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "garden-of-doom": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "whack-a-bot": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-pool": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-pong": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-air-hockey": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "cosmic-pinball": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "skee-roll-blitz": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "claw-crane-mania": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "turbo-drift-gp": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "rhythm-beatdown": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "target-gallery": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-bowling": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-shuffleboard": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "neon-hoops": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "royal-greens-golf": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "grand-slam-tennis": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      },
+      "apex-gp": {
+        "controlsVisible": true,
+        "fireHeld": true,
+        "fireReleased": true,
+        "stickAxis": 0.9285714285714286
+      }
+    }
+  }
+}

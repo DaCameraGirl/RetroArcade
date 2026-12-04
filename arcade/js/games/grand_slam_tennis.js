@@ -132,14 +132,14 @@ export function createGrandSlamTennis(ctx) {
   const ui = document.createElement('div');
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
   ui.innerHTML = `
-    <div style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;background:rgba(10,18,34,.9);padding:6px 12px;border-radius:12px;border:1px solid rgba(255,228,72,.45);align-items:center;font-size:12px">
-      <button data-gt="mode:match" style="background:#ffe448;color:#0f172a;border:none;border-radius:6px;padding:4px 9px;font-weight:800;cursor:pointer">FULL MATCH</button>
-      <button data-gt="mode:practice" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer">PRACTICE</button>
+    <div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);pointer-events:auto;background:rgba(10,18,34,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(255,228,72,.45);align-items:center;font-size:12px">
+      <button data-gt="mode:match" style="background:#ffe448;color:#0f172a;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:800;cursor:pointer">FULL MATCH</button>
+      <button data-gt="mode:practice" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">PRACTICE</button>
       <span style="opacity:.4">|</span>
-      <button data-gt="diff" style="background:#0f172a;color:#39ff9a;border:1px solid #39ff9a;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer">AI: EASY</button>
+      <button data-gt="diff" style="background:#0f172a;color:#39ff9a;border:1px solid #39ff9a;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">AI: EASY</button>
     </div>
-    <div id="gt-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
-    <div id="gt-tut" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:rgba(10,18,34,.9);border:1px solid #ffe448;border-radius:10px;padding:8px 14px;font-size:13px">
+    <div id="gt-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
+    <div id="gt-tut" class="game-tut-bar" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(10,18,34,.9);border:1px solid #ffe448;border-radius:10px;padding:8px 14px;font-size:13px">
       Move: <b>WASD / Arrows</b> · Serve / Forehand: <b>Space / Click</b> · Lob: <b>X</b>
     </div>
   `;

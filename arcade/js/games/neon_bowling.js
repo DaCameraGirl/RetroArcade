@@ -235,7 +235,7 @@ export function createNeonBowling(ctx) {
   document.body.appendChild(overlay);
   function layoutBowlingOverlay(width = innerWidth) {
     const compact = width <= 600;
-    overlay.style.top = compact ? '56px' : '';
+    overlay.style.top = compact ? (document.body.classList.contains('touch') ? '102px' : '56px') : '';
     overlay.style.bottom = compact ? 'auto' : '16px';
     overlay.style.width = compact ? 'min(96vw, 680px)' : '';
     overlay.style.minWidth = compact ? '0' : 'min(94vw,680px)';

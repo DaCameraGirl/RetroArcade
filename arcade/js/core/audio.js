@@ -303,7 +303,9 @@ export const Audio = {
   get muted() { return isMuted; },
   unlock() {
     if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      try { ctx = new AudioContextClass(); } catch { return null; }
       limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -8; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.2;
       master = ctx.createGain(); master.gain.value = isMuted ? 0 : masterVol;

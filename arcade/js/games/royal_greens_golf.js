@@ -75,18 +75,18 @@ export function createRoyalGreensGolf(ctx) {
   const ui = document.createElement('div');
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
   ui.innerHTML = `
-    <div style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto;background:rgba(8,20,14,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(57,255,154,.45);align-items:center;font-size:12px;flex-wrap:wrap;justify-content:center">
-      <button data-rg="mode:tour" style="background:#39ff9a;color:#052e16;border:none;border-radius:6px;padding:4px 8px;font-weight:800;cursor:pointer">9-HOLE TOUR</button>
-      <button data-rg="mode:range" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer">DRIVING RANGE</button>
-      <button data-rg="mode:mini" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer">MINI GOLF</button>
+    <div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:6px;pointer-events:auto;background:rgba(8,20,14,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(57,255,154,.45);align-items:center;font-size:12px;flex-wrap:wrap;justify-content:center">
+      <button data-rg="mode:tour" style="background:#39ff9a;color:#052e16;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:800;cursor:pointer">9-HOLE TOUR</button>
+      <button data-rg="mode:range" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">DRIVING RANGE</button>
+      <button data-rg="mode:mini" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">MINI GOLF</button>
       <span style="opacity:.4">|</span>
-      <button data-rg="club" style="background:#0f172a;color:#ffe448;border:1px solid #ffe448;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer">CLUB: DRIVER</button>
-      <button data-rg="traj" style="background:#0f172a;color:#3ff6ff;border:1px solid #3ff6ff;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer">ARC: ON</button>
-      <button data-rg="diff" style="background:#0f172a;color:#fff;border:1px solid #64748b;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer">EASY</button>
+      <button data-rg="club" style="background:#0f172a;color:#ffe448;border:1px solid #ffe448;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">CLUB: DRIVER</button>
+      <button data-rg="traj" style="background:#0f172a;color:#3ff6ff;border:1px solid #3ff6ff;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">ARC: ON</button>
+      <button data-rg="diff" style="background:#0f172a;color:#fff;border:1px solid #64748b;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">EASY</button>
     </div>
     <div id="rg-info" style="position:fixed;top:102px;left:16px;background:rgba(8,20,14,.84);padding:8px 12px;border-radius:10px;border:1px solid rgba(57,255,154,.3);font-size:12px;line-height:1.45"></div>
-    <div id="rg-banner" style="position:fixed;top:120px;left:50%;transform:translateX(-50%);font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .25s"></div>
-    <div style="position:fixed;bottom:68px;left:50%;transform:translateX(-50%);width:260px;height:18px;background:rgba(8,20,14,.92);border:2px solid #475569;border-radius:10px;overflow:hidden">
+    <div id="rg-banner" style="position:fixed;top:120px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .25s"></div>
+    <div class="game-power-bar" style="position:fixed;bottom:68px;left:50%;transform:translateX(-50%);width:min(260px,calc(100vw - 32px));height:18px;background:rgba(8,20,14,.92);border:2px solid #475569;border-radius:10px;overflow:hidden">
       <div id="rg-power" style="height:100%;width:0%;background:linear-gradient(90deg,#39ff9a,#ffe448,#ff3b52)"></div>
     </div>
   `;

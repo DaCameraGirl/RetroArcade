@@ -264,8 +264,8 @@ export function createApexGP(ctx) {
       const cBtns = CIRCUITS.map((c, i) => `<button data-circ="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${circuitIdx === i ? '#3ff6ff' : '#334155'};background:${circuitIdx === i ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${c.name}</button>`).join('');
       const vBtns = VEHICLES.map((v, i) => `<button data-veh="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${vehicleIdx === i ? '#ffe448' : '#334155'};background:${vehicleIdx === i ? '#713f12' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.name}</button>`).join('');
       const dBtns = Object.entries(DIFFS).map(([k, v]) => `<button data-diff="${k}" style="padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === k ? '#39ff9a' : '#334155'};background:${difficulty === k ? '#065f46' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.label}</button>`).join('');
-      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,0.82);pointer-events:auto">
-        <div style="max-width:560px;width:92%;background:rgba(12,18,34,0.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px">
+      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,8,18,0.82);pointer-events:auto">
+        <div style="max-width:560px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,0.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px">
           <div style="font-size:22px;font-weight:bold;color:#3ff6ff;margin-bottom:4px">APEX GRAND PRIX · MOTORSPORT PAVILION</div>
           <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">4 Circuits · 4 Vehicles · Cockpit &amp; Chase Cam · W/S Throttle/Brake · A/D Steer · Space Boost · C Cam</div>
           <div style="margin-bottom:10px;font-size:12px">Circuit: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cBtns}</div></div>
@@ -287,7 +287,7 @@ export function createApexGP(ctx) {
     const pos = sorted.indexOf(p) + 1;
     const kmh = Math.round(Math.abs(p.speed) * 6.2);
     ui.innerHTML = `
-      <div style="position:fixed;top:52px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(9,12,26,0.88);padding:6px 14px;border-radius:10px;border:1px solid #3ff6ff;font-size:12px;pointer-events:auto">
+      <div class="game-top-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(9,12,26,0.88);padding:6px 12px;border-radius:10px;border:1px solid #3ff6ff;font-size:12px;pointer-events:auto">
         <span style="color:#ffe448;font-weight:bold">${mode === 'timetrial' ? 'TIME TRIAL' : `POS ${pos}/${cars.length}`}</span>
         <span style="color:#3ff6ff">LAP ${Math.min(p.lap, totalLaps)}/${totalLaps}</span>
         <span>${kmh} KM/H</span>

@@ -1,5 +1,13 @@
 # RetroArcade 3D implementation status
 
+## 2026-12-03 Mobile release candidate
+
+- **Base:** `main` at merged PR #3 (`52d548d`); the bowling and Spore Runner gameplay repairs are preserved.
+- **Phone play:** The resort directory now offers direct touch entry to all 30 cabinets. The shared input layer handles touch aim/drag and prevents synthesized mouse presses from duplicating a finger input. Lobby look, movement, cabinet prompts, pause, controls, score menus, return to lobby, safe areas, and narrow game overlays were adjusted. Portrait camera framing, low-detail mobile startup, 44-pixel button targets, the landscape Hoops aiming area, and Pool's portrait/landscape shot controls were corrected.
+- **Mobile evidence:** `qa/mobile-evidence/chromium-mobile-qa-report.json` and `qa/mobile-evidence/webkit/webkit-mobile-qa-report.json` record 30 cabinet touch paths at each of 320, 360, 390, and 430 pixels, plus portrait and landscape layout checks, touch movement/look, direct cabinet selection, menus, a single 40-ticket prize purchase, pause/exit, and zero browser errors. Screenshots in the same folder show representative play surfaces.
+- **Focused regression:** Three-sport QA passed with a Hoops swish, completed Golf tour, and Tennis match; fictional-credit settlement/reload and PR #3 bowling/Spore Runner repair QA passed with zero browser errors. This is automated browser evidence, not a claim of physical-device playtesting or full gameplay completion in all 30 cabinets.
+- **Release:** PR #4 targets `main`. Arcade QA CI and GitHub Pages deployment must complete on the final commit before the public mobile smoke test in `tests/arcade3d-mobile-live-smoke.mjs` can confirm the release.
+
 ## 2026-12-02 Owner Gameplay Acceptance Repairs
 
 - **Branch/base**: `repair/gameplay-acceptance-2026-12`, based on released `main` checkpoint `99ccfda`. Public release remains unchanged.

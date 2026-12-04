@@ -1,0 +1,36 @@
+name: Arcade QA
+on:
+  pull_request:
+    paths:
+      - 'arcade/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/arcade-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'arcade/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/arcade-qa.yml'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:mobile
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-qa-evidence
+          path: qa/mobile-evidence/
+          if-no-files-found: ignore
