@@ -107,7 +107,11 @@ try {
   await page.keyboard.press('KeyC');
   await page.waitForTimeout(350);
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(450);
+  await page.waitForFunction(
+    ([x, z]) => Math.hypot(window.arcadeQA.state().lobbyPosition[0] - x, window.arcadeQA.state().lobbyPosition[2] - z) > 0.35,
+    [st0.lobbyPosition[0], st0.lobbyPosition[2]],
+    { timeout: 5000 }
+  );
   await page.keyboard.up('KeyW');
   const st1 = await page.evaluate(() => window.arcadeQA.state());
   assert(Math.hypot(st1.lobbyPosition[0] - st0.lobbyPosition[0], st1.lobbyPosition[2] - st0.lobbyPosition[2]) > 0.3, 'Player must walk cleanly');
