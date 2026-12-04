@@ -50,7 +50,7 @@ button { font-family:inherit; cursor:pointer; }
 /* Lobby HUD */
 #lobby-hud { position:fixed; inset:0; pointer-events:none; z-index:20; }
 #crosshair { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px; border-radius:50%; background:#fff; box-shadow:0 0 6px var(--cyan); opacity:.75; }
-#prompt { position:absolute; left:50%; top:58%; transform:translateX(-50%); max-width:calc(100vw - 24px); font-family:'Pixel',monospace; font-size:clamp(10px,1.6vw,14px); padding:10px 16px; background:rgba(10,0,25,.82); border:2px solid var(--pink); box-shadow:0 0 16px var(--pink); white-space:nowrap; text-align:center; pointer-events:auto; cursor:pointer; }
+#prompt { position:absolute; left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right)); top:58%; width:fit-content; max-width:100%; margin:0 auto; font-family:'Pixel',monospace; font-size:clamp(10px,1.6vw,14px); padding:10px 16px; background:rgba(10,0,25,.82); border:2px solid var(--pink); box-shadow:0 0 16px var(--pink); white-space:nowrap; text-align:center; overflow-wrap:anywhere; pointer-events:auto; cursor:pointer; }
 .hud-top { position:absolute; top:max(10px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right)); display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; align-items:center; }
 #minimap { position:fixed; right:max(14px, env(safe-area-inset-right)); bottom:42px; width:136px; height:136px; border-radius:12px; border:1px solid rgba(63,246,255,.45); background:rgba(8,6,22,.78); pointer-events:auto; cursor:pointer; z-index:12; }
 .pill { pointer-events:auto; background:rgba(10,0,25,.7); border:1px solid rgba(63,246,255,.6); color:#dff; padding:4px 12px; border-radius:20px; font-size:20px; box-shadow:0 0 10px rgba(63,246,255,.3); }
@@ -147,6 +147,7 @@ body.touch #gh-lives { top:max(54px, calc(env(safe-area-inset-top) + 46px)); lef
 body.touch #gh-help { top:max(54px, calc(env(safe-area-inset-top) + 46px)); right:max(64px, calc(env(safe-area-inset-right) + 54px)); bottom:auto; min-height:44px; padding:8px 10px; font-size:9px; display:inline-flex; align-items:center; }
 body.touch #gh-controls { top:max(106px, calc(env(safe-area-inset-top) + 98px)); bottom:auto; right:max(12px, env(safe-area-inset-right)); left:max(12px, env(safe-area-inset-left)); max-width:none; }
 body.touch #minimap { top:max(98px, calc(env(safe-area-inset-top) + 90px)); right:max(10px, env(safe-area-inset-right)); bottom:auto; width:88px; height:88px; }
+body.touch #prompt { top:46%; white-space:normal; font-size:11px; line-height:1.5; padding:12px 14px; background:rgba(10,0,25,.96); }
 body.touch .game-top-bar { top:max(100px, calc(env(safe-area-inset-top) + 92px)) !important; max-width:calc(100vw - 20px) !important; }
 body.touch .game-bottom-bar { bottom:max(136px, calc(env(safe-area-inset-bottom) + 128px)) !important; max-width:calc(100vw - 20px) !important; font-size:11px !important; }
 body.touch #pool-action-bar { width:calc(100vw - 16px); max-width:none !important; bottom:max(130px, calc(env(safe-area-inset-bottom) + 122px)) !important; flex-wrap:nowrap !important; justify-content:flex-start !important; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; touch-action:pan-x; scrollbar-width:thin; }

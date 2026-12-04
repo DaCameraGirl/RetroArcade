@@ -279,8 +279,8 @@
     }
   },
   "interactions": {
-    "movedDist": 0.26,
-    "yawDelta": 0.311,
+    "movedDist": 0.76,
+    "yawDelta": 0.267,
     "modalOk": true,
     "walletBefore": {
       "tickets": 1000,
@@ -476,6 +476,1464 @@
     }
   },
   "errors": [],
+  "prompts": {
+    "320x568": {
+      "spore-runner": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "brick-blitz": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "rock-drift": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "orbit-siege": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "swarm-strike": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "sky-shield": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "critter-crossing": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "garden-wyrm": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "pyramid-pogo": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "burrow-blaster": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "girder-gauntlet": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "feather-fury": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "sky-joust": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "garden-of-doom": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "whack-a-bot": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "neon-pool": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "neon-pong": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "neon-air-hockey": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "cosmic-pinball": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "skee-roll-blitz": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "claw-crane-mania": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "turbo-drift-gp": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "rhythm-beatdown": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "target-gallery": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "neon-bowling": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "neon-shuffleboard": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "neon-hoops": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "royal-greens-golf": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "grand-slam-tennis": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      },
+      "apex-gp": {
+        "left": 12,
+        "right": 308,
+        "top": 261,
+        "bottom": 322
+      }
+    },
+    "320x460": {
+      "spore-runner": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "brick-blitz": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "rock-drift": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "orbit-siege": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "swarm-strike": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "sky-shield": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "critter-crossing": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "garden-wyrm": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "pyramid-pogo": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "burrow-blaster": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "girder-gauntlet": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "feather-fury": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "sky-joust": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "garden-of-doom": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "whack-a-bot": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "neon-pool": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "neon-pong": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "neon-air-hockey": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "cosmic-pinball": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "skee-roll-blitz": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "claw-crane-mania": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "turbo-drift-gp": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "rhythm-beatdown": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "target-gallery": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "neon-bowling": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "neon-shuffleboard": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "neon-hoops": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "royal-greens-golf": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "grand-slam-tennis": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      },
+      "apex-gp": {
+        "left": 12,
+        "right": 308,
+        "top": 212,
+        "bottom": 273
+      }
+    },
+    "360x800": {
+      "spore-runner": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "brick-blitz": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "rock-drift": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "orbit-siege": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "swarm-strike": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "sky-shield": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "critter-crossing": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "garden-wyrm": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "pyramid-pogo": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "burrow-blaster": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "girder-gauntlet": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "feather-fury": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "sky-joust": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "garden-of-doom": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "whack-a-bot": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "neon-pool": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "neon-pong": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "neon-air-hockey": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "cosmic-pinball": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "skee-roll-blitz": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "claw-crane-mania": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "turbo-drift-gp": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "rhythm-beatdown": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "target-gallery": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "neon-bowling": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "neon-shuffleboard": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "neon-hoops": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "royal-greens-golf": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "grand-slam-tennis": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      },
+      "apex-gp": {
+        "left": 12,
+        "right": 348,
+        "top": 368,
+        "bottom": 429
+      }
+    },
+    "360x640": {
+      "spore-runner": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "brick-blitz": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "rock-drift": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "orbit-siege": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "swarm-strike": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "sky-shield": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "critter-crossing": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "garden-wyrm": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "pyramid-pogo": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "burrow-blaster": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "girder-gauntlet": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "feather-fury": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "sky-joust": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "garden-of-doom": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "whack-a-bot": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "neon-pool": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "neon-pong": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "neon-air-hockey": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "cosmic-pinball": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "skee-roll-blitz": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "claw-crane-mania": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "turbo-drift-gp": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "rhythm-beatdown": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "target-gallery": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "neon-bowling": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "neon-shuffleboard": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "neon-hoops": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "royal-greens-golf": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "grand-slam-tennis": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      },
+      "apex-gp": {
+        "left": 12,
+        "right": 348,
+        "top": 294,
+        "bottom": 355
+      }
+    },
+    "390x844": {
+      "spore-runner": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "brick-blitz": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "rock-drift": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "orbit-siege": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "swarm-strike": {
+        "left": 14,
+        "right": 376,
+        "top": 388,
+        "bottom": 433
+      },
+      "sky-shield": {
+        "left": 14,
+        "right": 376,
+        "top": 388,
+        "bottom": 433
+      },
+      "critter-crossing": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "garden-wyrm": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "pyramid-pogo": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "burrow-blaster": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "girder-gauntlet": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "feather-fury": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "sky-joust": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "garden-of-doom": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "whack-a-bot": {
+        "left": 20,
+        "right": 371,
+        "top": 388,
+        "bottom": 433
+      },
+      "neon-pool": {
+        "left": 20,
+        "right": 371,
+        "top": 388,
+        "bottom": 433
+      },
+      "neon-pong": {
+        "left": 20,
+        "right": 371,
+        "top": 388,
+        "bottom": 433
+      },
+      "neon-air-hockey": {
+        "left": 20,
+        "right": 371,
+        "top": 388,
+        "bottom": 433
+      },
+      "cosmic-pinball": {
+        "left": 20,
+        "right": 371,
+        "top": 388,
+        "bottom": 433
+      },
+      "skee-roll-blitz": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "claw-crane-mania": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "turbo-drift-gp": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "rhythm-beatdown": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "target-gallery": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "neon-bowling": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "neon-shuffleboard": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "neon-hoops": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "royal-greens-golf": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "grand-slam-tennis": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      },
+      "apex-gp": {
+        "left": 12,
+        "right": 378,
+        "top": 388,
+        "bottom": 449
+      }
+    },
+    "390x664": {
+      "spore-runner": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "brick-blitz": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "rock-drift": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "orbit-siege": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "swarm-strike": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "sky-shield": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "critter-crossing": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "garden-wyrm": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "pyramid-pogo": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "burrow-blaster": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "girder-gauntlet": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "feather-fury": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "sky-joust": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "garden-of-doom": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "whack-a-bot": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "neon-pool": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "neon-pong": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "neon-air-hockey": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "cosmic-pinball": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "skee-roll-blitz": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "claw-crane-mania": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "turbo-drift-gp": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "rhythm-beatdown": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "target-gallery": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "neon-bowling": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "neon-shuffleboard": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "neon-hoops": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "royal-greens-golf": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "grand-slam-tennis": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      },
+      "apex-gp": {
+        "left": 12,
+        "right": 378,
+        "top": 305,
+        "bottom": 366
+      }
+    },
+    "430x932": {
+      "spore-runner": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "brick-blitz": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "rock-drift": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "orbit-siege": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "swarm-strike": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "sky-shield": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "critter-crossing": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "garden-wyrm": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "pyramid-pogo": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "burrow-blaster": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "girder-gauntlet": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "feather-fury": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "sky-joust": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "garden-of-doom": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "whack-a-bot": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "neon-pool": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "neon-pong": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "neon-air-hockey": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "cosmic-pinball": {
+        "left": 34,
+        "right": 396,
+        "top": 429,
+        "bottom": 473
+      },
+      "skee-roll-blitz": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      },
+      "claw-crane-mania": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      },
+      "turbo-drift-gp": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      },
+      "rhythm-beatdown": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      },
+      "target-gallery": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      },
+      "neon-bowling": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      },
+      "neon-shuffleboard": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      },
+      "neon-hoops": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      },
+      "royal-greens-golf": {
+        "left": 12,
+        "right": 418,
+        "top": 429,
+        "bottom": 490
+      },
+      "grand-slam-tennis": {
+        "left": 12,
+        "right": 418,
+        "top": 429,
+        "bottom": 490
+      },
+      "apex-gp": {
+        "left": 18,
+        "right": 413,
+        "top": 429,
+        "bottom": 473
+      }
+    },
+    "430x740": {
+      "spore-runner": {
+        "left": 18,
+        "right": 413,
+        "top": 340,
+        "bottom": 385
+      },
+      "brick-blitz": {
+        "left": 18,
+        "right": 413,
+        "top": 340,
+        "bottom": 385
+      },
+      "rock-drift": {
+        "left": 45,
+        "right": 385,
+        "top": 340,
+        "bottom": 385
+      },
+      "orbit-siege": {
+        "left": 45,
+        "right": 385,
+        "top": 340,
+        "bottom": 385
+      },
+      "swarm-strike": {
+        "left": 45,
+        "right": 385,
+        "top": 340,
+        "bottom": 385
+      },
+      "sky-shield": {
+        "left": 45,
+        "right": 385,
+        "top": 340,
+        "bottom": 385
+      },
+      "critter-crossing": {
+        "left": 45,
+        "right": 385,
+        "top": 340,
+        "bottom": 385
+      },
+      "garden-wyrm": {
+        "left": 40,
+        "right": 391,
+        "top": 340,
+        "bottom": 385
+      },
+      "pyramid-pogo": {
+        "left": 40,
+        "right": 391,
+        "top": 340,
+        "bottom": 385
+      },
+      "burrow-blaster": {
+        "left": 40,
+        "right": 391,
+        "top": 340,
+        "bottom": 385
+      },
+      "girder-gauntlet": {
+        "left": 18,
+        "right": 413,
+        "top": 340,
+        "bottom": 385
+      },
+      "feather-fury": {
+        "left": 18,
+        "right": 413,
+        "top": 340,
+        "bottom": 385
+      },
+      "sky-joust": {
+        "left": 18,
+        "right": 413,
+        "top": 340,
+        "bottom": 385
+      },
+      "garden-of-doom": {
+        "left": 18,
+        "right": 413,
+        "top": 340,
+        "bottom": 385
+      },
+      "whack-a-bot": {
+        "left": 23,
+        "right": 407,
+        "top": 340,
+        "bottom": 385
+      },
+      "neon-pool": {
+        "left": 23,
+        "right": 407,
+        "top": 340,
+        "bottom": 385
+      },
+      "neon-pong": {
+        "left": 23,
+        "right": 407,
+        "top": 340,
+        "bottom": 385
+      },
+      "neon-air-hockey": {
+        "left": 23,
+        "right": 407,
+        "top": 340,
+        "bottom": 385
+      },
+      "cosmic-pinball": {
+        "left": 23,
+        "right": 407,
+        "top": 340,
+        "bottom": 385
+      },
+      "skee-roll-blitz": {
+        "left": 23,
+        "right": 407,
+        "top": 340,
+        "bottom": 385
+      },
+      "claw-crane-mania": {
+        "left": 12,
+        "right": 418,
+        "top": 340,
+        "bottom": 385
+      },
+      "turbo-drift-gp": {
+        "left": 12,
+        "right": 418,
+        "top": 340,
+        "bottom": 385
+      },
+      "rhythm-beatdown": {
+        "left": 12,
+        "right": 418,
+        "top": 340,
+        "bottom": 385
+      },
+      "target-gallery": {
+        "left": 12,
+        "right": 418,
+        "top": 340,
+        "bottom": 385
+      },
+      "neon-bowling": {
+        "left": 34,
+        "right": 396,
+        "top": 340,
+        "bottom": 385
+      },
+      "neon-shuffleboard": {
+        "left": 34,
+        "right": 396,
+        "top": 340,
+        "bottom": 385
+      },
+      "neon-hoops": {
+        "left": 34,
+        "right": 396,
+        "top": 340,
+        "bottom": 385
+      },
+      "royal-greens-golf": {
+        "left": 12,
+        "right": 418,
+        "top": 340,
+        "bottom": 401
+      },
+      "grand-slam-tennis": {
+        "left": 12,
+        "right": 418,
+        "top": 340,
+        "bottom": 401
+      },
+      "apex-gp": {
+        "left": 12,
+        "right": 418,
+        "top": 340,
+        "bottom": 401
+      }
+    }
+  },
   "catalog": {
     "320x568": {
       "spore-runner": {
