@@ -192,12 +192,12 @@
         "scrollable": true,
         "startBtn": {
           "w": 164,
-          "h": 42,
+          "h": 44,
           "right": 245
         },
         "avatarBtn": {
           "w": 224,
-          "h": 42,
+          "h": 44,
           "right": 487
         }
       },
@@ -238,12 +238,12 @@
         "scrollable": true,
         "startBtn": {
           "w": 164,
-          "h": 42,
+          "h": 44,
           "right": 383
         },
         "avatarBtn": {
           "w": 224,
-          "h": 42,
+          "h": 44,
           "right": 625
         }
       },
@@ -279,8 +279,8 @@
     }
   },
   "interactions": {
-    "movedDist": 0.35,
-    "yawDelta": 0.267,
+    "movedDist": 0.26,
+    "yawDelta": 0.311,
     "modalOk": true,
     "walletBefore": {
       "tickets": 1000,

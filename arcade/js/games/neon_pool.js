@@ -459,7 +459,7 @@ export function createNeonPool(ctx) {
         <span style="color:#ff4fd8;font-weight:bold">${mode === 'practice' ? 'SOLO' : (ruleset === '9ball' ? `${oppName} · ${rem2}` : `${oppName} (${rem2})`)}</span>
       </div>
       ${statusMsg ? `<div style="position:fixed;top:98px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);padding:5px 12px;border-radius:8px;border:1px solid ${foulReason ? '#f43f5e' : '#475569'};color:${foulReason ? '#fda4af' : '#e2e8f0'};font-size:12px">${statusMsg}</div>` : ''}
-      <div class="game-bottom-bar" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;align-items:center;background:rgba(10,16,30,.92);padding:8px 12px;border-radius:12px;border:1px solid rgba(63,246,255,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
+      <div id="pool-action-bar" class="game-bottom-bar" aria-label="Pool shot controls; swipe sideways for more options" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;align-items:center;background:rgba(10,16,30,.92);padding:8px 12px;border-radius:12px;border:1px solid rgba(63,246,255,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
         <div title="Click to set cue spin (English)" data-spinpad="1" style="position:relative;width:36px;height:36px;border-radius:50%;background:#f8fafc;border:2px solid #3ff6ff;cursor:crosshair;flex-shrink:0">
           <div style="position:absolute;left:${dotX}%;top:${dotY}%;width:8px;height:8px;border-radius:50%;background:#e11d48;transform:translate(-50%,-50%)"></div>
         </div>

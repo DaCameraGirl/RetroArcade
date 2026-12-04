@@ -160,6 +160,7 @@ try {
     assert(!lobby.overlaps.minimap_hud, `${vp.name}: minimap overlaps .hud-top (minimapTop=${lobby.minimap?.top}, hudBottom=${lobby.hudBottom})`);
     report.viewports[vp.name].lobby = lobby;
     if (vp.name === '320x568' || vp.name === '390x844' || vp.name === '844x390') {
+      await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(outDir, `lobby-${vp.name}.png`) });
     }
   }
@@ -313,6 +314,28 @@ try {
 
     await page.waitForFunction(() => document.querySelector('#toasts').childElementCount === 0, undefined, { timeout: 6000 });
     await page.screenshot({ path: path.join(outDir, gc.shot) });
+    if (gc.id === 'neon-pool') {
+      await page.setViewportSize({ width: 320, height: 568 });
+      const rulesTouchHeight = await page.locator('[data-rule="8ball"]').evaluate(el => el.getBoundingClientRect().height);
+      assert(rulesTouchHeight >= 44, `Pool rules touch target is ${rulesTouchHeight}px high`);
+      await page.locator('[data-m="practice"]').tap();
+      await page.waitForFunction(() => window.arcadeQA.state().game?.mode === 'practice', undefined, { timeout: 10000 });
+      const poolBar = await page.locator('#pool-action-bar').boundingBox();
+      const poolStick = await page.locator('#stick').boundingBox();
+      assert(poolBar && poolStick && poolBar.height <= 90 && poolBar.y + poolBar.height <= poolStick.y,
+        `Pool shot options obscure the portrait board or touch stick: ${JSON.stringify({ poolBar, poolStick })}`);
+      await page.screenshot({ path: path.join(outDir, 'game-pool-practice-320x568.png') });
+      await page.setViewportSize({ width: 568, height: 320 });
+      const landscapeBar = await page.locator('#pool-action-bar').boundingBox();
+      const landscapeStick = await page.locator('#stick').boundingBox();
+      const landscapeAction = await page.locator('#btn-b').boundingBox();
+      assert(landscapeBar && landscapeStick && landscapeAction &&
+        landscapeBar.x >= landscapeStick.x + landscapeStick.width &&
+        landscapeBar.x + landscapeBar.width <= landscapeAction.x &&
+        landscapeBar.y + landscapeBar.height <= 320,
+        `Pool shot options overlap landscape touch controls: ${JSON.stringify({ landscapeBar, landscapeStick, landscapeAction })}`);
+      await page.screenshot({ path: path.join(outDir, 'game-pool-practice-568x320.png') });
+    }
 
     // Tap pause -> tap EXIT TO ARCADE -> verify clean return to lobby
     await page.tap('#gh-pause');
