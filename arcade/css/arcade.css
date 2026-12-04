@@ -201,6 +201,7 @@ body.touch #feather-dock { top:max(100px, calc(env(safe-area-inset-top) + 92px))
 }
 
 @media (max-height: 480px) {
+  body.touch .game-bottom-bar { bottom:max(8px, env(safe-area-inset-bottom)) !important; max-width:calc(100vw - 260px) !important; }
   body.touch #pool-action-bar { left:max(130px, calc(env(safe-area-inset-left) + 122px)) !important; transform:none !important; width:calc(100vw - 260px); bottom:max(6px, env(safe-area-inset-bottom)) !important; }
   body.touch #nh-bar { left:max(8px, env(safe-area-inset-left)) !important; top:max(60px, calc(env(safe-area-inset-top) + 52px)) !important; transform:none !important; width:190px; max-width:34vw !important; justify-content:flex-start !important; }
   body.touch #nh-bar button { min-height:44px !important; }
