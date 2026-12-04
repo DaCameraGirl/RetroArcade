@@ -165,6 +165,61 @@ try {
     }
   }
 
+  // 2b. Every cabinet interaction prompt must be centered, wrapped, and within the visible viewport
+  // across 320, 360, 390, and 430px widths including reduced-height in-app browser viewports.
+  const PROMPT_VIEWPORTS = [
+    { name: '320x568', width: 320, height: 568 },
+    { name: '320x460', width: 320, height: 460 },
+    { name: '360x800', width: 360, height: 800 },
+    { name: '360x640', width: 360, height: 640 },
+    { name: '390x844', width: 390, height: 844 },
+    { name: '390x664', width: 390, height: 664 },
+    { name: '430x932', width: 430, height: 932 },
+    { name: '430x740', width: 430, height: 740 },
+  ];
+  report.prompts = {};
+  for (const vp of PROMPT_VIEWPORTS) {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.waitForTimeout(80);
+    report.prompts[vp.name] = {};
+    for (const id of CABINETS) {
+      await page.evaluate(gameId => window.arcadeQA.approach(gameId), id);
+      await page.waitForFunction(gameId => {
+        const p = document.querySelector('#prompt');
+        return window.arcadeQA.state().nearest === gameId && p && !p.classList.contains('hidden');
+      }, id, { timeout: 5000 });
+      const check = await page.evaluate(() => {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const p = document.querySelector('#prompt');
+        const r = p.getBoundingClientRect();
+        const pills = [...document.querySelectorAll('.hud-top > *')].filter(el => getComputedStyle(el).display !== 'none');
+        const hudBottom = Math.max(...pills.map(el => el.getBoundingClientRect().bottom), 0);
+        const stick = document.querySelector('#stick')?.getBoundingClientRect();
+        const btnUse = document.querySelector('#btn-use')?.getBoundingClientRect();
+        return {
+          text: p.textContent,
+          left: Math.round(r.left),
+          right: Math.round(r.right),
+          top: Math.round(r.top),
+          bottom: Math.round(r.bottom),
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+          centerOffset: Math.round(Math.abs((r.left + r.right) / 2 - vw / 2)),
+          scrollOverflow: p.scrollWidth > p.clientWidth + 1,
+          inViewport: r.left >= 0 && r.right <= vw && r.top >= 0 && r.bottom <= vh,
+          clearOfHud: r.top >= hudBottom,
+          clearOfControls: (!stick || r.bottom <= stick.top) && (!btnUse || r.bottom <= btnUse.top),
+        };
+      });
+      assert(check.inViewport && !check.scrollOverflow && check.centerOffset <= 2 && check.clearOfHud && check.clearOfControls,
+        `${id} prompt @ ${vp.name} clipped or misaligned: ${JSON.stringify(check)}`);
+      report.prompts[vp.name][id] = { left: check.left, right: check.right, top: check.top, bottom: check.bottom };
+      if (vp.name === '390x664' && id === 'apex-gp') {
+        await page.screenshot({ path: path.join(outDir, 'prompt-apex-gp-390x664.png') });
+      }
+    }
+  }
+
   // 3. Touch movement, camera look, and menu tap + scroll
   await page.setViewportSize({ width: 390, height: 844 });
   const beforePos = await page.evaluate(() => window.arcadeQA.state().lobbyPosition);
