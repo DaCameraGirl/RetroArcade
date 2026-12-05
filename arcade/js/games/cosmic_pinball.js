@@ -3,7 +3,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
-import { pbr, disposeTree } from '../core/assets.js';
+import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -17,28 +17,65 @@ function closestPointOnSegment(px, pz, ax, az, bx, bz) {
 export function createCosmicPinball(ctx) {
   const id = 'cosmic-pinball';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#080316');
-  scene.add(new THREE.HemisphereLight(0xd8e8ff, 0x220838, 2.1));
-  const key = new THREE.DirectionalLight(0xffffff, 1.9);
+  scene.background = new THREE.Color('#58483d');
+  scene.add(new THREE.HemisphereLight(0xffeed7, 0x3b3333, 2.25));
+  const key = new THREE.DirectionalLight(0xffe5c4, 2.2);
   key.position.set(2, 11, 5);
   scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 60);
-  camera.position.set(0, 8.6, 6.4);
-  camera.lookAt(0, 0, 0.2);
+  camera.userData.customFit = true;
+  function layoutCamera(width = innerWidth, height = innerHeight) {
+    camera.aspect = width / height;
+    if (camera.aspect < 0.75) {
+      camera.position.set(0, 14.3, 1.8);
+      camera.lookAt(0, 0, 0.3);
+    } else {
+      camera.position.set(0, 8.6, 6.4);
+      camera.lookAt(0, 0, 0.2);
+    }
+    camera.updateProjectionMatrix();
+  }
+  layoutCamera();
+  const removeResizeListener = ctx.renderer.onResize?.(layoutCamera);
 
   const W = 4.6, D = 8.0, BR = 0.15;
   const PLAY_RIGHT = 1.85; // Divider between main field and plunger lane (1.85..2.30)
 
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 24), pbr('carpet', { color: 0x625348, repeat: 3, roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -1.15; scene.add(floor);
+  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(W + 0.65, 0.9, D + 0.65), pbr('wood', { color: 0x563b2e, roughness: 0.44 }));
+  cabinet.position.y = -0.55; scene.add(cabinet);
+  const playfieldArt = canvasTexture(512, 1024, (g, w, h) => {
+    const space = g.createLinearGradient(0, 0, w, h);
+    space.addColorStop(0, '#0b1328'); space.addColorStop(.5, '#26304e'); space.addColorStop(1, '#141026');
+    g.fillStyle = space; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 340; i++) {
+      const x = (i * 137.508 + 41) % w, y = (i * 79.137 + 113) % h;
+      g.fillStyle = i % 8 === 0 ? '#d7c6a6' : '#9eb3d0';
+      g.globalAlpha = i % 7 === 0 ? .85 : .38;
+      g.beginPath(); g.arc(x, y, i % 9 === 0 ? 1.3 : .6, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = .6;
+    g.strokeStyle = '#c4a775'; g.lineWidth = 2;
+    for (const [cx, cy, rx, ry] of [[w*.47,h*.42,190,280],[w*.47,h*.42,130,205],[w*.47,h*.42,70,115]]) {
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, -.24, 0, Math.PI * 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+    const planet = g.createRadialGradient(w*.72,h*.55,3,w*.72,h*.55,55);
+    planet.addColorStop(0, '#ffddb0'); planet.addColorStop(.7, '#9b674b'); planet.addColorStop(1, '#442c37');
+    g.fillStyle = planet; g.beginPath(); g.arc(w*.72,h*.55,55,0,Math.PI*2); g.fill();
+  });
+
   const board = new THREE.Mesh(
     new THREE.BoxGeometry(W, 0.2, D),
-    pbr('laminate', { color: 0x150a30, roughness: 0.34 })
+    new THREE.MeshStandardMaterial({ map: playfieldArt, roughness: 0.35, metalness: 0.12 })
   );
   board.position.y = -0.1;
   scene.add(board);
 
-  const railMat = new THREE.MeshStandardMaterial({ color: 0xff4fd8, emissive: 0x451040, roughness: 0.28, metalness: 0.4 });
-  const guideMat = new THREE.MeshStandardMaterial({ color: 0x3ff6ff, emissive: 0x0e4558, roughness: 0.25, metalness: 0.5 });
+  const railMat = pbr('wood', { color: 0x563b2e, roughness: 0.4 });
+  const guideMat = new THREE.MeshStandardMaterial({ color: 0x9ea4a7, roughness: 0.28, metalness: 0.78 });
 
   // Outer cabinet walls
   for (const [x, z, rw, rd] of [
@@ -75,7 +112,7 @@ export function createCosmicPinball(ctx) {
     const len = Math.hypot(s.bx - s.ax, s.bz - s.az);
     const m = new THREE.Mesh(
       new THREE.BoxGeometry(0.1, 0.24, len),
-      s.sling ? new THREE.MeshStandardMaterial({ color: 0xffe448, emissive: 0x705000 }) : guideMat
+      s.sling ? new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.68, roughness: 0.32 }) : guideMat
     );
     m.position.set((s.ax + s.bx) * 0.5, 0.1, (s.az + s.bz) * 0.5);
     m.rotation.y = Math.atan2(s.bx - s.ax, s.bz - s.az);
@@ -91,7 +128,7 @@ export function createCosmicPinball(ctx) {
   ].map(b => {
     const m = new THREE.Mesh(
       new THREE.CylinderGeometry(b.r, b.r * 1.08, 0.3, 18),
-      new THREE.MeshStandardMaterial({ color: b.col, emissive: b.col, emissiveIntensity: 0.55, roughness: 0.2 })
+      new THREE.MeshStandardMaterial({ color: b.col, metalness: 0.58, roughness: 0.2 })
     );
     m.position.set(b.x, 0.15, b.z);
     scene.add(m);
@@ -123,8 +160,9 @@ export function createCosmicPinball(ctx) {
   // Flippers
   const FLIP_LEN = 1.02;
   const FLIP_R = 0.11;
-  const flipGeo = new THREE.BoxGeometry(FLIP_LEN, 0.24, 0.20);
-  const flipMat = new THREE.MeshStandardMaterial({ color: 0xffe448, emissive: 0x604000, roughness: 0.25 });
+  const flipGeo = new THREE.CapsuleGeometry(0.11, FLIP_LEN - 0.22, 4, 12);
+  flipGeo.rotateZ(Math.PI / 2);
+  const flipMat = new THREE.MeshStandardMaterial({ color: 0xd8c8b3, roughness: 0.3, metalness: 0.12 });
 
   const flipL = new THREE.Group();
   flipL.position.set(-1.16, 0.12, 2.75);
@@ -143,7 +181,7 @@ export function createCosmicPinball(ctx) {
   // Spring Plunger mesh in right lane
   const plungerMesh = new THREE.Mesh(
     new THREE.CylinderGeometry(0.12, 0.12, 0.7, 12),
-    new THREE.MeshStandardMaterial({ color: 0xff4fd8, emissive: 0x451040, metalness: 0.6 })
+    new THREE.MeshStandardMaterial({ color: 0x9ea4a7, metalness: 0.78, roughness: 0.3 })
   );
   plungerMesh.rotation.x = Math.PI / 2;
   plungerMesh.position.set(2.06, 0.12, 3.55);
@@ -291,20 +329,21 @@ export function createCosmicPinball(ctx) {
 
     const leftUp = a.x < -0.2 || Input.down('fire') || ptrLeft;
     const rightUp = a.x > 0.2 || Input.down('fire') || ptrRight;
-    if (!inPlunger && Input.pressed('fire')) shotsFired++;
-
     if (inPlunger) {
       const fireHeld = Input.down('fire') || a.y < -0.3 || ptrDown;
-      if (!fireHeld) plungerArmed = true;
-      if (plungerArmed && fireHeld) {
+      const freshPress = Input.pressed('fire') || Input.pressed('down') || Input.pointer.clicked;
+      if (freshPress && !chargingPlunger) {
+        plungerArmed = true;
         chargingPlunger = true;
+      }
+      if (chargingPlunger && fireHeld) {
         plungerCharge = clamp(plungerCharge + dt * 1.15, 0.25, 1.0);
         plungerMesh.position.z = 3.55 + plungerCharge * 0.35;
         updateStatusBar();
-      } else if (plungerArmed && (chargingPlunger || Input.pressed('fire') || Input.pointer.clicked)) {
+      } else if (plungerArmed && chargingPlunger && !fireHeld) {
         plungerMesh.position.z = 3.55;
         plungerArmed = false;
-        firePlunger(chargingPlunger ? plungerCharge : 0.85);
+        firePlunger(plungerCharge || 0.85);
       }
       ballMesh.position.set(bx, BR, bz);
       fx.update(dt, camera);
@@ -451,8 +490,8 @@ export function createCosmicPinball(ctx) {
     pause() { paused = true; ui.style.display = 'none'; },
     resume() { paused = false; ui.style.display = 'block'; },
     restart() { reset(); },
-    dispose() { ui.remove(); fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives, level: stage, shotsFired, bullets: 0, player: [bx, BR, bz], elapsed }; },
+    dispose() { removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
+    qa() { return { id, score, lives, level: stage, shotsFired, inPlunger, ballSaveTimer, bumperHits, bullets: 0, player: [bx, BR, bz], elapsed }; },
     qaLaunch(pwr = 0.85) { firePlunger(pwr); },
   };
 }
