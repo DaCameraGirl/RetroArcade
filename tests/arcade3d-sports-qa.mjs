@@ -135,7 +135,10 @@ try {
       } else if (id === 'royal-greens-golf') {
         await page.waitForTimeout(2800);
       } else {
-        await page.waitForTimeout(4200);
+        await page.waitForFunction(() => {
+          const g = window.arcadeQA.state().game;
+          return g && (g.pPts + g.aPts > 0 || g.pGames + g.aGames > 0);
+        }, undefined, { timeout: 15000 });
       }
       await page.screenshot({ path: path.join(outDir, `${id}.png`) });
       const gState = await page.evaluate(() => window.arcadeQA.state().game);
