@@ -323,6 +323,7 @@ export async function loadCustomAvatar(raw = {}) {
     o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of mats) {
+      m.metalness = 0;
       m.roughness = Math.max(0.42, m.roughness ?? 0.6);
       const n = (m.name || '').toLowerCase();
       if (n === 'skin') {

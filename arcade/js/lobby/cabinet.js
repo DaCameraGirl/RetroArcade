@@ -175,13 +175,13 @@ export function buildCabinet(game, { trim = null } = {}) {
   top.position.set(0, P.backTop[1] - 0.01, (P.capFront[0] + P.backTop[0]) / 2); group.add(top);
   const back = new THREE.Mesh(new THREE.BoxGeometry(inner, P.backTop[1], 0.02), S.laminate);
   back.position.set(0, P.backTop[1] / 2, P.backBot[0] + 0.01); group.add(back);
-  // Marquee glow and screen spill on the carpet (cheap fake lighting, all presets).
+  // A small glow at the marquee keeps its backlit appearance.
   const marqGlow = glowSprite(game.a, .72, .08); marqGlow.position.set(0, 1.7, .30); group.add(marqGlow);
 
   // Screen pose helpers for camera transitions.
   const screenNormal = new THREE.Vector3(0, 0, 1).applyEuler(screen.rotation);
   return {
-    group, game, screen, screenMat, attractCanvas, attractTex, stick, buttons, marqGlow, spill, edgeMat,
+    group, game, screen, screenMat, attractCanvas, attractTex, stick, buttons, marqGlow, edgeMat,
     screenW, screenH, screenNormal,
     setTrim(color) { edgeMat.color.set(color); edgeMat.emissive.set(color); },
   };

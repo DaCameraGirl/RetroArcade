@@ -203,7 +203,10 @@ export function createGardenOfDoom(ctx) {
       else if (act === 'tut') { ui.hideModal(); tutorialActive = true; tutStep = 0; currentLevel = 1; build(false); }
       else if (act === 'skip-tut') { tutorialActive = false; progress.tutDone = true; saveProgress(progress); build(true); }
       else if (act === 'restart') { ui.hideModal(); build(false); }
-      else if (act === 'pause') { state = state === 'paused' ? 'playing' : 'paused'; syncUI(); }
+      else if (act === 'pause' && (state === 'playing' || state === 'paused')) {
+        state = state === 'paused' ? 'playing' : 'paused';
+        syncUI();
+      }
       else if (act === 'shovel') { shovelMode = !shovelMode; Audio.sfx('select'); syncUI(); }
       else if (act === 'upgrade') { plantOrUpgradeAt(cursorCol, cursorLane, true); }
       else if (act === 'special') { activateChorus(); }

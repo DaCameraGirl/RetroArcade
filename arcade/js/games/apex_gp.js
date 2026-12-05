@@ -471,20 +471,35 @@ export function createApexGP(ctx) {
 
     const p = cars[0];
     if (!p) return;
-    const sorted = [...cars].sort((a, b) => b.progress - a.progress);
-    const pos = sorted.indexOf(p) + 1;
-    const kmh = Math.round(Math.abs(p.speed) * 6.4);
     ui.innerHTML = `
       <div class="game-top-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(9,12,26,0.88);padding:6px 12px;border-radius:10px;border:1px solid #3ff6ff;font-size:12px;pointer-events:auto">
-        <span style="color:#ffe448;font-weight:bold">${mode === 'timetrial' ? 'TIME TRIAL' : `POS ${pos}/${cars.length}`}</span>
-        <span style="color:#3ff6ff">LAP ${Math.min(p.lap, totalLaps)}/${totalLaps}</span>
-        <span>${kmh} KM/H</span>
-        <span style="color:#39ff9a">BOOST ${Math.round(p.boost * 100)}%</span>
-        ${bestLap ? `<span style="color:#ff4fd8">BEST ${bestLap.toFixed(1)}s</span>` : ''}
+        <span data-race="position" style="color:#ffe448;font-weight:bold"></span>
+        <span data-race="lap" style="color:#3ff6ff"></span>
+        <span data-race="speed"></span>
+        <span data-race="boost" style="color:#39ff9a"></span>
+        <span data-race="best" style="color:#ff4fd8"></span>
         <button data-cam="1" style="padding:3px 8px;border-radius:6px;background:#1e293b;color:#3ff6ff;border:1px solid #475669;cursor:pointer;font-size:11px">${camMode.toUpperCase()} (C)</button>
         <button data-menu="1" style="padding:3px 8px;border-radius:6px;background:#1e293b;color:#cbd5e1;border:1px solid #475669;cursor:pointer;font-size:11px">GARAGE</button>
       </div>
     `;
+    updateRaceHud(p, [...cars].sort((a, b) => b.progress - a.progress).indexOf(p) + 1);
+  }
+
+  function updateRaceHud(p, position) {
+    const details = {
+      position: mode === 'timetrial' ? 'TIME TRIAL' : `POS ${position}/${cars.length}`,
+      lap: `LAP ${Math.min(p.lap, totalLaps)}/${totalLaps}`,
+      speed: `${Math.round(Math.abs(p.speed) * 6.4)} KM/H`,
+      boost: `BOOST ${Math.round(p.boost * 100)}%`,
+      best: bestLap ? `BEST ${bestLap.toFixed(1)}s` : '',
+    };
+    for (const [key, value] of Object.entries(details)) {
+      const label = ui.querySelector(`[data-race="${key}"]`);
+      if (label) {
+        label.textContent = value;
+        label.hidden = !value;
+      }
+    }
   }
 
   ui.addEventListener('click', e => {
@@ -780,7 +795,7 @@ export function createApexGP(ctx) {
     const pos = sorted.indexOf(p) + 1;
     const liveScore = Math.floor(p.progress * 12);
     ctx.hud({ score: liveScore, lives: `P${pos}`, level: `LAP ${Math.min(p.lap, totalLaps)}/${totalLaps}` });
-    if (Math.floor(elapsed * 5) !== Math.floor((elapsed - dt) * 5)) renderUI();
+    if (Math.floor(elapsed * 8) !== Math.floor((elapsed - dt) * 8)) updateRaceHud(p, pos);
   }
 
   return {

@@ -591,7 +591,7 @@ export function createNeonPong(ctx) {
     if (lastHitter === 2 && bounceCountOnSide > 0 && vz > 0 && Math.abs(bz - p1.position.z) < .26 && Math.abs(bx - p1.position.x) < .38 + BALL_R && Math.abs(by - p1.position.y) < .48) {
       const smash = p1SmashCD > 0 || p1Vz < -1.8;
       const forwardBoost = clamp(-p1Vz * 0.22, -0.5, 1.4);
-      const spd = (smash ? 9.2 : prof.ballSpeed) + forwardBoost + Math.min(2.2, rally * .12);
+      const spd = (smash ? 13.8 : 10.8) + forwardBoost + Math.min(1.6, rally * .09);
       const contactOffset = (bx - p1.position.x) / prof.hitRadius;
       const paddleAngle = p1.userData.pivot.rotation.z;
       vz = -spd;
@@ -619,7 +619,7 @@ export function createNeonPong(ctx) {
     // Paddle 2 / Bot hit
     if (lastHitter === 1 && bounceCountOnSide > 0 && vz < 0 && Math.abs(bz - p2.position.z) < .26 && Math.abs(bx - p2.position.x) < (mode === '2p' ? .38 + BALL_R : prof.hitRadius) && Math.abs(by - p2.position.y) < .48) {
       const smash = mode === 'bot' ? (by > .58 && Math.random() < prof.smashProb) : (p2SmashCD > 0 || p2Vz > 1.8);
-      const spd = (smash ? 8.8 : prof.ballSpeed * 0.96) + Math.min(2.2, rally * .12);
+      const spd = (smash ? 13.5 : 10.2 + prof.ballSpeed * .12) + Math.min(1.6, rally * .09);
       vz = spd;
       vx = clamp((bx - p2.position.x) * 4.2 + p2Vx * 0.22, -5.0, 5.0);
       spinX = mode === 'bot' || mode === 'tutorial' ? (Math.random() - .5) * prof.spinAmt : clamp(p2Vx * 0.18, -2.5, 2.5);

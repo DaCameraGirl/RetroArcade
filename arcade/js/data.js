@@ -90,7 +90,7 @@ export const GAMES = [
     ctrl: { kb: 'WASD/Arrows Move · Space: Forehand/Serve · X: Lob/Slice', mouse: 'Move · Click: Swing · Right-Click: Lob', touch: 'Virtual Stick · A: Swing · B: Lob' } },
   { id: 'apex-gp', title: 'APEX GRAND PRIX', tag: '4-circuit 3D motorsport simulator', a: '#3ff6ff', b: '#ef4444', ticketRate: 400, music: 'g-drift',
     controls: 'Throttle/Brake: W/S or Up/Down. Steer: A/D or Left/Right. Boost: Space. Cam: C.',
-    ctrl: { kb: 'W/S Throttle/Brake · A/D Steer · Space: Nitro · C: Cockpit/Chase', mouse: 'Hold Click: Nitro Boost', touch: 'Virtual Stick · A: Nitro Boost' } },
+    ctrl: { kb: 'W/S Throttle/Brake · A/D Steer · Space: Nitro · C: Cockpit/Chase', mouse: 'Hold Click: Nitro Boost', touch: 'Stick to steer/brake · A: Throttle · B: Nitro · Tap camera to switch' } },
 ];
 
 export const gameById = id => GAMES.find(g => g.id === id);
