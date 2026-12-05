@@ -848,6 +848,7 @@ export function createGardenOfDoom(ctx) {
     dispose() { window.removeEventListener('keydown', onKey); ui.dispose(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); spikeGeo.dispose(); melonGeo.dispose(); peaMat.dispose(); frostMat.dispose(); pumpkinMat.dispose(); melonMat.dispose(); roseMat.dispose(); cocoMat.dispose(); sunGeo.dispose(); sunMat.dispose(); cloudGeo.dispose(); cloudMat.dispose(); },
     qaSetLevel(lv) { tutorialActive = false; ui.hideModal(); currentLevel = clamp(lv, 1, 30); build(false); },
     qaSpawnBoss() { spawnZombie(true, 2); },
+    qaCompleteWave() { tutorialActive = false; spawnedCount = totalWave; for (const e of enemies) scene.remove(e.mesh); enemies = []; },
     qa() { return { id, score, lives, level: currentLevel, world: lc.world.name, mission: lc.missionId, state, tutorialActive, tutStep, enemies: enemies.length, plants: plants.length, unlockedPlants: unlockedPlants().length, obstacles: obstacles.length, sig: `${lc.world.id}:${lc.missionId}:${totalWave}:${sun}:${obstacles.map(o=>o.col+'-'+o.lane+o.kind[0]).join(',')}`, shots: shots.length, shotsFired, bullets: shots.length, sun, mowersLeft: mowers.filter(m => !m.used).length, player: cursor.position.toArray(), elapsed }; },
   };
 }

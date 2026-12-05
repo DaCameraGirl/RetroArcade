@@ -599,7 +599,7 @@ export function createApexGP(ctx) {
     lapTime += dt;
     smokeClock += dt;
 
-    if (Input.pressed('view')) { camMode = camMode === 'chase' ? 'cockpit' : 'chase'; }
+    if (Input.pressed('view') || Input.pressed('camReset')) { camMode = camMode === 'chase' ? 'cockpit' : 'chase'; renderUI(); }
 
     const p = cars[0];
     const nLen = samples.length - 1;

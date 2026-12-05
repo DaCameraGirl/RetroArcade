@@ -291,7 +291,7 @@ export function createCosmicPinball(ctx) {
 
     const leftUp = a.x < -0.2 || Input.down('fire') || ptrLeft;
     const rightUp = a.x > 0.2 || Input.down('fire') || ptrRight;
-    if (Input.pressed('fire')) shotsFired++;
+    if (!inPlunger && Input.pressed('fire')) shotsFired++;
 
     if (inPlunger) {
       const fireHeld = Input.down('fire') || a.y < -0.3 || ptrDown;
