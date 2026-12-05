@@ -3,7 +3,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
-import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { pbr, canvasTexture, disposeTree, loadModel } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -242,7 +242,9 @@ export function createNeonBowling(ctx) {
   ].map(([radius, y]) => new THREE.Vector2(radius, y)), 24);
   pinGeo.translate(0, -0.24, 0);
   const ballMat = new THREE.MeshPhysicalMaterial({ color: BALL_WEIGHTS[2].color, metalness: 0.38, roughness: 0.16, clearcoat: 1 });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), ballMat);
+  const ball = new THREE.Group();
+  const ballFallback = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), ballMat);
+  ball.add(ballFallback);
   scene.add(ball);
 
   const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffe448 }));
@@ -290,6 +292,58 @@ export function createNeonBowling(ctx) {
   let standingBeforeRoll = 10;
   let shotsFired = 0, paused = false, over = false, elapsed = 0;
   let consecutiveStrikes = 0;
+  let pinAsset = null, ballAssetLoaded = false, pinAssetLoaded = false;
+  const assetErrors = [];
+
+  function cloneEquipment(root) {
+    const copy = root.clone(true);
+    copy.traverse(obj => {
+      if (!obj.isMesh) return;
+      obj.geometry = obj.geometry.clone();
+      obj.material = Array.isArray(obj.material)
+        ? obj.material.map(material => material.clone()) : obj.material.clone();
+      obj.castShadow = obj.receiveShadow = true;
+    });
+    return copy;
+  }
+
+  function pinVisual() {
+    if (!pinAsset) return new THREE.Mesh(pinGeo, pinMat);
+    const group = new THREE.Group();
+    const shape = cloneEquipment(pinAsset);
+    shape.position.y = -0.25;
+    group.add(shape);
+    return group;
+  }
+
+  function setBallColor() {
+    const color = BALL_WEIGHTS[weightIdx].color;
+    ballMat.color.setHex(color);
+    ball.traverse(obj => {
+      if (obj.isMesh && obj.material?.name === 'Burgundy resin') obj.material.color.setHex(color);
+    });
+  }
+
+  loadModel('bowling_pin').then(gltf => {
+    pinAsset = gltf.scene;
+    pinAssetLoaded = true;
+    for (const pin of pins) {
+      const old = pin.mesh;
+      const replacement = pinVisual();
+      replacement.position.copy(old.position);
+      replacement.rotation.copy(old.rotation);
+      replacement.visible = old.visible;
+      scene.remove(old);
+      scene.add(replacement);
+      pin.mesh = replacement;
+    }
+  }).catch(error => { assetErrors.push(`Bowling pin GLB: ${error.message}`); renderOverlay(); });
+  loadModel('bowling_ball').then(gltf => {
+    ball.remove(ballFallback);
+    ball.add(cloneEquipment(gltf.scene));
+    ballAssetLoaded = true;
+    setBallColor();
+  }).catch(error => { assetErrors.push(`Bowling ball GLB: ${error.message}`); renderOverlay(); });
 
   function setupPins(resetAll = true) {
     if (resetAll) {
@@ -299,7 +353,7 @@ export function createNeonBowling(ctx) {
         for (let col = 0; col <= row; col++) {
           const px = (col - row * 0.5) * 0.34;
           const pz = -5.0 - row * 0.32;
-          const m = new THREE.Mesh(pinGeo, pinMat);
+          const m = pinVisual();
           m.position.set(px, 0.25, pz);
           scene.add(m);
           pins.push({ mesh: m, x: px, z: pz, vx: 0, vz: 0, tilt: 0, down: false, scored: false });
@@ -327,7 +381,7 @@ export function createNeonBowling(ctx) {
     charging = false;
     // A new delivery always needs a press that begins after the lane is ready.
     throwArmed = false;
-    ballMat.color.setHex(BALL_WEIGHTS[weightIdx].color);
+    setBallColor();
   }
 
   function initPlayers() {
@@ -401,6 +455,7 @@ export function createNeonBowling(ctx) {
         </div>
       </div>
       ${mode === 'practice' ? `<div style="font-size:11px;color:#94a3b8">PRACTICE MODE · Frame reset after 2 rolls · Turn: ${p.name}</div>` : rowsHtml}
+      ${assetErrors.length ? `<div style="color:#fca5a5">Equipment load error: ${assetErrors.join('; ')}</div>` : ''}
     `;
   }
 
@@ -418,7 +473,7 @@ export function createNeonBowling(ctx) {
     if (act === 'w+') weightIdx = Math.min(BALL_WEIGHTS.length - 1, weightIdx + 1);
     if (act === 's-') spin = Math.max(-5, spin - 1);
     if (act === 's+') spin = Math.min(5, spin + 1);
-    ballMat.color.setHex(BALL_WEIGHTS[weightIdx].color);
+    setBallColor();
     renderOverlay();
   });
 
@@ -735,6 +790,9 @@ export function createNeonBowling(ctx) {
         level: currentFrame + 1,
         mode,
         shotsFired,
+        ballAssetLoaded,
+        pinAssetLoaded,
+        assetErrors: assetErrors.slice(),
         rolling,
         over,
         currentFrame,

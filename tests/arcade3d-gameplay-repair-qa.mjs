@@ -116,6 +116,11 @@ try {
     for (let i = 0; i < 10; i++) Save.submitScore('neon-bowling', 100000 - i, 'AAA');
   });
   await enterGame('neon-bowling');
+  await page.waitForFunction(() => {
+    const game = window.arcadeQA.state().game;
+    return game?.ballAssetLoaded && game?.pinAssetLoaded;
+  }, undefined, { timeout: 15000 });
+  assert((await state()).game.assetErrors.length === 0, 'Bowling equipment GLBs did not load cleanly');
   await page.locator('#bowling-overlay [data-mode="solo"]').click();
 
   assert(await page.evaluate(() => window.arcadeQA.bowlingRoll(10)), 'Could not set up pinsetter lock check');
