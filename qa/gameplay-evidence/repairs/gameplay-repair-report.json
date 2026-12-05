@@ -4,6 +4,10 @@
       "shotsFired": 0,
       "recordedRolls": 1
     },
+    "heldInputLock": {
+      "shotsFired": 0,
+      "recordedRolls": 1
+    },
     "inputDeliveries": {
       "shotsFired": 3,
       "recordedRolls": 3,

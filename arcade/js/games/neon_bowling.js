@@ -8,11 +8,11 @@ import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
 const clamp = THREE.MathUtils.clamp;
 
 const BALL_WEIGHTS = [
-  { lb: 8, color: 0x38bdf8, speedMul: 1.12, mass: 0.72, hookMul: 1.25 },
-  { lb: 10, color: 0x39ff9a, speedMul: 1.06, mass: 0.86, hookMul: 1.12 },
-  { lb: 12, color: 0xff4fd8, speedMul: 1.00, mass: 1.00, hookMul: 1.00 },
-  { lb: 14, color: 0xffe448, speedMul: 0.94, mass: 1.18, hookMul: 0.88 },
-  { lb: 16, color: 0xff4a3f, speedMul: 0.88, mass: 1.36, hookMul: 0.78 },
+  { lb: 8, color: 0x28536a, speedMul: 1.12, mass: 0.72, hookMul: 1.25 },
+  { lb: 10, color: 0x4d6958, speedMul: 1.06, mass: 0.86, hookMul: 1.12 },
+  { lb: 12, color: 0x672b3b, speedMul: 1.00, mass: 1.00, hookMul: 1.00 },
+  { lb: 14, color: 0x77603e, speedMul: 0.94, mass: 1.18, hookMul: 0.88 },
+  { lb: 16, color: 0x29384c, speedMul: 0.88, mass: 1.36, hookMul: 0.78 },
 ];
 
 const AI_OPPONENTS = {
@@ -117,10 +117,10 @@ function computeBowlingScores(rolls) {
 export function createNeonBowling(ctx) {
   const id = 'neon-bowling';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#090316');
-  scene.fog = new THREE.Fog('#090316', 14, 34);
-  scene.add(new THREE.HemisphereLight(0xffe8d6, 0x1a0e30, 2.0));
-  const key = new THREE.DirectionalLight(0xfff5e4, 1.9);
+  scene.background = new THREE.Color('#c6b7a4');
+  scene.fog = new THREE.Fog('#c6b7a4', 28, 55);
+  scene.add(new THREE.HemisphereLight(0xfff4dc, 0x544b42, 2.2));
+  const key = new THREE.DirectionalLight(0xffe8c0, 2.2);
   key.position.set(2.5, 8.5, 5.5);
   scene.add(key);
 
@@ -134,14 +134,37 @@ export function createNeonBowling(ctx) {
     layoutBowlingOverlay(width);
   });
 
-  // Luxury bowling hall floor & walls
+  // Warm architectural shell around the playable lanes.
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 28),
-    pbr('wood', { color: 0x26152c, roughness: 0.7 })
+    pbr('carpet', { color: 0x948976, repeat: 4, roughness: 0.92 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.18;
   scene.add(floor);
+  const wallMat = pbr('plaster', { color: 0xd6c8b3, repeat: 2, roughness: 0.82 });
+  const walnut = pbr('wood', { color: 0x69503b, repeat: 2, roughness: 0.48 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xa68a5d, metalness: 0.72, roughness: 0.32 });
+  for (const x of [-7.2, 7.2]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.2, 25), wallMat);
+    wall.position.set(x, 2.4, -0.3); scene.add(wall);
+    const dado = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.05, 25), walnut);
+    dado.position.set(x - Math.sign(x) * 0.02, 0.4, -0.3); scene.add(dado);
+  }
+  const rearWall = new THREE.Mesh(new THREE.BoxGeometry(15, 5.2, 0.25), wallMat);
+  rearWall.position.set(0, 2.4, -8.1); scene.add(rearWall);
+  const rearPanel = new THREE.Mesh(new THREE.BoxGeometry(15, 1.1, 0.3), walnut);
+  rearPanel.position.set(0, 0.48, -7.95); scene.add(rearPanel);
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(15, 25), pbr('ceiling', { color: 0xf2e9d8, repeat: 3, roughness: 0.8 }));
+  ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, 4.95, -0.3); scene.add(ceiling);
+  for (const x of [-3.4, 0, 3.4]) for (const z of [-5, -1, 3]) {
+    const fixture = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.07, 20), brass);
+    fixture.position.set(x, 4.89, z); scene.add(fixture);
+    if (x === 0) {
+      const lamp = new THREE.PointLight(0xffdfad, 3.2, 8, 2);
+      lamp.position.set(x, 4.7, z); scene.add(lamp);
+    }
+  }
 
   const laneTex = makeLaneTexture();
   const laneMat = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.18, metalness: 0.08 });
@@ -162,7 +185,7 @@ export function createNeonBowling(ctx) {
       scene.add(gutter);
       const rail = new THREE.Mesh(
         new THREE.BoxGeometry(0.06, 0.06, 15.2),
-        new THREE.MeshBasicMaterial({ color: gx < 0 ? 0x3ff6ff : 0xff4fd8, toneMapped: false })
+        brass
       );
       rail.position.set(lx + gx * 1.09, 0.02, -0.4);
       scene.add(rail);
@@ -170,13 +193,13 @@ export function createNeonBowling(ctx) {
     // Overhead masking unit at pin deck
     const mask = new THREE.Mesh(
       new THREE.BoxGeometry(2.7, 1.25, 0.6),
-      new THREE.MeshStandardMaterial({ color: 0x1a1033, roughness: 0.35, metalness: 0.4 })
+      walnut
     );
     mask.position.set(lx, 1.45, -6.2);
     scene.add(mask);
     const maskTrim = new THREE.Mesh(
       new THREE.BoxGeometry(2.6, 0.08, 0.08),
-      new THREE.MeshBasicMaterial({ color: lx === 0 ? 0xffe448 : 0x3ff6ff, toneMapped: false })
+      brass
     );
     maskTrim.position.set(lx, 0.85, -5.88);
     scene.add(maskTrim);
@@ -191,7 +214,7 @@ export function createNeonBowling(ctx) {
   scene.add(returnTrack);
   const returnHood = new THREE.Mesh(
     new THREE.BoxGeometry(0.68, 0.55, 1.15),
-    new THREE.MeshStandardMaterial({ color: 0x1e1038, metalness: 0.5, roughness: 0.25 })
+    new THREE.MeshStandardMaterial({ color: 0x54565a, metalness: 0.6, roughness: 0.3 })
   );
   returnHood.position.set(-1.62, 0.32, 6.2);
   scene.add(returnHood);
@@ -213,7 +236,11 @@ export function createNeonBowling(ctx) {
   sweepBar.position.set(0, 1.25, -4.4);
   scene.add(sweepBar);
 
-  const pinGeo = new THREE.CylinderGeometry(0.055, 0.1, 0.5, 10);
+  const pinGeo = new THREE.LatheGeometry([
+    [0, 0], [.075, 0], [.095, .025], [.102, .09], [.093, .16],
+    [.067, .24], [.055, .31], [.059, .38], [.052, .42], [.035, .47], [0, .48],
+  ].map(([radius, y]) => new THREE.Vector2(radius, y)), 24);
+  pinGeo.translate(0, -0.24, 0);
   const ballMat = new THREE.MeshPhysicalMaterial({ color: BALL_WEIGHTS[2].color, metalness: 0.38, roughness: 0.16, clearcoat: 1 });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), ballMat);
   scene.add(ball);
@@ -253,7 +280,7 @@ export function createNeonBowling(ctx) {
   let aimX = 0, aimAngle = 0;
   let charging = false, power = 0.78, powerDir = 1;
   let rolling = false, rollTimer = 0, pinsetterTimer = 0;
-  let throwArmed = true;
+  let throwArmed = false;
   let bx = 0, bz = 5.6, vx = 0, vz = 0;
   let pins = [];
   let players = [];
@@ -298,7 +325,8 @@ export function createNeonBowling(ctx) {
     bz = 5.6;
     vx = vz = 0;
     charging = false;
-    throwArmed = !Input.down('fire') && !Input.pointer.down;
+    // A new delivery always needs a press that begins after the lane is ready.
+    throwArmed = false;
     ballMat.color.setHex(BALL_WEIGHTS[weightIdx].color);
   }
 
@@ -415,6 +443,7 @@ export function createNeonBowling(ctx) {
     if (rolling || over || pinsetterTimer > 0) return;
     rolling = true;
     throwArmed = false;
+    charging = false;
     rollTimer = 0;
     shotsFired++;
     const bw = BALL_WEIGHTS[weightIdx];
@@ -424,7 +453,7 @@ export function createNeonBowling(ctx) {
     const sp = customSpin ?? spin;
     bx = ax;
     bz = 5.6;
-    const speed = (9.5 + pwr * 4.5) * bw.speedMul;
+    const speed = (7.4 + pwr * 3.6) * bw.speedMul;
     vx = Math.sin(ang) * speed + ax * 0.12;
     vz = -Math.cos(ang) * speed;
     spin = sp;
@@ -588,15 +617,16 @@ export function createNeonBowling(ctx) {
       bx = aimX;
 
       const fireDown = Input.down('fire') || Input.pointer.down;
-      if (!fireDown) throwArmed = true;
-      if (throwArmed && fireDown) {
+      const freshPress = Input.pressed('fire') || Input.pointer.clicked;
+      if (freshPress && !charging) {
+        throwArmed = true;
         charging = true;
+      }
+      if (charging && fireDown) {
         power = clamp(power + powerDir * dt * 0.85, 0.42, 1.0);
         if (power >= 1.0) powerDir = -1;
         if (power <= 0.42) powerDir = 1;
-      } else if (throwArmed && (charging || Input.pressed('fire') || Input.pointer.clicked)) {
-        charging = false;
-        throwArmed = false;
+      } else if (charging && throwArmed && !fireDown) {
         launchBall();
       }
       aimArrow.visible = true;
