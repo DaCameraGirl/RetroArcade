@@ -300,14 +300,71 @@ export function createRoom() {
   const motorLight = new THREE.PointLight(0x60efff, 13, 14, 1.8); motorLight.position.set(8, 4.1, -18); scene.add(motorLight);
   sign('APEX MOTORSPORT PAVILION', [8, 4.1, -24.82], '#3ff6ff', 5.2, .75);
   const apexStationGroup = new THREE.Group(); apexStationGroup.position.set(6.8, 0, -17.0);
-  const rigBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, .18, 3.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .7, roughness: .25 }));
-  rigBase.position.y = .09; apexStationGroup.add(rigBase);
-  const simBody = new THREE.Mesh(new THREE.BoxGeometry(1.3, .45, 2.6), new THREE.MeshPhysicalMaterial({ color: 0xef4444, metalness: .65, roughness: .2, clearcoat: 1 }));
-  simBody.position.set(0, .42, 0); apexStationGroup.add(simBody);
-  const simCanopy = new THREE.Mesh(new THREE.BoxGeometry(.95, .36, 1.1), neon('#3ff6ff'));
-  simCanopy.position.set(0, .72, -.2); apexStationGroup.add(simCanopy);
-  const simArc = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.0, .12), new THREE.MeshBasicMaterial({ color: 0x0b1022 }));
-  simArc.position.set(0, 1.15, -1.45); apexStationGroup.add(simArc);
+  {
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x161d2b, metalness: 0.78, roughness: 0.28 });
+    const aluMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.88, roughness: 0.22 });
+    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.25, roughness: 0.36 });
+    const seatShellMat = new THREE.MeshPhysicalMaterial({ color: 0xdc2626, metalness: 0.55, roughness: 0.22, clearcoat: 0.9 });
+    const cushionMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.78 });
+    const addSim = (geo, mat, pos, rot = [0, 0, 0]) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(...pos);
+      m.rotation.set(...rot);
+      apexStationGroup.add(m);
+      return m;
+    };
+
+    // Heavy platform base with neon cyan perimeter trim & 4 motion actuators
+    addSim(new THREE.BoxGeometry(2.35, 0.10, 3.35), frameMat, [0, 0.05, 0]);
+    addSim(new THREE.BoxGeometry(2.39, 0.03, 3.39), neon('#3ff6ff'), [0, 0.03, 0]);
+    for (const [ax, az] of [[-0.68, -1.15], [0.68, -1.15], [-0.68, 1.05], [0.68, 1.05]]) {
+      addSim(new THREE.CylinderGeometry(0.065, 0.075, 0.24, 12), aluMat, [ax, 0.20, az]);
+    }
+
+    // Twin aluminum extrusion chassis rails & cockpit floorpan
+    for (const sx of [-0.48, 0.48]) {
+      addSim(new THREE.BoxGeometry(0.09, 0.12, 2.35), frameMat, [sx, 0.34, -0.05]);
+    }
+    addSim(new THREE.BoxGeometry(0.92, 0.05, 2.25), carbonMat, [0, 0.31, -0.05]);
+
+    // Molded racing bucket seat (reclined shell, thigh/shoulder bolsters, headrest, harness)
+    addSim(new THREE.BoxGeometry(0.56, 0.10, 0.56), seatShellMat, [0, 0.42, 0.46]);
+    addSim(new THREE.BoxGeometry(0.46, 0.08, 0.50), cushionMat, [0, 0.48, 0.44]);
+    addSim(new THREE.BoxGeometry(0.54, 0.78, 0.10), seatShellMat, [0, 0.80, 0.80], [-0.24, 0, 0]);
+    addSim(new THREE.BoxGeometry(0.44, 0.68, 0.08), cushionMat, [0, 0.80, 0.74], [-0.24, 0, 0]);
+    addSim(new THREE.BoxGeometry(0.32, 0.24, 0.11), seatShellMat, [0, 1.24, 0.90], [-0.14, 0, 0]);
+    for (const sx of [-1, 1]) {
+      addSim(new THREE.BoxGeometry(0.09, 0.20, 0.50), seatShellMat, [sx * 0.27, 0.52, 0.44], [0, 0, sx * -0.22]);
+      addSim(new THREE.BoxGeometry(0.10, 0.56, 0.20), seatShellMat, [sx * 0.26, 0.84, 0.72], [-0.24, sx * -0.28, 0]);
+      addSim(new THREE.BoxGeometry(0.055, 0.44, 0.03), neon('#ef4444'), [sx * 0.11, 0.86, 0.69], [-0.24, 0, 0]);
+    }
+
+    // Angled pedal box with 3 brushed-alloy pedals (clutch, brake, throttle)
+    addSim(new THREE.BoxGeometry(0.68, 0.06, 0.42), frameMat, [0, 0.40, -0.92], [0.42, 0, 0]);
+    for (const [px, pw, ph] of [[-0.18, 0.08, 0.18], [0.0, 0.10, 0.18], [0.18, 0.075, 0.22]]) {
+      addSim(new THREE.BoxGeometry(pw, ph, 0.025), aluMat, [px, 0.48, -0.96], [-0.35, 0, 0]);
+    }
+
+    // Direct-drive wheel deck, steering column & GT3 racing wheel
+    for (const sx of [-0.46, 0.46]) {
+      addSim(new THREE.BoxGeometry(0.07, 0.62, 0.09), aluMat, [sx, 0.64, -0.44], [0.18, 0, 0]);
+    }
+    addSim(new THREE.BoxGeometry(0.98, 0.06, 0.24), carbonMat, [0, 0.92, -0.49]);
+    addSim(new THREE.BoxGeometry(0.18, 0.16, 0.24), frameMat, [0, 1.01, -0.48]);
+    addSim(new THREE.CylinderGeometry(0.032, 0.036, 0.24, 12), aluMat, [0, 1.01, -0.30], [Math.PI / 2 - 0.22, 0, 0]);
+    addSim(new THREE.TorusGeometry(0.17, 0.024, 10, 24), carbonMat, [0, 1.04, -0.17], [-0.22, 0, 0]);
+    addSim(new THREE.BoxGeometry(0.30, 0.055, 0.025), aluMat, [0, 1.04, -0.17], [-0.22, 0, 0]);
+    addSim(new THREE.BoxGeometry(0.14, 0.022, 0.03), neon('#3ff6ff'), [0, 1.09, -0.18], [-0.22, 0, 0]);
+
+    // Triple-display / curved motorsport monitor stand & housing
+    for (const sx of [-0.55, 0.55]) {
+      addSim(new THREE.BoxGeometry(0.08, 1.25, 0.10), frameMat, [sx, 0.72, -1.32]);
+    }
+    addSim(new THREE.BoxGeometry(1.94, 1.12, 0.10), carbonMat, [0, 1.24, -1.38]);
+    addSim(new THREE.BoxGeometry(1.98, 1.16, 0.04), neon('#3ff6ff'), [0, 1.24, -1.42]);
+  }
+  const simArc = new THREE.Mesh(new THREE.BoxGeometry(1.82, 1.02, 0.06), new THREE.MeshBasicMaterial({ color: 0x0b1022 }));
+  simArc.position.set(0, 1.24, -1.34); apexStationGroup.add(simArc);
   scene.add(apexStationGroup);
 
   // Premium Sports Pavilion (x = -25..-9, z = -8.4..8.4)

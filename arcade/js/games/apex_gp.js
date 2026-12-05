@@ -118,7 +118,7 @@ function buildGlbCarRig(spec, shadowTex) {
       if (o.isMesh) {
         o.castShadow = false;
         o.receiveShadow = false;
-        if (o.material) o.material.envMapIntensity = 1.0;
+        if (o.material) o.material.envMapIntensity = 1.45;
       }
       if (o.name === 'BodyGroup') rig.bodyGroup = o;
       else if (o.name === 'Steer_FL' || o.name === 'Steer_FR') rig.steerPivots.push({ pivot: o, baseYaw: 0 });
