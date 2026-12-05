@@ -166,6 +166,7 @@ export function createCosmicPinball(ctx) {
   let bx = 2.06, bz = 3.05, vx = 0, vz = 0;
   let inPlunger = true, plungerCharge = 0, chargingPlunger = false;
   let score = 0, stage = 1, lives = 3, shotsFired = 0, bumperHits = 0, paused = false, over = false, elapsed = 0;
+  let plungerArmed = false;
   let ballSaveTimer = 0;
   let prevAngL = -0.42, prevAngR = 0.42;
 
@@ -181,6 +182,7 @@ export function createCosmicPinball(ctx) {
   function stageBallInPlunger() {
     inPlunger = true;
     chargingPlunger = false;
+    plungerArmed = false;
     plungerCharge = 0;
     bx = 2.06;
     bz = 3.05;
@@ -293,14 +295,16 @@ export function createCosmicPinball(ctx) {
 
     if (inPlunger) {
       const fireHeld = Input.down('fire') || a.y < -0.3 || ptrDown;
-      if (fireHeld) {
+      if (!fireHeld) plungerArmed = true;
+      if (plungerArmed && fireHeld) {
         chargingPlunger = true;
         plungerCharge = clamp(plungerCharge + dt * 1.15, 0.25, 1.0);
         plungerMesh.position.z = 3.55 + plungerCharge * 0.35;
         updateStatusBar();
-      } else if (chargingPlunger) {
+      } else if (plungerArmed && (chargingPlunger || Input.pressed('fire') || Input.pointer.clicked)) {
         plungerMesh.position.z = 3.55;
-        firePlunger(plungerCharge);
+        plungerArmed = false;
+        firePlunger(chargingPlunger ? plungerCharge : 0.85);
       }
       ballMesh.position.set(bx, BR, bz);
       fx.update(dt, camera);

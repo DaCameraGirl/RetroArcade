@@ -86,8 +86,22 @@ export function createGardenOfDoom(ctx) {
   const cursorLight = new THREE.PointLight(0xfff2b0, 0, 8);
   cursorLight.position.set(0, 2.5, 0); scene.add(cursorLight);
 
-  const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 8.2, 11.2); camera.lookAt(0, .3, .1);
+  const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, .1, 80);
+  camera.userData.customFit = true;
+  function fitBoardCamera() {
+    const aspect = innerWidth / Math.max(1, innerHeight);
+    const vFov = aspect < 0.7 ? 56 : aspect < 1.1 ? 50 : 44;
+    camera.fov = vFov;
+    const tanHalfV = Math.tan(THREE.MathUtils.degToRad(vFov * 0.5));
+    const tanHalfH = tanHalfV * aspect;
+    const distForWidth = 6.9 / Math.max(0.24, tanHalfH);
+    const distForHeight = 4.6 / tanHalfV;
+    const dist = Math.max(13.88, distForWidth, distForHeight);
+    const scale = dist / 13.88;
+    camera.position.set(0.45, 8.2 * scale, 11.2 * scale);
+    camera.lookAt(0.45, 0.25, 0.05);
+  }
+  fitBoardCamera();
 
   const worldGroup = new THREE.Group(); scene.add(worldGroup);
   const tileGroup = new THREE.Group(); scene.add(tileGroup);
@@ -188,6 +202,7 @@ export function createGardenOfDoom(ctx) {
         else currentLevel = Math.min(30, currentLevel + 1);
         build(true);
       } else if (act === 'retry-mission') { ui.hideModal(); build(false); }
+      else if (act === 'finish-game') { ui.hideModal(); state = 'over'; ctx.gameOver(score); }
     },
   });
 
@@ -535,6 +550,7 @@ export function createGardenOfDoom(ctx) {
   }
 
   function update(dt) {
+    fitBoardCamera();
     giantSun.userData.updateSing?.(elapsed, singTimer > 0);
     if (singTimer > 0 && Math.random() < .25) {
       fx.burst(giantSun.position.clone().add(new THREE.Vector3((Math.random() - .5) * .9, 1.9, (Math.random() - .5) * .5)), 0xffe448, 2);

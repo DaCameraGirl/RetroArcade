@@ -28,10 +28,13 @@ export function createDoomUI(callbacks) {
     .doom-cta { cursor:pointer; background:linear-gradient(180deg,#2fd46b,#199646); color:#04160a; font-weight:900; border:none; border-radius:10px; padding:10px 18px; font-size:14px; letter-spacing:.5px; }
     .doom-cta.sec { background:#1e2d40; color:#cfe8ff; border:1px solid #486280; }
     @keyframes doomPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.05); } }
-    @media (max-width: 768px), (pointer: coarse) {
-      .doom-top { top:max(98px, calc(env(safe-area-inset-top) + 90px)); }
-      .doom-dock { bottom:max(8px, env(safe-area-inset-bottom)); max-width:98vw; padding:6px 8px; }
-      .doom-card { width:68px; padding:4px 3px; font-size:10px; }
+    @media (max-width: 900px), (max-height: 520px), (pointer: coarse) {
+      .doom-top { top:max(46px, calc(env(safe-area-inset-top) + 44px)); gap:4px; }
+      .doom-pill { font-size:10px; padding:3px 7px; max-width:94vw; }
+      .doom-btn { font-size:10px; padding:3px 7px; }
+      .doom-dock { bottom:max(6px, env(safe-area-inset-bottom)); max-width:98vw; padding:4px 6px; gap:5px; flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; }
+      .doom-sun-box { min-width:44px; padding:3px 6px; flex:0 0 auto; }
+      .doom-card { width:56px; padding:3px 2px; font-size:9px; flex:0 0 auto; transform:none; }
     }
     @keyframes doomBounce { from { transform:translateY(0); } to { transform:translateY(4px); } }
   `;
@@ -273,6 +276,7 @@ export function createDoomUI(callbacks) {
           ${win && lv < 30 ? `<button class="doom-cta" data-act="next-mission">${isTutorial ? 'START MISSION 1 ▶' : `NEXT MISSION (LV ${lv + 1}) ▶`}</button>` : ''}
           <button class="doom-cta sec" data-act="retry-mission">REPLAY</button>
           <button class="doom-cta sec" data-act="open-map">WORLD MAP</button>
+          <button class="doom-cta sec" data-act="finish-game">SAVE &amp; EXIT</button>
         </div>
       </div>
     `;

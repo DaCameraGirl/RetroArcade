@@ -166,6 +166,7 @@ export function createSkeeRollBlitz(ctx) {
   const fx = new Fx(scene, ctx.renderer.preset.particles, 240);
   let aimX = 0, aimYaw = 0, power = 0.78, charging = false, chargeDir = 1;
   let state = 'aim'; // 'aim' | 'roll' | 'ramp' | 'air' | 'over'
+  let throwArmed = false;
   let bx = 0, by = BALL_R, bz = 3.85, vx = 0, vy = 0, vz = 0;
   let score = 0, round = 1, ballsLeft = 9, shotsFired = 0, paused = false, elapsed = 0, lastHit = '';
   let camPos = camRestPos.clone(), camLook = camRestLook.clone();
@@ -187,6 +188,7 @@ export function createSkeeRollBlitz(ctx) {
   function resetBall() {
     state = 'aim';
     charging = false;
+    throwArmed = false;
     bx = aimX;
     by = BALL_R;
     bz = 3.85;
@@ -266,13 +268,15 @@ export function createSkeeRollBlitz(ctx) {
 
       // Hold-and-release charging OR quick tap to roll
       const fireDown = Input.down('fire') || Input.pointer.down;
-      if (fireDown) {
+      if (!fireDown) throwArmed = true;
+      if (throwArmed && fireDown) {
         if (!charging) { charging = true; chargeDir = 1; }
         power += chargeDir * dt * 0.95;
         if (power >= 1.0) { power = 1.0; chargeDir = -1; }
         if (power <= 0.38) { power = 0.38; chargeDir = 1; }
         renderBar();
-      } else if (charging) {
+      } else if (throwArmed && (charging || Input.pressed('fire') || Input.pointer.clicked)) {
+        throwArmed = false;
         launchBall(power);
       }
 
