@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Fx } from '../core/fx.js';
-import { disposeTree } from '../core/assets.js';
+import { canvasTexture, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -26,6 +26,39 @@ const HOLES = [
   { name: 'Hole 9 · Championship Finale', par: 5, tee: [0, 32], cup: [0, -28], dogleg: 2.0, bunkers: [[-5, -2, 2.6], [5, -14, 2.6], [-4, -23, 2.1]], water: [[6.5, -24, 4.5, 5]], trees: [[-9, 14], [9, 14], [-8, -12], [8, -4]] },
 ];
 
+function makeFairwayTexture() {
+  const tex = canvasTexture(256, 512, (g, w, h) => {
+    for (let y = 0; y < h; y += 32) {
+      g.fillStyle = (y / 32) % 2 === 0 ? '#2ea843' : '#259138';
+      g.fillRect(0, y, w, 32);
+    }
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+      g.fillRect((i * 73) % w, (i * 139) % h, 2, 2);
+    }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 5);
+  return tex;
+}
+
+function makeSandTexture() {
+  const tex = canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#ebd08c';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) {
+      g.fillStyle = 'rgba(180,140,70,0.16)';
+      g.fillRect(0, y, w, 3);
+    }
+    for (let i = 0; i < 400; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(140,100,40,0.12)';
+      g.fillRect((i * 53) % w, (i * 97) % h, 2, 2);
+    }
+  });
+  return tex;
+}
+
 export function createRoyalGreensGolf(ctx) {
   const id = 'royal-greens-golf';
   const scene = new THREE.Scene();
@@ -45,10 +78,12 @@ export function createRoyalGreensGolf(ctx) {
   // Ball & shadow
   const BALL_R = 0.13;
   const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(BALL_R, 14, 12),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+    new THREE.SphereGeometry(BALL_R, 16, 14),
+    new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.22, clearcoat: 0.85 })
   );
   scene.add(ball);
+  const fairwayTex = makeFairwayTexture();
+  const sandTex = makeSandTexture();
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.16, 12),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
@@ -160,43 +195,79 @@ export function createRoyalGreensGolf(ctx) {
       }
     } else {
       curHole = HOLES[holeIdx];
-      // Fairway strip
-      const fw = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 56), new THREE.MeshStandardMaterial({ color: 0x35ab49, roughness: 0.85 }));
+      // Mowed striped fairway strip
+      const fw = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 56), new THREE.MeshStandardMaterial({ map: fairwayTex, roughness: 0.78 }));
       fw.rotation.x = -Math.PI / 2;
       fw.position.set(curHole.dogleg * 0.4, 0.01, 0);
       courseGroup.add(fw);
 
-      // Putting green
-      const green = new THREE.Mesh(new THREE.CircleGeometry(5.8, 28), new THREE.MeshStandardMaterial({ color: 0x45d15c, roughness: 0.72 }));
+      // Putting green + darker fringe collar
+      const fringe = new THREE.Mesh(new THREE.CircleGeometry(6.3, 32), new THREE.MeshStandardMaterial({ color: 0x268a39, roughness: 0.8 }));
+      fringe.rotation.x = -Math.PI / 2;
+      fringe.position.set(curHole.cup[0], 0.015, curHole.cup[1]);
+      courseGroup.add(fringe);
+
+      const green = new THREE.Mesh(new THREE.CircleGeometry(5.8, 32), new THREE.MeshStandardMaterial({ color: 0x45d15c, roughness: 0.65 }));
       green.rotation.x = -Math.PI / 2;
       green.position.set(curHole.cup[0], 0.02, curHole.cup[1]);
       courseGroup.add(green);
 
-      // Bunkers
+      // Tee-box markers + parked 3D Golf Cart
+      for (const sx of [-1.4, 1.4]) {
+        const teeMk = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe448, roughness: 0.3 }));
+        teeMk.position.set(curHole.tee[0] + sx, 0.12, curHole.tee[1]);
+        courseGroup.add(teeMk);
+      }
+      const cart = new THREE.Group();
+      cart.position.set(curHole.tee[0] - 4.2, 0, curHole.tee[1] + 1.2);
+      cart.rotation.y = 0.35;
+      const cBody = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 2.2), new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.25, clearcoat: 0.8 }));
+      cBody.position.y = 0.55; cart.add(cBody);
+      const cRoof = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.08, 1.85), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+      cRoof.position.set(0, 1.82, -0.05); cart.add(cRoof);
+      for (const [px, pz] of [[-0.58, 0.72], [0.58, 0.72], [-0.58, -0.82], [0.58, -0.82]]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.05, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
+        post.position.set(px, 1.32, pz); cart.add(post);
+      }
+      for (const [wx, wz] of [[-0.68, 0.72], [0.68, 0.72], [-0.68, -0.75], [0.68, -0.75]]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
+        w.rotation.z = Math.PI / 2; w.position.set(wx, 0.24, wz); cart.add(w);
+      }
+      const bag = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.75, 10), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 }));
+      bag.position.set(0.22, 0.95, -0.95); bag.rotation.x = -0.25; cart.add(bag);
+      courseGroup.add(cart);
+
+      // Bunkers with rippled sand texture & grass lip
       for (const [bx, bz, br] of curHole.bunkers) {
-        const sand = new THREE.Mesh(new THREE.CircleGeometry(br, 20), new THREE.MeshStandardMaterial({ color: 0xf4d898, roughness: 0.95 }));
+        const sand = new THREE.Mesh(new THREE.CircleGeometry(br, 24), new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.95 }));
         sand.rotation.x = -Math.PI / 2;
         sand.position.set(bx, 0.025, bz);
         courseGroup.add(sand);
+        const lip = new THREE.Mesh(new THREE.TorusGeometry(br, 0.14, 6, 24), new THREE.MeshStandardMaterial({ color: 0x2d8a3e, roughness: 0.88 }));
+        lip.rotation.x = Math.PI / 2;
+        lip.position.set(bx, 0.03, bz);
+        courseGroup.add(lip);
       }
 
-      // Water hazards
+      // Water hazards with reflective shimmer
       for (const [wx, wz, ww, wd] of curHole.water) {
-        const pond = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd), new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.85 }));
+        const pond = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd), new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.08, metalness: 0.15, clearcoat: 1.0, transparent: true, opacity: 0.88 }));
         pond.rotation.x = -Math.PI / 2;
         pond.position.set(wx, 0.015, wz);
         courseGroup.add(pond);
       }
     }
 
-    // Trees
+    // Multi-tier lush trees
     for (const [tx, tz] of curHole.trees) {
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
-      trunk.position.set(tx, 0.9, tz);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.9, 10), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
+      trunk.position.set(tx, 0.95, tz);
       courseGroup.add(trunk);
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 }));
-      crown.position.set(tx, 2.9, tz);
-      courseGroup.add(crown);
+      for (const [oy, r, col] of [[2.2, 1.45, 0x15803d], [3.1, 1.15, 0x16a34a], [3.9, 0.8, 0x22c55e]]) {
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.82 }));
+        crown.position.set(tx, oy, tz);
+        courseGroup.add(crown);
+      }
     }
 
     // Cup & Flagstick

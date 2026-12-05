@@ -69,13 +69,107 @@ function buildChandelier(x, y, z, scale = 1) {
 }
 function feltMaterial(station) {
   const tex = canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = station.id === 'roulette' ? '#17382c' : '#124c3d'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#d4a64a'; g.lineWidth = 8;
-    g.beginPath(); g.arc(w / 2, h / 2, 210, 0, Math.PI * 2); g.stroke();
-    g.font = 'bold 28px sans-serif'; g.fillStyle = '#f2d588'; g.textAlign = 'center';
-    g.fillText(station.id === 'blackjack' ? 'BLACKJACK PAYS 3 TO 2' : station.id === 'poker' ? 'JACKS OR BETTER' : 'VIP ROULETTE', w / 2, h * .76);
+    g.fillStyle = station.id === 'roulette' ? '#133d2b' : '#0f4a36';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d4a64a';
+    g.lineWidth = 8;
+    g.beginPath(); g.arc(w / 2, h / 2, 214, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(255,216,122,0.55)';
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(w / 2, h / 2, 165, 0.25, Math.PI - 0.25); g.stroke();
+    // Player betting boxes
+    for (let i = -1; i <= 1; i++) {
+      g.strokeStyle = '#ffd87a';
+      g.lineWidth = 4;
+      g.strokeRect(w / 2 + i * 115 - 26, h * 0.62, 52, 52);
+    }
+    g.font = 'bold 26px Georgia, serif';
+    g.fillStyle = '#ffe599';
+    g.textAlign = 'center';
+    g.fillText(station.id === 'blackjack' ? 'BLACKJACK PAYS 3 TO 2' : station.id === 'poker' ? 'ROYAL FLUSH BONUS 50x' : 'VIP ROULETTE', w / 2, h * 0.84);
   });
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: .78 });
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: .76 });
+}
+
+function buildChristmasTree(x, z, scale = 1.0) {
+  const tree = new THREE.Group();
+  tree.position.set(x, 0, z);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.25 * scale, 0.7 * scale, 10), mat('#4a2810', 0.05, 0.9));
+  trunk.position.y = 0.35 * scale;
+  tree.add(trunk);
+  const foliageMat = new THREE.MeshStandardMaterial({ color: 0x0f5132, roughness: 0.82 });
+  const tiers = [
+    [1.35, 1.35, 1.15],
+    [1.08, 1.15, 1.95],
+    [0.82, 0.95, 2.65],
+    [0.54, 0.78, 3.25],
+  ];
+  for (const [r, h, py] of tiers) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r * scale, h * scale, 12), foliageMat);
+    cone.position.y = py * scale;
+    tree.add(cone);
+  }
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.24 * scale, 0), new THREE.MeshBasicMaterial({ color: 0xffe448, toneMapped: false }));
+  star.position.y = 3.82 * scale;
+  tree.add(star);
+  const starGlow = glowSprite('#ffe448', 1.4 * scale, 0.35);
+  starGlow.position.y = 3.82 * scale;
+  tree.add(starGlow);
+
+  const orbCols = [0xef4444, 0xffe448, 0x3ff6ff, 0xff4fd8];
+  const bulbs = [];
+  for (let i = 0; i < 20; i++) {
+    const t = (i / 20);
+    const a = i * 2.15;
+    const h = (0.75 + t * 2.6) * scale;
+    const rad = (1.28 * (1 - t * 0.75)) * scale;
+    const c = orbCols[i % orbCols.length];
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068 * scale, 8, 8),
+      new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.2 })
+    );
+    orb.position.set(Math.cos(a) * rad, h, Math.sin(a) * rad);
+    tree.add(orb);
+    bulbs.push(orb);
+  }
+  // Wrapped gift boxes under the tree
+  const giftCols = ['#dc2626', '#2563eb', '#eab308', '#16a34a', '#d946ef'];
+  for (let g = 0; g < 5; g++) {
+    const ga = (g / 5) * Math.PI * 2 + 0.4;
+    const gr = (0.8 + (g % 2) * 0.25) * scale;
+    const gw = (0.36 + (g % 3) * 0.08) * scale;
+    const gh = (0.28 + (g % 2) * 0.12) * scale;
+    const boxM = box(tree, [gw, gh, gw], [Math.cos(ga) * gr, gh * 0.5, Math.sin(ga) * gr], mat(giftCols[g], 0.2, 0.35));
+    boxM.rotation.y = ga;
+    const rib = box(tree, [gw * 1.03, gh * 1.03, gw * 0.16], [Math.cos(ga) * gr, gh * 0.5, Math.sin(ga) * gr], mat('#ffe448', 0.7, 0.2));
+    rib.rotation.y = ga;
+  }
+  tree.userData.bulbs = bulbs;
+  tree.userData.star = star;
+  return tree;
+}
+
+function buildWreath(x, y, z, ry = 0, scale = 1.0) {
+  const w = new THREE.Group();
+  w.position.set(x, y, z);
+  w.rotation.y = ry;
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.42 * scale, 0.11 * scale, 10, 20),
+    new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 })
+  );
+  w.add(ring);
+  const bow = box(w, [0.24 * scale, 0.16 * scale, 0.12 * scale], [0, -0.4 * scale, 0.08 * scale], mat('#dc2626', 0.15, 0.4));
+  bow.rotation.z = 0.08;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const b = new THREE.Mesh(
+      new THREE.SphereGeometry(0.045 * scale, 8, 6),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffe448 : 0xef4444, toneMapped: false })
+    );
+    b.position.set(Math.cos(a) * 0.42 * scale, Math.sin(a) * 0.42 * scale, 0.09 * scale);
+    w.add(b);
+  }
+  return w;
 }
 function display(station) {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 320;
@@ -132,8 +226,50 @@ function slotCabinet(station) {
   }
   const seat = new THREE.Group(); seat.position.set(0, 0, 1.25); group.add(seat);
   box(seat, [.56, .08, .52], [0, .55, 0], dark); box(seat, [.12, .51, .12], [0, .27, 0], edge); box(seat, [.65, .06, .62], [0, .02, 0], edge);
+  // Chrome & crimson slot pull-arm lever
+  const leverArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.72, 10), mat('#e2e8f0', 0.9, 0.15));
+  leverArm.position.set(0.84, 1.38, 0.18);
+  leverArm.rotation.x = 0.22;
+  group.add(leverArm);
+  const leverBall = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), new THREE.MeshPhysicalMaterial({ color: 0xef4444, roughness: 0.15, clearcoat: 1 }));
+  leverBall.position.set(0.84, 1.74, 0.26);
+  group.add(leverBall);
   return { group, station, canvas, texture, displayState: null, kind: 'slot' };
 }
+function makePlayingCardMesh(rank, suit, isRed) {
+  const tex = canvasTexture(128, 192, (g, w, h) => {
+    g.fillStyle = '#fcfaf4';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d4af37';
+    g.lineWidth = 5;
+    g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = isRed ? '#dc2626' : '#0f172a';
+    g.font = 'bold 26px Georgia, serif';
+    g.textAlign = 'left';
+    g.fillText(rank, 14, 34);
+    g.font = '22px serif';
+    g.fillText(suit, 14, 58);
+    g.save();
+    g.translate(w, h);
+    g.rotate(Math.PI);
+    g.font = 'bold 26px Georgia, serif';
+    g.fillText(rank, 14, 34);
+    g.font = '22px serif';
+    g.fillText(suit, 14, 58);
+    g.restore();
+    g.font = 'bold 62px serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(suit, w / 2, h / 2 + 2);
+  });
+  const faceMat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.22, clearcoat: 0.75 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.4 });
+  return new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.012, 0.26),
+    [edgeMat, edgeMat, faceMat, edgeMat, edgeMat, edgeMat]
+  );
+}
+
 function tableStation(station) {
   const group = new THREE.Group(); group.name = 'table:' + station.id;
   const dark = mat('#191018', .25, .28), rail = mat('#926331', .6, .31), felt = feltMaterial(station);
@@ -156,8 +292,33 @@ function tableStation(station) {
     }
     ball = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 8), mat('#f6f0d6', .2, .1)); ball.position.set(.5, .08, 0); wheel.add(ball);
   } else {
-    for (let i = 0; i < 5; i++) { const card = box(group, [.16, .012, .23], [-.45 + i * .22, 1.04, -.05], mat('#f4ece0')); card.rotation.y = (i - 2) * .09; }
-    for (let i = 0; i < 5; i++) { const chip = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .025, 20), mat(i % 2 ? station.a : station.b)); chip.position.set(.52, 1.05 + i * .028, .22); group.add(chip); }
+    const hand = [['A', '♠', false], ['K', '♥', true], ['Q', '♦', true], ['J', '♣', false], ['10', '♠', false]];
+    for (let i = 0; i < hand.length; i++) {
+      const [rk, st, red] = hand[i];
+      const card = makePlayingCardMesh(rk, st, red);
+      card.position.set(-0.46 + i * 0.23, 1.045 + i * 0.002, -0.05 + Math.abs(i - 2) * 0.015);
+      card.rotation.y = (i - 2) * 0.11;
+      group.add(card);
+    }
+    for (let s = 0; s < 2; s++) {
+      for (let i = 0; i < 6; i++) {
+        const chip = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.072, 0.072, 0.022, 22),
+          new THREE.MeshStandardMaterial({ color: i % 2 ? station.a : station.b, metalness: 0.25, roughness: 0.3 })
+        );
+        chip.position.set(0.46 + s * 0.16, 1.045 + i * 0.024, 0.22 - s * 0.06);
+        group.add(chip);
+      }
+    }
+    const dealerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.018, 20), mat('#f8fafc', 0.2, 0.2));
+    dealerBtn.position.set(-0.66, 1.042, 0.2);
+    group.add(dealerBtn);
+    // Card shoe + champagne glass on rail
+    const shoe = box(group, [0.16, 0.12, 0.28], [-0.88, 1.09, -0.18], mat('#0f172a', 0.4, 0.2));
+    shoe.rotation.y = 0.28;
+    const flute = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.022, 0.16, 10), new THREE.MeshPhysicalMaterial({ color: 0xffe49a, roughness: 0.08, transparent: true, opacity: 0.78 }));
+    flute.position.set(0.92, 1.10, 0.12);
+    group.add(flute);
   }
   return { group, station, kind: station.kind, wheel, ball };
 }
@@ -263,14 +424,49 @@ export function createLoungeRoom() {
   box(scene, [10, 5.4, .26], [-16, 2.7, 9], wall);
   box(scene, [.26, 5.4, 18], [-21, 2.7, 0], wall);
   const chSlots = buildChandelier(-16, 4.85, 0, 0.95); scene.add(chSlots);
-  const slotsSign = sign('GRAND SLOTS ROOM', '#ff80d5', 4.4, .75); slotsSign.position.set(-10.8, 4.35, 0); slotsSign.rotation.y = Math.PI / 2; scene.add(slotsSign);
-  const tablesSign = sign('HIGH-LIMIT TABLES', '#ffd87a', 4.0, .68); tablesSign.position.set(10.8, 4.15, 0); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
+  const slotsSign = sign('HOLIDAY JACKPOT SLOTS', '#ff80d5', 4.6, .75); slotsSign.position.set(-10.8, 4.35, 0); slotsSign.rotation.y = Math.PI / 2; scene.add(slotsSign);
+  const tablesSign = sign('HIGH-LIMIT CARD SALON', '#ffd87a', 4.4, .68); tablesSign.position.set(10.8, 4.15, 0); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
+
+  // Festive Christmas Trees, Wreaths & Velvet Rope Garlands
+  const holidayTrees = [
+    buildChristmasTree(-8.4, -8.8, 1.15),
+    buildChristmasTree(8.6, -9.4, 1.05),
+    buildChristmasTree(-19.2, -7.2, 0.95),
+  ];
+  for (const t of holidayTrees) scene.add(t);
+
+  for (const [wx, wy, wz, ry] of [
+    [-10.82, 3.2, -3.1, Math.PI / 2],
+    [-10.82, 3.2, 3.1, Math.PI / 2],
+    [0, 3.4, -11.75, 0],
+    [-2.4, 2.5, 11.75, Math.PI],
+    [2.4, 2.5, 11.75, Math.PI],
+  ]) {
+    scene.add(buildWreath(wx, wy, wz, ry, 1.1));
+  }
 
   // Velvet Rope Stanchions framing the High-Limit Table Gallery
   for (const rz of [-7.5, -2.5, 2.5, 7.5]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.04, .08, .92, 10), goldTrim);
     post.position.set(3.2, .46, rz); scene.add(post);
   }
+  for (const rz of [-5.0, 0, 5.0]) {
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 5.0, 8), mat('#b91c1c', 0.1, 0.7));
+    rope.rotation.x = Math.PI / 2;
+    rope.position.set(3.2, 0.76, rz);
+    scene.add(rope);
+  }
+
+  // Gentle indoor holiday snow/gold sparkles
+  const snowPts = [];
+  for (let i = 0; i < 140; i++) {
+    snowPts.push((Math.random() - 0.5) * 28 - 4, 0.4 + Math.random() * 4.8, (Math.random() - 0.5) * 20);
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(snowPts, 3));
+  const snowMat = new THREE.PointsMaterial({ color: 0xfff8dc, size: 0.08, transparent: true, opacity: 0.75 });
+  const snow = new THREE.Points(snowGeo, snowMat);
+  scene.add(snow);
 
   const stations = STATIONS.map((station, i) => {
     const item = station.kind === 'slot' ? slotCabinet(station) : tableStation(station);
@@ -324,6 +520,18 @@ export function createLoungeRoom() {
       ch2.rotation.y = -time * .15;
       ch3.rotation.y = time * .15;
       chSlots.rotation.y = time * .2;
+      for (const t of holidayTrees) {
+        t.userData.star.rotation.y = time * 1.4;
+        t.userData.bulbs.forEach((b, idx) => {
+          b.material.emissiveIntensity = 0.55 + 0.55 * Math.sin(time * 3.5 + idx);
+        });
+      }
+      const posArr = snowGeo.attributes.position.array;
+      for (let i = 1; i < posArr.length; i += 3) {
+        posArr[i] -= dt * 0.45;
+        if (posArr[i] < 0.2) posArr[i] = 5.1;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
       const tick = Math.floor(time * 12);
       for (const item of stations) {
         if (item.kind === 'slot' && tick !== lastPaint) paintReels(item, time);

@@ -1,0 +1,47 @@
+{
+  "avatar": {
+    "idle": {
+      "hasDuplicateFace": false,
+      "femAnim": "Idle",
+      "maleAnim": "Idle"
+    },
+    "walk": {
+      "hasDuplicateFace": false,
+      "femAnim": "Walk",
+      "maleAnim": "Walk"
+    }
+  },
+  "skeeBall": {
+    "portrait": {
+      "id": "skee-roll-blitz",
+      "score": 100,
+      "lives": 8,
+      "level": 1,
+      "shotsFired": 1,
+      "bullets": 0,
+      "player": [
+        0,
+        0.16,
+        3.85
+      ],
+      "elapsed": 1.716800000000003
+    }
+  },
+  "pinball": {
+    "portrait": {
+      "id": "cosmic-pinball",
+      "score": 2050,
+      "lives": 3,
+      "level": 1,
+      "shotsFired": 1,
+      "bullets": 0,
+      "player": [
+        0.02873180426590284,
+        0.15,
+        -2.7903835196874054
+      ],
+      "elapsed": 1.7901000000000031
+    }
+  },
+  "errors": []
+}

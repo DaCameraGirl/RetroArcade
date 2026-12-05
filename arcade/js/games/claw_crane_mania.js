@@ -39,7 +39,7 @@ export function createClawCraneMania(ctx) {
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 200);
   let prizes = [], cx = 0, cy = 2.4, cz = 0, phase = 'aim', grabTarget = null;
-  let score = 0, tries = 8, shotsFired = 0, paused = false, over = false, elapsed = 0;
+  let score = 0, tries = 8, pitLevel = 1, shotsFired = 0, paused = false, over = false, elapsed = 0;
 
   function spawnPrizes() {
     for (const p of prizes) scene.remove(p.mesh);
@@ -60,10 +60,10 @@ export function createClawCraneMania(ctx) {
   }
 
   function reset() {
-    score = 0; tries = 8; shotsFired = 0; cx = 0; cy = 2.4; cz = 0; phase = 'aim'; grabTarget = null;
+    score = 0; tries = 8; pitLevel = 1; shotsFired = 0; cx = 0; cy = 2.4; cz = 0; phase = 'aim'; grabTarget = null;
     over = false; paused = false; elapsed = 0;
     spawnPrizes();
-    ctx.hud({ score, lives: tries, level: 'CLAW READY' });
+    ctx.hud({ score, lives: tries, level: 'PIT 1 · TRIES: 8' });
   }
 
   function update(dt) {
@@ -104,14 +104,20 @@ export function createClawCraneMania(ctx) {
           grabTarget = null;
         }
         tries--;
-        if (tries <= 0 || prizes.every(p => !p.active)) { over = true; ctx.gameOver(score); return; }
+        if (prizes.every(p => !p.active)) {
+          pitLevel++;
+          tries += 4;
+          spawnPrizes();
+          Audio.sfx('power');
+        }
+        if (tries <= 0) { over = true; ctx.gameOver(score); return; }
         phase = 'aim';
       }
     }
 
     clawGroup.position.set(cx, cy, cz);
     fx.update(dt, camera);
-    ctx.hud({ score, lives: tries, level: `TRIES: ${tries}` });
+    ctx.hud({ score, lives: tries, level: `PIT ${pitLevel} · TRIES: ${tries}` });
   }
 
   return {
@@ -120,6 +126,6 @@ export function createClawCraneMania(ctx) {
     update, render() {},
     pause() { paused = true; }, resume() { paused = false; }, restart() { reset(); },
     dispose() { fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives: tries, level: 1, shotsFired, bullets: 0, player: [cx, cy, cz], elapsed }; },
+    qa() { return { id, score, lives: tries, level: pitLevel, shotsFired, bullets: 0, player: [cx, cy, cz], elapsed }; },
   };
 }

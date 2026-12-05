@@ -27,7 +27,7 @@ export function createTargetGallery(ctx) {
   crosshair.position.set(0, 1.4, -2.5); scene.add(crosshair);
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 240);
-  let targets = [], cx = 0, cy = 1.4, score = 0, timeLeft = 45, shotsFired = 0, spawnT = 0, paused = false, over = false, elapsed = 0;
+  let targets = [], cx = 0, cy = 1.4, score = 0, level = 1, hitsInWave = 0, timeLeft = 45, shotsFired = 0, spawnT = 0, paused = false, over = false, elapsed = 0;
 
   function spawnTarget() {
     const gold = Math.random() < .22;
@@ -41,15 +41,15 @@ export function createTargetGallery(ctx) {
     const ty = .7 + Math.random() * 2.1;
     const tz = -3.0 - Math.random() * 2.4;
     m.position.set(tx, ty, tz); scene.add(m);
-    targets.push({ mesh: m, x: tx, y: ty, z: tz, vx: (Math.random() - .5) * 2.4, gold, ttl: 3.4, active: true });
+    targets.push({ mesh: m, x: tx, y: ty, z: tz, vx: (Math.random() - .5) * (2.2 + level * 0.55), gold, ttl: Math.max(1.8, 3.5 - level * 0.25), active: true });
   }
 
   function reset() {
     for (const t of targets) scene.remove(t.mesh);
     targets = [];
-    cx = 0; cy = 1.4; score = 0; timeLeft = 45; shotsFired = 0; spawnT = .1; over = false; paused = false; elapsed = 0;
+    cx = 0; cy = 1.4; score = 0; level = 1; hitsInWave = 0; timeLeft = 45; shotsFired = 0; spawnT = .1; over = false; paused = false; elapsed = 0;
     for (let i = 0; i < 4; i++) spawnTarget();
-    ctx.hud({ score, lives: 3, level: 'TIME 45s' });
+    ctx.hud({ score, lives: 3, level: 'WAVE 1 · 45s' });
   }
 
   function fire() {
@@ -59,7 +59,14 @@ export function createTargetGallery(ctx) {
       if (!t.active) continue;
       if (Math.hypot(t.x - cx, t.y - cy) < .62) {
         t.active = false; scene.remove(t.mesh);
-        score += t.gold ? 400 : 150;
+        score += (t.gold ? 400 : 150) * level;
+        hitsInWave++;
+        if (hitsInWave >= 8) {
+          level++;
+          hitsInWave = 0;
+          timeLeft = Math.min(60, timeLeft + 12);
+          Audio.sfx('power');
+        }
         if (t.gold) ctx.achieve(`${id}:gold`);
         fx.burst(t.mesh.position, t.gold ? 0xffe448 : 0x3ff6ff, 14);
         Audio.sfx('hit');
@@ -98,7 +105,7 @@ export function createTargetGallery(ctx) {
     }
 
     fx.update(dt, camera);
-    ctx.hud({ score, lives: Math.ceil(timeLeft / 15), level: `TIME ${Math.ceil(timeLeft)}s` });
+    ctx.hud({ score, lives: Math.ceil(timeLeft / 15), level: `WAVE ${level} · ${Math.ceil(timeLeft)}s` });
   }
 
   return {
@@ -107,6 +114,6 @@ export function createTargetGallery(ctx) {
     update, render() {},
     pause() { paused = true; }, resume() { paused = false; }, restart() { reset(); },
     dispose() { fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives: 3, level: 1, shotsFired, bullets: 0, player: [cx, cy, -2.5], elapsed }; },
+    qa() { return { id, score, lives: 3, level, shotsFired, bullets: 0, player: [cx, cy, -2.5], elapsed }; },
   };
 }

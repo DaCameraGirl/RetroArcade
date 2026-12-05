@@ -15,137 +15,6 @@ export const AVATAR_OPTIONS = {
   jewelry: ['none', 'chain', 'earrings', 'watch', 'star'],
 };
 
-function attachFace(head, cfg, k) {
-  const hr = 0.11 * k;
-  const face = new THREE.Group();
-  face.name = 'avatar-face';
-
-  const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skinColor, roughness: 0.62 });
-  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfafcff, roughness: 0.25 });
-  const irisMat = new THREE.MeshStandardMaterial({ color: cfg.eyeColor, roughness: 0.2 });
-  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0b0d14 });
-  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const browMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.65 });
-  const lipColor = cfg.gender === 'female' ? 0xd96b7e : 0xb8665e;
-  const mouthMat = new THREE.MeshStandardMaterial({ color: lipColor, roughness: 0.45 });
-  const blushMat = new THREE.MeshBasicMaterial({ color: 0xff7b9c, transparent: true, opacity: cfg.gender === 'female' ? 0.34 : 0.16 });
-
-  const eyeY = hr * 0.14;
-  const eyeZ = hr * 0.86;
-  const eyeSpacing = hr * 0.36;
-  const lids = [];
-  const brows = [];
-
-  for (const sx of [-1, 1]) {
-    const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(sx * eyeSpacing, eyeY, eyeZ);
-
-    const sclera = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.16, 12, 10), eyeWhiteMat);
-    sclera.scale.set(1.05, 0.92, 0.55);
-    eyeGroup.add(sclera);
-
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.105, 10, 8), irisMat);
-    iris.scale.set(1, 1, 0.45);
-    iris.position.set(0, 0, hr * 0.055);
-    eyeGroup.add(iris);
-
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.058, 8, 8), pupilMat);
-    pupil.scale.set(1, 1, 0.45);
-    pupil.position.set(0, 0, hr * 0.078);
-    eyeGroup.add(pupil);
-
-    const shine = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.028, 6, 6), shineMat);
-    shine.position.set(hr * 0.035, hr * 0.035, hr * 0.095);
-    eyeGroup.add(shine);
-
-    // Upper eyelid for natural blinking
-    const lid = new THREE.Mesh(
-      new THREE.SphereGeometry(hr * 0.175, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52),
-      skinMat
-    );
-    lid.scale.set(1.08, 0.95, 0.62);
-    lid.rotation.x = -Math.PI * 0.42;
-    eyeGroup.add(lid);
-    lids.push(lid);
-
-    // Eyelash accent for female avatar
-    if (cfg.gender === 'female') {
-      const lash = new THREE.Mesh(
-        new THREE.BoxGeometry(hr * 0.28, hr * 0.032, hr * 0.08),
-        new THREE.MeshBasicMaterial({ color: 0x16141c })
-      );
-      lash.position.set(sx * hr * 0.02, hr * 0.11, hr * 0.05);
-      lash.rotation.z = sx * -0.14;
-      eyeGroup.add(lash);
-    }
-
-    // Expressive eyebrow
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(hr * 0.28, hr * 0.048, hr * 0.06), browMat);
-    brow.position.set(sx * eyeSpacing, eyeY + hr * 0.23, eyeZ + hr * 0.04);
-    brow.rotation.z = sx * (cfg.gender === 'female' ? -0.1 : -0.06);
-    face.add(brow);
-    brows.push({ mesh: brow, side: sx, baseY: brow.position.y, baseRot: brow.rotation.z });
-
-    // Cheek blush
-    const blush = new THREE.Mesh(new THREE.CircleGeometry(hr * 0.13, 10), blushMat);
-    blush.position.set(sx * hr * 0.48, eyeY - hr * 0.22, eyeZ - hr * 0.03);
-    blush.rotation.y = sx * 0.28;
-    face.add(blush);
-
-    face.add(eyeGroup);
-  }
-
-  // Subtle nose
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.08, hr * 0.18, 6), skinMat);
-  nose.rotation.x = Math.PI * 0.42;
-  nose.position.set(0, eyeY - hr * 0.16, eyeZ + hr * 0.07);
-  face.add(nose);
-
-  // Expressive smiling mouth
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.15, hr * 0.034, 6, 12, Math.PI * 0.85), mouthMat);
-  mouth.rotation.z = Math.PI + Math.PI * 0.075;
-  mouth.position.set(0, eyeY - hr * 0.34, eyeZ - hr * 0.01);
-  face.add(mouth);
-
-  head.add(face);
-
-  let blinkTimer = 1.6 + Math.random() * 2.2;
-  let blinkPhase = 0;
-  let exprClock = 0;
-
-  return {
-    update(dt, animName = 'Idle') {
-      exprClock += dt;
-      blinkTimer -= dt;
-      if (blinkTimer <= 0) {
-        blinkPhase += dt * 11;
-        if (blinkPhase >= Math.PI) {
-          blinkPhase = 0;
-          blinkTimer = 2.6 + Math.random() * 2.4;
-        }
-      }
-      const blink = Math.sin(blinkPhase);
-      for (const lid of lids) {
-        lid.rotation.x = -Math.PI * 0.42 + blink * 0.95;
-      }
-
-      const n = (animName || '').toLowerCase();
-      const running = n.includes('run');
-      const walking = n.includes('walk');
-      // Subtle happy/focused expression modulation
-      for (const b of brows) {
-        b.mesh.position.y = b.baseY + (running ? -hr * 0.025 : Math.sin(exprClock * 1.8) * hr * 0.012);
-        b.mesh.rotation.z = b.baseRot + (running ? b.side * 0.14 : 0);
-      }
-      mouth.scale.set(
-        running ? 1.15 : 1.0 + Math.sin(exprClock * 2.0) * 0.04,
-        running ? 1.35 : (walking ? 1.1 : 1.0),
-        1
-      );
-    },
-  };
-}
-
 function attachHairAndHeadGear(head, cfg, k) {
   const hr = 0.11 * k;
   const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.58, metalness: 0.05 });
@@ -170,29 +39,17 @@ function attachHairAndHeadGear(head, cfg, k) {
     quiff.position.set(0, hr * 0.95, hr * 0.28);
     acc.add(quiff);
   } else if (cfg.hairStyle === 'long') {
-    addCrown(1.05);
-    // Parted front bangs + side locks framing the face
-    for (const sx of [-1, 1]) {
-      const bang = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.42, 10, 8), hairMat);
-      bang.scale.set(0.95, 0.55, 0.72);
-      bang.position.set(sx * hr * 0.44, hr * 0.72, hr * 0.58);
-      acc.add(bang);
-
-      const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(hr * 0.24, hr * 1.15, 4, 8), hairMat);
-      sideLock.position.set(sx * hr * 0.86, -hr * 0.18, hr * 0.08);
-      sideLock.rotation.z = sx * 0.08;
-      acc.add(sideLock);
-    }
-    // Flowing layered back hair
-    const backTop = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.98, 12, 10), hairMat);
-    backTop.scale.set(1.02, 1.25, 0.72);
-    backTop.position.set(0, hr * 0.05, -hr * 0.52);
+    addCrown(1.04);
+    // Flowing layered back hair (clear of cheeks/eyes)
+    const backTop = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.96, 12, 10), hairMat);
+    backTop.scale.set(1.02, 1.2, 0.68);
+    backTop.position.set(0, hr * 0.05, -hr * 0.58);
     acc.add(backTop);
 
-    const backFlow = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.92, hr * 2.0, 12), hairMat);
-    backFlow.scale.set(1.08, 1, 0.56);
+    const backFlow = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.88, hr * 1.9, 12), hairMat);
+    backFlow.scale.set(1.05, 1, 0.52);
     backFlow.rotation.x = Math.PI;
-    backFlow.position.set(0, -hr * 0.88, -hr * 0.58);
+    backFlow.position.set(0, -hr * 0.85, -hr * 0.62);
     acc.add(backFlow);
   } else if (cfg.hairStyle === 'ponytail') {
     addCrown(1.04);
@@ -352,8 +209,8 @@ function attachBodyAccessories(root, cfg) {
     } else if (cfg.outfit === 'jacket') {
       const lapelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45 });
       for (const sx of [-1, 1]) {
-        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.055 * k, 0.22 * k, 0.04 * k), lapelMat);
-        lapel.position.set(sx * 0.075 * k, 0.02 * k, 0.11 * k);
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.045 * k, 0.14 * k, 0.028 * k), lapelMat);
+        lapel.position.set(sx * 0.068 * k, -0.05 * k, 0.095 * k);
         lapel.rotation.z = sx * 0.18;
         torso.add(lapel);
       }
@@ -392,21 +249,6 @@ function attachBodyAccessories(root, cfg) {
     );
     skirt.position.set(0, -0.05 * k, 0);
     hips.add(skirt);
-  }
-
-  for (const footName of ['LeftFoot', 'RightFoot', 'Foot.L', 'Foot.R']) {
-    const foot = root.getObjectByName(footName);
-    if (!foot) continue;
-    const scaleNorm = foot.getWorldScale(new THREE.Vector3()).y || 1;
-    const k = 1 / scaleNorm;
-    const shoeMat = new THREE.MeshStandardMaterial({
-      color: cfg.shoesColor,
-      emissive: cfg.shoesColor === '#3ff6ff' ? 0x165e70 : 0x000000,
-      roughness: 0.38,
-    });
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.095 * k, 0.042 * k, 0.19 * k), shoeMat);
-    sole.position.set(0, -0.025 * k, 0.025 * k);
-    foot.add(sole);
   }
 }
 
@@ -457,7 +299,6 @@ export async function loadCustomAvatar(raw = {}) {
   if (head) {
     const scaleNorm = head.getWorldScale(new THREE.Vector3()).y || 1;
     const k = 1 / scaleNorm;
-    root.userData.faceRig = attachFace(head, cfg, k);
     attachHairAndHeadGear(head, cfg, k);
   }
   attachBodyAccessories(root, cfg);

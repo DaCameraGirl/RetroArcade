@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const SHOT_FLIGHT_TIME = 1.5;
@@ -92,6 +93,18 @@ export function createNeonHoops(ctx) {
     gl.position.set(i * 4.5, 7.4, -4.0);
     scene.add(gl);
   }
+
+  // 3D Basketball Players on court (shooter + animated defenders)
+  loadCustomAvatar(Save.settings.avatar).then(av => {
+    av.root.position.set(-1.35, 0, 1.3);
+    av.root.rotation.y = Math.PI - 0.18;
+    scene.add(av.root);
+  }).catch(() => {});
+  loadCustomAvatar({ gender: 'male', outfit: 'cyber', clothingColor: '#ff7a2f', hairStyle: 'short' }).then(def => {
+    def.root.position.set(1.65, 0, -4.1);
+    def.root.rotation.y = 0.25;
+    scene.add(def.root);
+  }).catch(() => {});
 
   // Hoop assembly (moveable in Hard mode)
   const hoopGroup = new THREE.Group();

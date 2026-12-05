@@ -104,7 +104,8 @@ export function createTurboDriftGP(ctx) {
     kart.rotation.z = -a.x * .16;
     camera.position.x = kx * .35;
     fx.update(dt, camera);
-    ctx.hud({ score, lives, level: `SPEED ${Math.round(curSpeed * 7)} MPH` });
+    const lap = 1 + Math.floor(elapsed / 18);
+    ctx.hud({ score, lives, level: `LAP ${lap} · ${Math.round(curSpeed * 7)} MPH` });
   }
 
   return {
@@ -113,6 +114,6 @@ export function createTurboDriftGP(ctx) {
     update, render() {},
     pause() { paused = true; }, resume() { paused = false; }, restart() { reset(); },
     dispose() { fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives, level: 1, shotsFired, bullets: 0, player: [kx, 0, 1.4], elapsed }; },
+    qa() { return { id, score, lives, level: 1 + Math.floor(elapsed / 18), shotsFired, bullets: 0, player: [kx, 0, 1.4], elapsed }; },
   };
 }

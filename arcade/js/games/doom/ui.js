@@ -16,10 +16,11 @@ export function createDoomUI(callbacks) {
     .doom-wave { position:fixed; top:176px; left:50%; transform:translateX(-50%); background:linear-gradient(90deg,rgba(190,22,52,.92),rgba(110,12,38,.92)); border:2px solid #ff8899; padding:8px 20px; border-radius:12px; font-weight:900; letter-spacing:1.2px; font-size:16px; text-shadow:0 2px 8px #000; box-shadow:0 6px 24px rgba(255,40,80,.45); animation:doomPulse .7s ease-in-out infinite alternate; display:none; }
     .doom-tut { position:fixed; top:92px; left:50%; transform:translateX(-50%); width:min(540px,92vw); background:rgba(12,20,34,.94); border:2px solid #ffe448; border-radius:14px; padding:10px 14px; box-shadow:0 8px 30px rgba(0,0,0,.6); pointer-events:auto; display:none; }
     .doom-tut-arrow { display:inline-block; color:#ffe448; font-size:18px; animation:doomBounce .65s ease-in-out infinite alternate; margin-right:6px; }
-    .doom-dock { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:none; gap:6px; flex-wrap:wrap; justify-content:center; max-width:97vw; background:rgba(10,15,24,.94); padding:8px 11px; border-radius:14px; border:1.5px solid rgba(120,255,154,.5); box-shadow:0 10px 30px rgba(0,0,0,.65); align-items:stretch; pointer-events:auto; }
+    .doom-dock { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); perspective:800px; display:none; gap:6px; flex-wrap:wrap; justify-content:center; max-width:97vw; background:rgba(10,15,24,.94); padding:8px 11px; border-radius:14px; border:1.5px solid rgba(120,255,154,.5); box-shadow:0 10px 30px rgba(0,0,0,.65); align-items:stretch; pointer-events:auto; }
     .doom-sun-box { display:flex; flex-direction:column; justify-content:center; align-items:center; background:linear-gradient(180deg,#3d2c08,#221804); border:2px solid #ffe448; border-radius:10px; padding:4px 10px; min-width:62px; }
-    .doom-card { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:82px; padding:5px 4px; border-radius:10px; border:2px solid #334256; background:#162230; color:#fff; cursor:pointer; transition:transform .1s, border-color .1s; }
-    .doom-card.sel { border-color:#78ff9a; box-shadow:0 0 12px rgba(120,255,154,.55); transform:translateY(-2px); }
+    .doom-card { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:82px; padding:6px 4px; border-radius:10px; border:2px solid #3f556e; background:linear-gradient(160deg,#243850 0%,#121d2b 65%,#0c131d 100%); box-shadow:0 5px 0 #080d14, 0 8px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.22); color:#fff; cursor:pointer; transform:rotateX(6deg); transition:transform .14s ease, border-color .14s ease, box-shadow .14s ease; }
+    .doom-card:hover { transform:rotateX(0deg) translateY(-3px); }
+    .doom-card.sel { border-color:#78ff9a; box-shadow:0 0 16px rgba(120,255,154,.6), 0 6px 0 #14532d, inset 0 1px 0 rgba(255,255,255,.35); transform:rotateX(0deg) translateY(-5px) scale(1.04); }
     .doom-card.off { opacity:.52; }
     .doom-card-cd { position:absolute; left:0; bottom:0; right:0; background:rgba(0,0,0,.62); pointer-events:none; }
     .doom-modal { position:fixed; inset:0; background:rgba(5,9,18,.9); z-index:45; display:none; align-items:center; justify-content:center; padding:16px; pointer-events:auto; overflow:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
@@ -27,10 +28,13 @@ export function createDoomUI(callbacks) {
     .doom-cta { cursor:pointer; background:linear-gradient(180deg,#2fd46b,#199646); color:#04160a; font-weight:900; border:none; border-radius:10px; padding:10px 18px; font-size:14px; letter-spacing:.5px; }
     .doom-cta.sec { background:#1e2d40; color:#cfe8ff; border:1px solid #486280; }
     @keyframes doomPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.05); } }
-    @media (max-width: 768px), (pointer: coarse) {
-      .doom-top { top:max(98px, calc(env(safe-area-inset-top) + 90px)); }
-      .doom-dock { bottom:max(8px, env(safe-area-inset-bottom)); max-width:98vw; padding:6px 8px; }
-      .doom-card { width:68px; padding:4px 3px; font-size:10px; }
+    @media (max-width: 900px), (max-height: 520px), (pointer: coarse) {
+      .doom-top { top:max(46px, calc(env(safe-area-inset-top) + 44px)); gap:4px; }
+      .doom-pill { font-size:10px; padding:3px 7px; max-width:94vw; }
+      .doom-btn { font-size:10px; padding:3px 7px; }
+      .doom-dock { bottom:max(6px, env(safe-area-inset-bottom)); max-width:98vw; padding:4px 6px; gap:5px; flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; }
+      .doom-sun-box { min-width:44px; padding:3px 6px; flex:0 0 auto; }
+      .doom-card { width:56px; padding:3px 2px; font-size:9px; flex:0 0 auto; transform:none; }
     }
     @keyframes doomBounce { from { transform:translateY(0); } to { transform:translateY(4px); } }
   `;
@@ -272,6 +276,7 @@ export function createDoomUI(callbacks) {
           ${win && lv < 30 ? `<button class="doom-cta" data-act="next-mission">${isTutorial ? 'START MISSION 1 ▶' : `NEXT MISSION (LV ${lv + 1}) ▶`}</button>` : ''}
           <button class="doom-cta sec" data-act="retry-mission">REPLAY</button>
           <button class="doom-cta sec" data-act="open-map">WORLD MAP</button>
+          <button class="doom-cta sec" data-act="finish-game">SAVE &amp; EXIT</button>
         </div>
       </div>
     `;

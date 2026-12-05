@@ -93,8 +93,9 @@ export function createRhythmBeatdown(ctx) {
       }
     }
 
+    const stage = 1 + Math.floor(elapsed / 16);
     fx.update(dt, camera);
-    ctx.hud({ score, lives, level: `COMBO x${combo}` });
+    ctx.hud({ score, lives, level: `STAGE ${stage} · x${combo}` });
   }
 
   return {
@@ -103,6 +104,6 @@ export function createRhythmBeatdown(ctx) {
     update, render() {},
     pause() { paused = true; }, resume() { paused = false; }, restart() { reset(); },
     dispose() { window.removeEventListener('keydown', onKey); fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives, level: 1, shotsFired, bullets: 0, player: [0, 0, 2.2], elapsed }; },
+    qa() { return { id, score, lives, level: 1 + Math.floor(elapsed / 16), shotsFired, bullets: 0, player: [0, 0, 2.2], elapsed }; },
   };
 }

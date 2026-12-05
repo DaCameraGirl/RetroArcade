@@ -86,8 +86,22 @@ export function createGardenOfDoom(ctx) {
   const cursorLight = new THREE.PointLight(0xfff2b0, 0, 8);
   cursorLight.position.set(0, 2.5, 0); scene.add(cursorLight);
 
-  const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 8.2, 11.2); camera.lookAt(0, .3, .1);
+  const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, .1, 80);
+  camera.userData.customFit = true;
+  function fitBoardCamera() {
+    const aspect = innerWidth / Math.max(1, innerHeight);
+    const vFov = aspect < 0.7 ? 56 : aspect < 1.1 ? 50 : 44;
+    camera.fov = vFov;
+    const tanHalfV = Math.tan(THREE.MathUtils.degToRad(vFov * 0.5));
+    const tanHalfH = tanHalfV * aspect;
+    const distForWidth = 6.9 / Math.max(0.24, tanHalfH);
+    const distForHeight = 4.6 / tanHalfV;
+    const dist = Math.max(13.88, distForWidth, distForHeight);
+    const scale = dist / 13.88;
+    camera.position.set(0.45, 8.2 * scale, 11.2 * scale);
+    camera.lookAt(0.45, 0.25, 0.05);
+  }
+  fitBoardCamera();
 
   const worldGroup = new THREE.Group(); scene.add(worldGroup);
   const tileGroup = new THREE.Group(); scene.add(tileGroup);
@@ -188,6 +202,7 @@ export function createGardenOfDoom(ctx) {
         else currentLevel = Math.min(30, currentLevel + 1);
         build(true);
       } else if (act === 'retry-mission') { ui.hideModal(); build(false); }
+      else if (act === 'finish-game') { ui.hideModal(); state = 'over'; ctx.gameOver(score); }
     },
   });
 
@@ -213,14 +228,28 @@ export function createGardenOfDoom(ctx) {
     const m = new THREE.Mesh(sunGeo, sunMat);
     m.position.set(x, fromSky ? 4.8 : .95, z);
     scene.add(m);
-    sunOrbs.push({ mesh: m, targetY: .42, life: 9.0, amount });
+    let marker = null;
+    if (fromSky) {
+      marker = new THREE.Group();
+      marker.position.set(x, 0.05, z);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.28, .42, 20), new THREE.MeshBasicMaterial({ color: 0xffe448, side: THREE.DoubleSide, transparent: true, opacity: .85 }));
+      ring.rotation.x = -Math.PI / 2;
+      marker.add(ring);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .34, 4.5, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe448, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }));
+      beam.position.y = 2.25;
+      marker.add(beam);
+      scene.add(marker);
+    }
+    sunOrbs.push({ mesh: m, marker, targetY: .42, life: 9.0, amount });
   }
 
   function collectSunOrb(index) {
     const o = sunOrbs[index];
     if (!o) return;
     sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xffe448, 8);
-    scene.remove(o.mesh); sunOrbs.splice(index, 1);
+    scene.remove(o.mesh);
+    if (o.marker) scene.remove(o.marker);
+    sunOrbs.splice(index, 1);
     if (tutorialActive && tutStep === 0) advanceTutorial(1);
     hud();
   }
@@ -379,7 +408,7 @@ export function createGardenOfDoom(ctx) {
     for (const p of plants) scene.remove(p.mesh); plants = [];
     for (const e of enemies) scene.remove(e.mesh); enemies = [];
     for (const s of shots) scene.remove(s.mesh); shots = [];
-    for (const o of sunOrbs) scene.remove(o.mesh); sunOrbs = [];
+    for (const o of sunOrbs) { scene.remove(o.mesh); if (o.marker) scene.remove(o.marker); } sunOrbs = [];
     for (const m of mowers) scene.remove(m.mesh); mowers = [];
     for (const ob of obstacles) scene.remove(ob.mesh); obstacles = [];
     for (const pc of poisonClouds) scene.remove(pc.mesh); poisonClouds = [];
@@ -521,6 +550,7 @@ export function createGardenOfDoom(ctx) {
   }
 
   function update(dt) {
+    fitBoardCamera();
     giantSun.userData.updateSing?.(elapsed, singTimer > 0);
     if (singTimer > 0 && Math.random() < .25) {
       fx.burst(giantSun.position.clone().add(new THREE.Vector3((Math.random() - .5) * .9, 1.9, (Math.random() - .5) * .5)), 0xffe448, 2);
@@ -577,9 +607,11 @@ export function createGardenOfDoom(ctx) {
     for (let i = sunOrbs.length - 1; i >= 0; i--) {
       const o = sunOrbs[i]; o.life -= dt;
       if (o.mesh.position.y > o.targetY) o.mesh.position.y -= dt * 2.2;
+      else if (o.marker) { scene.remove(o.marker); o.marker = null; }
+      if (o.marker) o.marker.children[0].scale.setScalar(1 + Math.sin(elapsed * 8) * 0.12);
       o.mesh.rotation.y += dt * 2;
       if (o.life < 7.8 && o.mesh.position.distanceTo(cursor.position) < 1.8) { collectSunOrb(i); continue; }
-      if (o.life <= 0) { scene.remove(o.mesh); sunOrbs.splice(i, 1); }
+      if (o.life <= 0) { scene.remove(o.mesh); if (o.marker) scene.remove(o.marker); sunOrbs.splice(i, 1); }
     }
 
     if (!tutorialActive && spawnTimer <= 0 && spawnedCount < totalWave) {
