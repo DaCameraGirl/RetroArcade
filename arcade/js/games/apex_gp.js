@@ -600,10 +600,14 @@ export function createApexGP(ctx) {
           }
           driverAvatar.root.visible = seating < .85;
         }
+        const portrait = camera.aspect < 1;
+        const sideDistance = portrait ? 6.2 : 4.2;
+        const rearDistance = portrait ? 4.5 : 2.6;
+        camera.fov = portrait ? 86 : 60;
         camera.position.set(
-          p.mesh.position.x - nx * 4.2 - fxDir * 2.6,
-          1.75,
-          p.mesh.position.z - nz * 4.2 - fzDir * 2.6
+          p.mesh.position.x - nx * sideDistance - fxDir * rearDistance,
+          portrait ? 2.35 : 1.75,
+          p.mesh.position.z - nz * sideDistance - fzDir * rearDistance
         );
         camera.lookAt(p.mesh.position.x, 0.65, p.mesh.position.z);
       }

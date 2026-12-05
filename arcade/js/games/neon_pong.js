@@ -275,7 +275,7 @@ export function createNeonPong(ctx) {
     bx = padX; by = .78; bz = who === 1 ? TD / 2 - .25 : -TD / 2 + .25;
     vx = aimOffset;
     vy = -1.6;
-    vz = dir * (smash ? 8.2 : 6.8);
+    vz = dir * (smash ? 8.8 : 7.45);
     spinX = (Math.random() - .5) * 1.2;
     spinY = smash ? 1.4 : 0.6;
     if (who === 1) { p1Swing = 0.2; p1SwingSide = bx >= p1.position.x ? 1 : -1; }

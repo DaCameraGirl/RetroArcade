@@ -252,6 +252,41 @@ function attachBodyAccessories(root, cfg) {
   }
 }
 
+const fittedGeometry = new WeakMap();
+
+function smoothAvatarGeometry(original) {
+  if (fittedGeometry.has(original)) return fittedGeometry.get(original);
+  const geometry = original.clone();
+  const position = geometry.getAttribute('position');
+  const normal = geometry.getAttribute('normal');
+  if (!position || !normal) return original;
+  const joints = new Map();
+  for (let i = 0; i < position.count; i++) {
+    const key = `${position.getX(i).toFixed(7)}:${position.getY(i).toFixed(7)}:${position.getZ(i).toFixed(7)}`;
+    if (!joints.has(key)) joints.set(key, []);
+    joints.get(key).push(i);
+  }
+  const reference = new THREE.Vector3();
+  const other = new THREE.Vector3();
+  const sum = new THREE.Vector3();
+  const inputNormals = original.getAttribute('normal');
+  for (const vertices of joints.values()) {
+    if (vertices.length < 2) continue;
+    for (const i of vertices) {
+      reference.fromBufferAttribute(inputNormals, i);
+      sum.set(0, 0, 0);
+      for (const j of vertices) {
+        other.fromBufferAttribute(inputNormals, j);
+        if (reference.dot(other) > .05) sum.add(other);
+      }
+      sum.normalize();
+      normal.setXYZ(i, sum.x, sum.y, sum.z);
+    }
+  }
+  fittedGeometry.set(original, geometry);
+  return geometry;
+}
+
 const eyeUvGeometry = new WeakMap();
 
 function finishMaleEyes(mesh, material, eyeColor) {
@@ -320,6 +355,7 @@ export async function loadCustomAvatar(raw = {}) {
 
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
+    o.geometry = smoothAvatarGeometry(o.geometry);
     o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of mats) {

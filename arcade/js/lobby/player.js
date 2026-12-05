@@ -99,6 +99,18 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     };
   });
   const cameraObstacles = colliderData.map(d => d.box);
+  if (!options.bounds) {
+    for (const [x, z, halfX, halfZ, height] of [
+      [3.5, 9.2, 1.6, .5, 1.88],
+      [-3.6, 9.2, .65, .4, 2.2],
+      [6.8, -17, 1.19, 1.7, 1.82],
+    ]) {
+      cameraObstacles.push(new THREE.Box3(
+        new THREE.Vector3(x - halfX, 0, z - halfZ),
+        new THREE.Vector3(x + halfX, height, z + halfZ),
+      ));
+    }
+  }
 
   function rebuildAvatar(cfg = Save.settings.avatar) {
     const token = ++avatarToken;

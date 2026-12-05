@@ -58,7 +58,7 @@ function achieve(id, score = 0) {
     const target = ACHIEVEMENTS.find(a => a.id === key)?.val || 8000;
     if (score < target) return;
   }
-  if (Save.unlockAch(key)) UI.toast('ACHIEVEMENT UNLOCKED', key.replace(':', ' · '));
+  if (Save.unlockAch(key) && !key.endsWith(':play')) UI.toast('ACHIEVEMENT UNLOCKED', key.replace(':', ' · '));
 }
 async function finishGame(score) {
   if (!game || mode !== 'playing' || finishingGame) return;
@@ -131,8 +131,6 @@ function enterCabinet(cabinet) {
     Audio.playMusic(cabinet.game.music);
     renderer.crt = Save.settings.crt; switchHud();
     updateControlsCard(cabinet.game); toggleControlsCard(false);
-    const chNum = GAMES.indexOf(cabinet.game) + 1;
-    if (chNum > 0) UI.toast(`CHAPTER ${chNum}/${GAMES.length}`, `${cabinet.game.title} — ${cabinet.game.tag}`);
     if (!trackedCabinets.has(cabinet.game.id)) {
       trackedCabinets.add(cabinet.game.id);
       try { window.pulse?.track?.('play:' + cabinet.game.id); } catch {}
