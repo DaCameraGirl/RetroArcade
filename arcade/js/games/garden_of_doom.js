@@ -88,18 +88,29 @@ export function createGardenOfDoom(ctx) {
 
   const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, .1, 80);
   camera.userData.customFit = true;
+  const boardCorners = [-5.65, 6.85].flatMap(x => [-3.1, 3.1].map(z => new THREE.Vector3(x, 0, z)));
+  const projectedCorner = new THREE.Vector3();
+  let viewportWidth = 0, viewportHeight = 0;
   function fitBoardCamera() {
-    const aspect = innerWidth / Math.max(1, innerHeight);
-    const vFov = aspect < 0.7 ? 56 : aspect < 1.1 ? 50 : 44;
-    camera.fov = vFov;
-    const tanHalfV = Math.tan(THREE.MathUtils.degToRad(vFov * 0.5));
-    const tanHalfH = tanHalfV * aspect;
-    const distForWidth = 6.9 / Math.max(0.24, tanHalfH);
-    const distForHeight = 4.6 / tanHalfV;
-    const dist = Math.max(13.88, distForWidth, distForHeight);
-    const scale = dist / 13.88;
-    camera.position.set(0.45, 8.2 * scale, 11.2 * scale);
-    camera.lookAt(0.45, 0.25, 0.05);
+    if (viewportWidth === innerWidth && viewportHeight === innerHeight) return;
+    viewportWidth = innerWidth;
+    viewportHeight = Math.max(1, innerHeight);
+    const aspect = viewportWidth / viewportHeight;
+    camera.aspect = aspect;
+    camera.fov = aspect < 1 ? 55 : 46;
+    const top = Math.min(114, viewportHeight * .29);
+    const bottom = Math.min(96, viewportHeight * .25);
+    camera.setViewOffset(viewportWidth, viewportHeight, 0, (bottom - top) / 2, viewportWidth, viewportHeight);
+    for (let scale = 1; scale <= 5; scale += .065) {
+      camera.position.set(.6, 9.2 * scale, 9.8 * scale);
+      camera.lookAt(.6, .18, 0);
+      camera.updateMatrixWorld();
+      if (boardCorners.every(corner => {
+        projectedCorner.copy(corner).project(camera);
+        const y = (1 - projectedCorner.y) * viewportHeight / 2;
+        return Math.abs(projectedCorner.x) < .94 && y > top && y < viewportHeight - bottom;
+      })) break;
+    }
   }
   fitBoardCamera();
 
@@ -197,6 +208,7 @@ export function createGardenOfDoom(ctx) {
       else if (act === 'upgrade') { plantOrUpgradeAt(cursorCol, cursorLane, true); }
       else if (act === 'special') { activateChorus(); }
       else if (act === 'next-mission') {
+        if (state !== 'complete') return;
         ui.hideModal();
         if (tutorialActive) { tutorialActive = false; progress.tutDone = true; saveProgress(progress); currentLevel = 1; }
         else currentLevel = Math.min(30, currentLevel + 1);
@@ -486,7 +498,7 @@ export function createGardenOfDoom(ctx) {
     }
 
     if (showBrief) {
-      state = 'paused';
+      state = 'mission-intro';
       ui.showBriefing(lc, tutorialActive);
     } else {
       state = 'playing';
@@ -812,7 +824,7 @@ export function createGardenOfDoom(ctx) {
       ctx.achieve(`${id}:wave`);
       score += 500 + currentLevel * 50;
       const unlockedPlant = !tutorialActive ? PLANTS.find(p => p.unlock === currentLevel + 1) : null;
-      state = 'paused';
+      state = 'complete';
       syncUI();
       ui.showResult({ win: true, lv: currentLevel, stars, score, unlockedPlant, isTutorial: tutorialActive });
       return;
@@ -842,7 +854,7 @@ export function createGardenOfDoom(ctx) {
       ui.showTitleMenu(progress);
     },
     update, render() {},
-    pause() { state = 'paused'; syncUI(); },
+    pause() { if (state === 'playing') { state = 'paused'; syncUI(); } },
     resume() { if (state === 'paused') { state = 'playing'; syncUI(); } },
     restart() { score = 0; lives = 1; elapsed = 0; shotsFired = 0; ui.hideModal(); build(false); },
     dispose() { window.removeEventListener('keydown', onKey); ui.dispose(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); spikeGeo.dispose(); melonGeo.dispose(); peaMat.dispose(); frostMat.dispose(); pumpkinMat.dispose(); melonMat.dispose(); roseMat.dispose(); cocoMat.dispose(); sunGeo.dispose(); sunMat.dispose(); cloudGeo.dispose(); cloudMat.dispose(); },

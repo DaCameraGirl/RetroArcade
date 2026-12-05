@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GAMES, PRIZES } from '../data.js';
 import { pbr, model, canvasTexture, Animator } from '../core/assets.js';
 import { buildCabinet } from './cabinet.js';
@@ -12,118 +13,115 @@ const box = (scene, size, pos, mat) => {
 };
 const neon = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 
-function arcadeCarpet() {
+function showroomParquet() {
   const tex = canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = '#24133b'; g.fillRect(0, 0, w, h);
-    for (let row = -1; row < 7; row++) for (let col = -1; col < 7; col++) {
-      const x = col * 84 + (row % 2) * 42, y = row * 84;
-      for (const [radius, color, width] of [[37, '#aa28d8', 6], [30, '#2cdff2', 4], [21, '#604ca9', 3]]) {
-        g.beginPath(); g.arc(x, y, radius, Math.PI * .04, Math.PI * .96);
-        g.strokeStyle = color; g.lineWidth = width; g.stroke();
+    g.fillStyle = '#4c3326'; g.fillRect(0, 0, w, h);
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+      g.save();
+      g.translate(col * 128 + 64, row * 128 + 64);
+      g.rotate((row + col) % 2 * Math.PI / 2);
+      for (let plank = 0; plank < 4; plank++) {
+        const y = -64 + plank * 32;
+        const tone = 24 + (row * 13 + col * 7 + plank * 3) % 9;
+        g.fillStyle = `hsl(27 38% ${tone}%)`;
+        g.fillRect(-63, y + 1, 126, 30);
+        for (let grain = 0; grain < 14; grain++) {
+          const offset = y + 2 + grain * 2;
+          g.beginPath();
+          g.moveTo(-63, offset);
+          g.bezierCurveTo(-18, offset + Math.sin(grain + col) * 2,
+            18, offset + Math.cos(grain + row) * 2, 63, offset);
+          g.strokeStyle = grain % 3 ? 'rgba(58,32,19,.10)' : 'rgba(237,192,136,.08)';
+          g.stroke();
+        }
       }
-      g.fillStyle = '#e669e9'; g.fillRect(x - 2, y + 25, 4, 4);
+      g.restore();
     }
   });
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3.2, 4);
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: .94, color: 0xaaa4c6 });
+  tex.repeat.set(5, 10);
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: .46 });
 }
 
-function checkerTileMaterial() {
+function stoneTileMaterial() {
   const tex = canvasTexture(256, 256, (g, w, h) => {
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-      g.fillStyle = (x + y) % 2 ? '#161124' : '#e6e8f4';
-      g.fillRect(x * 64, y * 64, 64, 64);
+      g.fillStyle = ['#514c45', '#655d51', '#5a544b', '#5d574f'][(x * 3 + y * 5) % 4];
+      g.fillRect(x * 64 + 1, y * 64 + 1, 63, 63);
     }
   });
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(4, 1.5);
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: .35, metalness: .15 });
-}
-
-function buildWavyTube(xOffset, phase, color) {
-  const pts = [];
-  for (let i = 0; i <= 32; i++) {
-    const z = -9.6 + (i / 32) * 19.2;
-    const x = xOffset + Math.sin(i * .78 + phase) * .72;
-    pts.push(new THREE.Vector3(x, 4.92, z));
-  }
-  const curve = new THREE.CatmullRomCurve3(pts);
-  return new THREE.Mesh(new THREE.TubeGeometry(curve, 96, .042, 8, false), neon(color));
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: .54 });
 }
 
 export function createRoom() {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#080416');
-  scene.fog = new THREE.FogExp2('#100720', 0.022);
-  scene.add(new THREE.HemisphereLight(0x9e95e8, 0x251326, 1.45));
-  const fill = new THREE.DirectionalLight(0xffbdd9, .75); fill.position.set(5, 10, 3); scene.add(fill);
-  for (const [x, z, color] of [[-5,-5,0xff52c7],[5,-5,0x4defff],[-5,4,0x4defff],[5,4,0xff52c7],[0,-9,0xffc34d],[0,8,0xffc34d]]) {
-    const light = new THREE.PointLight(color, 10, 9, 2); light.position.set(x, 3.1, z); scene.add(light);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#282522');
+  scene.fog = new THREE.FogExp2('#282522', 0.015);
+  const hemi = new THREE.HemisphereLight(0xffead5, 0x51453c, 1.05);
+  scene.add(hemi);
+  const fill = new THREE.DirectionalLight(0xffefd9, .55); fill.position.set(5, 10, 3); scene.add(fill);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xa6814f, metalness: .62, roughness: .37 });
+  const walnut = pbr('wood', { repeat: 3, color: 0x613c27 });
+  const opal = new THREE.MeshStandardMaterial({ color: 0xffe8c7, emissive: 0xffbe76, emissiveIntensity: .55, roughness: .48 });
+  const ceiling = new THREE.MeshStandardMaterial({ color: 0xded0bb, roughness: .8 });
+  for (const [x, z] of [[-5,-5],[5,-5],[-5,4],[5,4],[0,-9],[0,8]]) {
+    const light = new THREE.PointLight(0xffdfb4, 12, 10, 2); light.position.set(x, 4.15, z); scene.add(light);
   }
-  const carpet = arcadeCarpet();
-  box(scene, [18, .16, 22], [0, -.08, 0], carpet);
-  // Retro checkered stage apron under the front video wall.
-  box(scene, [7.2, .02, 2.5], [0, .012, -9.65], checkerTileMaterial());
-  const wall = pbr('bricks', { repeat: 5, color: 0x352558 });
+  box(scene, [18, .16, 22], [0, -.08, 0], showroomParquet());
+  box(scene, [7.2, .02, 2.5], [0, .012, -9.65], stoneTileMaterial());
+  const wall = pbr('plaster', { color: 0xa08972, repeat: 3, roughness: .85 });
   // North wall with 2 grand archways: Bowling Alley (x = -8.2..-4.8) & Motorsport Pavilion (x = 4.8..8.2)
   box(scene, [.8, 5, .25], [-8.6, 2.5, -11], wall);
   box(scene, [9.6, 5, .25], [0, 2.5, -11], wall);
   box(scene, [.8, 5, .25], [8.6, 2.5, -11], wall);
   box(scene, [3.4, 1.4, .25], [-6.5, 4.3, -11], wall);
   box(scene, [3.4, 1.4, .25], [6.5, 4.3, -11], wall);
-  for (const [ax, c1, c2] of [[-6.5, '#ffe448', '#ff4fd8'], [6.5, '#3ff6ff', '#ef4444']]) {
-    box(scene, [.18, 3.6, .3], [ax - 1.7, 1.8, -11], neon(c1));
-    box(scene, [.18, 3.6, .3], [ax + 1.7, 1.8, -11], neon(c2));
-    box(scene, [3.55, .18, .3], [ax, 3.6, -11], neon('#ffe448'));
+  for (const ax of [-6.5, 6.5]) {
+    box(scene, [.18, 3.6, .3], [ax - 1.7, 1.8, -11], walnut);
+    box(scene, [.18, 3.6, .3], [ax + 1.7, 1.8, -11], walnut);
+    box(scene, [3.55, .18, .3], [ax, 3.6, -11], brass);
   }
   box(scene, [18, 5, .25], [0, 2.5, 11], wall);
   // West wall with 3.4m archway (z = 2.7..6.1) leading to the Premium Sports Pavilion
   box(scene, [.25, 5, 13.7], [-9, 2.5, -4.15], wall);
   box(scene, [.25, 5, 4.9], [-9, 2.5, 8.55], wall);
   box(scene, [.25, 1.4, 3.4], [-9, 4.3, 4.4], wall);
-  box(scene, [.3, 3.6, .18], [-9, 1.8, 2.7], neon('#ff7a2f'));
-  box(scene, [.3, 3.6, .18], [-9, 1.8, 6.1], neon('#39ff9a'));
-  box(scene, [.3, .18, 3.55], [-9, 3.6, 4.4], neon('#ffe448'));
+  box(scene, [.3, 3.6, .18], [-9, 1.8, 2.7], walnut);
+  box(scene, [.3, 3.6, .18], [-9, 1.8, 6.1], walnut);
+  box(scene, [.3, .18, 3.55], [-9, 3.6, 4.4], brass);
   // East wall with 3.6m archway (z = 5.8..9.4) leading to the Recreation Room
   box(scene, [.25, 5, 16.8], [9, 2.5, -2.6], wall);
   box(scene, [.25, 5, 1.6], [9, 2.5, 10.2], wall);
   box(scene, [.25, 1.4, 3.6], [9, 4.3, 7.6], wall);
-  box(scene, [.3, 3.6, .18], [9, 1.8, 5.8], neon('#3ff6ff'));
-  box(scene, [.3, 3.6, .18], [9, 1.8, 9.4], neon('#ff4fd8'));
-  box(scene, [.3, .18, 3.75], [9, 3.6, 7.6], neon('#ffe448'));
-  box(scene, [18, .15, 22], [0, 5.08, 0], pbr('ceiling', { repeat: 5, color: 0x1e1830 }));
-  const brass = new THREE.MeshStandardMaterial({ color: 0x9f6f39, metalness: .85, roughness: .3 });
-  const pillar = pbr('brushed', { color: 0x4b4465, metal: true });
+  box(scene, [.3, 3.6, .18], [9, 1.8, 5.8], walnut);
+  box(scene, [.3, 3.6, .18], [9, 1.8, 9.4], walnut);
+  box(scene, [.3, .18, 3.75], [9, 3.6, 7.6], brass);
+  box(scene, [18, .15, 22], [0, 5.08, 0], ceiling);
   for (const x of [-8.8, 8.8]) {
     if (x < 0) {
-      box(scene, [.08, .08, 13.7], [x, 1.45, -4.15], neon('#ff4bb6'));
+      box(scene, [.08, .12, 13.7], [x, 1.45, -4.15], walnut);
       box(scene, [.1, .1, 13.7], [x, .25, -4.15], brass);
-      box(scene, [.08, .08, 4.9], [x, 1.45, 8.55], neon('#ff4bb6'));
+      box(scene, [.08, .12, 4.9], [x, 1.45, 8.55], walnut);
       box(scene, [.1, .1, 4.9], [x, .25, 8.55], brass);
     } else {
-      box(scene, [.08, .08, 16.8], [x, 1.45, -2.6], neon('#ff4bb6'));
+      box(scene, [.08, .12, 16.8], [x, 1.45, -2.6], walnut);
       box(scene, [.1, .1, 16.8], [x, .25, -2.6], brass);
     }
     for (let z = -9; z <= 9; z += 3) {
-      box(scene, [.32, 4.5, .32], [x, 2.25, z], pillar);
-      const sconce = glowSprite(z % 2 ? '#ff4bb6' : '#42eaff', .75, .65); sconce.position.set(x * .98, 2.9, z); scene.add(sconce);
+      if (x < 0 ? z > 2.6 && z < 6.2 : z > 5.7 && z < 9.5) continue;
+      box(scene, [.32, 4.5, .32], [x, 2.25, z], walnut);
+      box(scene, [.13, .50, .22], [x * .968, 2.9, z], opal);
+      for (const y of [2.64, 3.16]) box(scene, [.16, .04, .25], [x * .968, y, z], brass);
     }
   }
-  for (let z = -7.5; z <= 8.5; z += 1.7) {
-    box(scene, [2.35, .014, .035], [0, .018, z], neon(z % 3 ? '#2dbfdb' : '#f95ac9'));
-  }
-  for (let x of [-3.6, 3.6]) {
-    box(scene, [.06, 4.7, .06], [x, 2.36, -10.77], neon('#fb57bc'));
-    box(scene, [.06, 4.7, .06], [x, 2.36, 10.77], neon('#48ebff'));
-  }
-  // Wavy 1980s neon ceiling tubes (cyan and magenta twin ribbons).
-  for (const [x, phase, c] of [[-5.0, 0, '#3cf2ff'], [-3.9, 1.3, '#ff48d8'], [3.9, 0, '#ff48d8'], [5.0, 1.3, '#3cf2ff']]) {
-    scene.add(buildWavyTube(x, phase, c));
-  }
-  for (let z = -8; z <= 8; z += 4) {
-    const gL = glowSprite('#3cf2ff', 2.8, .2); gL.position.set(-4.5, 4.75, z); scene.add(gL);
-    const gR = glowSprite('#ff48d8', 2.8, .2); gR.position.set(4.5, 4.75, z); scene.add(gR);
-    box(scene, [2.6, .045, .06], [0, 4.96, z], neon(z % 8 ? '#43eaff' : '#ff4fd8'));
+  for (const x of [-5.9, -2.1, 2.1, 5.9]) box(scene, [.26, .28, 22], [x, 4.91, 0], walnut);
+  for (let z = -10; z <= 10; z += 4) {
+    box(scene, [18, .28, .24], [0, 4.91, z], walnut);
+    for (const x of [-4, 4]) {
+      box(scene, [1.35, .10, .32], [x, 4.93, z + .65], brass);
+      box(scene, [1.20, .055, .24], [x, 4.86, z + .65], opal);
+    }
   }
 
   // Front retro video monitor wall (4x2 screen grid).
@@ -158,8 +156,6 @@ export function createRoom() {
     cabinet.group.position.set(cx, 0, cz);
     cabinet.group.rotation.y = ry;
     scene.add(cabinet.group);
-    const platform = box(scene, [1.6, .055, 1.55], [cx, .02, cz], neon(game.a));
-    platform.material = new THREE.MeshBasicMaterial({ color: game.a, transparent: true, opacity: .15 });
     if (px !== null && !(pSide === -1 && cz > 2.2 && cz < 6.4)) {
       const posterTex = sideArtTexture(game);
       const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.65), new THREE.MeshStandardMaterial({ map: posterTex, emissiveMap: posterTex, emissive: 0xffffff, emissiveIntensity: .3, roughness: .38, side: THREE.DoubleSide }));
@@ -174,7 +170,7 @@ export function createRoom() {
   }
   for (const [x, z] of [[-7.8, -9.4], [7.8, -9.4], [-7.8, 9.3], [7.8, 9.3], [-8.1, 0], [8.1, 0]]) {
     model('plant', { height: 1.45 }).then(figure => { figure.position.set(x, 0, z); scene.add(figure); }).catch(() => {});
-    const lamp = glowSprite('#87ffe3', 1.25, .18); lamp.position.set(x, 1.5, z); scene.add(lamp);
+    const lamp = glowSprite('#ffdaaa', .65, .12); lamp.position.set(x, 1.5, z); scene.add(lamp);
   }
 
   // Animated CC0 arcade patrons + walking NPCs + Prize & Concession Attendants.
@@ -242,19 +238,12 @@ export function createRoom() {
   secretToken.position.set(-8.2, .55, -9.8);
   scene.add(secretToken);
 
-  // Festive seasonal & neon party garlands along ceiling beams
-  for (let i = 0; i < 10; i++) {
-    const gz = -9 + i * 2;
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), neon(i % 2 ? '#ffe448' : '#39ff9a'));
-    bulb.position.set((i % 2 ? 1 : -1) * 2.2, 4.7, gz); scene.add(bulb);
-  }
-
   const sign = (text, pos, color, w = 5.5, h = 1.03) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
-    const g = c.getContext('2d'); g.fillStyle = '#09041c'; g.fillRect(0, 0, 1024, 192);
-    g.strokeStyle = color; g.lineWidth = 9; g.strokeRect(8, 8, 1008, 176);
-    g.fillStyle = color; g.font = 'bold 84px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 96);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), toneMapped: false }));
+    const g = c.getContext('2d'); g.fillStyle = '#241e18'; g.fillRect(0, 0, 1024, 192);
+    g.strokeStyle = '#a68759'; g.lineWidth = 5; g.strokeRect(8, 8, 1008, 176);
+    g.fillStyle = new THREE.Color(color).lerp(new THREE.Color('#f8e9cd'), .85).getStyle(); g.font = '600 76px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 96, 940);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace }), toneMapped: false }));
     m.position.set(...pos); scene.add(m); return m;
   };
   sign('NEON NIGHTS', [0, 3.65, -10.82], '#ff53ce');
@@ -278,7 +267,7 @@ export function createRoom() {
   for (const lx of [-2.4, 0, 2.4]) {
     const ln = new THREE.Mesh(new THREE.BoxGeometry(1.5, .06, 8.2), pbr('wood', { color: 0xc88b4b, repeat: 3 }));
     ln.position.set(lx, .03, -2.5); bowlStationGroup.add(ln);
-    const gt = new THREE.Mesh(new THREE.BoxGeometry(1.75, .02, 8.2), neon(lx === 0 ? '#ffe448' : '#3ff6ff'));
+    const gt = new THREE.Mesh(new THREE.BoxGeometry(1.75, .02, 8.2), walnut);
     gt.position.set(lx, .01, -2.5); bowlStationGroup.add(gt);
     for (let r = 0; r < 3; r++) for (let c = 0; c <= r; c++) {
       const pm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, .38, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
@@ -292,12 +281,12 @@ export function createRoom() {
   scene.add(bowlStationGroup);
 
   // Motorsport Pavilion Wing (x = 1.5..14.5, z = -25..-11)
-  box(scene, [13, .16, 14], [8, -.08, -18], checkerTileMaterial());
+  box(scene, [13, .16, 14], [8, -.08, -18], stoneTileMaterial());
   box(scene, [13, .15, 14], [8, 5.08, -18], pbr('ceiling', { repeat: 4, color: 0x0d1526 }));
   box(scene, [13, 5, .25], [8, 2.5, -25], wall);
   box(scene, [.25, 5, 14], [1.5, 2.5, -18], wall);
   box(scene, [.25, 5, 14], [14.5, 2.5, -18], wall);
-  const motorLight = new THREE.PointLight(0x60efff, 13, 14, 1.8); motorLight.position.set(8, 4.1, -18); scene.add(motorLight);
+  const motorLight = new THREE.PointLight(0xffead6, 15, 14, 1.8); motorLight.position.set(8, 4.1, -18); scene.add(motorLight);
   sign('APEX MOTORSPORT PAVILION', [8, 4.1, -24.82], '#3ff6ff', 5.2, .75);
   const apexStationGroup = new THREE.Group(); apexStationGroup.position.set(6.8, 0, -17.0);
   {
@@ -314,9 +303,9 @@ export function createRoom() {
       return m;
     };
 
-    // Heavy platform base with neon cyan perimeter trim & 4 motion actuators
+    // Platform base with brass perimeter trim and four motion actuators
     addSim(new THREE.BoxGeometry(2.35, 0.10, 3.35), frameMat, [0, 0.05, 0]);
-    addSim(new THREE.BoxGeometry(2.39, 0.03, 3.39), neon('#3ff6ff'), [0, 0.03, 0]);
+    addSim(new THREE.BoxGeometry(2.39, 0.03, 3.39), brass, [0, 0.03, 0]);
     for (const [ax, az] of [[-0.68, -1.15], [0.68, -1.15], [-0.68, 1.05], [0.68, 1.05]]) {
       addSim(new THREE.CylinderGeometry(0.065, 0.075, 0.24, 12), aluMat, [ax, 0.20, az]);
     }
@@ -336,7 +325,7 @@ export function createRoom() {
     for (const sx of [-1, 1]) {
       addSim(new THREE.BoxGeometry(0.09, 0.20, 0.50), seatShellMat, [sx * 0.27, 0.52, 0.44], [0, 0, sx * -0.22]);
       addSim(new THREE.BoxGeometry(0.10, 0.56, 0.20), seatShellMat, [sx * 0.26, 0.84, 0.72], [-0.24, sx * -0.28, 0]);
-      addSim(new THREE.BoxGeometry(0.055, 0.44, 0.03), neon('#ef4444'), [sx * 0.11, 0.86, 0.69], [-0.24, 0, 0]);
+      addSim(new THREE.BoxGeometry(0.055, 0.44, 0.03), seatShellMat, [sx * 0.11, 0.86, 0.69], [-0.24, 0, 0]);
     }
 
     // Angled pedal box with 3 brushed-alloy pedals (clutch, brake, throttle)
@@ -361,7 +350,7 @@ export function createRoom() {
       addSim(new THREE.BoxGeometry(0.08, 1.25, 0.10), frameMat, [sx, 0.72, -1.32]);
     }
     addSim(new THREE.BoxGeometry(1.94, 1.12, 0.10), carbonMat, [0, 1.24, -1.38]);
-    addSim(new THREE.BoxGeometry(1.98, 1.16, 0.04), neon('#3ff6ff'), [0, 1.24, -1.42]);
+    addSim(new THREE.BoxGeometry(1.98, 1.16, 0.04), frameMat, [0, 1.24, -1.42]);
   }
   const simArc = new THREE.Mesh(new THREE.BoxGeometry(1.82, 1.02, 0.06), new THREE.MeshBasicMaterial({ color: 0x0b1022 }));
   simArc.position.set(0, 1.24, -1.34); apexStationGroup.add(simArc);
@@ -376,7 +365,7 @@ export function createRoom() {
   box(scene, [.25, 5, 16.8], [-25, 2.5, 0], wall);
   // Stadium ceiling trusses & overhead floodlight banks
   for (const sx of [-13.5, -17.5, -21.5]) {
-    box(scene, [.24, .28, 16.4], [sx, 4.82, 0], pillar);
+    box(scene, [.24, .28, 16.4], [sx, 4.82, 0], walnut);
     box(scene, [.36, .08, 3.2], [sx, 4.64, 0], neon('#e6f4ff'));
   }
   const spLight1 = new THREE.PointLight(0xfff4d6, 14, 14, 1.7); spLight1.position.set(-14.5, 4.1, -3.5); scene.add(spLight1);
@@ -415,7 +404,7 @@ export function createRoom() {
   rim.rotation.x = Math.PI / 2; rim.position.set(0, 2.08, -.68); spHoopsGroup.add(rim);
   const bball = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0xe8651a, roughness: .55 }));
   bball.position.set(-.65, .22, .85); spHoopsGroup.add(bball);
-  const hoopsSign = sign('NEON HOOPS', '#ff7a2f', 2.1, .44); hoopsSign.position.set(0, 3.15, -.95); spHoopsGroup.add(hoopsSign);
+  const hoopsSign = sign('NEON HOOPS', [0, 3.15, -.95], '#ff7a2f', 2.1, .44); spHoopsGroup.add(hoopsSign);
   scene.add(spHoopsGroup);
 
   // 2) Royal Greens Golf Tee & Green (-21.2, 0, 0)
@@ -428,7 +417,7 @@ export function createRoom() {
   flagPole.position.set(-.5, 1.0, -.4); spGolfGroup.add(flagPole);
   const flagPennant = new THREE.Mesh(new THREE.BoxGeometry(.45, .26, .02), new THREE.MeshStandardMaterial({ color: 0xff3b52, emissive: 0x550011 }));
   flagPennant.position.set(-.26, 1.75, -.4); spGolfGroup.add(flagPennant);
-  const golfSign = sign('ROYAL GREENS GOLF', '#39ff9a', 2.4, .46); golfSign.position.set(-.2, 2.55, 0); golfSign.rotation.y = Math.PI / 2; spGolfGroup.add(golfSign);
+  const golfSign = sign('ROYAL GREENS GOLF', [-.2, 2.55, 0], '#39ff9a', 2.4, .46); golfSign.rotation.y = Math.PI / 2; spGolfGroup.add(golfSign);
   scene.add(spGolfGroup);
 
   // 3) Grand Slam Tennis Booth (-14.5, 0, 4.4)
@@ -439,7 +428,7 @@ export function createRoom() {
   tNet.position.set(0, .29, 0); spTennisGroup.add(tNet);
   const tBall = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd4ff2a, emissive: 0x3a4d00 }));
   tBall.position.set(.5, .16, .6); spTennisGroup.add(tBall);
-  const tennisSign = sign('GRAND SLAM TENNIS', '#ffe448', 2.3, .44); tennisSign.position.set(0, 2.55, 1.1); tennisSign.rotation.y = Math.PI; spTennisGroup.add(tennisSign);
+  const tennisSign = sign('GRAND SLAM TENNIS', [0, 2.55, 1.1], '#ffe448', 2.3, .44); tennisSign.rotation.y = Math.PI; spTennisGroup.add(tennisSign);
   scene.add(spTennisGroup);
 
   const sportsStations = [
@@ -492,15 +481,30 @@ export function createRoom() {
   }
   scene.add(recPongGroup);
 
-  // Seating (spectator couches & cocktail tables) + Tournament Decorations
+  const leather = new THREE.MeshStandardMaterial({ color: 0x493329, roughness: .66 });
+  const upholstery = new THREE.MeshStandardMaterial({ color: 0x685042, roughness: .78 });
   for (const [cx, cz, ry] of [[11.2, -2.2, Math.PI / 2], [19.4, 4.2, -Math.PI / 2]]) {
-    const seat = box(scene, [2.4, .42, .85], [cx, .21, cz], new THREE.MeshStandardMaterial({ color: 0x3b1d5e, roughness: .75 }));
-    seat.rotation.y = ry;
-    const back = box(scene, [2.4, .55, .2], [cx + (ry > 0 ? -.35 : .35), .65, cz], new THREE.MeshStandardMaterial({ color: 0x581c87, roughness: .7 }));
-    back.rotation.y = ry;
+    const sofa = new THREE.Group();
+    sofa.position.set(cx, 0, cz);
+    sofa.rotation.y = ry;
+    scene.add(sofa);
+    const cushion = (size, pos, material, radius) => {
+      const mesh = new THREE.Mesh(new RoundedBoxGeometry(...size, 2, radius), material);
+      mesh.position.set(...pos);
+      sofa.add(mesh);
+    };
+    cushion([2.42, .27, .9], [0, .24, 0], leather, .07);
+    for (const x of [-.76, 0, .76]) {
+      cushion([.73, .17, .66], [x, .43, .08], upholstery, .06);
+      cushion([.73, .50, .23], [x, .68, -.34], leather, .09);
+    }
+    for (const x of [-1.17, 1.17]) {
+      cushion([.21, .42, .87], [x, .46, 0], leather, .08);
+      for (const z of [-.32, .32]) cushion([.10, .13, .10], [x, .075, z], brass, .014);
+    }
   }
   for (const [tx, tz] of [[11.2, 1.0], [19.2, .8]]) {
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(.08, .22, .65, 10), pillar); base.position.set(tx, .325, tz); scene.add(base);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.08, .22, .65, 16), brass); base.position.set(tx, .325, tz); scene.add(base);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, .06, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x3ff6ff, emissiveIntensity: .2 }));
     top.position.set(tx, .68, tz); scene.add(top);
   }
@@ -511,8 +515,16 @@ export function createRoom() {
   sign('EXECUTIVE BILLIARDS CLUB', [14.5, 3.2, -6.82], '#3ff6ff', 5.0, .75);
   sign('TABLE TENNIS OPEN', [20.82, 3.2, 4.2], '#ff4fd8', 4.4, .75).rotation.y = -Math.PI / 2;
   // Executive Billiards pendant lamp over 3D Pool Table
-  const poolPendant = new THREE.Mesh(new THREE.BoxGeometry(2.2, .12, .45), brass);
-  poolPendant.position.set(14.5, 3.35, -2.2); scene.add(poolPendant);
+  const shadeProfile = [[.40, 0], [.42, .035], [.37, .10], [.29, .20], [.17, .29], [.075, .32]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const shadeGeometry = new THREE.LatheGeometry(shadeProfile, 32);
+  for (const x of [13.8, 14.5, 15.2]) {
+    const shade = new THREE.Mesh(shadeGeometry, brass);
+    shade.position.set(x, 3.05, -2.2); scene.add(shade);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .022, 32), opal);
+    glass.position.set(x, 3.064, -2.2); scene.add(glass);
+    box(scene, [.036, 1.64, .036], [x, 4.15, -2.2], brass);
+  }
   const poolGlow = new THREE.PointLight(0xffe8a3, 9, 8, 1.8); poolGlow.position.set(14.5, 3.0, -2.2); scene.add(poolGlow);
 
   const recTables = [
@@ -568,21 +580,15 @@ export function createRoom() {
     } catch (err) { console.warn('Prize model unavailable', prize.id, err); }
   };
 
-  let lastT = 0, nextCab = 0, lastVideo = -1, envMode = 'neon';
-  const hemi = scene.children.find(c => c.isHemisphereLight);
-  const dir = scene.children.find(c => c.isDirectionalLight);
+  let lastT = 0, nextCab = 0, lastVideo = -1;
   const setEnv = mode => {
-    envMode = mode || 'neon';
-    if (envMode === 'day') {
-      scene.background.set('#2a4870'); scene.fog.color.set('#2a4870');
-      if (hemi) hemi.intensity = 2.4; if (dir) dir.intensity = 1.6;
-    } else if (envMode === 'night') {
-      scene.background.set('#030108'); scene.fog.color.set('#030108');
-      if (hemi) hemi.intensity = 0.65; if (dir) dir.intensity = 0.35;
-    } else {
-      scene.background.set('#090314'); scene.fog.color.set('#090314');
-      if (hemi) hemi.intensity = 1.35; if (dir) dir.intensity = 0.75;
-    }
+    const [color, ambient, direct] = mode === 'day' ? ['#47443e', 1.5, .95]
+      : mode === 'night' ? ['#141311', .70, .30]
+        : ['#282522', 1.05, .55];
+    scene.background.set(color);
+    scene.fog.color.set(color);
+    hemi.intensity = ambient;
+    fill.intensity = direct;
   };
   return { scene, cabinets, recTables, sportsStations, wingStations, addPrize, setEnv,
     update(time) {
@@ -603,9 +609,6 @@ export function createRoom() {
       secretToken.rotation.y = time * 1.8;
       secretToken.position.y = .55 + Math.sin(time * 2.5) * .08;
       secretToken.visible = !Save.hasUnlock('secret-golden-token');
-      if (envMode === 'party' && hemi) {
-        hemi.color.setHSL((time * 0.25) % 1, 0.85, 0.65);
-      }
       // Stagger attract-screen updates (3 cabinets per frame) for smooth 60 FPS.
       for (let k = 0; k < 3; k++) {
         const c = cabinets[nextCab % cabinets.length];

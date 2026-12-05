@@ -14,7 +14,7 @@ export const UI = {
   app: null,
   get open() { return !modal.classList.contains('hidden'); },
   show(html, { onClose = null, keys = null } = {}) {
-    box.innerHTML = html; modal.classList.remove('hidden'); onCloseFn = onClose; keyHandler = keys;
+    box.innerHTML = html; box.scrollTop = 0; modal.classList.remove('hidden'); onCloseFn = onClose; keyHandler = keys;
     const first = box.querySelector('button, input'); if (first) setTimeout(() => first.focus({ preventScroll: true }), 30);
   },
   close(silent = false) {
@@ -45,8 +45,9 @@ export const UI = {
   // ---------- Menus ----------
   settingsHtml(gameId) {
     const s = Save.settings, v = Save.volume(gameId || 'lobby');
-    const seg = (name, opts, cur) => `<div class="seg" data-seg="${name}">${opts.map(o => `<button class="${o === cur ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
+    const seg = (name, opts, cur) => `<div class="seg" data-seg="${name}">${opts.map(o => `<button class="${o === cur ? 'on' : ''}" aria-pressed="${o === cur}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
     return `
+      <section class="settings-controls">
       <h3>${gameId ? 'SOUND FOR THIS GAME' : 'ARCADE SOUND'}</h3>
       <div class="row">Master <input type="range" min="0" max="1" step="0.05" value="${s.master}" data-master></div>
       <div class="row">Music <input type="range" min="0" max="1" step="0.05" value="${v.music}" data-vol="music"></div>
@@ -58,11 +59,11 @@ export const UI = {
       <div class="row">CRT filter ${seg('crt', ['on', 'off'], s.crt ? 'on' : 'off')}</div>
       <div class="row">Game view ${seg('view', ['cabinet', 'full'], this.app.viewMode())}</div>
       <div class="row">Camera ${seg('cam', ['first', 'third'], s.cam)}</div>
-      <div class="row">Atmosphere ${seg('env', ['neon', 'day', 'night', 'party'], s.envMode || 'neon')}</div>
+      <div class="row">Lighting ${seg('env', ['warm', 'day', 'night'], s.envMode)}</div>
       <div class="row">Reduced motion ${seg('motion', ['off', 'on'], s.reducedMotion ? 'on' : 'off')}</div>
       <div class="row">Look speed <input type="range" min="0.3" max="2.5" step="0.1" value="${s.sens}" data-sens></div>
       <div class="row">Fullscreen <button class="mbtn" data-act="fs" style="padding:8px 12px">TOGGLE</button></div>
-      <p class="muted" id="perf-line"></p>`;
+      <p class="muted" id="perf-line"></p></section>`;
   },
   bindSettings(gameId) {
     box.querySelector('[data-master]')?.addEventListener('input', e => {
@@ -83,7 +84,10 @@ export const UI = {
     box.querySelector('[data-sens]')?.addEventListener('input', e => Save.setSetting('sens', parseFloat(e.target.value)));
     box.querySelectorAll('[data-seg]').forEach(seg => seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      seg.querySelectorAll('button').forEach(x => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', x === b);
+      });
       const v = b.dataset.v, name = seg.dataset.seg;
       Audio.sfx('select');
       if (name === 'preset') { Save.setSetting('preset', v); this.app.setPreset(v); }
@@ -371,7 +375,7 @@ export const UI = {
   resortDirectory() {
     const wings = [
       { id: 'main', name: 'Main Arcade Hall', desc: '30 classic & modern 3D arcade cabinets, Prize Counter & Jukebox', pos: [3.5, 0, 7] },
-      { id: 'bowling', name: 'Championship Bowling Alley', desc: 'Polished hardwood lanes, 10-frame scoring, AI & 2P local', pos: [-6.5, 0, -14.2] },
+      { id: 'bowling', name: 'Championship Bowling Alley', desc: 'Polished hardwood lanes, 10-frame scoring, AI & 2P local', pos: [-6.5, 0, -13.6] },
       { id: 'motorsport', name: 'Motorsport Pavilion', desc: 'Apex Grand Prix 4-circuit racing simulator & cockpits', pos: [6.5, 0, -14.2] },
       { id: 'billiards', name: 'Executive Billiards Club', desc: '8-Ball & 9-Ball pool tables, Table Tennis & Lounge', pos: [12.5, 0, 1.5] },
       { id: 'sports', name: 'Sports Pavilion', desc: 'Neon Hoops Basketball, Royal Greens Golf & Grand Slam Tennis', pos: [-12.5, 0, 4.4] },

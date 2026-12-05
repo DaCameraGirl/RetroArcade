@@ -304,7 +304,7 @@ function boot() {
   try {
     setAnisotropy(isTouch() ? 1 : 4);
     renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
-    room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets, { startX: isTouch() ? 3.5 : 0 });
+    room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets, { startX: 3.5 });
     ensureHdrEnv();
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
       updateAvatar(cfg) { player.rebuildAvatar(cfg); },

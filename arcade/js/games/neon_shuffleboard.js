@@ -6,6 +6,8 @@ import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
+const W = 2.2, D = 11.2, PR = .18;
+const zones = [[-4.7, 3], [-3.4, 2], [-1.8, 1]];
 
 function makeShuffleboardTexture() {
   return canvasTexture(256, 1024, (g, w, h) => {
@@ -16,15 +18,15 @@ function makeShuffleboardTexture() {
       g.fillRect(x, 0, 24, h);
     }
     // Painted scoring zones (top = 3, mid = 2, lower = 1, foul line)
-    g.strokeStyle = '#fef08a';
-    g.lineWidth = 6;
-    for (const [yFrac, lbl] of [[0.08, '3'], [0.20, '2'], [0.34, '1']]) {
-      const y = h * yFrac;
+    g.strokeStyle = '#f0dfb1';
+    g.lineWidth = 3;
+    for (const [z, points] of zones) {
+      const y = h * (z + D / 2) / D;
       g.beginPath(); g.moveTo(10, y); g.lineTo(w - 10, y); g.stroke();
       g.fillStyle = 'rgba(255,248,210,0.85)';
       g.font = 'bold 42px Georgia, serif';
       g.textAlign = 'center';
-      g.fillText(lbl, w / 2, y - 16);
+      g.fillText(points, w / 2, y - 12);
     }
     g.strokeStyle = '#38bdf8';
     g.setLineDash([14, 10]);
@@ -36,18 +38,19 @@ function makeShuffleboardTexture() {
 export function createNeonShuffleboard(ctx) {
   const id = 'neon-shuffleboard';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#090414');
-  scene.add(new THREE.HemisphereLight(0xd8e8ff, 0x201038, 2.2));
+  scene.background = new THREE.Color('#292522');
+  scene.add(new THREE.HemisphereLight(0xffe8cc, 0x655347, 1.85));
   const key = new THREE.DirectionalLight(0xfff4d8, 1.9); key.position.set(2, 9, 5); scene.add(key);
 
-  const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .1, 60);
+  const camera = new THREE.PerspectiveCamera(46, 1, .1, 60);
+  camera.userData.customFit = true;
+  let fittedAspect = 0;
   camera.position.set(0, 3.6, 6.8);
   camera.lookAt(0, .2, -2.5);
 
-  const W = 2.2, D = 11.2, PR = .18;
   const board = new THREE.Mesh(
     new THREE.BoxGeometry(W, .18, D),
-    new THREE.MeshPhysicalMaterial({ map: makeShuffleboardTexture(), roughness: .22, clearcoat: .85 })
+    new THREE.MeshPhysicalMaterial({ map: makeShuffleboardTexture(), roughness: .34, clearcoat: .38 })
   );
   board.position.set(0, -.09, 0); scene.add(board);
 
@@ -67,11 +70,6 @@ export function createNeonShuffleboard(ctx) {
   saltGeo.setAttribute('position', new THREE.Float32BufferAttribute(saltPts, 3));
   scene.add(new THREE.Points(saltGeo, new THREE.PointsMaterial({ color: 0xf8fafc, size: .035, transparent: true, opacity: .75 })));
 
-  // Zone lines (1, 2, 3 points)
-  for (const [z, col] of [[-1.8, 0x3ff6ff], [-3.4, 0xff4fd8], [-4.7, 0xffe448]]) {
-    const ln = new THREE.Mesh(new THREE.BoxGeometry(W, .012, .05), new THREE.MeshBasicMaterial({ color: col }));
-    ln.position.set(0, .008, z); scene.add(ln);
-  }
   const gutter = new THREE.Mesh(new THREE.BoxGeometry(W + .9, .08, D + .9), new THREE.MeshStandardMaterial({ color: 0x161224, roughness: .9 }));
   gutter.position.set(0, -.22, 0); scene.add(gutter);
 
@@ -79,15 +77,19 @@ export function createNeonShuffleboard(ctx) {
   aimArrow.rotation.x = -Math.PI / 2; scene.add(aimArrow);
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 220);
+  const aimRay = new THREE.Raycaster();
+  const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const aimPoint = new THREE.Vector3();
+  const pointer = new THREE.Vector2();
   let pucks = [], activePuck = null, aimX = 0, pwr = .62, turn = 1, pucksLeft = 8, frame = 1;
   let score = 0, botScore = 0, shotsFired = 0, botTimer = 0, paused = false, over = false, elapsed = 0;
 
   function makePuck(owner) {
-    const col = owner === 1 ? 0x3ff6ff : 0xff4fd8;
+    const col = owner === 1 ? 0x297b95 : 0xa54038;
     const grp = new THREE.Group();
     const base = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, .08, 22), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: .88, roughness: .18 }));
     base.position.y = .04; grp.add(base);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(PR * .76, PR * .76, .04, 22), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35, roughness: .25 }));
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(PR * .76, PR * .76, .04, 22), new THREE.MeshStandardMaterial({ color: col, roughness: .35 }));
     cap.position.y = .09; grp.add(cap);
     grp.position.set(aimX, 0, 4.4);
     scene.add(grp);
@@ -99,11 +101,14 @@ export function createNeonShuffleboard(ctx) {
   function nextTurn() {
     pucksLeft--;
     if (pucksLeft <= 0) {
-      // Score frame
+      // Only the leading side scores, for pucks ahead of the opponent's best.
       let f1 = 0, f2 = 0;
-      for (const p of pucks) {
-        if (!p.active) continue;
-        const pts = p.z < -4.7 ? 3 : p.z < -3.4 ? 2 : p.z < -1.8 ? 1 : 0;
+      const ranked = pucks.filter(p => p.active).sort((a, b) => a.z - b.z);
+      const leader = ranked[0];
+      const rival = ranked.find(p => p.owner !== leader.owner);
+      for (const p of ranked) {
+        if (p.owner !== leader.owner || (rival && p.z >= rival.z - .001)) break;
+        const pts = p.z - PR < -D / 2 ? 4 : zones.find(([z]) => p.z + PR < z)?.[1] ?? 0;
         if (p.owner === 1) f1 += pts * 100; else f2 += pts * 100;
       }
       score += f1; botScore += f2;
@@ -131,8 +136,7 @@ export function createNeonShuffleboard(ctx) {
   function slide(slidePwr, xPos) {
     if (!activePuck) return;
     activePuck.x = xPos;
-    activePuck.vx = (Math.random() - .5) * .12;
-    activePuck.vz = -(6.2 + slidePwr * 6.5);
+    activePuck.vz = -(5.6 + slidePwr * 4.4);
     activePuck = null;
     shotsFired++;
     Audio.sfx('hit');
@@ -142,13 +146,25 @@ export function createNeonShuffleboard(ctx) {
     if (paused || over) return;
     dt = Math.min(dt, .04); elapsed += dt;
 
-    const wasMoving = moving();
+    const aspect = innerWidth / innerHeight;
+    if (fittedAspect !== aspect) {
+      fittedAspect = aspect;
+      camera.aspect = aspect;
+      camera.position.set(0, aspect < 1 ? 5.2 : 3.6, aspect < 1 ? 9.5 : 6.8);
+      camera.lookAt(0, .2, -1);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    }
     if (activePuck) {
       if (turn === 1) {
         const a = Input.axis();
         aimX = clamp(aimX + a.x * dt * 1.8, -.8, .8);
-        pwr = clamp(pwr + a.y * dt * .5, .35, .95);
-        if (Input.pointer.moved) aimX = clamp(Input.pointer.ndcX * .9, -.8, .8);
+        pwr = clamp(pwr + a.y * dt * .5, 0, 1);
+        if (Input.pointer.moved) {
+          pointer.set(Input.pointer.ndcX, Input.pointer.ndcY);
+          aimRay.setFromCamera(pointer, camera);
+          if (aimRay.ray.intersectPlane(boardPlane, aimPoint)) aimX = clamp(aimPoint.x, -.8, .8);
+        }
         activePuck.x = aimX; activePuck.mesh.position.x = aimX;
         aimArrow.visible = true; aimArrow.position.set(aimX, .14, 3.8);
         if (Input.pressed('fire') || Input.pointer.clicked) slide(pwr, aimX);
@@ -161,13 +177,22 @@ export function createNeonShuffleboard(ctx) {
       aimArrow.visible = false;
     }
 
+    const steps = Math.max(1, Math.ceil(dt * 180));
+    for (let step = 0; step < steps; step++) simulate(dt / steps);
+    if (!activePuck && !moving()) nextTurn();
+    fx.update(dt, camera);
+    ctx.hud({ score, lives: Math.max(1, 4 - frame), level: `FRAME ${Math.min(frame, 3)}/3 · ${turn === 1 ? (activePuck ? `POWER ${Math.round(pwr * 100)}%` : 'SLIDING') : 'BOT'} · BOT ${botScore}` });
+  }
+
+  function simulate(dt) {
     for (const p of pucks) {
       if (!p.active) continue;
       p.x += p.vx * dt; p.z += p.vz * dt;
-      const damp = Math.pow(.28, dt);
+      const speed = Math.hypot(p.vx, p.vz);
+      const damp = speed > 0 ? Math.max(0, 1 - 4.35 * dt / speed) : 0;
       p.vx *= damp; p.vz *= damp;
       if (Math.hypot(p.vx, p.vz) < .04) { p.vx = 0; p.vz = 0; }
-      if (Math.abs(p.x) > W / 2 - PR * .4 || p.z < -D / 2 + PR * .4 || p.z > D / 2) {
+      if (Math.abs(p.x) > W / 2 || p.z < -D / 2 || p.z > D / 2) {
         p.active = false; p.mesh.visible = false;
         fx.burst(p.mesh.position, 0xff4a3f, 8);
         Audio.sfx('die', { vol: .3 });
@@ -195,9 +220,6 @@ export function createNeonShuffleboard(ctx) {
       }
     }
 
-    if (!activePuck && wasMoving && !moving()) nextTurn();
-    fx.update(dt, camera);
-    ctx.hud({ score, lives: Math.max(1, 4 - frame), level: `FRAME ${frame}/3 · ${turn === 1 ? 'YOUR SHOT' : 'BOT'}` });
   }
 
   return {
@@ -206,6 +228,6 @@ export function createNeonShuffleboard(ctx) {
     update, render() {},
     pause() { paused = true; }, resume() { paused = false; }, restart() { reset(); },
     dispose() { fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives: 4 - frame, level: frame, shotsFired, bullets: 0, player: [aimX, .05, 4.4], elapsed }; },
+    qa() { return { id, score, botScore, lives: 4 - frame, level: frame, turn, pucksLeft, ready: !!activePuck, shotsFired, bullets: 0, player: [aimX, .05, 4.4], elapsed }; },
   };
 }

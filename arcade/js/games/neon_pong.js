@@ -16,7 +16,7 @@ const PADDLES = [
 ];
 
 const ARENAS = [
-  { id: 'neon-arena', name: 'Neon Arena', bg: '#0a061c', table: 0x2676d0, floor: 0x160e32, accent: 0x3ff6ff, cost: 0 },
+  { id: 'neon-arena', name: 'Championship Court', bg: '#252a2c', table: 0x275477, floor: 0x393735, accent: 0xa7aeb5, cost: 0 },
   { id: 'tokyo-champ', name: 'Tokyo Championship', bg: '#071422', table: 0x1ea884, floor: 0x0e2230, accent: 0x22c55e, cost: 15 },
   { id: 'cyber-stadium', name: 'Cyber Stadium', bg: '#16061c', table: 0x6e32b8, floor: 0x220c30, accent: 0xff4fd8, cost: 25 },
   { id: 'rooftop-night', name: 'Rooftop Night', bg: '#090d16', table: 0x3e526e, floor: 0x141d2e, accent: 0xffe448, cost: 40 },
@@ -66,7 +66,7 @@ function makePaddle(faceCol, backCol, rimCol) {
   const g = new THREE.Group();
   const pivot = new THREE.Group();
   g.add(pivot);
-  const faceMat = new THREE.MeshPhysicalMaterial({ color: faceCol, emissive: faceCol, emissiveIntensity: .15, roughness: .35, clearcoat: .35 });
+  const faceMat = new THREE.MeshStandardMaterial({ color: faceCol, roughness: .72 });
   const backMat = new THREE.MeshStandardMaterial({ color: backCol, roughness: .42 });
   const rimMat = new THREE.MeshBasicMaterial({ color: rimCol, toneMapped: false });
 
@@ -96,6 +96,8 @@ export function createNeonPong(ctx) {
   key.position.set(3, 10, 5); scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
+  camera.userData.customFit = true;
+  let fittedAspect = 0;
   camera.position.set(0, 3.85, 7.15); camera.lookAt(0, .38, -.25);
 
   // Arena floor + tournament court barriers + stadium pillars
@@ -173,15 +175,18 @@ export function createNeonPong(ctx) {
 
   const keys2p = new Set();
   const onKey = e => {
-    if (e.type === 'keydown') keys2p.add(e.code);
+    if (e.type === 'keydown' && state !== 'paused' && !e.target?.closest?.('#modal')) keys2p.add(e.code);
     else keys2p.delete(e.code);
   };
+  const clearKeys = () => keys2p.clear();
   window.addEventListener('keydown', onKey);
   window.addEventListener('keyup', onKey);
+  window.addEventListener('blur', clearKeys);
 
   // Match & Physics state
   let mode = 'bot', difficulty = 'easy', bestOf = 3;
   let state = 'menu'; // menu | serve | playing | paused | over
+  let stateBeforePause = 'menu';
   let tutStep = 0, tutRally = 0; // Interactive tutorial progress (0..4)
   let p1Pts = 0, p2Pts = 0, p1Games = 0, p2Games = 0;
   let server = 1, lastHitter = 1, bounceCountOnSide = 0, bouncedOwnServe = false;
@@ -234,8 +239,8 @@ export function createNeonPong(ctx) {
 
   function currentServer() {
     const total = p1Pts + p2Pts;
-    if (p1Pts >= 10 && p2Pts >= 10) return (total % 2 === 0) ? 1 : 2;
-    return (Math.floor(total / 2) % 2 === 0) ? 1 : 2;
+    const switches = p1Pts >= 10 && p2Pts >= 10 ? total - 20 : Math.floor(total / 2);
+    return (p1Games + p2Games + switches) % 2 + 1;
   }
 
   function setupServe() {
@@ -398,6 +403,7 @@ export function createNeonPong(ctx) {
       mode = m;
       tutStep = 0; tutRally = 0;
       p1Pts = p2Pts = p1Games = p2Games = 0;
+      winner = matchScore = elapsed = shotsFired = 0;
       setupServe();
       if (mode === 'tutorial') {
         statusMsg = 'TUTORIAL 1/4: Move paddle & press SPACE or Click to SERVE!';
@@ -411,7 +417,7 @@ export function createNeonPong(ctx) {
       return;
     }
     if (e.target.closest('[data-menu]')) { state = 'menu'; statusMsg = ''; renderUI(); return; }
-    if (e.target.closest('[data-again]')) { p1Pts = p2Pts = p1Games = p2Games = 0; setupServe(); return; }
+    if (e.target.closest('[data-again]')) { restartMatch(); return; }
     if (e.target.closest('[data-submit]')) { ctx.gameOver(matchScore); return; }
   });
 
@@ -482,6 +488,14 @@ export function createNeonPong(ctx) {
   }
 
   function update(dt) {
+    const aspect = innerWidth / innerHeight;
+    if (fittedAspect !== aspect) {
+      fittedAspect = aspect;
+      camera.aspect = aspect;
+      camera.position.set(0, aspect < 1 ? 6.6 : 3.85, aspect < 1 ? 10.3 : 7.15);
+      camera.lookAt(0, .38, -.25);
+      camera.updateProjectionMatrix();
+    }
     if (state === 'menu' || state === 'over' || state === 'paused') return;
     dt = Math.min(dt, .05); elapsed += dt;
     updatePaddles(dt);
@@ -505,16 +519,29 @@ export function createNeonPong(ctx) {
       return;
     }
 
+    const p1Vx = (p1.position.x - p1PrevX) / Math.max(dt, .001);
+    const p1Vz = (p1.position.z - p1PrevZ) / Math.max(dt, .001);
+    const p2Vx = (p2.position.x - p2PrevX) / Math.max(dt, .001);
+    const p2Vz = (p2.position.z - p2PrevZ) / Math.max(dt, .001);
+    const steps = Math.max(1, Math.ceil(dt * 180));
+    for (let step = 0; step < steps && state === 'playing'; step++) {
+      simulateBall(dt / steps, p1Vx, p1Vz, p2Vx, p2Vz);
+    }
+    ball.position.set(bx, by, bz);
+    ballShadow.visible = Math.abs(bx) <= TW / 2 && Math.abs(bz) <= TD / 2;
+    ballShadow.position.set(bx, .012, bz);
+    ballShadow.scale.setScalar(clamp(1.28 - by * .28, .52, 1.28));
+    camera.position.x += (p1.position.x * .18 - camera.position.x) * Math.min(1, dt * 5);
+    camera.lookAt(0, .38, -.25);
+    fx.update(dt, camera);
+  }
+
+  function simulateBall(dt, p1Vx, p1Vz, p2Vx, p2Vz) {
     // Magnus spin forces + gravity
     vx += spinX * 1.35 * dt;
     vy += (GRAV - spinY * 2.2) * dt;
     bx += vx * dt; by += vy * dt; bz += vz * dt;
     ball.position.set(bx, by, bz);
-    ballShadow.visible = Math.abs(bx) <= TW / 2 && Math.abs(bz) <= TD / 2;
-    ballShadow.position.set(bx, .012, bz);
-    ballShadow.scale.setScalar(clamp(1.28 - by * 0.28, 0.52, 1.28));
-    camera.position.x += (p1.position.x * 0.18 - camera.position.x) * Math.min(1, dt * 5);
-    camera.lookAt(0, .38, -.25);
 
     // Net collision
     if (Math.abs(bz) < 0.14 && by < NET_H + BALL_R && Math.abs(bx) <= TW / 2 + .15) {
@@ -534,7 +561,7 @@ export function createNeonPong(ctx) {
     // Table bounce
     if (by <= BALL_R && Math.abs(bx) <= TW / 2 && Math.abs(bz) <= TD / 2 && vy < 0) {
       by = BALL_R;
-      vy = Math.max(3.4, Math.abs(vy) * .86);
+      vy = Math.abs(vy) * .86;
       vz += spinY * 0.45; // topspin kicks forward
       vx += spinX * 0.35;
       Audio.sfx('pongBounce', { vol: .35, pan: clamp(bx / (TW / 2), -1, 1) });
@@ -561,9 +588,7 @@ export function createNeonPong(ctx) {
 
     // Paddle 1 hit
     const prof = BOT_PROFILES[difficulty];
-    const p1Vx = (p1.position.x - p1PrevX) / Math.max(dt, .001);
-    const p1Vz = (p1.position.z - p1PrevZ) / Math.max(dt, .001);
-    if (vz > 0 && Math.abs(bz - p1.position.z) < .40 && Math.abs(bx - p1.position.x) < prof.hitRadius && by < 1.6 && by > -.2) {
+    if (lastHitter === 2 && bounceCountOnSide > 0 && vz > 0 && Math.abs(bz - p1.position.z) < .26 && Math.abs(bx - p1.position.x) < .38 + BALL_R && Math.abs(by - p1.position.y) < .48) {
       const smash = p1SmashCD > 0 || p1Vz < -1.8;
       const forwardBoost = clamp(-p1Vz * 0.22, -0.5, 1.4);
       const spd = (smash ? 9.2 : prof.ballSpeed) + forwardBoost + Math.min(2.2, rally * .12);
@@ -571,9 +596,9 @@ export function createNeonPong(ctx) {
       const paddleAngle = p1.userData.pivot.rotation.z;
       vz = -spd;
       vx = clamp(contactOffset * 4.6 + paddleAngle * 2.2 + p1Vx * 0.24, -5.2, 5.2);
-      vy = smash ? 2.5 : (p1Vz > 0.6 ? 4.1 : 3.6);
       spinX = clamp(p1Vx * 0.20, -2.5, 2.5);
       spinY = smash ? 2.2 : (p1Vz > 0.6 ? -0.6 : 0.8);
+      vy = returnLift(-2.65);
       lastHitter = 1; bounceCountOnSide = 0; bouncedOwnServe = true;
       p1Swing = 0.22; p1SwingSide = bx >= p1.position.x ? 1 : -1;
       shotsFired++; rally++;
@@ -592,16 +617,14 @@ export function createNeonPong(ctx) {
     }
 
     // Paddle 2 / Bot hit
-    const p2Vx = (p2.position.x - p2PrevX) / Math.max(dt, .001);
-    const p2Vz = (p2.position.z - p2PrevZ) / Math.max(dt, .001);
-    if (vz < 0 && Math.abs(bz - p2.position.z) < .40 && Math.abs(bx - p2.position.x) < prof.hitRadius && by < 1.6 && by > -.2) {
+    if (lastHitter === 1 && bounceCountOnSide > 0 && vz < 0 && Math.abs(bz - p2.position.z) < .26 && Math.abs(bx - p2.position.x) < (mode === '2p' ? .38 + BALL_R : prof.hitRadius) && Math.abs(by - p2.position.y) < .48) {
       const smash = mode === 'bot' ? (by > .58 && Math.random() < prof.smashProb) : (p2SmashCD > 0 || p2Vz > 1.8);
       const spd = (smash ? 8.8 : prof.ballSpeed * 0.96) + Math.min(2.2, rally * .12);
       vz = spd;
       vx = clamp((bx - p2.position.x) * 4.2 + p2Vx * 0.22, -5.0, 5.0);
-      vy = smash ? 2.5 : 3.6;
       spinX = mode === 'bot' || mode === 'tutorial' ? (Math.random() - .5) * prof.spinAmt : clamp(p2Vx * 0.18, -2.5, 2.5);
       spinY = smash ? 1.9 : 0.7;
+      vy = returnLift(2.65);
       lastHitter = 2; bounceCountOnSide = 0; bouncedOwnServe = true;
       p2Swing = 0.22; p2SwingSide = bx >= p2.position.x ? 1 : -1;
       rally++;
@@ -621,22 +644,33 @@ export function createNeonPong(ctx) {
       return;
     }
 
-    fx.update(dt, camera);
+  }
+
+  function returnLift(targetZ) {
+    const flight = (targetZ - bz) / vz;
+    return (BALL_R - by) / flight - .5 * (GRAV - spinY * 2.2) * flight;
+  }
+
+  function restartMatch() {
+    p1Pts = p2Pts = p1Games = p2Games = winner = matchScore = elapsed = shotsFired = 0;
+    tutStep = tutRally = 0;
+    clearKeys();
+    setupServe();
   }
 
   return {
     id, title: '3D PING PONG', scene, camera,
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); state = 'menu'; p1Pts = p2Pts = p1Games = p2Games = 0; renderUI(); },
     update, render() {},
-    pause() { if (state === 'playing' || state === 'serve') state = 'paused'; },
-    resume() { if (state === 'paused') state = 'playing'; },
-    restart() { p1Pts = p2Pts = p1Games = p2Games = 0; setupServe(); },
-    dispose() { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); ui.remove(); fx.dispose(); disposeTree(scene); },
+    pause() { clearKeys(); if (state === 'playing' || state === 'serve') { stateBeforePause = state; state = 'paused'; } },
+    resume() { if (state === 'paused') state = stateBeforePause; },
+    restart: restartMatch,
+    dispose() { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', clearKeys); ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       return {
         id, score: winner === 1 ? matchScore : (p1Games * 400 + p1Pts * 40), lives: 1, level: 1,
         state, mode, difficulty, bestOf, server, p1Pts, p2Pts, p1Games, p2Games, winner,
-        shotsFired, rally, spinX, spinY, bullets: 0, player: p1.position.toArray(), elapsed,
+        shotsFired, rally, spinX, spinY, bounces: bounceCountOnSide, ball: [bx, by, bz], bullets: 0, player: p1.position.toArray(), elapsed,
       };
     },
   };

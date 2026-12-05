@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { Input } from '../core/input.js';
+import { Input, isTouch } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
@@ -276,6 +277,7 @@ export function createApexGP(ctx) {
   Promise.all(VEHICLES.map(v => loadModel(v.model))).catch(() => {});
 
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 220);
+  camera.userData.customFit = true;
 
   const trackGroup = new THREE.Group();
   scene.add(trackGroup);
@@ -283,19 +285,17 @@ export function createApexGP(ctx) {
   // Detailed 3D F1/GT Cockpit overlay attached to camera in cockpit view
   const cockpitGroup = new THREE.Group();
   const dash = new THREE.Mesh(
-    new THREE.BoxGeometry(1.36, 0.26, 0.46),
+    new RoundedBoxGeometry(1.56, .28, .52, 3, .10),
     new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.38, metalness: 0.55 })
   );
   dash.position.set(0, -0.44, -0.78);
   cockpitGroup.add(dash);
 
-  const noseGeo = new THREE.CylinderGeometry(0.12, 0.28, 0.9, 12);
-  noseGeo.rotateX(-Math.PI / 2);
   const noseTip = new THREE.Mesh(
-    noseGeo,
+    new RoundedBoxGeometry(1.32, .16, .87, 3, .07),
     new THREE.MeshPhysicalMaterial({ color: 0x3ff6ff, metalness: 0.65, roughness: 0.2, clearcoat: 1 })
   );
-  noseTip.position.set(0, -0.44, -1.35);
+  noseTip.position.set(0, -.51, -1.26);
   cockpitGroup.add(noseTip);
 
   const wheelPivot = new THREE.Group();
@@ -382,6 +382,7 @@ export function createApexGP(ctx) {
   function startRace(instant = false) {
     buildTrack();
     for (const c of cars) scene.remove(c.rig.group);
+    cockpitGroup.visible = false;
     if (driverAvatar) { scene.remove(driverAvatar.root); driverAvatar = null; }
     cars = [];
     lapTime = 0;
@@ -431,7 +432,7 @@ export function createApexGP(ctx) {
       state = 'boarding';
       const pCar = cars[0];
       loadCustomAvatar(Save.settings.avatar).then(av => {
-        if (state !== 'boarding') return;
+        if (state !== 'boarding' || cars[0] !== pCar) return;
         driverAvatar = av;
         av.root.position.set(pCar.mesh.position.x - nx * 2.1, 0, pCar.mesh.position.z - nz * 2.1);
         av.root.rotation.y = startAngle + Math.PI * 0.5;
@@ -568,15 +569,21 @@ export function createApexGP(ctx) {
       if (p) {
         const nx = Math.cos(p.angle), nz = -Math.sin(p.angle);
         const fxDir = -Math.sin(p.angle), fzDir = -Math.cos(p.angle);
-        const t = clamp(boardingTime / 1.25, 0, 1);
+        const approach = clamp(boardingTime / .68, 0, 1);
+        const seating = THREE.MathUtils.smoothstep(boardingTime, .68, 1.30);
         if (driverAvatar) {
           driverAvatar.animator.update(dt);
+          const side = THREE.MathUtils.lerp(-2.1, -1.02, approach) * (1 - seating);
           driverAvatar.root.position.set(
-            p.mesh.position.x - nx * 2.1 * (1 - t),
-            0,
-            p.mesh.position.z - nz * 2.1 * (1 - t)
+            p.mesh.position.x + nx * side - fxDir * .23 * seating,
+            -.35 * seating,
+            p.mesh.position.z + nz * side - fzDir * .23 * seating
           );
-          if (t > 0.92) driverAvatar.root.visible = false;
+          if (boardingTime >= .68) {
+            driverAvatar.root.rotation.y = p.angle + Math.PI * (.5 + .5 * seating);
+            driverAvatar.animator.play('Sit', { fade: .22, once: true });
+          }
+          driverAvatar.root.visible = seating < .85;
         }
         camera.position.set(
           p.mesh.position.x - nx * 4.2 - fxDir * 2.6,
@@ -607,9 +614,9 @@ export function createApexGP(ctx) {
       let throttle = 0, steerIn = 0, boosting = false;
       if (c.isPlayer) {
         const a = Input.axis();
-        throttle = a.y;
+        throttle = isTouch() && Input.down('fire') && a.y > -.15 ? 1 : a.y;
         steerIn = -a.x;
-        if ((Input.down('fire') || Input.pointer.down) && c.boost > 0.05) {
+        if ((isTouch() ? Input.down('alt') : Input.down('fire') || Input.pointer.down) && c.boost > 0.05) {
           boosting = true;
           c.boost = Math.max(0, c.boost - dt * 0.45);
           shotsFired++;
@@ -749,7 +756,8 @@ export function createApexGP(ctx) {
     const px = p.mesh.position.x, pz = p.mesh.position.z;
     const fxDir = -Math.sin(p.angle), fzDir = -Math.cos(p.angle);
     const targetFov = 62 + clamp(p.speed / p.spec.maxSpd, 0, 1.3) * 7;
-    camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 6);
+    const portraitFov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(targetFov / 2)) * .95 / camera.aspect));
+    camera.fov = THREE.MathUtils.lerp(camera.fov, clamp(portraitFov, targetFov, 98), dt * 6);
     camera.updateProjectionMatrix();
 
     if (camMode === 'cockpit') {
@@ -786,7 +794,7 @@ export function createApexGP(ctx) {
     pause() { paused = true; ui.style.display = 'none'; },
     resume() { paused = false; ui.style.display = 'block'; },
     restart() { startRace(); },
-    dispose() { ui.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { state = 'disposed'; ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       const p = cars[0];
       return {
@@ -798,6 +806,8 @@ export function createApexGP(ctx) {
         circuit: CIRCUITS[circuitIdx].id,
         vehicle: VEHICLES[vehicleIdx].id,
         camMode,
+        state, rigLoaded: !!p?.rig.bodyGroup, boardingAvatar: !!driverAvatar,
+        speed: p?.speed ?? 0, steering: p?.steer ?? 0,
         shotsFired,
         player: p ? [p.mesh.position.x, p.mesh.position.y, p.mesh.position.z] : [0, 0, 0],
         elapsed,

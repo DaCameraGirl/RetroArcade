@@ -83,7 +83,7 @@ export function buildCabinet(game, { trim = null } = {}) {
   const art = sideArtTexture(game);
   art.repeat.set(1 / 0.88, 1 / 1.86); art.offset.set(0.42 / 0.88, 0);
   const artMat = new THREE.MeshStandardMaterial({ map: art, roughness: 0.45, metalness: 0.05, emissive: 0xffffff, emissiveMap: art, emissiveIntensity: 0.08 });
-  const edgeMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.6, roughness: 0.4 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: accent.clone().multiplyScalar(.58), roughness: .43, metalness: .24 });
   for (const sx of [-1, 1]) {
     const side = new THREE.Mesh(sideGeo, [artMat, edgeMat]);
     side.rotation.y = -Math.PI / 2; // shape x (our z) maps onto world z
@@ -167,7 +167,7 @@ export function buildCabinet(game, { trim = null } = {}) {
 
   // Marquee: lit sign box.
   const marqTex = marqueeTexture(game);
-  const marqMat = new THREE.MeshBasicMaterial({ map: marqTex, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false });
+  const marqMat = new THREE.MeshBasicMaterial({ map: marqTex, toneMapped: false });
   const marq = planeBetween(P.marqBot, P.marqTop, inner, marqMat, 0.002); group.add(marq);
   const marqTopPiece = planeBetween(P.screenTop, P.marqBot, inner, S.black); group.add(marqTopPiece);
   const cap = planeBetween(P.marqTop, P.capFront, inner, S.black); group.add(cap);
@@ -176,10 +176,7 @@ export function buildCabinet(game, { trim = null } = {}) {
   const back = new THREE.Mesh(new THREE.BoxGeometry(inner, P.backTop[1], 0.02), S.laminate);
   back.position.set(0, P.backTop[1] / 2, P.backBot[0] + 0.01); group.add(back);
   // Marquee glow and screen spill on the carpet (cheap fake lighting, all presets).
-  const marqGlow = glowSprite(game.a, 1.3, 0.35); marqGlow.position.set(0, 1.7, 0.4); group.add(marqGlow);
-  const spillMat = new THREE.MeshBasicMaterial({ map: marqGlow.material.map, color: new THREE.Color(game.a), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
-  const spill = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.4), spillMat);
-  spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.012, 0.75); group.add(spill);
+  const marqGlow = glowSprite(game.a, .72, .08); marqGlow.position.set(0, 1.7, .30); group.add(marqGlow);
 
   // Screen pose helpers for camera transitions.
   const screenNormal = new THREE.Vector3(0, 0, 1).applyEuler(screen.rotation);

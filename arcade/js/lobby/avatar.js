@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { model, Animator } from '../core/assets.js';
+import { model, Animator, canvasTexture } from '../core/assets.js';
 
 export const AVATAR_OPTIONS = {
   genders: ['female', 'male'],
@@ -252,6 +252,51 @@ function attachBodyAccessories(root, cfg) {
   }
 }
 
+const eyeUvGeometry = new WeakMap();
+
+function finishMaleEyes(mesh, material, eyeColor) {
+  // Both male rigs share the same eye geometry. Its material also covers
+  // the shoes, so give those vertices a separate sample of the texture.
+  let geometry = eyeUvGeometry.get(mesh.geometry);
+  if (!geometry) {
+    const original = mesh.geometry;
+    geometry = original.clone();
+    const position = geometry.getAttribute('position');
+    const uv = new Float32Array(position.count * 2);
+    for (let i = 0; i < position.count; i++) {
+      const z = position.getZ(i);
+      if (z < .04) {
+        uv[i * 2] = uv[i * 2 + 1] = .02;
+      } else {
+        const x = position.getX(i);
+        const center = Math.sign(x) * .001078;
+        uv[i * 2] = .5 + (x - center) * 900;
+        uv[i * 2 + 1] = .5 + (z - .044672) * 900;
+      }
+    }
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    eyeUvGeometry.set(original, geometry);
+  }
+  mesh.geometry = geometry;
+  material.map = canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#e6d9c9';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#201d1a';
+    g.fillRect(0, h - 12, 12, 12);
+    const iris = g.createRadialGradient(64, 64, 5, 64, 64, 21);
+    iris.addColorStop(0, eyeColor);
+    iris.addColorStop(.72, eyeColor);
+    iris.addColorStop(1, '#292725');
+    g.fillStyle = iris;
+    g.beginPath(); g.arc(64, 64, 21, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#101014';
+    g.beginPath(); g.arc(64, 64, 9, 0, Math.PI * 2); g.fill();
+  });
+  material.color.set(0xffffff);
+  material.metalness = 0;
+  material.roughness = .52;
+}
+
 export async function loadCustomAvatar(raw = {}) {
   const cfg = {
     gender: raw.gender === 'male' ? 'male' : 'female',
@@ -280,17 +325,23 @@ export async function loadCustomAvatar(raw = {}) {
     for (const m of mats) {
       m.roughness = Math.max(0.42, m.roughness ?? 0.6);
       const n = (m.name || '').toLowerCase();
-      if (n === 'skin') m.color.set(cfg.skinColor);
+      if (n === 'skin') {
+        m.color.set(cfg.skinColor);
+        m.metalness = 0;
+        m.roughness = .79;
+      }
       else if (n === 'hair') m.color.set(cfg.hairColor);
-      else if (n === 'eyes') m.color.set(cfg.eyeColor);
+      else if (n === 'eyes') finishMaleEyes(o, m, cfg.eyeColor);
       else if (n === 'shirt') {
         m.color.set(cfg.clothingColor);
         if (cfg.outfit === 'cyber') { m.emissive?.set(cfg.clothingColor); m.emissiveIntensity = 0.28; }
       }
       else if (n === 'pants') m.color.set(cfg.pantsColor);
       else if (n === 'shoes') m.color.set(cfg.shoesColor);
-      else if (cfg.gender === 'female') {
-        m.color.set('#ffffff').lerp(new THREE.Color(cfg.clothingColor), 0.24);
+      else if (cfg.gender === 'female' && m.map) {
+        m.color.set('#ffffff').lerp(new THREE.Color(cfg.clothingColor), .12);
+        m.metalness = 0;
+        m.roughness = .75;
       }
     }
   });

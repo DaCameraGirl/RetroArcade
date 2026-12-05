@@ -106,6 +106,19 @@ body.touch .touch-only { display:block; }
 .seg { display:flex; gap:4px; flex-wrap:wrap; }
 .seg button { font-family:'Pixel',monospace; font-size:9px; padding:8px 9px; background:#1d0838; color:#ccc; border:1px solid #5a3a8a; }
 .seg button.on { background:var(--pink); color:#fff; border-color:#fff; }
+.modal-box:has(.settings-controls) { width:min(660px,100%); min-width:0; overflow-x:hidden; scrollbar-gutter:stable; }
+.settings-controls .row { display:grid; grid-template-columns:minmax(8rem, .8fr) minmax(0, 1.2fr); }
+.settings-controls .row input[type=range] { width:100%; min-width:0; max-width:none; }
+.settings-controls .row > .mbtn { justify-self:start; }
+.settings-controls button { min-height:44px; }
+.rhythm-pads:not([hidden]) { position:fixed; z-index:29; left:50%; transform:translateX(-50%); bottom:calc(68px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:min(360px,calc(100% - 24px)); }
+.rhythm-pads button { min-height:48px; border:2px solid var(--lane); border-radius:8px; color:var(--lane); background:#171422; font:700 18px system-ui; touch-action:none; }
+.rhythm-pads button:active { background:var(--lane); color:#171422; }
+body:has(.rhythm-pads:not([hidden])) #touch { display:none; }
+@media (max-width:480px) {
+  .settings-controls .row { grid-template-columns:minmax(0,1fr); gap:4px; margin:12px 0; }
+  .settings-controls .seg button { flex:1 0 auto; }
+}
 table.board { width:100%; border-collapse:collapse; font-size:20px; }
 table.board td { padding:3px 6px; border-bottom:1px dashed #3a2a5a; }
 table.board td:last-child { text-align:right; color:var(--yellow); }
