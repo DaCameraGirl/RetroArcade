@@ -3,9 +3,35 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
-import { pbr, disposeTree } from '../core/assets.js';
+import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
+
+function makeShuffleboardTexture() {
+  return canvasTexture(256, 1024, (g, w, h) => {
+    g.fillStyle = '#9c6633';
+    g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 24) {
+      g.fillStyle = (x / 24) % 2 === 0 ? 'rgba(255,235,195,0.08)' : 'rgba(60,30,10,0.08)';
+      g.fillRect(x, 0, 24, h);
+    }
+    // Painted scoring zones (top = 3, mid = 2, lower = 1, foul line)
+    g.strokeStyle = '#fef08a';
+    g.lineWidth = 6;
+    for (const [yFrac, lbl] of [[0.08, '3'], [0.20, '2'], [0.34, '1']]) {
+      const y = h * yFrac;
+      g.beginPath(); g.moveTo(10, y); g.lineTo(w - 10, y); g.stroke();
+      g.fillStyle = 'rgba(255,248,210,0.85)';
+      g.font = 'bold 42px Georgia, serif';
+      g.textAlign = 'center';
+      g.fillText(lbl, w / 2, y - 16);
+    }
+    g.strokeStyle = '#38bdf8';
+    g.setLineDash([14, 10]);
+    g.beginPath(); g.moveTo(10, h * 0.72); g.lineTo(w - 10, h * 0.72); g.stroke();
+    g.setLineDash([]);
+  });
+}
 
 export function createNeonShuffleboard(ctx) {
   const id = 'neon-shuffleboard';
@@ -19,8 +45,20 @@ export function createNeonShuffleboard(ctx) {
   camera.lookAt(0, .2, -2.5);
 
   const W = 2.2, D = 11.2, PR = .18;
-  const board = new THREE.Mesh(new THREE.BoxGeometry(W, .18, D), pbr('wood', { color: 0x8b5a2b, repeat: 4 }));
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(W, .18, D),
+    new THREE.MeshPhysicalMaterial({ map: makeShuffleboardTexture(), roughness: .22, clearcoat: .85 })
+  );
   board.position.set(0, -.09, 0); scene.add(board);
+
+  // Oak gutter cradle & overhead table lamp
+  const cradleMat = pbr('wood', { color: 0x3b1f12, repeat: 2 });
+  for (const sx of [-1.42, 1.42]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(.22, .34, D + .9), cradleMat);
+    rail.position.set(sx, -.08, 0); scene.add(rail);
+  }
+  const lampBar = new THREE.Mesh(new THREE.BoxGeometry(2.6, .12, 8.2), new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: .75, roughness: .25 }));
+  lampBar.position.set(0, 2.75, -1.5); scene.add(lampBar);
 
   // Salt/sand wax shimmer on the board
   const saltGeo = new THREE.BufferGeometry();
@@ -46,10 +84,14 @@ export function createNeonShuffleboard(ctx) {
 
   function makePuck(owner) {
     const col = owner === 1 ? 0x3ff6ff : 0xff4fd8;
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, .1, 18), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35, metalness: .6, roughness: .2 }));
-    m.position.set(aimX, .05, 4.4);
-    scene.add(m);
-    return { mesh: m, owner, x: aimX, z: 4.4, vx: 0, vz: 0, active: true };
+    const grp = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, .08, 22), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: .88, roughness: .18 }));
+    base.position.y = .04; grp.add(base);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(PR * .76, PR * .76, .04, 22), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35, roughness: .25 }));
+    cap.position.y = .09; grp.add(cap);
+    grp.position.set(aimX, 0, 4.4);
+    scene.add(grp);
+    return { mesh: grp, owner, x: aimX, z: 4.4, vx: 0, vz: 0, active: true };
   }
 
   function moving() { return pucks.some(p => p.active && (Math.abs(p.vx) > .04 || Math.abs(p.vz) > .04)); }

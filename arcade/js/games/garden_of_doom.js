@@ -213,14 +213,28 @@ export function createGardenOfDoom(ctx) {
     const m = new THREE.Mesh(sunGeo, sunMat);
     m.position.set(x, fromSky ? 4.8 : .95, z);
     scene.add(m);
-    sunOrbs.push({ mesh: m, targetY: .42, life: 9.0, amount });
+    let marker = null;
+    if (fromSky) {
+      marker = new THREE.Group();
+      marker.position.set(x, 0.05, z);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.28, .42, 20), new THREE.MeshBasicMaterial({ color: 0xffe448, side: THREE.DoubleSide, transparent: true, opacity: .85 }));
+      ring.rotation.x = -Math.PI / 2;
+      marker.add(ring);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .34, 4.5, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe448, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }));
+      beam.position.y = 2.25;
+      marker.add(beam);
+      scene.add(marker);
+    }
+    sunOrbs.push({ mesh: m, marker, targetY: .42, life: 9.0, amount });
   }
 
   function collectSunOrb(index) {
     const o = sunOrbs[index];
     if (!o) return;
     sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xffe448, 8);
-    scene.remove(o.mesh); sunOrbs.splice(index, 1);
+    scene.remove(o.mesh);
+    if (o.marker) scene.remove(o.marker);
+    sunOrbs.splice(index, 1);
     if (tutorialActive && tutStep === 0) advanceTutorial(1);
     hud();
   }
@@ -379,7 +393,7 @@ export function createGardenOfDoom(ctx) {
     for (const p of plants) scene.remove(p.mesh); plants = [];
     for (const e of enemies) scene.remove(e.mesh); enemies = [];
     for (const s of shots) scene.remove(s.mesh); shots = [];
-    for (const o of sunOrbs) scene.remove(o.mesh); sunOrbs = [];
+    for (const o of sunOrbs) { scene.remove(o.mesh); if (o.marker) scene.remove(o.marker); } sunOrbs = [];
     for (const m of mowers) scene.remove(m.mesh); mowers = [];
     for (const ob of obstacles) scene.remove(ob.mesh); obstacles = [];
     for (const pc of poisonClouds) scene.remove(pc.mesh); poisonClouds = [];
@@ -577,9 +591,11 @@ export function createGardenOfDoom(ctx) {
     for (let i = sunOrbs.length - 1; i >= 0; i--) {
       const o = sunOrbs[i]; o.life -= dt;
       if (o.mesh.position.y > o.targetY) o.mesh.position.y -= dt * 2.2;
+      else if (o.marker) { scene.remove(o.marker); o.marker = null; }
+      if (o.marker) o.marker.children[0].scale.setScalar(1 + Math.sin(elapsed * 8) * 0.12);
       o.mesh.rotation.y += dt * 2;
       if (o.life < 7.8 && o.mesh.position.distanceTo(cursor.position) < 1.8) { collectSunOrb(i); continue; }
-      if (o.life <= 0) { scene.remove(o.mesh); sunOrbs.splice(i, 1); }
+      if (o.life <= 0) { scene.remove(o.mesh); if (o.marker) scene.remove(o.marker); sunOrbs.splice(i, 1); }
     }
 
     if (!tutorialActive && spawnTimer <= 0 && spawnedCount < totalWave) {

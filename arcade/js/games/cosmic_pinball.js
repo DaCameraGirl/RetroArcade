@@ -165,7 +165,7 @@ export function createCosmicPinball(ctx) {
   const fx = new Fx(scene, ctx.renderer.preset.particles, 260);
   let bx = 2.06, bz = 3.05, vx = 0, vz = 0;
   let inPlunger = true, plungerCharge = 0, chargingPlunger = false;
-  let score = 0, lives = 3, shotsFired = 0, bumperHits = 0, paused = false, over = false, elapsed = 0;
+  let score = 0, stage = 1, lives = 3, shotsFired = 0, bumperHits = 0, paused = false, over = false, elapsed = 0;
   let ballSaveTimer = 0;
   let prevAngL = -0.42, prevAngR = 0.42;
 
@@ -204,6 +204,7 @@ export function createCosmicPinball(ctx) {
 
   function reset() {
     score = 0;
+    stage = 1;
     lives = 3;
     shotsFired = 0;
     bumperHits = 0;
@@ -354,7 +355,7 @@ export function createCosmicPinball(ctx) {
           bz = bmp.z + nz * (BR + bmp.r + 0.02);
           vx = nx * 8.4;
           vz = nz * 8.4;
-          score += bmp.pts;
+          score += bmp.pts * stage;
           bumperHits++;
           if (bumperHits >= 10) ctx.achieve(`${id}:multiball`);
           bmp.flash = 0.18;
@@ -386,7 +387,8 @@ export function createCosmicPinball(ctx) {
         score += 150;
         Audio.sfx('coin');
         if (rollovers.every(x => x.lit)) {
-          score += 1000;
+          stage++;
+          score += 1000 * stage;
           Audio.sfx('cheer');
           fx.burst(ballMesh.position, 0xffe448, 16);
           for (const x of rollovers) { x.lit = false; x.mesh.material.color.setHex(0x334155); }
@@ -404,7 +406,8 @@ export function createCosmicPinball(ctx) {
         Audio.sfx('hit');
         fx.burst(ballMesh.position, 0x39ff9a, 10);
         if (dropTargets.every(x => !x.up)) {
-          score += 1000;
+          stage++;
+          score += 1000 * stage;
           Audio.sfx('cheer');
           for (const x of dropTargets) { x.up = true; x.mesh.visible = true; }
         }
@@ -430,7 +433,7 @@ export function createCosmicPinball(ctx) {
 
     ballMesh.position.set(bx, BR, bz);
     fx.update(dt, camera);
-    ctx.hud({ score, lives, level: `BUMPERS ${bumperHits}` });
+    ctx.hud({ score, lives, level: `STAGE ${stage} (${stage}x) · BUMPERS ${bumperHits}` });
   }
 
   return {
@@ -445,7 +448,7 @@ export function createCosmicPinball(ctx) {
     resume() { paused = false; ui.style.display = 'block'; },
     restart() { reset(); },
     dispose() { ui.remove(); fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives, level: 1, shotsFired, bullets: 0, player: [bx, BR, bz], elapsed }; },
+    qa() { return { id, score, lives, level: stage, shotsFired, bullets: 0, player: [bx, BR, bz], elapsed }; },
     qaLaunch(pwr = 0.85) { firePlunger(pwr); },
   };
 }

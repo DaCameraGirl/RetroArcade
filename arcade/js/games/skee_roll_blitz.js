@@ -167,7 +167,7 @@ export function createSkeeRollBlitz(ctx) {
   let aimX = 0, aimYaw = 0, power = 0.78, charging = false, chargeDir = 1;
   let state = 'aim'; // 'aim' | 'roll' | 'ramp' | 'air' | 'over'
   let bx = 0, by = BALL_R, bz = 3.85, vx = 0, vy = 0, vz = 0;
-  let score = 0, ballsLeft = 9, shotsFired = 0, paused = false, elapsed = 0, lastHit = '';
+  let score = 0, round = 1, ballsLeft = 9, shotsFired = 0, paused = false, elapsed = 0, lastHit = '';
   let camPos = camRestPos.clone(), camLook = camRestLook.clone();
 
   function renderBar() {
@@ -196,6 +196,7 @@ export function createSkeeRollBlitz(ctx) {
 
   function reset() {
     score = 0;
+    round = 1;
     ballsLeft = 9;
     shotsFired = 0;
     aimX = 0;
@@ -206,7 +207,7 @@ export function createSkeeRollBlitz(ctx) {
     paused = false;
     elapsed = 0;
     resetBall();
-    ctx.hud({ score, lives: ballsLeft, level: '9 BALLS' });
+    ctx.hud({ score, lives: ballsLeft, level: 'ROUND 1 · 9 BALLS' });
   }
 
   function launchBall(pwrOverride = power) {
@@ -224,18 +225,27 @@ export function createSkeeRollBlitz(ctx) {
   }
 
   function awardPocket(pts, col, label) {
-    score += pts;
-    lastHit = label;
+    const gained = pts * round;
+    score += gained;
+    lastHit = round > 1 ? `+${gained} (${round}x!)` : label;
     if (pts >= 1000) ctx.achieve(`${id}:bullseye`);
     fx.burst(ball.position, col, 18);
     Audio.sfx(pts >= 400 ? 'cheer' : 'hit');
     ballsLeft--;
-    renderBar();
     if (ballsLeft <= 0) {
-      state = 'over';
-      ctx.gameOver(score);
-      return;
+      if (round < 3 && score >= round * 1800) {
+        round++;
+        ballsLeft = 6;
+        lastHit = `ROUND ${round} · ${round}x BONUS!`;
+        Audio.sfx('power');
+      } else {
+        renderBar();
+        state = 'over';
+        ctx.gameOver(score);
+        return;
+      }
     }
+    renderBar();
     resetBall();
   }
 
@@ -356,7 +366,7 @@ export function createSkeeRollBlitz(ctx) {
     camera.lookAt(camLook);
 
     fx.update(dt, camera);
-    ctx.hud({ score, lives: ballsLeft, level: `BALLS LEFT: ${ballsLeft}` });
+    ctx.hud({ score, lives: ballsLeft, level: `R${round} (${round}x) · BALLS: ${ballsLeft}` });
   }
 
   return {
@@ -371,7 +381,7 @@ export function createSkeeRollBlitz(ctx) {
     resume() { paused = false; ui.style.display = 'block'; },
     restart() { reset(); },
     dispose() { ui.remove(); fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives: ballsLeft, level: 1, shotsFired, bullets: 0, player: [bx, by, bz], elapsed }; },
+    qa() { return { id, score, lives: ballsLeft, level: round, shotsFired, bullets: 0, player: [bx, by, bz], elapsed }; },
     qaRoll(pwr = 0.78) { launchBall(pwr); },
   };
 }

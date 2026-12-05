@@ -381,9 +381,9 @@ export const UI = {
       <p class="center muted">Jump directly to any entertainment wing</p>
       ${wings.map(w => `<div class="prize"><div><b>${w.name}</b><span>${w.desc}</span></div>
         <button class="mbtn primary" data-tp="${w.id}">GO</button></div>`).join('')}
-      <h3>PLAY A CABINET</h3>
-      <p class="center muted">Choose any of the ${GAMES.length} games directly.</p>
-      <div class="cabinet-directory">${GAMES.map(g => `<button class="mbtn" data-cabinet="${g.id}">${g.title}</button>`).join('')}</div>
+      <h3>PLAY A CABINET · CAMPAIGN</h3>
+      <p class="center muted">Story Campaign: <b>${GAMES.filter(g => Save.hi(g.id) > 0).length}/${GAMES.length} Chapters Cleared</b> — Clear all ${GAMES.length} cabinets to reclaim the Neon Nights Grid.</p>
+      <div class="cabinet-directory">${GAMES.map((g, idx) => `<button class="mbtn" data-cabinet="${g.id}">Ch.${idx + 1} · ${g.title}${Save.hi(g.id) > 0 ? ' ✓' : ''}</button>`).join('')}</div>
       <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
       const cabinet = e.target.closest('[data-cabinet]')?.dataset.cabinet;

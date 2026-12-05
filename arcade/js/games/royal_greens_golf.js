@@ -212,12 +212,30 @@ export function createRoyalGreensGolf(ctx) {
       green.position.set(curHole.cup[0], 0.02, curHole.cup[1]);
       courseGroup.add(green);
 
-      // Tee-box markers
+      // Tee-box markers + parked 3D Golf Cart
       for (const sx of [-1.4, 1.4]) {
         const teeMk = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe448, roughness: 0.3 }));
         teeMk.position.set(curHole.tee[0] + sx, 0.12, curHole.tee[1]);
         courseGroup.add(teeMk);
       }
+      const cart = new THREE.Group();
+      cart.position.set(curHole.tee[0] - 4.2, 0, curHole.tee[1] + 1.2);
+      cart.rotation.y = 0.35;
+      const cBody = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 2.2), new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.25, clearcoat: 0.8 }));
+      cBody.position.y = 0.55; cart.add(cBody);
+      const cRoof = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.08, 1.85), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+      cRoof.position.set(0, 1.82, -0.05); cart.add(cRoof);
+      for (const [px, pz] of [[-0.58, 0.72], [0.58, 0.72], [-0.58, -0.82], [0.58, -0.82]]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.05, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
+        post.position.set(px, 1.32, pz); cart.add(post);
+      }
+      for (const [wx, wz] of [[-0.68, 0.72], [0.68, 0.72], [-0.68, -0.75], [0.68, -0.75]]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
+        w.rotation.z = Math.PI / 2; w.position.set(wx, 0.24, wz); cart.add(w);
+      }
+      const bag = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.75, 10), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 }));
+      bag.position.set(0.22, 0.95, -0.95); bag.rotation.x = -0.25; cart.add(bag);
+      courseGroup.add(cart);
 
       // Bunkers with rippled sand texture & grass lip
       for (const [bx, bz, br] of curHole.bunkers) {

@@ -3,7 +3,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
-import { model, pbr, disposeTree, Animator } from '../core/assets.js';
+import { model, pbr, canvasTexture, disposeTree, Animator } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -25,6 +25,33 @@ function botVoice(line, pitch = 0.65) {
   } catch {}
 }
 
+const AI_LOGOS = [
+  { code: 'CL', sym: '✳', bg: '#ea580c', fg: '#fff7ed' },
+  { code: 'GPT', sym: '✺', bg: '#059669', fg: '#ecfdf5' },
+  { code: 'GEM', sym: '✦', bg: '#2563eb', fg: '#eff6ff' },
+  { code: 'GRK', sym: '⊘', bg: '#1e293b', fg: '#f8fafc' },
+  { code: 'LL', sym: '∞', bg: '#7c3aed', fg: '#f5f3ff' },
+];
+let aiLogoIdx = 0;
+
+function makeAiBadgeTex(kind) {
+  const ai = AI_LOGOS[(aiLogoIdx++) % AI_LOGOS.length];
+  return canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = kind === 'bomb' ? '#dc2626' : kind === 'gold' ? '#ca8a04' : ai.bg;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 6;
+    g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = kind === 'bomb' || kind === 'gold' ? '#ffffff' : ai.fg;
+    g.font = 'bold 46px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(kind === 'bomb' ? '⚠' : kind === 'gold' ? '★' : ai.sym, w / 2, h * 0.36);
+    g.font = 'bold 28px monospace';
+    g.fillText(kind === 'bomb' ? 'BUG' : kind === 'gold' ? 'VIP' : ai.code, w / 2, h * 0.74);
+  });
+}
+
 function buildBotVisual(kind) {
   const g = new THREE.Group();
   const color = kind === 'gold' ? 0xffe048 : kind === 'bomb' ? 0xff3b52 : kind === 'boss' ? 0xc84bff : 0x48d8ff;
@@ -32,6 +59,8 @@ function buildBotVisual(kind) {
   const r = kind === 'boss' ? .52 : .35;
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(r * .85, r, r * 1.3, 12), bodyMat);
   torso.position.y = r * .65; g.add(torso);
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.15, r * 1.15), new THREE.MeshBasicMaterial({ map: makeAiBadgeTex(kind) }));
+  badge.position.set(0, r * .7, r * .92); g.add(badge);
   const head = new THREE.Group(); head.position.y = r * 1.65; g.add(head);
   head.add(new THREE.Mesh(new THREE.BoxGeometry(r * 1.2, r * .9, r * 1.0), bodyMat));
   for (const sx of [-1, 1]) {

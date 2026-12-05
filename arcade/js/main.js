@@ -131,6 +131,8 @@ function enterCabinet(cabinet) {
     Audio.playMusic(cabinet.game.music);
     renderer.crt = Save.settings.crt; switchHud();
     updateControlsCard(cabinet.game); toggleControlsCard(false);
+    const chNum = GAMES.indexOf(cabinet.game) + 1;
+    if (chNum > 0) UI.toast(`CHAPTER ${chNum}/${GAMES.length}`, `${cabinet.game.title} — ${cabinet.game.tag}`);
     if (!trackedCabinets.has(cabinet.game.id)) {
       trackedCabinets.add(cabinet.game.id);
       try { window.pulse?.track?.('play:' + cabinet.game.id); } catch {}
