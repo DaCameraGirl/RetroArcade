@@ -94,8 +94,8 @@ function levelBlueprint(lv) {
   const baseX = 1.3 + ((lv * 7) % 11) * .16;
 
   if (arch === 0) {
-    // Classic Tower + Side Guard
-    const floors = 1 + Math.min(3, Math.floor((lv + 2) / 6));
+    // Classic Multi-Story Tower + Side Guard Bunker
+    const floors = 2 + Math.min(2, Math.floor((lv + 1) / 6));
     for (let f = 0; f < floors; f++) {
       const y0 = f * 1.15;
       blocks.push({ x: baseX - .65, y: y0 + .45, w: .24, h: .9, mat: f === 0 ? matB : matA });
@@ -103,10 +103,10 @@ function levelBlueprint(lv) {
       blocks.push({ x: baseX, y: y0 + 1.0, w: 1.6, h: .2, mat: matA });
       targets.push({ x: baseX, y: y0 + .32, boss: lv % 5 === 0 && f === floors - 1 });
     }
-    if (lv > 1) {
-      blocks.push({ x: baseX + 2.2, y: .55, w: .32, h: 1.1, mat: 'stone' });
-      targets.push({ x: baseX + 3.0, y: .32, boss: false });
-    }
+    blocks.push({ x: baseX + 2.2, y: .55, w: .32, h: 1.1, mat: 'stone' });
+    blocks.push({ x: baseX + 3.4, y: .55, w: .32, h: 1.1, mat: 'stone' });
+    blocks.push({ x: baseX + 2.8, y: 1.2, w: 1.5, h: .2, mat: 'wood' });
+    targets.push({ x: baseX + 2.8, y: .32, boss: false });
   } else if (arch === 1) {
     // Twin Keeps with Bridge
     for (const dx of [0, 2.6]) {

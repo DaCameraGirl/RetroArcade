@@ -3,7 +3,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
-import { pbr, disposeTree } from '../core/assets.js';
+import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
 const TW = 4.6, TD = 7.8, NET_H = 0.44, GRAV = -15.5, BALL_R = 0.115;
@@ -29,26 +29,59 @@ const BOT_PROFILES = {
   expert: { label: 'Expert', speed: 9.6, reaction: 0.02, error: 0.03, smashProb: 0.65, spinAmt: 2.2, ballSpeed: 7.6, hitRadius: 0.60 },
 };
 
+function makeNetTexture() {
+  const tex = canvasTexture(256, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#f8fafc';
+    g.fillRect(0, 0, w, 9);
+    g.strokeStyle = 'rgba(226,232,240,0.85)';
+    g.lineWidth = 2;
+    for (let x = 0; x <= w; x += 8) { g.beginPath(); g.moveTo(x, 9); g.lineTo(x, h); g.stroke(); }
+    for (let y = 12; y <= h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(6, 1);
+  return tex;
+}
+
+function makeTableTopTexture() {
+  return canvasTexture(512, 1024, (g, w, h) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, w, h);
+    // Subtle satin micro-grain
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)';
+      g.fillRect((i * 97) % w, (i * 193) % h, 3, 3);
+    }
+    // Crisp tournament white lines
+    g.strokeStyle = 'rgba(248,250,252,0.95)';
+    g.lineWidth = 10;
+    g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = 'rgba(248,250,252,0.88)';
+    g.fillRect(w / 2 - 3, 8, 6, h - 16);
+  });
+}
+
 function makePaddle(faceCol, backCol, rimCol) {
   const g = new THREE.Group();
   const pivot = new THREE.Group();
   g.add(pivot);
-  const faceMat = new THREE.MeshPhysicalMaterial({ color: faceCol, emissive: faceCol, emissiveIntensity: .18, roughness: .42, clearcoat: .25 });
-  const backMat = new THREE.MeshStandardMaterial({ color: backCol, roughness: .5 });
+  const faceMat = new THREE.MeshPhysicalMaterial({ color: faceCol, emissive: faceCol, emissiveIntensity: .15, roughness: .35, clearcoat: .35 });
+  const backMat = new THREE.MeshStandardMaterial({ color: backCol, roughness: .42 });
   const rimMat = new THREE.MeshBasicMaterial({ color: rimCol, toneMapped: false });
 
-  const blade = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .048, 22), faceMat);
+  const blade = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .048, 28), faceMat);
   blade.rotation.x = Math.PI / 2; pivot.add(blade);
-  const backDisk = new THREE.Mesh(new THREE.CylinderGeometry(.365, .365, .022, 22), backMat);
+  const backDisk = new THREE.Mesh(new THREE.CylinderGeometry(.365, .365, .022, 28), backMat);
   backDisk.rotation.x = Math.PI / 2; backDisk.position.z = -.022; pivot.add(backDisk);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.38, .02, 8, 24), rimMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.38, .024, 10, 28), rimMat);
   pivot.add(ring);
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.085, .068, .10, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: .6 }));
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.092, .068, .12, 14), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: .5 }));
   collar.position.y = -.35; pivot.add(collar);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.056, .078, .42, 12), pbr('wood', { color: 0xb97840, roughness: .5 }));
-  handle.position.y = -.54; pivot.add(handle);
-  const buttCap = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .035, 12), rimMat);
-  buttCap.position.y = -.75; pivot.add(buttCap);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.054, .086, .44, 14), pbr('wood', { color: 0xb97840, roughness: .42 }));
+  handle.position.y = -.55; pivot.add(handle);
+  const buttCap = new THREE.Mesh(new THREE.CylinderGeometry(.088, .088, .035, 14), rimMat);
+  buttCap.position.y = -.77; pivot.add(buttCap);
   g.userData = { pivot, faceMat, backMat, rimMat };
   return g;
 }
@@ -70,11 +103,22 @@ export function createNeonPong(ctx) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; scene.add(floor);
 
-  const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .65, roughness: .35 });
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .72, roughness: .3 });
   for (const [lx, lz] of [[-TW / 2 + .35, -TD / 2 + .4], [TW / 2 - .35, -TD / 2 + .4], [-TW / 2 + .35, TD / 2 - .4], [TW / 2 - .35, TD / 2 - .4]]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(.16, 1.5, .16), legMat);
     leg.position.set(lx, -.85, lz); scene.add(leg);
   }
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(TW - .35, .24, TD - .45), legMat);
+  apron.position.y = -.24; scene.add(apron);
+  const crossBar = new THREE.Mesh(new THREE.BoxGeometry(TW - .7, .12, .14), legMat);
+  crossBar.position.set(0, -1.1, 0); scene.add(crossBar);
+
+  // Overhead stadium lighting rig
+  const rigBeam = new THREE.Mesh(new THREE.BoxGeometry(6.8, .18, .22), legMat);
+  rigBeam.position.set(0, 4.3, 0); scene.add(rigBeam);
+  const lightPanel = new THREE.Mesh(new THREE.BoxGeometry(4.4, .06, .6), new THREE.MeshBasicMaterial({ color: 0xe0f8ff, toneMapped: false }));
+  lightPanel.position.set(0, 4.18, 0); scene.add(lightPanel);
+
   const barrierMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: .6 });
   for (const [bx, bz, bw, bd] of [[0, -6.5, 11, .16], [-5.5, 0, .16, 13], [5.5, 0, .16, 13]]) {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, 1.05, bd), barrierMat);
@@ -89,8 +133,8 @@ export function createNeonPong(ctx) {
     strip.position.set(px, 1.4, pz); scene.add(strip);
   }
 
-  // Table + crisp tournament lines + net
-  const tableMat = new THREE.MeshStandardMaterial({ color: 0x1f62b5, roughness: .52, metalness: .06 });
+  // Table + textured championship surface + mesh net with clamp posts
+  const tableMat = new THREE.MeshPhysicalMaterial({ map: makeTableTopTexture(), color: 0x1f62b5, roughness: .42, metalness: .08, clearcoat: .22 });
   const table = new THREE.Mesh(new THREE.BoxGeometry(TW, .18, TD), tableMat);
   table.position.y = -.09; scene.add(table);
 
@@ -98,20 +142,14 @@ export function createNeonPong(ctx) {
   const tableEdge = new THREE.Mesh(new THREE.BoxGeometry(TW + .08, .05, TD + .08), borderMat);
   tableEdge.position.y = -.09; scene.add(tableEdge);
 
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-  const centerLine = new THREE.Mesh(new THREE.BoxGeometry(.045, .016, TD), lineMat);
-  centerLine.position.y = .008; scene.add(centerLine);
-  for (const sx of [-TW / 2 + .04, TW / 2 - .04]) {
-    const sideLine = new THREE.Mesh(new THREE.BoxGeometry(.05, .016, TD), lineMat);
-    sideLine.position.set(sx, .008, 0); scene.add(sideLine);
+  const netMat = new THREE.MeshStandardMaterial({ map: makeNetTexture(), transparent: true, side: THREE.DoubleSide, roughness: .6 });
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(TW + .24, NET_H), netMat);
+  net.position.set(0, NET_H / 2 + .01, 0); scene.add(net);
+  for (const sx of [-TW / 2 - .12, TW / 2 + .12]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, NET_H + .14, 10), legMat);
+    post.position.set(sx, NET_H / 2 + .02, 0); scene.add(post);
   }
-  for (const sz of [-TD / 2 + .04, TD / 2 - .04]) {
-    const endLine = new THREE.Mesh(new THREE.BoxGeometry(TW, .016, .05), lineMat);
-    endLine.position.set(0, .008, sz); scene.add(endLine);
-  }
-  const net = new THREE.Mesh(new THREE.BoxGeometry(TW + .26, NET_H, .04), new THREE.MeshStandardMaterial({ color: 0xeaf4ff, transparent: true, opacity: .68 }));
-  net.position.set(0, NET_H / 2, 0); scene.add(net);
-  const netTop = new THREE.Mesh(new THREE.BoxGeometry(TW + .28, .05, .055), borderMat);
+  const netTop = new THREE.Mesh(new THREE.BoxGeometry(TW + .26, .038, .035), borderMat);
   netTop.position.set(0, NET_H + .01, 0); scene.add(netTop);
 
   // Paddles

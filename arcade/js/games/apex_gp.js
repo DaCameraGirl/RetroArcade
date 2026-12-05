@@ -5,14 +5,19 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { canvasTexture, disposeTree, loadModel } from '../core/assets.js';
+import { loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
 const VEHICLES = [
-  { id: 'valkyrie', name: 'Valkyrie GT3', model: 'apex_gt3', style: 'gt', color: 0x3ff6ff, accent: 0xf8fafc, caliper: 0xff3fb4, maxSpd: 34.5, accel: 20.5, turn: 2.38, grip: 0.92 },
-  { id: 'formula', name: 'Apex Formula', model: 'apex_formula', style: 'formula', color: 0xef4444, accent: 0xffe448, caliper: 0xffe448, maxSpd: 36.5, accel: 22.5, turn: 2.68, grip: 0.95 },
+  { id: 'valkyrie', name: 'Valkyrie GT3 RS', model: 'apex_gt3', style: 'gt', color: 0x3ff6ff, accent: 0xf8fafc, caliper: 0xff3fb4, maxSpd: 34.5, accel: 20.5, turn: 2.38, grip: 0.92 },
+  { id: 'formula', name: 'Apex Formula F1', model: 'apex_formula', style: 'formula', color: 0xef4444, accent: 0xffe448, caliper: 0xffe448, maxSpd: 36.5, accel: 22.5, turn: 2.68, grip: 0.95 },
   { id: 'interceptor', name: 'Neon Interceptor', model: 'apex_hyper', style: 'hyper', color: 0xff4fd8, accent: 0x1e293b, caliper: 0x3ff6ff, maxSpd: 38.8, accel: 19.5, turn: 2.24, grip: 0.90 },
-  { id: 'titan', name: 'Titan Prototype', model: 'apex_prototype', style: 'prototype', color: 0x39ff9a, accent: 0x0f172a, caliper: 0xff8a3f, maxSpd: 33.5, accel: 24.5, turn: 2.52, grip: 0.87 },
+  { id: 'titan', name: 'Titan LMDh', model: 'apex_prototype', style: 'prototype', color: 0x39ff9a, accent: 0x0f172a, caliper: 0xff8a3f, maxSpd: 33.5, accel: 24.5, turn: 2.52, grip: 0.87 },
+  { id: 'diablo', name: 'Diablo V12', model: 'apex_bull', style: 'bull', color: 0xf97316, accent: 0x0f172a, caliper: 0xffe448, maxSpd: 39.2, accel: 21.0, turn: 2.30, grip: 0.91 },
+  { id: 'trident', name: 'Trident MC', model: 'apex_trident', style: 'trident', color: 0x2563eb, accent: 0xf8fafc, caliper: 0x3ff6ff, maxSpd: 36.8, accel: 21.8, turn: 2.46, grip: 0.93 },
+  { id: 'stuttgart', name: 'Stuttgart 911', model: 'apex_stuttgart', style: 'stuttgart', color: 0xcbd5e1, accent: 0x84cc16, caliper: 0x84cc16, maxSpd: 35.6, accel: 23.0, turn: 2.60, grip: 0.94 },
+  { id: 'hellfire', name: 'Hellfire V8', model: 'apex_blower', style: 'blower', color: 0x1e293b, accent: 0xe11d48, caliper: 0xef4444, maxSpd: 35.0, accel: 26.0, turn: 2.42, grip: 0.85 },
 ];
 
 const CIRCUITS = [
@@ -339,6 +344,7 @@ export function createApexGP(ctx) {
 
   let spline = null, samples = [], trackWidth = 9.8;
   let cars = []; // index 0 = player, 1..3 = AI
+  let driverAvatar = null, boardingTime = 0, smokeClock = 0;
 
   function buildTrack() {
     while (trackGroup.children.length) trackGroup.remove(trackGroup.children[0]);
@@ -373,14 +379,16 @@ export function createApexGP(ctx) {
     return { idx: bestI, dist: Math.sqrt(bestD) };
   }
 
-  function startRace() {
+  function startRace(instant = false) {
     buildTrack();
     for (const c of cars) scene.remove(c.rig.group);
+    if (driverAvatar) { scene.remove(driverAvatar.root); driverAvatar = null; }
     cars = [];
     lapTime = 0;
     bestLap = null;
     elapsed = 0;
     shotsFired = 0;
+    boardingTime = 0;
 
     noseTip.material.color.setHex(VEHICLES[vehicleIdx].color);
 
@@ -417,19 +425,36 @@ export function createApexGP(ctx) {
         finished: false,
       });
     }
-    state = 'racing';
+    if (instant) {
+      state = 'racing';
+    } else {
+      state = 'boarding';
+      const pCar = cars[0];
+      loadCustomAvatar(Save.settings.avatar).then(av => {
+        if (state !== 'boarding') return;
+        driverAvatar = av;
+        av.root.position.set(pCar.mesh.position.x - nx * 2.1, 0, pCar.mesh.position.z - nz * 2.1);
+        av.root.rotation.y = startAngle + Math.PI * 0.5;
+        av.animator.play('Walk', { fade: 0 });
+        scene.add(av.root);
+      }).catch(() => {});
+    }
     renderUI();
   }
 
   function renderUI() {
+    if (state === 'boarding') {
+      ui.innerHTML = `<div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);background:rgba(9,12,26,0.9);padding:8px 16px;border-radius:10px;border:1px solid #ffe448;font-size:13px;font-weight:bold;color:#ffe448">ENTERING ${VEHICLES[vehicleIdx].name.toUpperCase()}...</div>`;
+      return;
+    }
     if (state === 'menu') {
       const cBtns = CIRCUITS.map((c, i) => `<button data-circ="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${circuitIdx === i ? '#3ff6ff' : '#334155'};background:${circuitIdx === i ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${c.name}</button>`).join('');
       const vBtns = VEHICLES.map((v, i) => `<button data-veh="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${vehicleIdx === i ? '#ffe448' : '#334155'};background:${vehicleIdx === i ? '#713f12' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.name}</button>`).join('');
       const dBtns = Object.entries(DIFFS).map(([k, v]) => `<button data-diff="${k}" style="padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === k ? '#39ff9a' : '#334155'};background:${difficulty === k ? '#065f46' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.label}</button>`).join('');
       ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,8,18,0.82);pointer-events:auto">
-        <div style="max-width:560px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,0.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px">
+        <div style="max-width:580px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,0.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px">
           <div style="font-size:22px;font-weight:bold;color:#3ff6ff;margin-bottom:4px">APEX GRAND PRIX · MOTORSPORT PAVILION</div>
-          <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">4 Circuits · 4 Aero Racers · Cockpit &amp; Chase Cam · W/S Throttle/Brake · A/D Steer · Space Boost · C Cam</div>
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">4 Circuits · 8 Custom Supercars · Cockpit &amp; Chase Cam · W/S Throttle/Brake · A/D Steer · Space Boost · C Cam</div>
           <div style="margin-bottom:10px;font-size:12px">Circuit: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cBtns}</div></div>
           <div style="margin-bottom:10px;font-size:12px">Vehicle: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${vBtns}</div></div>
           <div style="margin-bottom:14px;font-size:12px">AI Difficulty: <span style="display:inline-flex;gap:6px;margin-left:6px">${dBtns}</span></div>
@@ -534,10 +559,45 @@ export function createApexGP(ctx) {
   }
 
   function update(dt) {
-    if (paused || state !== 'racing') return;
+    if (paused) return;
     dt = Math.min(dt, 0.04);
+
+    if (state === 'boarding') {
+      boardingTime += dt;
+      const p = cars[0];
+      if (p) {
+        const nx = Math.cos(p.angle), nz = -Math.sin(p.angle);
+        const fxDir = -Math.sin(p.angle), fzDir = -Math.cos(p.angle);
+        const t = clamp(boardingTime / 1.25, 0, 1);
+        if (driverAvatar) {
+          driverAvatar.animator.update(dt);
+          driverAvatar.root.position.set(
+            p.mesh.position.x - nx * 2.1 * (1 - t),
+            0,
+            p.mesh.position.z - nz * 2.1 * (1 - t)
+          );
+          if (t > 0.92) driverAvatar.root.visible = false;
+        }
+        camera.position.set(
+          p.mesh.position.x - nx * 4.2 - fxDir * 2.6,
+          1.75,
+          p.mesh.position.z - nz * 4.2 - fzDir * 2.6
+        );
+        camera.lookAt(p.mesh.position.x, 0.65, p.mesh.position.z);
+      }
+      if (boardingTime >= 1.35) {
+        if (driverAvatar) { scene.remove(driverAvatar.root); driverAvatar = null; }
+        state = 'racing';
+        Audio.sfx('power');
+        renderUI();
+      }
+      return;
+    }
+
+    if (state !== 'racing') return;
     elapsed += dt;
     lapTime += dt;
+    smokeClock += dt;
 
     if (Input.pressed('view')) { camMode = camMode === 'chase' ? 'cockpit' : 'chase'; }
 
@@ -602,6 +662,20 @@ export function createApexGP(ctx) {
       for (const fl of c.rig.flameMeshes) {
         fl.visible = boosting;
         if (boosting) fl.scale.set(1, 1, 0.8 + Math.random() * 0.5);
+      }
+
+      // Exhaust & tire smoke particles
+      if (smokeClock > 0.06) {
+        const bx = c.mesh.position.x - fxDir * 1.95;
+        const bz = c.mesh.position.z - fzDir * 1.95;
+        if (boosting || (throttle > 0.25 && Math.abs(c.speed) < 16)) {
+          fx.burst(new THREE.Vector3(bx, 0.22, bz), boosting ? 0x3ff6ff : 0x94a3b8, 2);
+        }
+        if (Math.abs(c.steer) > 0.35 && Math.abs(c.speed) > 15) {
+          const rx = Math.cos(c.angle) * 0.78, rz = -Math.sin(c.angle) * 0.78;
+          fx.burst(new THREE.Vector3(bx - rx, 0.12, bz - rz), 0xe2e8f0, 2);
+          fx.burst(new THREE.Vector3(bx + rx, 0.12, bz + rz), 0xe2e8f0, 2);
+        }
       }
 
       // Track boundary collision
@@ -692,6 +766,7 @@ export function createApexGP(ctx) {
       camera.lookAt(px + fxDir * 4.8, 0.68, pz + fzDir * 4.8);
     }
 
+    if (smokeClock > 0.06) smokeClock = 0;
     fx.update(dt, camera);
     const sorted = [...cars].sort((a, b) => b.progress - a.progress);
     const pos = sorted.indexOf(p) + 1;
@@ -728,6 +803,6 @@ export function createApexGP(ctx) {
         elapsed,
       };
     },
-    qaStartRace(m = 'race') { mode = m; startRace(); },
+    qaStartRace(m = 'race') { mode = m; startRace(true); },
   };
 }

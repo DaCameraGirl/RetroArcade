@@ -160,7 +160,7 @@ body.touch #pool-action-bar label { order:-2; }
 body.touch #pool-action-bar [data-spinpad] { order:-1; width:44px !important; height:44px !important; }
 body.touch .game-power-bar { bottom:max(142px, calc(env(safe-area-inset-bottom) + 134px)) !important; }
 body.touch .game-tut-bar { bottom:max(172px, calc(env(safe-area-inset-bottom) + 164px)) !important; font-size:11px !important; padding:6px 10px !important; }
-body.touch #rg-info { top:auto !important; bottom:max(136px, calc(env(safe-area-inset-bottom) + 128px)) !important; left:max(10px, env(safe-area-inset-left)) !important; font-size:11px !important; }
+body.touch #rg-info { top:auto !important; bottom:max(168px, calc(env(safe-area-inset-bottom) + 160px)) !important; left:max(10px, env(safe-area-inset-left)) !important; font-size:11px !important; }
 body.touch #feather-dock { top:max(100px, calc(env(safe-area-inset-top) + 92px)) !important; bottom:auto !important; }
 
 @media (max-width: 768px), (pointer: coarse) {

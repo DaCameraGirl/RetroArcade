@@ -134,6 +134,40 @@ function slotCabinet(station) {
   box(seat, [.56, .08, .52], [0, .55, 0], dark); box(seat, [.12, .51, .12], [0, .27, 0], edge); box(seat, [.65, .06, .62], [0, .02, 0], edge);
   return { group, station, canvas, texture, displayState: null, kind: 'slot' };
 }
+function makePlayingCardMesh(rank, suit, isRed) {
+  const tex = canvasTexture(128, 192, (g, w, h) => {
+    g.fillStyle = '#fcfaf4';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d4af37';
+    g.lineWidth = 5;
+    g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = isRed ? '#dc2626' : '#0f172a';
+    g.font = 'bold 26px Georgia, serif';
+    g.textAlign = 'left';
+    g.fillText(rank, 14, 34);
+    g.font = '22px serif';
+    g.fillText(suit, 14, 58);
+    g.save();
+    g.translate(w, h);
+    g.rotate(Math.PI);
+    g.font = 'bold 26px Georgia, serif';
+    g.fillText(rank, 14, 34);
+    g.font = '22px serif';
+    g.fillText(suit, 14, 58);
+    g.restore();
+    g.font = 'bold 62px serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(suit, w / 2, h / 2 + 2);
+  });
+  const faceMat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.22, clearcoat: 0.75 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.4 });
+  return new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.012, 0.26),
+    [edgeMat, edgeMat, faceMat, edgeMat, edgeMat, edgeMat]
+  );
+}
+
 function tableStation(station) {
   const group = new THREE.Group(); group.name = 'table:' + station.id;
   const dark = mat('#191018', .25, .28), rail = mat('#926331', .6, .31), felt = feltMaterial(station);
@@ -156,8 +190,27 @@ function tableStation(station) {
     }
     ball = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 8), mat('#f6f0d6', .2, .1)); ball.position.set(.5, .08, 0); wheel.add(ball);
   } else {
-    for (let i = 0; i < 5; i++) { const card = box(group, [.16, .012, .23], [-.45 + i * .22, 1.04, -.05], mat('#f4ece0')); card.rotation.y = (i - 2) * .09; }
-    for (let i = 0; i < 5; i++) { const chip = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .025, 20), mat(i % 2 ? station.a : station.b)); chip.position.set(.52, 1.05 + i * .028, .22); group.add(chip); }
+    const hand = [['A', '♠', false], ['K', '♥', true], ['Q', '♦', true], ['J', '♣', false], ['10', '♠', false]];
+    for (let i = 0; i < hand.length; i++) {
+      const [rk, st, red] = hand[i];
+      const card = makePlayingCardMesh(rk, st, red);
+      card.position.set(-0.46 + i * 0.23, 1.045 + i * 0.002, -0.05 + Math.abs(i - 2) * 0.015);
+      card.rotation.y = (i - 2) * 0.11;
+      group.add(card);
+    }
+    for (let s = 0; s < 2; s++) {
+      for (let i = 0; i < 6; i++) {
+        const chip = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.072, 0.072, 0.022, 22),
+          new THREE.MeshStandardMaterial({ color: i % 2 ? station.a : station.b, metalness: 0.25, roughness: 0.3 })
+        );
+        chip.position.set(0.46 + s * 0.16, 1.045 + i * 0.024, 0.22 - s * 0.06);
+        group.add(chip);
+      }
+    }
+    const dealerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.018, 20), mat('#f8fafc', 0.2, 0.2));
+    dealerBtn.position.set(-0.66, 1.042, 0.2);
+    group.add(dealerBtn);
   }
   return { group, station, kind: station.kind, wheel, ball };
 }

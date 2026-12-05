@@ -14,7 +14,7 @@ const DEFAULT = () => ({
     preset: null, cam: 'third', crt: true, view: null, sens: 1, envMode: 'neon', reducedMotion: false,
     volumes: {}, master: 0.9, muted: false, difficulty: 'arcade', track: 'neon-drive', jukeboxOn: true,
     poolCue: 'classic', poolTable: 'emerald', pongPaddle: 'neon-cyan', pongArena: 'neon-arena',
-    avatar: { gender: 'female', outfit: 'casual', hairStyle: 'long', skinColor: '#e5a65d', hairColor: '#3b2417', eyeColor: '#2c5f8a', clothingColor: '#e03c6e', pantsColor: '#1b2238', shoesColor: '#e03c6e', glasses: 'none', jewelry: 'none' },
+    avatar: { gender: 'female', outfit: 'casual', hairStyle: 'default', skinColor: '#e5a65d', hairColor: '#3b2417', eyeColor: '#2c5f8a', clothingColor: '#e03c6e', pantsColor: '#1b2238', shoesColor: '#e03c6e', glasses: 'none', jewelry: 'none' },
   },
 });
 

@@ -240,6 +240,9 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     if (Input.down('zoomOut')) targetDist = THREE.MathUtils.clamp(targetDist + dt * 2.4, 2.1, 6.0);
 
     targetYaw -= Input.look.dx * .0024 * Save.settings.sens;
+    if (Input.stick.active && Math.abs(Input.stick.x) > 0.28 && Math.abs(Input.look.dx) < 0.1) {
+      targetYaw -= Input.stick.x * dt * 1.15;
+    }
     targetPitch = THREE.MathUtils.clamp(targetPitch - Input.look.dy * .0024 * Save.settings.sens, -1.15, 0.85);
     const lookSmooth = dt > 0 ? 1 - Math.exp(-dt * 20) : 1;
     yaw += (targetYaw - yaw) * lookSmooth;
@@ -247,7 +250,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     camDist += (targetDist - camDist) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 1);
 
     const axes = Input.axis();
-    const running = Input.down('run') || (options.bounds && Input.stick.active && Math.hypot(Input.stick.x, Input.stick.y) > 0.9);
+    const running = Input.down('run') || (Input.stick.active && Math.hypot(Input.stick.x, Input.stick.y) > 0.86);
     const speed = running ? 7 : 4.3;
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));

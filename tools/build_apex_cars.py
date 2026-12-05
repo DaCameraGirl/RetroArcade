@@ -433,6 +433,34 @@ def build_formula_car(mats):
     )
 
 
+def add_souped_up_engine(body_root, mats, blower=False, quad_exhaust=False, side_pipes=False, visible_v12=False):
+    if blower:
+        # Protruding chrome supercharger blower + triple intake scoop out of the hood
+        block = make_box("BlowerBlock", (0.42, 0.56, 0.24), (0, 0.65, 0.68), mats["alloy"], bevel=0.02)
+        block.parent = body_root
+        scoop = make_box("BlowerScoop", (0.36, 0.44, 0.14), (0, 0.72, 0.84), mats["caliper"], bevel=0.02)
+        scoop.parent = body_root
+        for bx in (-0.11, 0, 0.11):
+            intake = make_box(f"BlowerButterfly_{bx}", (0.08, 0.06, 0.08), (bx, 0.96, 0.84), mats["dark_metal"])
+            intake.parent = body_root
+
+    if visible_v12:
+        # Exposed twin-bank V12 engine bay on rear deck
+        for sx in (-0.16, 0.16):
+            bank = make_box(f"V12Bank_{sx}", (0.14, 0.65, 0.10), (sx, -0.82, 0.60), mats["caliper"], rot=(0, sx * 0.25, 0), bevel=0.01)
+            bank.parent = body_root
+
+    if side_pipes:
+        for side in (-1, 1):
+            pipe = make_box(f"SidePipe_{side}", (0.09, 1.15, 0.09), (side * 0.96, -0.15, 0.14), mats["alloy"], bevel=0.02)
+            pipe.parent = body_root
+
+    if quad_exhaust:
+        for sx in (-0.28, -0.14, 0.14, 0.28):
+            tip = make_box(f"QuadTip_{sx}", (0.065, 0.18, 0.065), (sx, -2.06, 0.23), mats["alloy"], bevel=0.015)
+            tip.parent = body_root
+
+
 def build_closed_body_car(style, mats):
     """
     Build sculpted GT3, Endurance Prototype, or Track Hypercar with:
@@ -447,6 +475,10 @@ def build_closed_body_car(style, mats):
     is_proto = style == "prototype"
     is_gt3 = style == "gt3"
     is_hyper = style == "hyper"
+    is_bull = style == "bull"
+    is_trident = style == "trident"
+    is_stuttgart = style == "stuttgart"
+    is_blower = style == "blower"
 
     # Helper for half-car cross-sections (mirrored on X)
     # Points from centerline bottom -> outer sill -> outer shoulder -> top -> centerline top
@@ -499,8 +531,68 @@ def build_closed_body_car(style, mats):
         ]
         wheel_z_f, wheel_z_r = 0.32, 0.33
         front_y, rear_y = 1.28, -1.28
+    elif is_bull:
+        # Lamborghini wedge: ultra-low razor nose, aggressive haunches
+        secs = [
+            half_sec(2.24, 0.88, 0.94, 0.72, 0.07, 0.16, 0.24, 0.02),
+            half_sec(1.75, 0.92, 1.00, 0.84, 0.07, 0.32, 0.44, 0.10),
+            half_sec(1.25, 0.94, 1.02, 0.88, 0.07, 0.40, 0.52, 0.14),
+            half_sec(0.45, 0.90, 0.96, 0.78, 0.07, 0.38, 0.54, 0.06),
+            half_sec(-0.40, 0.92, 0.98, 0.80, 0.07, 0.42, 0.58, 0.08),
+            half_sec(-1.10, 0.96, 1.06, 0.90, 0.08, 0.50, 0.64, 0.16),
+            half_sec(-1.60, 0.96, 1.04, 0.88, 0.09, 0.48, 0.60, 0.12),
+            half_sec(-2.08, 0.88, 0.94, 0.78, 0.14, 0.42, 0.54, 0.04),
+        ]
+        canopy_secs = [
+            half_sec(1.02, 0.52, 0.50, 0.40, 0.44, 0.54, 0.58),
+            half_sec(0.35, 0.62, 0.56, 0.44, 0.48, 0.82, 0.96),
+            half_sec(-0.45, 0.58, 0.52, 0.40, 0.48, 0.80, 0.92),
+            half_sec(-1.35, 0.46, 0.38, 0.26, 0.48, 0.64, 0.70),
+        ]
+        wheel_z_f, wheel_z_r = 0.32, 0.34
+        front_y, rear_y = 1.28, -1.28
+    elif is_stuttgart:
+        # Porsche 911 Turbo: sloped hood, iconic curved fastback roofline, wide rear hips
+        secs = [
+            half_sec(2.10, 0.84, 0.90, 0.70, 0.09, 0.24, 0.34, 0.06),
+            half_sec(1.62, 0.88, 0.96, 0.80, 0.09, 0.42, 0.54, 0.16),
+            half_sec(1.18, 0.90, 0.98, 0.84, 0.09, 0.48, 0.62, 0.18),
+            half_sec(0.50, 0.86, 0.92, 0.78, 0.09, 0.44, 0.66, 0.06),
+            half_sec(-0.30, 0.88, 0.94, 0.80, 0.09, 0.46, 0.68, 0.08),
+            half_sec(-1.05, 0.96, 1.06, 0.90, 0.09, 0.52, 0.70, 0.18),
+            half_sec(-1.52, 0.94, 1.02, 0.86, 0.10, 0.50, 0.66, 0.14),
+            half_sec(-2.00, 0.82, 0.88, 0.74, 0.16, 0.44, 0.60, 0.04),
+        ]
+        canopy_secs = [
+            half_sec(0.72, 0.64, 0.62, 0.50, 0.58, 0.68, 0.72),
+            half_sec(0.10, 0.68, 0.62, 0.50, 0.60, 0.96, 1.14),
+            half_sec(-0.68, 0.66, 0.58, 0.46, 0.60, 0.94, 1.08),
+            half_sec(-1.55, 0.56, 0.48, 0.34, 0.58, 0.72, 0.78),
+        ]
+        wheel_z_f, wheel_z_r = 0.32, 0.34
+        front_y, rear_y = 1.24, -1.26
+    elif is_blower:
+        # Souped-up V8 Muscle: bold chiseled hood, tall rear stance, wide drag slicks
+        secs = [
+            half_sec(2.14, 0.88, 0.94, 0.78, 0.10, 0.32, 0.46, 0.04),
+            half_sec(1.62, 0.92, 0.98, 0.86, 0.10, 0.46, 0.62, 0.12),
+            half_sec(1.12, 0.94, 1.00, 0.88, 0.10, 0.50, 0.68, 0.14),
+            half_sec(0.45, 0.90, 0.96, 0.84, 0.10, 0.48, 0.70, 0.06),
+            half_sec(-0.35, 0.90, 0.96, 0.84, 0.10, 0.48, 0.70, 0.06),
+            half_sec(-1.05, 0.94, 1.04, 0.90, 0.10, 0.52, 0.72, 0.16),
+            half_sec(-1.52, 0.94, 1.02, 0.88, 0.12, 0.52, 0.70, 0.14),
+            half_sec(-2.02, 0.86, 0.92, 0.80, 0.18, 0.48, 0.66, 0.04),
+        ]
+        canopy_secs = [
+            half_sec(0.58, 0.68, 0.66, 0.54, 0.64, 0.72, 0.76),
+            half_sec(0.05, 0.70, 0.64, 0.52, 0.64, 0.98, 1.16),
+            half_sec(-0.68, 0.68, 0.62, 0.50, 0.64, 0.98, 1.14),
+            half_sec(-1.45, 0.62, 0.54, 0.40, 0.62, 0.78, 0.84),
+        ]
+        wheel_z_f, wheel_z_r = 0.32, 0.36
+        front_y, rear_y = 1.28, -1.26
     else:
-        # Track Hypercar: cab-forward wedge teardrop, dramatic rear haunches & flying buttresses
+        # Hypercar / Trident GT: cab-forward wedge teardrop, dramatic rear haunches & flying buttresses
         secs = [
             half_sec(2.20, 0.84, 0.90, 0.68, 0.08, 0.20, 0.30, 0.05),
             half_sec(1.70, 0.90, 0.98, 0.80, 0.08, 0.38, 0.50, 0.14),
@@ -540,11 +632,19 @@ def build_closed_body_car(style, mats):
         # Dorsal shark fin
         fin = make_box("Proto_SharkFin", (0.04, 1.15, 0.32), (0, -1.18, 0.78), mats["accent"], rot=(-0.18, 0, 0), bevel=0.01)
         fin.parent = body
-    elif is_hyper:
+    elif is_hyper or is_trident:
         # Twin flying buttresses
         for side in (-1, 1):
             but = make_box(f"Hyper_Buttress_{side}", (0.10, 0.95, 0.22), (side * 0.52, -0.92, 0.74), mats["paint"], rot=(-0.25, 0, side * -0.18), bevel=0.02)
             but.parent = body
+
+    add_souped_up_engine(
+        body, mats,
+        blower=is_blower,
+        quad_exhaust=is_bull or is_stuttgart or is_gt3,
+        side_pipes=is_blower,
+        visible_v12=is_bull or is_hyper or is_trident,
+    )
 
     # Wheels seated inside sculpted arches
     build_wheel_assembly("FL", (-0.86, front_y, wheel_z_f), wheel_z_f, 0.26, True, True, mats)
@@ -636,8 +736,16 @@ def main():
     export_car("apex_formula.glb", "formula", (0.86, 0.08, 0.12), (1.0, 0.84, 0.15), (1.0, 0.85, 0.15), (0.25, 0.96, 1.0))
     # 3. Track Hypercar (Neon Interceptor)
     export_car("apex_hyper.glb", "hyper", (0.88, 0.16, 0.76), (0.08, 0.12, 0.20), (0.25, 0.96, 1.0), (1.0, 0.31, 0.85))
-    # 4. Endurance Prototype (Titan Prototype / Drift)
+    # 4. Endurance Prototype (Titan Prototype)
     export_car("apex_prototype.glb", "prototype", (0.08, 0.82, 0.45), (0.06, 0.10, 0.16), (1.0, 0.50, 0.15), (0.22, 1.0, 0.60))
+    # 5. Lambo-inspired Wedge V12 (Diablo V12)
+    export_car("apex_bull.glb", "bull", (0.98, 0.42, 0.04), (0.08, 0.09, 0.12), (1.0, 0.85, 0.15), (1.0, 0.55, 0.10))
+    # 6. Maserati-inspired Grand Tourer (Trident MC)
+    export_car("apex_trident.glb", "trident", (0.08, 0.28, 0.88), (0.92, 0.95, 1.0), (0.25, 0.96, 1.0), (0.25, 0.96, 1.0))
+    # 7. Porsche-inspired 911 Turbo (Stuttgart 911)
+    export_car("apex_stuttgart.glb", "stuttgart", (0.76, 0.80, 0.86), (0.55, 0.98, 0.12), (0.55, 0.98, 0.12), (0.55, 0.98, 0.12))
+    # 8. Supercharged V8 Muscle (Hellfire V8)
+    export_car("apex_blower.glb", "blower", (0.07, 0.08, 0.10), (0.92, 0.10, 0.18), (0.95, 0.12, 0.18), (1.0, 0.35, 0.10))
 
 
 if __name__ == "__main__":

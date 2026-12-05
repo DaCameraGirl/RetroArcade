@@ -39,29 +39,17 @@ function attachHairAndHeadGear(head, cfg, k) {
     quiff.position.set(0, hr * 0.95, hr * 0.28);
     acc.add(quiff);
   } else if (cfg.hairStyle === 'long') {
-    addCrown(1.05);
-    // Parted front bangs + side locks framing the face
-    for (const sx of [-1, 1]) {
-      const bang = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.42, 10, 8), hairMat);
-      bang.scale.set(0.95, 0.55, 0.72);
-      bang.position.set(sx * hr * 0.44, hr * 0.72, hr * 0.58);
-      acc.add(bang);
-
-      const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(hr * 0.24, hr * 1.15, 4, 8), hairMat);
-      sideLock.position.set(sx * hr * 0.86, -hr * 0.18, hr * 0.08);
-      sideLock.rotation.z = sx * 0.08;
-      acc.add(sideLock);
-    }
-    // Flowing layered back hair
-    const backTop = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.98, 12, 10), hairMat);
-    backTop.scale.set(1.02, 1.25, 0.72);
-    backTop.position.set(0, hr * 0.05, -hr * 0.52);
+    addCrown(1.04);
+    // Flowing layered back hair (clear of cheeks/eyes)
+    const backTop = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.96, 12, 10), hairMat);
+    backTop.scale.set(1.02, 1.2, 0.68);
+    backTop.position.set(0, hr * 0.05, -hr * 0.58);
     acc.add(backTop);
 
-    const backFlow = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.92, hr * 2.0, 12), hairMat);
-    backFlow.scale.set(1.08, 1, 0.56);
+    const backFlow = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.88, hr * 1.9, 12), hairMat);
+    backFlow.scale.set(1.05, 1, 0.52);
     backFlow.rotation.x = Math.PI;
-    backFlow.position.set(0, -hr * 0.88, -hr * 0.58);
+    backFlow.position.set(0, -hr * 0.85, -hr * 0.62);
     acc.add(backFlow);
   } else if (cfg.hairStyle === 'ponytail') {
     addCrown(1.04);
@@ -221,8 +209,8 @@ function attachBodyAccessories(root, cfg) {
     } else if (cfg.outfit === 'jacket') {
       const lapelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45 });
       for (const sx of [-1, 1]) {
-        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.055 * k, 0.22 * k, 0.04 * k), lapelMat);
-        lapel.position.set(sx * 0.075 * k, 0.02 * k, 0.11 * k);
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.045 * k, 0.14 * k, 0.028 * k), lapelMat);
+        lapel.position.set(sx * 0.068 * k, -0.05 * k, 0.095 * k);
         lapel.rotation.z = sx * 0.18;
         torso.add(lapel);
       }
@@ -261,21 +249,6 @@ function attachBodyAccessories(root, cfg) {
     );
     skirt.position.set(0, -0.05 * k, 0);
     hips.add(skirt);
-  }
-
-  for (const footName of ['LeftFoot', 'RightFoot', 'Foot.L', 'Foot.R']) {
-    const foot = root.getObjectByName(footName);
-    if (!foot) continue;
-    const scaleNorm = foot.getWorldScale(new THREE.Vector3()).y || 1;
-    const k = 1 / scaleNorm;
-    const shoeMat = new THREE.MeshStandardMaterial({
-      color: cfg.shoesColor,
-      emissive: cfg.shoesColor === '#3ff6ff' ? 0x165e70 : 0x000000,
-      roughness: 0.38,
-    });
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.095 * k, 0.042 * k, 0.19 * k), shoeMat);
-    sole.position.set(0, -0.025 * k, 0.025 * k);
-    foot.add(sole);
   }
 }
 
