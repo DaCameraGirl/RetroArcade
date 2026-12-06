@@ -213,6 +213,102 @@ try {
     }
     assert.equal(results.length, 2);
     report.gameplay.bowling = results;
+  } else if (process.env.ARCADE_QA_APEX_ONLY) {
+    const desktop = await openArcade(1280, 820);
+    await enter(desktop, 'apex-gp');
+    await desktop.locator('[data-start=timetrial]').click();
+    await desktop.waitForFunction(() => {
+      const state = window.arcadeQA.state().game;
+      return state.state === 'racing' && state.rigLoaded;
+    });
+    await screenshot(desktop, 'apex-grand-chase');
+    const driveRace = () => desktop.evaluate(() => {
+      const { poolQa, input } = window.arcadeQA;
+      const game = poolQa();
+      const track = game.qaTrack();
+      const lapTimes = [];
+      let fastest = 0;
+      let state = game.qa();
+      const axis = (action, enabled) => enabled ? input.press(action) : input.release(action);
+      input.clear();
+      try {
+        for (let tick = 0; tick < 14_000 && state.state === 'racing'; tick++) {
+          const [x, , z] = state.player;
+          const [aimX, aimZ] = track[(state.sampleIndex + 6) % track.length];
+          const heading = Math.atan2(x - aimX, z - aimZ) - state.heading;
+          const turn = Math.atan2(Math.sin(heading), Math.cos(heading));
+          axis('left', turn > .095);
+          axis('right', turn < -.095);
+          axis('up', state.speed < (Math.abs(turn) > .24 ? 9 : 15));
+          game.update(1 / 60);
+          input.endFrame();
+          const next = game.qa();
+          if (next.level > state.level) lapTimes.push(next.elapsed);
+          fastest = Math.max(fastest, next.speed);
+          state = next;
+        }
+      } finally {
+        input.clear();
+      }
+      return { state, lapTimes, fastest };
+    });
+    const race = await driveRace();
+    assert.equal(race.state.state, 'over', JSON.stringify(race));
+    assert.equal(race.state.finishPlace, 1);
+    assert.equal(race.lapTimes.length, race.state.lives);
+    assert.ok(race.state.bestLap > 0 && race.fastest > 10);
+    await desktop.locator('[data-a=ok]').click();
+    await screenshot(desktop, 'apex-grand-finish');
+    report.gameplay.apexTimeTrial = race;
+    await desktop.locator('[data-a=exit]').click();
+    await desktop.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
+    await enter(desktop, 'apex-gp');
+    await desktop.locator('[data-circ="3"]').click();
+    await desktop.locator('[data-start=championship]').click();
+    const championship = [];
+    let points = 0;
+    for (const [round, circuit] of ['harbor', 'canyon', 'speedway', 'alpine'].entries()) {
+      await desktop.waitForFunction(() => window.arcadeQA.state().game.state === 'racing');
+      const before = await desktop.evaluate(() => window.arcadeQA.state().game);
+      assert.equal(before.circuit, circuit);
+      assert.equal(before.champRound, round);
+      const finish = await driveRace();
+      const earned = finish.state.champPoints - points;
+      assert.ok([10, 20, 30, 40].includes(earned), JSON.stringify(finish));
+      points = finish.state.champPoints;
+      assert.equal(finish.state.state, round === 3 ? 'over' : 'boarding');
+      championship.push({ circuit, place: 5 - earned / 10, points });
+    }
+    report.gameplay.apexChampionship = championship;
+    await desktop.locator('[data-a=ok]').click();
+    await screenshot(desktop, 'apex-grand-championship-finish');
+    await desktop.locator('[data-a=again]').click();
+    await desktop.waitForFunction(() => {
+      const state = window.arcadeQA.state().game;
+      return state.state === 'racing' && state.circuit === 'harbor' && state.champRound === 0 && state.champPoints === 0;
+    });
+    await desktop.close();
+    const phone = await openArcade(844, 390, true);
+    await enter(phone, 'apex-gp');
+    await phone.locator('[data-start=timetrial]').tap();
+    await phone.waitForFunction(() => window.arcadeQA.state().game.state === 'racing');
+    const throttle = await phone.locator('#btn-a').boundingBox();
+    assert.ok(throttle);
+    const session = await phone.context().newCDPSession(phone);
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart', touchPoints: [{ x: throttle.x + throttle.width / 2, y: throttle.y + throttle.height / 2 }],
+    });
+    try {
+      await phone.waitForFunction(() => window.arcadeQA.state().game.speed >= 5);
+    } finally {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await session.detach();
+    }
+    await phone.locator('[data-cam]').tap();
+    await phone.waitForFunction(() => window.arcadeQA.state().game.camMode === 'cockpit');
+    await screenshot(phone, 'apex-grand-mobile-cockpit');
+    report.gameplay.apexMobile = { acceleratedByTouch: true, camera: 'cockpit' };
+    await phone.close();
   } else if (gardenOnly) {
     const phone = await openArcade(320, 568, true);
     const tap = action => phone.locator(`#doom-ui-root [data-act=${action}]:visible`).tap();
@@ -1049,6 +1145,7 @@ try {
   throw error;
 } finally {
   const filename = process.env.ARCADE_QA_GARDEN_ONLY ? (fullGardenRun ? 'garden-combat-report.json' : 'garden-campaign-report.json')
+    : process.env.ARCADE_QA_APEX_ONLY ? 'apex-grand-race-report.json'
     : process.env.ARCADE_QA_AVATAR_ONLY ? 'avatar-participation-report.json'
     : process.env.ARCADE_QA_BOWLING_ONLY ? (process.env.ARCADE_QA_BOWLING_REPRO ? 'bowling-hosted-reproduction.json' : 'bowling-input-report.json')
     : process.env.ARCADE_QA_SPORTS_AVATAR_ONLY ? 'sports-participation-report.json'

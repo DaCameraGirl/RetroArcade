@@ -380,6 +380,8 @@ export function createApexGP(ctx) {
   }
 
   function startRace(instant = false) {
+    paused = false;
+    ui.style.display = 'block';
     buildTrack();
     for (const c of cars) scene.remove(c.rig.group);
     cockpitGroup.visible = false;
@@ -422,8 +424,8 @@ export function createApexGP(ctx) {
         lap: 1,
         checkpoint: 0,
         sampleIdx: backIdx,
-        progress: 0,
-        finished: false,
+        progress: -row * 4,
+        finishPlace: 0,
       });
     }
     if (instant) {
@@ -482,7 +484,7 @@ export function createApexGP(ctx) {
         <button data-menu="1" style="padding:3px 8px;border-radius:6px;background:#1e293b;color:#cbd5e1;border:1px solid #475669;cursor:pointer;font-size:11px">GARAGE</button>
       </div>
     `;
-    updateRaceHud(p, [...cars].sort((a, b) => b.progress - a.progress).indexOf(p) + 1);
+    updateRaceHud(p, racePosition(p));
   }
 
   function updateRaceHud(p, position) {
@@ -510,7 +512,14 @@ export function createApexGP(ctx) {
     const diff = e.target.closest('[data-diff]')?.dataset.diff;
     if (diff) { difficulty = diff; renderUI(); return; }
     const st = e.target.closest('[data-start]')?.dataset.start;
-    if (st) { mode = st; champRound = 0; champPoints = 0; startRace(); return; }
+    if (st) {
+      mode = st;
+      champRound = 0;
+      champPoints = 0;
+      if (mode === 'championship') circuitIdx = 0;
+      startRace();
+      return;
+    }
     if (e.target.closest('[data-cam]')) { camMode = camMode === 'chase' ? 'cockpit' : 'chase'; renderUI(); return; }
     if (e.target.closest('[data-menu]')) { state = 'menu'; renderUI(); return; }
   });
@@ -561,7 +570,6 @@ export function createApexGP(ctx) {
     const gap = (cars[0].progress - c.progress) / nLen;
     const paceMod = difficulty === 'rookie' ? 1.0 : clamp(1.0 + gap * 0.18, 0.92, 1.08);
     const cornerThrottle = Math.abs(curve) > 0.45 ? 0.72 : (Math.abs(diff) > 0.45 ? 0.76 : 0.98);
-    const throttle = diffCfg.aiSpeed * paceMod * cornerThrottle;
     const steerIn = clamp(diff * 2.05, -1, 1);
 
     let boosting = false;
@@ -571,7 +579,14 @@ export function createApexGP(ctx) {
     if (boosting) c.boost = Math.max(0, c.boost - dt * 0.42);
     else c.boost = Math.min(1, c.boost + dt * 0.14);
 
+    const targetSpeed = c.spec.maxSpd * diffCfg.aiSpeed * paceMod * cornerThrottle * (boosting ? 1.16 : 1);
+    const throttle = clamp((targetSpeed - c.speed) / 4.5, -.85, 1);
     return { throttle, steerIn, boosting };
+  }
+
+  function racePosition(car) {
+    if (car.finishPlace) return car.finishPlace;
+    return 1 + cars.filter(other => other !== car && (other.finishPlace || other.progress > car.progress)).length;
   }
 
   function update(dt) {
@@ -630,6 +645,7 @@ export function createApexGP(ctx) {
     const p = cars[0];
     const nLen = samples.length - 1;
     for (const c of cars) {
+      if (c.finishPlace) continue;
       let throttle = 0, steerIn = 0, boosting = false;
       if (c.isPlayer) {
         const a = Input.axis();
@@ -666,7 +682,8 @@ export function createApexGP(ctx) {
       else c.speed *= (1 - 1.35 * dt);
 
       c.steer = THREE.MathUtils.lerp(c.steer, steerIn, dt * 8.5);
-      const steerFactor = clamp(Math.abs(c.speed) / 8, 0.15, 1.0) * (c.speed >= 0 ? 1 : -1);
+      const speed = Math.abs(c.speed);
+      const steerFactor = Math.min(speed / 8, 1) * THREE.MathUtils.lerp(1, .72, clamp((speed - 12) / 24, 0, 1)) * Math.sign(c.speed);
       c.angle += c.steer * c.spec.turn * steerFactor * dt;
 
       const fxDir = -Math.sin(c.angle), fzDir = -Math.cos(c.angle);
@@ -722,39 +739,41 @@ export function createApexGP(ctx) {
       const quarter = Math.floor((near.idx / nLen) * 4);
       if (quarter === (c.checkpoint + 1) % 4) {
         c.checkpoint = quarter;
-        if (quarter === 0 && c.sampleIdx < 14) {
+        if (quarter === 0) {
           c.lap++;
           if (c.isPlayer) {
             if (!bestLap || lapTime < bestLap) bestLap = lapTime;
             lapTime = 0;
             Audio.sfx('power');
-            if (c.lap > totalLaps) {
-              c.finished = true;
-              const sorted = [...cars].sort((a, b) => b.progress - a.progress);
-              const pos = sorted.indexOf(c) + 1;
-              const raceScore = Math.max(400, (5 - pos) * 1200 + Math.floor(Math.max(0, 120 - elapsed) * 20));
-              if (pos === 1) ctx.achieve(`${id}:win`);
-              if (mode === 'championship' && champRound < CIRCUITS.length - 1) {
-                champPoints += (5 - pos) * 10;
-                champRound++;
-                circuitIdx = champRound;
-                startRace();
-                return;
-              }
-              state = 'over';
-              ctx.gameOver(raceScore + champPoints * 20);
-              return;
-            }
           }
         }
       }
-      c.progress = c.lap * nLen + c.sampleIdx;
+      const behindLine = c.checkpoint === 0 && quarter === 3;
+      c.progress = (c.lap - 1 - Number(behindLine)) * nLen + c.sampleIdx;
+      if (c.lap > totalLaps) c.finishPlace = 1 + cars.filter(other => other.finishPlace).length;
+    }
+    if (p.finishPlace) {
+      const place = p.finishPlace;
+      const raceScore = Math.max(400, (5 - place) * 1200 + Math.floor(Math.max(0, 120 - elapsed) * 20));
+      if (place === 1) ctx.achieve(`${id}:win`);
+      if (mode === 'championship') {
+        champPoints += (5 - place) * 10;
+        if (champRound < CIRCUITS.length - 1) {
+          circuitIdx = ++champRound;
+          startRace();
+          return;
+        }
+      }
+      state = 'over';
+      ctx.gameOver(raceScore + champPoints * 20);
+      return;
     }
 
     // Car-to-car collisions
     for (let i = 0; i < cars.length; i++) {
       for (let j = i + 1; j < cars.length; j++) {
         const a = cars[i], b = cars[j];
+        if (a.finishPlace || b.finishPlace) continue;
         const dx = b.mesh.position.x - a.mesh.position.x;
         const dz = b.mesh.position.z - a.mesh.position.z;
         const d = Math.hypot(dx, dz);
@@ -795,9 +814,8 @@ export function createApexGP(ctx) {
 
     if (smokeClock > 0.06) smokeClock = 0;
     fx.update(dt, camera);
-    const sorted = [...cars].sort((a, b) => b.progress - a.progress);
-    const pos = sorted.indexOf(p) + 1;
-    const liveScore = Math.floor(p.progress * 12);
+    const pos = racePosition(p);
+    const liveScore = Math.max(0, Math.floor(p.progress * 12));
     ctx.hud({ score: liveScore, lives: `P${pos}`, level: `LAP ${Math.min(p.lap, totalLaps)}/${totalLaps}` });
     if (Math.floor(elapsed * 8) !== Math.floor((elapsed - dt) * 8)) updateRaceHud(p, pos);
   }
@@ -812,13 +830,20 @@ export function createApexGP(ctx) {
     render() {},
     pause() { paused = true; ui.style.display = 'none'; },
     resume() { paused = false; ui.style.display = 'block'; },
-    restart() { startRace(); },
+    restart() {
+      if (mode === 'championship' && state === 'over') {
+        champRound = 0;
+        champPoints = 0;
+        circuitIdx = 0;
+      }
+      startRace();
+    },
     dispose() { state = 'disposed'; ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       const p = cars[0];
       return {
         id,
-        score: p ? Math.floor(p.progress * 12) : 0,
+        score: p ? Math.max(0, Math.floor(p.progress * 12)) : 0,
         level: p ? p.lap : 1,
         lives: totalLaps,
         mode,
@@ -827,11 +852,14 @@ export function createApexGP(ctx) {
         camMode,
         state, rigLoaded: !!p?.rig.bodyGroup, boardingAvatar: !!driverAvatar,
         speed: p?.speed ?? 0, steering: p?.steer ?? 0,
+        heading: p?.angle ?? 0, sampleIndex: p?.sampleIdx ?? 0,
+        finishPlace: p?.finishPlace ?? 0, bestLap, champRound, champPoints,
         shotsFired,
         player: p ? [p.mesh.position.x, p.mesh.position.y, p.mesh.position.z] : [0, 0, 0],
         elapsed,
       };
     },
+    qaTrack() { return samples.slice(0, -1).map(point => [point.x, point.z]); },
     qaStartRace(m = 'race') { mode = m; startRace(true); },
   };
 }

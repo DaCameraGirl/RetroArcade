@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [bowling, garden, garden-combat, avatar, sports, pinball, casino]
+        suite: [bowling, garden, garden-combat, avatar, sports, pinball, casino, apex]
     env:
       ARCADE_QA_EVIDENCE: qa/ci-focused
       ARCADE_QA_BOWLING_ONLY: ${{ matrix.suite == 'bowling' && '1' || '' }}
@@ -54,6 +54,7 @@ jobs:
       ARCADE_QA_AVATAR_ONLY: ${{ matrix.suite == 'avatar' && '1' || '' }}
       ARCADE_QA_SPORTS_AVATAR_ONLY: ${{ matrix.suite == 'sports' && '1' || '' }}
       ARCADE_QA_PINBALL_ONLY: ${{ matrix.suite == 'pinball' && '1' || '' }}
+      ARCADE_QA_APEX_ONLY: ${{ matrix.suite == 'apex' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

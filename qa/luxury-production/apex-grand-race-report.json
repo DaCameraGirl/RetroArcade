@@ -1,0 +1,68 @@
+{
+  "settings": {},
+  "gameplay": {
+    "apexTimeTrial": {
+      "state": {
+        "id": "apex-gp",
+        "score": 7920,
+        "level": 4,
+        "lives": 3,
+        "mode": "timetrial",
+        "circuit": "harbor",
+        "vehicle": "valkyrie",
+        "camMode": "chase",
+        "state": "over",
+        "rigLoaded": true,
+        "boardingAvatar": false,
+        "speed": 14.930574066477707,
+        "steering": 0.00019267697591635434,
+        "heading": 17.403804326958273,
+        "sampleIndex": 0,
+        "finishPlace": 1,
+        "bestLap": 21.283333333333406,
+        "champRound": 0,
+        "champPoints": 0,
+        "shotsFired": 0,
+        "player": [
+          -0.6236154881429581,
+          0.02,
+          42.63678414538303
+        ],
+        "elapsed": 64.86386666666426
+      },
+      "lapTimes": [
+        22.263866666666686,
+        43.54719999999881,
+        64.86386666666426
+      ],
+      "fastest": 15.336695615842634
+    },
+    "apexChampionship": [
+      {
+        "circuit": "harbor",
+        "place": 4,
+        "points": 10
+      },
+      {
+        "circuit": "canyon",
+        "place": 3,
+        "points": 30
+      },
+      {
+        "circuit": "speedway",
+        "place": 4,
+        "points": 40
+      },
+      {
+        "circuit": "alpine",
+        "place": 3,
+        "points": 60
+      }
+    ],
+    "apexMobile": {
+      "acceleratedByTouch": true,
+      "camera": "cockpit"
+    }
+  },
+  "errors": []
+}
