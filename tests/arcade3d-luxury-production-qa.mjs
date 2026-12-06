@@ -5,7 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = process.cwd();
-const evidence = resolve(root, 'qa/luxury-production');
+const evidence = resolve(root, process.env.ARCADE_QA_EVIDENCE || 'qa/luxury-production');
 await mkdir(evidence, { recursive: true });
 const mime = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript',
@@ -65,14 +65,16 @@ try {
     return page;
   }
 
-  async function screenshot(page, name) {
-    await page.evaluate(() => new Promise(ready => {
+  async function screenshot(page, name, frames = 2) {
+    await page.evaluate(drawFrames => new Promise(ready => {
       window.arcadeQA.skipRender = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      const finish = count => requestAnimationFrame(() => {
+        if (count > 1) return finish(count - 1);
         window.arcadeQA.skipRender = true;
         ready();
-      }));
-    }));
+      });
+      finish(drawFrames);
+    }), frames);
     await page.screenshot({ path: resolve(evidence, name + '.png'), timeout: 60_000 });
   }
 
@@ -109,6 +111,7 @@ try {
   const pinballOnly = process.env.ARCADE_QA_PINBALL_ONLY;
   const gardenOnly = process.env.ARCADE_QA_GARDEN_ONLY;
   const avatarOnly = process.env.ARCADE_QA_AVATAR_ONLY;
+  const sportsAvatarOnly = process.env.ARCADE_QA_SPORTS_AVATAR_ONLY;
   const rhythmOnly = process.env.ARCADE_QA_RHYTHM_ONLY;
   const showroomOnly = process.env.ARCADE_QA_SHOWROOM_ONLY;
   const artSelection = process.env.ARCADE_QA_ART_GAMES?.split(',').map(id => id.trim());
@@ -713,7 +716,7 @@ try {
     }
     await phone.close();
   } else {
-  if (!process.env.ARCADE_QA_TABLES_ONLY) {
+  if (!process.env.ARCADE_QA_TABLES_ONLY && !sportsAvatarOnly) {
   const desktop = await openArcade(1120, 720);
   await screenshot(desktop, 'showroom-desktop');
   await openSettings(desktop, 'desktop');
@@ -829,8 +832,11 @@ try {
   }
 
   const arcade = await openArcade(1120, 720);
+  const hasPlayer = name => arcade.waitForFunction(name =>
+    window.arcadeQA.poolQa().scene.getObjectByName(name)?.visible, name);
   await enter(arcade, 'neon-pong');
   await arcade.locator('[data-m="2p"]').click();
+  if (sportsAvatarOnly) await hasPlayer('Ping Pong player');
   await arcade.keyboard.press('Escape');
   await arcade.locator('[data-a=resume]').click();
   const serve = await arcade.evaluate(() => window.arcadeQA.state().game);
@@ -847,12 +853,16 @@ try {
     }
     return { ...game.qa(), trace: trace.map(({ bounces, ball, rally }) => ({ bounces, ball, rally })) };
   });
-  await screenshot(arcade, 'ping-pong-rally');
+  await screenshot(arcade, sportsAvatarOnly ? 'ping-pong-avatar-rally' : 'ping-pong-rally');
   report.gameplay.pingPong = rally;
   assert.ok(rally.rally >= 2, JSON.stringify(rally));
   await exit(arcade);
 
   await enter(arcade, 'neon-shuffleboard');
+  if (sportsAvatarOnly) {
+    await hasPlayer('Shuffleboard player');
+    await screenshot(arcade, 'shuffleboard-avatar-address');
+  }
   const aims = ['ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowLeft'];
   for (const [index, key] of aims.entries()) {
     await arcade.waitForFunction(() => {
@@ -870,8 +880,63 @@ try {
   const shuffle = await arcade.evaluate(() => window.arcadeQA.state().game);
   assert.equal(shuffle.shotsFired, 8);
   assert.ok(shuffle.score > 0 || shuffle.botScore > 0, JSON.stringify(shuffle));
-  await screenshot(arcade, 'shuffleboard-frame-2');
+  await screenshot(arcade, sportsAvatarOnly ? 'shuffleboard-avatar-frame-two' : 'shuffleboard-frame-2');
   report.gameplay.shuffleboard = shuffle;
+  if (sportsAvatarOnly) {
+    await exit(arcade);
+    await enter(arcade, 'neon-air-hockey');
+    await arcade.locator('[data-mode=practice]').click();
+    await hasPlayer('Air Hockey player');
+    await screenshot(arcade, 'air-hockey-avatar-mallet', 5);
+    const rally = await arcade.evaluate(() => {
+      const { poolQa, input } = window.arcadeQA;
+      const game = poolQa();
+      const initial = game.qa();
+      input.tap('fire');
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+      try {
+        for (let frame = 0; frame < 50; frame++) {
+          game.update(.016);
+          input.endFrame();
+          if (game.qa().puckSpeed >= 3.4) break;
+        }
+      } finally {
+        window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+      }
+      return { initial, played: game.qa() };
+    });
+    assert.equal(rally.played.shotsFired - rally.initial.shotsFired, 2);
+    assert.ok(rally.played.puckSpeed >= 3.4 && rally.played.puckSpeed > rally.initial.puckSpeed, JSON.stringify(rally));
+    report.gameplay.airHockey = rally.played;
+    await exit(arcade);
+    await enter(arcade, 'royal-greens-golf');
+    await hasPlayer('Royal Greens golfer');
+    await screenshot(arcade, 'golf-avatar-address');
+    const golfStroke = () => arcade.evaluate(() => {
+      const { poolQa, input } = window.arcadeQA;
+      const game = poolQa();
+      input.press('fire');
+      for (let frame = 0; frame < 31; frame++) { game.update(.016); input.endFrame(); }
+      const before = game.qa();
+      input.release('fire');
+      for (let frame = 0; frame < 8; frame++) { game.update(.016); input.endFrame(); }
+      return { before, played: game.qa() };
+    });
+    const stroke = await golfStroke();
+    assert.equal(stroke.before.shotsFired, 0);
+    assert.equal(stroke.played.shotsFired, 1);
+    assert.equal(stroke.played.moving, true);
+    await screenshot(arcade, 'golf-avatar-swing');
+    await arcade.locator('[data-rg="mode:mini"]').click();
+    const putt = await golfStroke();
+    assert.equal(putt.played.club, 'PUTTER');
+    assert.equal(putt.played.shotsFired, 1);
+    assert.equal(putt.played.moving, true);
+    await screenshot(arcade, 'golf-avatar-putt');
+    report.gameplay.golf = { drive: stroke.played, putt: putt.played };
+    await exit(arcade);
+    await arcade.close();
+  }
   }
   assert.deepEqual(report.errors, []);
 } catch (error) {
@@ -880,6 +945,7 @@ try {
 } finally {
   const filename = process.env.ARCADE_QA_GARDEN_ONLY ? (fullGardenRun ? 'garden-combat-report.json' : 'garden-campaign-report.json')
     : process.env.ARCADE_QA_AVATAR_ONLY ? 'avatar-participation-report.json'
+    : process.env.ARCADE_QA_SPORTS_AVATAR_ONLY ? 'sports-participation-report.json'
     : process.env.ARCADE_QA_RHYTHM_ONLY ? 'rhythm-report.json'
     : process.env.ARCADE_QA_SHOWROOM_ONLY ? 'showroom-report.json'
     : process.env.ARCADE_QA_ART_ONLY ? (process.env.ARCADE_QA_ART_GAMES ? 'catalog-followup-report.json' : 'catalog-report.json')

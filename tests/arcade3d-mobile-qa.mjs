@@ -441,8 +441,8 @@ try {
     report.games[gc.id] = hudCheck;
   }
 
-  // Every cabinet must enter, accept the shared stick and action touch events,
-  // and return to the lobby at each requested phone width.
+  // Every cabinet must enter, accept its gameplay touch controls, and return
+  // to the lobby at each requested phone width.
   report.catalog = {};
   await page.evaluate(() => { window.arcadeQA.skipRender = true; });
   for (const vp of VIEWPORTS.filter(v => [320, 360, 390, 430].includes(v.width))) {
@@ -452,32 +452,51 @@ try {
     for (const id of CABINETS) {
       await page.evaluate(gameId => window.arcadeQA.enter(gameId), id);
       await page.waitForFunction(gameId => window.arcadeQA.state().mode === 'playing' && window.arcadeQA.state().game?.id === gameId, id, { timeout: 30000 });
-      const result = await page.evaluate(gameId => {
-        const rect = selector => document.querySelector(selector).getBoundingClientRect();
-        const a = rect('#btn-a'), stick = rect('#stick'), pause = rect('#gh-pause');
-        const vw = innerWidth, vh = innerHeight;
-        const visible = r => r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= vw && r.top >= 0 && r.bottom <= vh;
-        const button = document.querySelector('#btn-a');
-        button.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 71, pointerType: 'touch', button: 0, bubbles: true }));
-        const held = window.arcadeQA.input.down('fire');
-        button.dispatchEvent(new PointerEvent('pointerup', { pointerId: 71, pointerType: 'touch', button: 0, bubbles: true }));
-        const released = !window.arcadeQA.input.down('fire');
-        if (gameId === 'sky-shield') {
-          const canvas = document.querySelector('#gl');
-          canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 73, pointerType: 'touch', button: 0, clientX: vw * 0.65, clientY: vh * 0.45, bubbles: true }));
-          const ptrDown = window.arcadeQA.input.pointer.down && window.arcadeQA.input.pointer.ndcX > 0.1;
-          canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 73, pointerType: 'touch', button: 0, bubbles: true }));
-          return { controlsVisible: visible(a) && visible(pause), fireHeld: held, fireReleased: released, stickAxis: ptrDown ? 1 : 0 };
-        }
-        const joystick = document.querySelector('#stick');
-        joystick.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 72, pointerType: 'touch', button: 0, clientX: stick.left + stick.width / 2, clientY: stick.top + stick.height / 2, bubbles: true }));
-        joystick.dispatchEvent(new PointerEvent('pointermove', { pointerId: 72, pointerType: 'touch', button: 0, clientX: stick.right - 4, clientY: stick.top + stick.height / 2, bubbles: true }));
-        const axis = window.arcadeQA.input.axis().x;
-        joystick.dispatchEvent(new PointerEvent('pointerup', { pointerId: 72, pointerType: 'touch', button: 0, bubbles: true }));
-        return { controlsVisible: visible(a) && visible(stick) && visible(pause), fireHeld: held, fireReleased: released, stickAxis: axis };
-      }, id);
-      assert(result.controlsVisible && result.fireHeld && result.fireReleased && result.stickAxis > 0.35,
-        `${id} @ ${vp.name}: touch controls failed ${JSON.stringify(result)}`);
+      let result;
+      if (id === 'garden-of-doom') {
+        await page.locator('#doom-ui-root [data-act=start-camp]').tap();
+        await page.locator('#doom-ui-root [data-act=begin-mission]').tap();
+        await page.locator('#doom-ui-root [data-card="1"]').tap();
+        const tile = await page.evaluate(async () => {
+          const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+          const { camera } = window.arcadeQA.poolQa();
+          const center = new Vector3(-3.36, .03, 0).project(camera);
+          const x = (center.x + 1) * innerWidth / 2;
+          const y = (1 - center.y) * innerHeight / 2;
+          return { x, y, reachable: document.elementFromPoint(x, y)?.id === 'gl' };
+        });
+        assert(tile.reachable, `Garden @ ${vp.name}: tile covered at ${tile.x},${tile.y}`);
+        await page.touchscreen.tap(tile.x, tile.y);
+        await page.waitForFunction(() => window.arcadeQA.state().game?.plants === 1);
+        result = { controlsVisible: true, input: 'seed-card and board', plants: 1 };
+      } else {
+        result = await page.evaluate(gameId => {
+          const rect = selector => document.querySelector(selector).getBoundingClientRect();
+          const a = rect('#btn-a'), stick = rect('#stick'), pause = rect('#gh-pause');
+          const vw = innerWidth, vh = innerHeight;
+          const visible = r => r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= vw && r.top >= 0 && r.bottom <= vh;
+          const button = document.querySelector('#btn-a');
+          button.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 71, pointerType: 'touch', button: 0, bubbles: true }));
+          const held = window.arcadeQA.input.down('fire');
+          button.dispatchEvent(new PointerEvent('pointerup', { pointerId: 71, pointerType: 'touch', button: 0, bubbles: true }));
+          const released = !window.arcadeQA.input.down('fire');
+          if (gameId === 'sky-shield') {
+            const canvas = document.querySelector('#gl');
+            canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 73, pointerType: 'touch', button: 0, clientX: vw * 0.65, clientY: vh * 0.45, bubbles: true }));
+            const ptrDown = window.arcadeQA.input.pointer.down && window.arcadeQA.input.pointer.ndcX > 0.1;
+            canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 73, pointerType: 'touch', button: 0, bubbles: true }));
+            return { controlsVisible: visible(a) && visible(pause), fireHeld: held, fireReleased: released, stickAxis: ptrDown ? 1 : 0 };
+          }
+          const joystick = document.querySelector('#stick');
+          joystick.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 72, pointerType: 'touch', button: 0, clientX: stick.left + stick.width / 2, clientY: stick.top + stick.height / 2, bubbles: true }));
+          joystick.dispatchEvent(new PointerEvent('pointermove', { pointerId: 72, pointerType: 'touch', button: 0, clientX: stick.right - 4, clientY: stick.top + stick.height / 2, bubbles: true }));
+          const axis = window.arcadeQA.input.axis().x;
+          joystick.dispatchEvent(new PointerEvent('pointerup', { pointerId: 72, pointerType: 'touch', button: 0, bubbles: true }));
+          return { controlsVisible: visible(a) && visible(stick) && visible(pause), fireHeld: held, fireReleased: released, stickAxis: axis };
+        }, id);
+        assert(result.controlsVisible && result.fireHeld && result.fireReleased && result.stickAxis > 0.35,
+          `${id} @ ${vp.name}: touch controls failed ${JSON.stringify(result)}`);
+      }
       await page.waitForTimeout(80);
       assert((await page.evaluate(() => window.arcadeQA.state().game?.id)) === id, `${id} @ ${vp.name}: game state lost after touch`);
       report.catalog[vp.name][id] = result;

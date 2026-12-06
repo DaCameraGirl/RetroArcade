@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { createEquipmentAvatar, poseTableAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const W = 2.2, D = 11.2, PR = .18;
@@ -45,8 +46,8 @@ export function createNeonShuffleboard(ctx) {
   const camera = new THREE.PerspectiveCamera(46, 1, .1, 60);
   camera.userData.customFit = true;
   let fittedAspect = 0;
-  camera.position.set(0, 3.6, 6.8);
-  camera.lookAt(0, .2, -2.5);
+  camera.position.set(3.1, 5.6, 11.4);
+  camera.lookAt(0, -.1, .55);
 
   const board = new THREE.Mesh(
     new THREE.BoxGeometry(W, .18, D),
@@ -56,12 +57,30 @@ export function createNeonShuffleboard(ctx) {
 
   // Oak gutter cradle & overhead table lamp
   const cradleMat = pbr('wood', { color: 0x3b1f12, repeat: 2 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(25, 24), pbr('carpet', { color: 0x69584d, repeat: 4, roughness: .88 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -1.24;
+  scene.add(floor);
+  for (const z of [-3.9, 3.9]) {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.45, .99, .54), cradleMat);
+    base.position.set(0, -.745, z);
+    scene.add(base);
+  }
   for (const sx of [-1.42, 1.42]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(.22, .34, D + .9), cradleMat);
     rail.position.set(sx, -.08, 0); scene.add(rail);
   }
-  const lampBar = new THREE.Mesh(new THREE.BoxGeometry(2.6, .12, 8.2), new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: .75, roughness: .25 }));
-  lampBar.position.set(0, 2.75, -1.5); scene.add(lampBar);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: .72, roughness: .35 });
+  for (const z of [-3.25, -.55]) {
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(.92, .13, .39), brass);
+    housing.position.set(0, 3.55, z);
+    const drop = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.6, 8), brass);
+    drop.position.set(0, 4.4, z);
+    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(.85, .018, .32),
+      new THREE.MeshBasicMaterial({ color: 0xf5dcb7 }));
+    diffuser.position.set(0, 3.48, z);
+    scene.add(housing, drop, diffuser);
+  }
 
   // Salt/sand wax shimmer on the board
   const saltGeo = new THREE.BufferGeometry();
@@ -83,6 +102,11 @@ export function createNeonShuffleboard(ctx) {
   const pointer = new THREE.Vector2();
   let pucks = [], activePuck = null, aimX = 0, pwr = .62, turn = 1, pucksLeft = 8, frame = 1;
   let score = 0, botScore = 0, shotsFired = 0, botTimer = 0, paused = false, over = false, elapsed = 0;
+  const slider = createEquipmentAvatar(scene, Save.settings.avatar, 'Shuffleboard player', 1.35);
+  const slideGrip = new THREE.Vector3();
+  let deliveryAge = Infinity;
+  let deliveredPuck = null;
+  const presentationZ = 4.84;
 
   function makePuck(owner) {
     const col = owner === 1 ? 0x297b95 : 0xa54038;
@@ -129,12 +153,18 @@ export function createNeonShuffleboard(ctx) {
     for (const p of pucks) scene.remove(p.mesh);
     pucks = []; score = 0; botScore = 0; frame = 1; pucksLeft = 8; turn = 1; shotsFired = 0;
     aimX = 0; pwr = .62; over = false; paused = false; elapsed = 0;
+    deliveryAge = Infinity;
+    deliveredPuck = null;
     activePuck = makePuck(1); pucks.push(activePuck);
     ctx.hud({ score, lives: 3, level: 'FRAME 1/3 · YOUR SHOT' });
   }
 
   function slide(slidePwr, xPos) {
     if (!activePuck) return;
+    if (turn === 1) {
+      deliveryAge = 0;
+      deliveredPuck = activePuck;
+    }
     activePuck.x = xPos;
     activePuck.vz = -(5.6 + slidePwr * 4.4);
     activePuck = null;
@@ -150,8 +180,8 @@ export function createNeonShuffleboard(ctx) {
     if (fittedAspect !== aspect) {
       fittedAspect = aspect;
       camera.aspect = aspect;
-      camera.position.set(0, aspect < 1 ? 5.2 : 3.6, aspect < 1 ? 9.5 : 6.8);
-      camera.lookAt(0, .2, -1);
+      camera.position.set(aspect < 1 ? .5 : 3.1, aspect < 1 ? 6.7 : 5.6, aspect < 1 ? 11.7 : 11.4);
+      camera.lookAt(0, -.1, .55);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     }
@@ -177,8 +207,18 @@ export function createNeonShuffleboard(ctx) {
       aimArrow.visible = false;
     }
 
+    deliveryAge += dt;
+    if (turn === 1 && (activePuck || deliveryAge < .36)) {
+      const reach = activePuck ? 0 : .29 * Math.sin(Math.PI * deliveryAge / .36);
+      poseTableAvatar(slider, slideGrip.set(aimX, .12, presentationZ - reach), -1.24, D / 2 + .51, 1, 1.72);
+    } else slider.hide();
     const steps = Math.max(1, Math.ceil(dt * 180));
     for (let step = 0; step < steps; step++) simulate(dt / steps);
+    if (activePuck && turn === 1) activePuck.mesh.position.z = presentationZ;
+    if (deliveredPuck && deliveryAge < .16) {
+      deliveredPuck.mesh.position.z = THREE.MathUtils.lerp(presentationZ, deliveredPuck.z,
+        THREE.MathUtils.smoothstep(deliveryAge, 0, .16));
+    } else deliveredPuck = null;
     if (!activePuck && !moving()) nextTurn();
     fx.update(dt, camera);
     ctx.hud({ score, lives: Math.max(1, 4 - frame), level: `FRAME ${Math.min(frame, 3)}/3 · ${turn === 1 ? (activePuck ? `POWER ${Math.round(pwr * 100)}%` : 'SLIDING') : 'BOT'} · BOT ${botScore}` });
@@ -227,7 +267,7 @@ export function createNeonShuffleboard(ctx) {
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update, render() {},
     pause() { paused = true; }, resume() { paused = false; }, restart() { reset(); },
-    dispose() { fx.dispose(); disposeTree(scene); },
+    dispose() { slider.dispose(); fx.dispose(); disposeTree(scene); },
     qa() { return { id, score, botScore, lives: 4 - frame, level: frame, turn, pucksLeft, ready: !!activePuck, shotsFired, bullets: 0, player: [aimX, .05, 4.4], elapsed }; },
   };
 }

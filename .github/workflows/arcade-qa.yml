@@ -41,6 +41,10 @@ jobs:
         run: node tests/arcade3d-luxury-production-qa.mjs
         env:
           ARCADE_QA_AVATAR_ONLY: '1'
+      - name: Verify sports avatars and gameplay
+        run: node tests/arcade3d-luxury-production-qa.mjs
+        env:
+          ARCADE_QA_SPORTS_AVATAR_ONLY: '1'
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -55,4 +59,9 @@ jobs:
             qa/luxury-production/pool-*-cue-stance.png
             qa/luxury-production/bowling-*-delivery.png
             qa/luxury-production/skee-roll-*-delivery.png
+            qa/luxury-production/sports-participation-report.json
+            qa/luxury-production/ping-pong-avatar-*.png
+            qa/luxury-production/shuffleboard-avatar-*.png
+            qa/luxury-production/air-hockey-avatar-*.png
+            qa/luxury-production/golf-avatar-*.png
           if-no-files-found: ignore

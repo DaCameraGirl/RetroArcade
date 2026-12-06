@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
+import { createEquipmentAvatar, poseTableAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -32,10 +33,14 @@ export function createNeonAirHockey(ctx) {
   scene.add(p2GlowLight);
 
   const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .1, 60);
-  camera.position.set(0, 7.4, 5.4);
-  camera.lookAt(0, 0, .15);
+  camera.position.set(2.05, 8.15, 6.55);
+  camera.lookAt(0, -.13, .34);
 
   const W = 4.2, D = 7.4, GOAL_W = 1.5, PR = .19, MR = .29;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), pbr('carpet', { color: 0x64594d, repeat: 5, roughness: .88 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -1.28;
+  scene.add(floor);
   const deck = new THREE.Mesh(
     new THREE.BoxGeometry(W, .22, D),
     pbr('laminate', { color: 0x0d2240, roughness: .18, metalness: .15 })
@@ -139,6 +144,9 @@ export function createNeonAirHockey(ctx) {
   };
   const p1Mesh = makeMallet(0x3ff6ff);
   const p2Mesh = makeMallet(0xff4fd8);
+  const playerFigure = createEquipmentAvatar(scene, Save.settings.avatar, 'Air Hockey player', 1.22);
+  const opponentFigure = createEquipmentAvatar(scene, { gender: 'male', clothingColor: '#3c5260' }, 'Air Hockey opponent', 1.22);
+  const malletGrip = new THREE.Vector3();
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 280);
   let mode = 'bot'; // 'bot' | '2p' | 'practice'
@@ -206,7 +214,7 @@ export function createNeonAirHockey(ctx) {
     const d = e.target.closest('[data-diff]')?.dataset.diff;
     if (d && DIFFICULTIES[d]) { difficulty = d; renderUI(); return; }
     const m = e.target.closest('[data-mode]')?.dataset.mode;
-    if (m) { mode = m; reset(); state = 'playing'; renderUI(); return; }
+    if (m) { mode = m; Input.clear(); reset(); state = 'playing'; renderUI(); return; }
     if (e.target.closest('[data-menu]')) { state = 'menu'; renderUI(); }
   });
 
@@ -289,6 +297,7 @@ export function createNeonAirHockey(ctx) {
     // P1 Control: smooth mouse raycast on table OR WASD (and Arrows if not in 2P)
     const ox = p1.x, oz = p1.z;
     if (Input.pointer.moved && mode !== '2p') {
+      camera.updateMatrixWorld();
       raycaster.setFromCamera(new THREE.Vector2(Input.pointer.ndcX, Input.pointer.ndcY), camera);
       if (raycaster.ray.intersectPlane(tablePlane, pointerWorld)) {
         const tx = clamp(pointerWorld.x, -W / 2 + MR, W / 2 - MR);
@@ -408,6 +417,9 @@ export function createNeonAirHockey(ctx) {
     p1GoalStrip.scale.y = 1 + Math.sin(elapsed * 4) * 0.15;
     p2GoalStrip.scale.y = 1 + Math.cos(elapsed * 4) * 0.15;
     p1Mesh.position.set(p1.x, 0, p1.z);
+    poseTableAvatar(playerFigure, malletGrip.set(p1.x, .23, p1.z), -1.28, D / 2 + .16);
+    if (mode === 'practice') opponentFigure.hide();
+    else poseTableAvatar(opponentFigure, malletGrip.set(p2.x, .23, p2.z), -1.28, D / 2 + .16, -1);
     p2Mesh.position.set(p2.x, 0, p2.z);
     puckGroup.position.set(pk.x, 0, pk.z);
     puckShadow.position.set(pk.x + 0.04, 0.012, pk.z + 0.04);
@@ -422,6 +434,8 @@ export function createNeonAirHockey(ctx) {
     resume() { if (state === 'paused') state = 'playing'; },
     restart() { reset(); state = 'playing'; renderUI(); },
     dispose() {
+      playerFigure.dispose();
+      opponentFigure.dispose();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       ui.remove();

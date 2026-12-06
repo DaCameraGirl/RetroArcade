@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const TW = 4.6, TD = 8.4, R = 0.155, PR = 0.34;
@@ -85,43 +85,6 @@ function makeBallTexture(num) {
       g.fillText(String(num), cx, h * 0.52);
     }
   });
-}
-
-function findCueArm(root, side, suffix) {
-  const shoulder = avatarBone(root, side + 'Arm', 'UpperArm.' + suffix);
-  const elbow = avatarBone(root, side + 'ForeArm', 'LowerArm.' + suffix);
-  const wrist = avatarBone(root, side + 'Hand', 'Palm.' + suffix);
-  if (!shoulder || !elbow || !wrist) return null;
-  return { shoulder, elbow, wrist, rest: [shoulder, elbow, wrist].map(bone => bone.quaternion.clone()) };
-}
-
-function aimArmBone(bone, child, target) {
-  const direction = bone.parent.worldToLocal(target.clone()).sub(bone.position).normalize();
-  const current = child.position.clone().normalize().applyQuaternion(bone.quaternion);
-  bone.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(current, direction));
-  bone.updateWorldMatrix(false, true);
-}
-
-function placeCueHand(arm, target, pole, fingers) {
-  if (!arm) return;
-  const { shoulder, elbow, wrist, rest } = arm;
-  [shoulder, elbow, wrist].forEach((bone, i) => bone.quaternion.copy(rest[i]));
-  shoulder.updateWorldMatrix(true, true);
-  const start = shoulder.getWorldPosition(new THREE.Vector3());
-  const elbowStart = elbow.getWorldPosition(new THREE.Vector3());
-  const upper = start.distanceTo(elbowStart);
-  const lower = elbowStart.distanceTo(wrist.getWorldPosition(new THREE.Vector3()));
-  const axis = target.clone().sub(start);
-  const reach = clamp(axis.length(), Math.abs(upper - lower) + .001, upper + lower - .001);
-  axis.normalize();
-  pole.addScaledVector(axis, -pole.dot(axis)).normalize();
-  const along = (upper * upper - lower * lower + reach * reach) / (2 * reach);
-  const bent = Math.sqrt(Math.max(0, upper * upper - along * along));
-  aimArmBone(shoulder, elbow, start.clone().addScaledVector(axis, along).addScaledVector(pole, bent));
-  aimArmBone(elbow, wrist, start.clone().addScaledVector(axis, reach));
-  const fingerDirection = wrist.parent.worldToLocal(fingers.clone()).sub(wrist.position).normalize();
-  const palmDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(wrist.quaternion);
-  wrist.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(palmDirection, fingerDirection));
 }
 
 export function createNeonPool(ctx) {
@@ -285,20 +248,7 @@ export function createNeonPool(ctx) {
   let botTimer = 0, shotsFired = 0, foulsCount = 0, elapsed = 0;
   let strikeAnim = 0, strikeVel = 0, strikeAngle = 0;
   const strikeOrigin = new THREE.Vector3();
-  let playerFigure = null, disposed = false;
-  loadCustomAvatar(Save.settings.avatar).then(avatar => {
-    if (disposed) { disposeTree(avatar.root); return; }
-    const { root } = avatar;
-    root.name = 'Billiards participant';
-    root.scale.setScalar(1.65);
-    root.visible = false;
-    scene.add(root);
-    const torso = root.getObjectByName('Spine') || root.getObjectByName('Abdomen');
-    playerFigure = {
-      root, torso, torsoRest: torso?.quaternion.clone(),
-      left: findCueArm(root, 'Left', 'L'), right: findCueArm(root, 'Right', 'R'),
-    };
-  }).catch(error => console.warn('Billiards participant unavailable', error));
+  const participant = createEquipmentAvatar(scene, Save.settings.avatar, 'Billiards participant', 1.65);
   let touchAimId = null, lastTouchX = 0, lastMouseX = null;
   const canvas = document.getElementById('gl');
   let selectedCue = Save.settings.poolCue || 'classic';
@@ -960,9 +910,8 @@ export function createNeonPool(ctx) {
     cueShaft.position.z = 1.45 + pullback;
     cueButt.position.z = 3.05 + pullback;
     cueTip.position.z = .32 + pullback;
-    if (!playerFigure || !human) return;
+    if (!human) return;
 
-    const { root, torso, torsoRest, left, right } = playerFigure;
     const dx = Math.sin(angle), dz = Math.cos(angle);
     const handBehind = 2.91 + pullback;
     const railX = dx ? (Math.sign(dx) * (TW / 2 + .28) - origin.x) / dx : Infinity;
@@ -971,18 +920,14 @@ export function createNeonPool(ctx) {
     const stance = Math.max(rail + .17, handBehind - .13);
     // Long center-table shots may require a mechanical bridge in the
     // real game. Keep the player outside the rails until they can reach.
-    root.visible = stance - handBehind < .95;
-    if (!root.visible) return;
-    root.position.set(origin.x + dx * stance + dz * .28, -1.35, origin.z + dz * stance - dx * .28);
-    root.rotation.y = angle + Math.PI - .38;
-    if (torso) torso.quaternion.copy(torsoRest).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), .86));
-    root.updateMatrixWorld(true);
+    const rig = participant.pose(origin.x + dx * stance + dz * .28, -1.35, origin.z + dz * stance - dx * .28, angle + Math.PI - .38, .86, stance - handBehind < .95);
+    if (!rig) return;
     cueGroup.updateMatrixWorld();
     const bridgeAt = Math.max(1.7, rail - .49);
     const bridge = cueGroup.localToWorld(new THREE.Vector3(-.07, -.055, bridgeAt));
     const grip = cueGroup.localToWorld(new THREE.Vector3(0, .045, handBehind));
-    placeCueHand(left, bridge, new THREE.Vector3(-dz, -.75, dx), cueGroup.localToWorld(new THREE.Vector3(0, -.08, bridgeAt - .33)));
-    placeCueHand(right, grip, new THREE.Vector3(dz, .6, -dx), cueGroup.localToWorld(new THREE.Vector3(0, -.1, handBehind - .12)));
+    poseAvatarArm(rig.left, bridge, new THREE.Vector3(-dz, -.75, dx), cueGroup.localToWorld(new THREE.Vector3(0, -.08, bridgeAt - .33)));
+    poseAvatarArm(rig.right, grip, new THREE.Vector3(dz, .6, -dx), cueGroup.localToWorld(new THREE.Vector3(0, -.1, handBehind - .12)));
   }
 
   function update(dt) {
@@ -992,7 +937,7 @@ export function createNeonPool(ctx) {
 
     const isMoving = moving();
     const cue = balls[0];
-    if (playerFigure) playerFigure.root.visible = false;
+    participant.hide();
 
     strikeAnim = Math.max(0, strikeAnim - dt);
 
@@ -1194,7 +1139,7 @@ export function createNeonPool(ctx) {
     resume() { if (state === 'paused') state = 'playing'; },
     restart() { state = 'playing'; resetRack(); },
     dispose() {
-      disposed = true;
+      participant.dispose();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mousedown', onMouseDown);

@@ -3,6 +3,8 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Fx } from '../core/fx.js';
 import { canvasTexture, disposeTree } from '../core/assets.js';
+import { Save } from '../core/save.js';
+import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -135,6 +137,26 @@ export function createRoyalGreensGolf(ctx) {
   const ballPos = new THREE.Vector3();
   const ballVel = new THREE.Vector3();
   const lastSafe = new THREE.Vector3();
+  const strikeAnchor = new THREE.Vector3();
+  const golfer = createEquipmentAvatar(scene, Save.settings.avatar, 'Royal Greens golfer');
+  const club = new THREE.Group();
+  club.name = 'Golf club';
+  const shaftMat = new THREE.MeshStandardMaterial({ color: 0xb7babe, metalness: .82, roughness: .25 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.016, .012, .93, 12), shaftMat);
+  shaft.position.y = .48;
+  club.add(shaft);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.027, .025, .22, 12),
+    new THREE.MeshStandardMaterial({ color: 0x26282a, roughness: .74 }));
+  grip.position.y = .95;
+  club.add(grip);
+  const clubHead = new THREE.Mesh(new THREE.BoxGeometry(.19, .054, .10), shaftMat);
+  clubHead.position.x = -.06;
+  club.add(clubHead);
+  club.visible = false;
+  scene.add(club);
+  const clubUp = new THREE.Vector3(0, 1, 0);
+  const forward = new THREE.Vector3(), stanceSide = new THREE.Vector3(), shaftAngle = new THREE.Vector3();
+  let strokeAge = Infinity, strokeAim = 0, backswing = 0;
   let curHole = HOLES[0];
   let miniWalls = [];
 
@@ -293,6 +315,8 @@ export function createRoyalGreensGolf(ctx) {
   }
 
   function setupHole() {
+    strokeAge = Infinity;
+    backswing = 0;
     buildCourse();
     strokes = 0;
     moving = false;
@@ -397,10 +421,42 @@ export function createRoyalGreensGolf(ctx) {
     strokes++;
     shotsFired++;
     lastSafe.copy(ballPos);
+    strikeAnchor.copy(ballPos);
+    strokeAim = aimAngle;
+    strokeAge = 0;
     const club = CLUBS[clubIdx];
     const spd = club.maxPower * (0.28 + power * 0.72);
     ballVel.set(Math.sin(aimAngle) * spd, spd * club.loft, Math.cos(aimAngle) * spd);
     Audio.sfx('hit');
+  }
+
+  function addressBall(dt) {
+    strokeAge += dt;
+    const visible = !moving || strokeAge < .55;
+    const aim = moving ? strokeAim : aimAngle;
+    const anchor = moving ? strikeAnchor : ballPos;
+    forward.set(Math.sin(aim), 0, Math.cos(aim));
+    stanceSide.set(Math.cos(aim), 0, -Math.sin(aim));
+    const x = anchor.x + stanceSide.x * .72, z = anchor.z + stanceSide.z * .72;
+    const follow = moving ? Math.sin(clamp(strokeAge / .67, 0, 1) * Math.PI / 2) : 0;
+    backswing = THREE.MathUtils.damp(backswing, charging && !moving ? Math.max(.13, power) : 0, 12, dt);
+    const putter = clubIdx === CLUBS.length - 1;
+    const rig = golfer.pose(x, terrainHeight(x, z), z, aim - Math.PI / 2 + follow * .38, .30 - follow * .18, visible);
+    club.visible = !!rig;
+    if (!rig) return;
+    const amplitude = putter ? .34 : 1;
+    clubHead.scale.set(1, putter ? .7 : 1, putter ? .83 : 1);
+    club.position.copy(anchor).addScaledVector(forward, -.15 + amplitude * (follow * .85 - backswing * .66));
+    club.position.addScaledVector(stanceSide, amplitude * follow * .43);
+    club.position.y += -.06 + amplitude * (.86 * follow + .49 * backswing);
+    shaftAngle.copy(stanceSide).multiplyScalar(.42 + follow * .2)
+      .addScaledVector(forward, (backswing - follow) * .48);
+    shaftAngle.y = .83 - amplitude * follow * .45;
+    club.quaternion.setFromUnitVectors(clubUp, shaftAngle.normalize());
+    const rightGrip = club.localToWorld(new THREE.Vector3(0, .91, 0));
+    const leftGrip = club.localToWorld(new THREE.Vector3(0, 1.025, 0));
+    poseAvatarArm(rig.right, rightGrip, forward.clone().multiplyScalar(-1).addScaledVector(clubUp, -.35));
+    poseAvatarArm(rig.left, leftGrip, forward.clone().addScaledVector(clubUp, -.45));
   }
 
   function updateHud() {
@@ -423,7 +479,7 @@ export function createRoyalGreensGolf(ctx) {
     pause() {},
     resume() {},
     restart() { startSession(); updateHud(); },
-    dispose() { ui.remove(); disposeTree(scene); },
+    dispose() { golfer.dispose(); ui.remove(); disposeTree(scene); },
     qaFinishHole,
     qa: () => ({ id, score, level: holeIdx + 1, strokes, totalStrokes, totalPar, shotsFired, mode, difficulty, club: CLUBS[clubIdx].name, power, moving, roundComplete }),
     update(dt) {
@@ -571,19 +627,22 @@ export function createRoyalGreensGolf(ctx) {
       }
 
       ball.position.copy(ballPos);
+      addressBall(dt);
       shadow.position.set(ballPos.x, terrainHeight(ballPos.x, ballPos.z) + 0.03, ballPos.z);
       const pEl = ui.querySelector('#rg-power');
       if (pEl) pEl.style.width = `${Math.round(power * 100)}%`;
 
       // Smooth ball-following camera
-      const camBack = moving ? 6.5 : 5.2;
+      const followWeight = moving ? THREE.MathUtils.smoothstep(strokeAge, .24, .63) : 1;
+      const subject = moving ? strikeAnchor.clone().lerp(ballPos, followWeight) : ballPos;
+      const camBack = moving ? 5.2 + 1.3 * followWeight : 5.2;
       const targetCam = new THREE.Vector3(
-        ballPos.x - Math.sin(aimAngle) * camBack,
-        ballPos.y + 3.2,
-        ballPos.z - Math.cos(aimAngle) * camBack
+        subject.x - Math.sin(aimAngle) * camBack,
+        subject.y + 3.2,
+        subject.z - Math.cos(aimAngle) * camBack
       );
       camera.position.lerp(targetCam, clamp(dt * 4.5, 0, 1));
-      camera.lookAt(ballPos.x, ballPos.y + 0.4, ballPos.z);
+      camera.lookAt(subject.x, subject.y + 0.4, subject.z);
 
       fx.update(dt);
       updateHud();

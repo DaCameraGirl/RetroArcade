@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { createEquipmentAvatar, poseTableAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const TW = 4.6, TD = 7.8, NET_H = 0.44, GRAV = -15.5, BALL_R = 0.115;
@@ -98,7 +99,7 @@ export function createNeonPong(ctx) {
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
   camera.userData.customFit = true;
   let fittedAspect = 0;
-  camera.position.set(0, 3.85, 7.15); camera.lookAt(0, .38, -.25);
+  camera.position.set(3.1, 5.5, 10.6); camera.lookAt(0, .12, .52);
 
   // Arena floor + tournament court barriers + stadium pillars
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x120b28, roughness: .8 });
@@ -158,6 +159,11 @@ export function createNeonPong(ctx) {
   const p1 = makePaddle(0x3ff6ff, 0x111827, 0x3ff6ff);
   p1.position.set(0, .58, TD / 2 + .22); scene.add(p1);
   const p2 = makePaddle(0xff4fd8, 0x111827, 0xff4fd8);
+  const competitors = [
+    createEquipmentAvatar(scene, Save.settings.avatar, 'Ping Pong player', 1.26),
+    createEquipmentAvatar(scene, { gender: 'male', clothingColor: '#25656b', pantsColor: '#242a34' }, 'Ping Pong opponent', 1.26),
+  ];
+  const paddleGrip = new THREE.Vector3();
   p2.position.set(0, .58, -TD / 2 - .22); scene.add(p2);
 
   // Ball + shadow ring
@@ -492,13 +498,17 @@ export function createNeonPong(ctx) {
     if (fittedAspect !== aspect) {
       fittedAspect = aspect;
       camera.aspect = aspect;
-      camera.position.set(0, aspect < 1 ? 6.6 : 3.85, aspect < 1 ? 10.3 : 7.15);
-      camera.lookAt(0, .38, -.25);
+      camera.position.set(aspect < 1 ? .7 : 3.1, aspect < 1 ? 7.1 : 5.5, aspect < 1 ? 11.7 : 10.6);
+      camera.lookAt(0, .12, .52);
       camera.updateProjectionMatrix();
     }
     if (state === 'menu' || state === 'over' || state === 'paused') return;
     dt = Math.min(dt, .05); elapsed += dt;
     updatePaddles(dt);
+    p1.userData.pivot.localToWorld(paddleGrip.set(0, -.55, 0));
+    poseTableAvatar(competitors[0], paddleGrip, -1.6, TD / 2 + .43);
+    p2.userData.pivot.localToWorld(paddleGrip.set(0, -.55, 0));
+    poseTableAvatar(competitors[1], paddleGrip, -1.6, TD / 2 + .43, -1);
 
     if (state === 'serve') {
       if (server === 1) {
@@ -531,8 +541,9 @@ export function createNeonPong(ctx) {
     ballShadow.visible = Math.abs(bx) <= TW / 2 && Math.abs(bz) <= TD / 2;
     ballShadow.position.set(bx, .012, bz);
     ballShadow.scale.setScalar(clamp(1.28 - by * .28, .52, 1.28));
-    camera.position.x += (p1.position.x * .18 - camera.position.x) * Math.min(1, dt * 5);
-    camera.lookAt(0, .38, -.25);
+    const cameraShoulder = camera.aspect < 1 ? .7 : 3.1;
+    camera.position.x += (cameraShoulder + p1.position.x * .18 - camera.position.x) * Math.min(1, dt * 5);
+    camera.lookAt(0, .12, .52);
     fx.update(dt, camera);
   }
 
@@ -665,7 +676,7 @@ export function createNeonPong(ctx) {
     pause() { clearKeys(); if (state === 'playing' || state === 'serve') { stateBeforePause = state; state = 'paused'; } },
     resume() { if (state === 'paused') state = stateBeforePause; },
     restart: restartMatch,
-    dispose() { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', clearKeys); ui.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { competitors.forEach(avatar => avatar.dispose()); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', clearKeys); ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       return {
         id, score: winner === 1 ? matchScore : (p1Games * 400 + p1Pts * 40), lives: 1, level: 1,

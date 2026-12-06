@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { model, Animator, canvasTexture } from '../core/assets.js';
+import { model, Animator, canvasTexture, disposeTree } from '../core/assets.js';
 
 export const AVATAR_OPTIONS = {
   genders: ['female', 'male'],
@@ -21,6 +21,84 @@ export function avatarBone(root, ...names) {
     if (bone) return bone;
   }
   return null;
+}
+
+export function avatarArm(root, side) {
+  const suffix = side === 'Left' ? '.L' : '.R';
+  const shoulder = avatarBone(root, side + 'Arm', 'UpperArm' + suffix);
+  const elbow = avatarBone(root, side + 'ForeArm', 'LowerArm' + suffix);
+  const wrist = avatarBone(root, side + 'Hand', 'Palm' + suffix);
+  if (!shoulder || !elbow || !wrist) return null;
+  return { shoulder, elbow, wrist, rest: [shoulder, elbow, wrist].map(bone => bone.quaternion.clone()) };
+}
+
+function aimBoneAt(bone, child, target) {
+  const direction = bone.parent.worldToLocal(target.clone()).sub(bone.position).normalize();
+  const current = child.position.clone().normalize().applyQuaternion(bone.quaternion);
+  bone.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(current, direction));
+  bone.updateWorldMatrix(false, true);
+}
+
+export function poseAvatarArm(arm, target, pole, fingers) {
+  if (!arm) return;
+  const { shoulder, elbow, wrist, rest } = arm;
+  [shoulder, elbow, wrist].forEach((bone, i) => bone.quaternion.copy(rest[i]));
+  shoulder.updateWorldMatrix(true, true);
+  const start = shoulder.getWorldPosition(new THREE.Vector3());
+  const elbowStart = elbow.getWorldPosition(new THREE.Vector3());
+  const upper = start.distanceTo(elbowStart);
+  const lower = elbowStart.distanceTo(wrist.getWorldPosition(new THREE.Vector3()));
+  const axis = target.clone().sub(start);
+  const reach = THREE.MathUtils.clamp(axis.length(), Math.abs(upper - lower) + .001, upper + lower - .001);
+  axis.normalize();
+  pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+  const along = (upper * upper - lower * lower + reach * reach) / (2 * reach);
+  const bent = Math.sqrt(Math.max(0, upper * upper - along * along));
+  aimBoneAt(shoulder, elbow, start.clone().addScaledVector(axis, along).addScaledVector(pole, bent));
+  aimBoneAt(elbow, wrist, start.clone().addScaledVector(axis, reach));
+  if (fingers) {
+    const fingerDirection = wrist.parent.worldToLocal(fingers.clone()).sub(wrist.position).normalize();
+    const palmDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(wrist.quaternion);
+    wrist.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(palmDirection, fingerDirection));
+  }
+}
+
+export function createEquipmentAvatar(scene, config, name, scale = 1) {
+  let disposed = false;
+  let rig;
+  loadCustomAvatar(config).then(({ root }) => {
+    if (disposed) { disposeTree(root); return; }
+    root.name = name;
+    root.scale.setScalar(scale);
+    root.visible = false;
+    const torso = avatarBone(root, 'Spine', 'Abdomen');
+    rig = { root, torso, torsoRest: torso?.quaternion.clone(), left: avatarArm(root, 'Left'), right: avatarArm(root, 'Right') };
+    scene.add(root);
+  }).catch(error => console.warn(`${name} unavailable`, error));
+  return {
+    pose(x, y, z, yaw, lean, visible = true) {
+      if (!rig) return null;
+      const { root, torso, torsoRest } = rig;
+      root.visible = visible;
+      if (!visible) return null;
+      root.position.set(x, y, z);
+      root.rotation.y = yaw;
+      if (torso) { torso.quaternion.copy(torsoRest); torso.rotateX(lean); }
+      root.updateMatrixWorld(true);
+      return rig;
+    },
+    hide() { if (rig) rig.root.visible = false; },
+    dispose() { disposed = true; },
+  };
+}
+
+export function poseTableAvatar(participant, grip, floorY, endZ, side = 1, maxReach = 1.45) {
+  const z = side * Math.max(endZ, Math.abs(grip.z) + .53);
+  const reach = Math.abs(z - grip.z);
+  const lean = THREE.MathUtils.clamp(reach * .64, .24, .96);
+  const rig = participant.pose(grip.x - side * .29, floorY, z, side === 1 ? Math.PI : 0, lean, reach < maxReach);
+  if (rig) poseAvatarArm(rig.right, grip, new THREE.Vector3(side, -.35, side * .55),
+    grip.clone().add(new THREE.Vector3(0, -.12, -side * .12)));
 }
 
 function attachHairAndHeadGear(head, cfg, k) {
