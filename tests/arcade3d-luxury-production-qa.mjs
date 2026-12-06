@@ -1,0 +1,273 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
+import { chromium } from 'playwright';
+
+const root = process.cwd();
+const evidence = resolve(root, 'qa/luxury-production');
+await mkdir(evidence, { recursive: true });
+const mime = {
+  '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript',
+  '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
+};
+const server = createServer(async (req, res) => {
+  const { pathname } = new URL(req.url, 'http://localhost');
+  const file = resolve(root, '.' + pathname + (pathname.endsWith('/') ? 'index.html' : ''));
+  try {
+    if (!file.startsWith(root + sep)) throw new Error('Outside arcade');
+    const bytes = await readFile(file);
+    res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream' });
+    res.end(bytes);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((ready, reject) => {
+  server.once('error', reject);
+  server.listen(0, '127.0.0.1', ready);
+});
+
+const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const executablePath = process.env.ARCADE_CHROME || await access(chrome).then(() => chrome, () => undefined);
+const report = { settings: {}, gameplay: {}, errors: [] };
+let browser;
+try {
+  browser = await chromium.launch({
+    executablePath,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  const url = process.env.ARCADE_PREVIEW || `http://127.0.0.1:${server.address().port}`;
+
+  async function openArcade(width, height, touch = false) {
+    const context = await browser.newContext({
+      viewport: { width, height }, hasTouch: touch, isMobile: touch,
+    });
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('retroarcade3d_v1', JSON.stringify({ settings: { preset: 'Low', muted: true } })));
+    page.on('pageerror', error => report.errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
+        report.errors.push(message.text());
+      }
+    });
+    await page.goto(new URL('/arcade/?qa=1', url).href, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    try {
+      const start = page.locator('#boot-start:not([disabled])');
+      await start.evaluate(button => { window.arcadeQA.skipRender = true; button.click(); }, null, { timeout: 45_000 });
+    } catch (error) {
+      throw new Error(await page.locator('#boot-status').textContent(), { cause: error });
+    }
+    await page.waitForFunction(() => window.arcadeQA?.state().mode === 'lobby'
+      && window.arcadeQA.state().modelReady, null, { timeout: 60_000 });
+    return page;
+  }
+
+  async function screenshot(page, name) {
+    await page.evaluate(() => new Promise(ready => {
+      window.arcadeQA.skipRender = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.arcadeQA.skipRender = true;
+        ready();
+      }));
+    }));
+    await page.screenshot({ path: resolve(evidence, name + '.png'), timeout: 60_000 });
+  }
+
+  async function openSettings(page, name) {
+    await page.locator('#menu-btn').click();
+    await page.locator('[data-a=settings]').click();
+    const box = page.locator('#modal-box');
+    const dimensions = await box.evaluate(el => ({
+      width: el.clientWidth, scrollWidth: el.scrollWidth,
+      top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom,
+      height: innerHeight, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight,
+    }));
+    assert.ok(dimensions.top >= 0 && dimensions.bottom <= dimensions.height + 1);
+    assert.ok(dimensions.scrollWidth <= dimensions.width + 1, JSON.stringify(dimensions));
+    await screenshot(page, `settings-${name}`);
+    await page.locator('[data-seg=env] [data-v=night]').click();
+    assert.equal(await page.locator('[data-seg=env] [data-v=night]').getAttribute('aria-pressed'), 'true');
+    await page.locator('[data-seg=env] [data-v=warm]').click();
+    await page.locator('[data-a=back]').click();
+    await page.locator('[data-a=resume]').click();
+    report.settings[name] = dimensions;
+  }
+
+  async function enter(page, id) {
+    await page.evaluate(value => window.arcadeQA.enter(value), id);
+    await page.waitForFunction(value => window.arcadeQA.state().game?.id === value, id);
+  }
+
+  async function exit(page) {
+    await page.evaluate(() => window.arcadeQA.exit());
+    await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
+  }
+
+  if (!process.env.ARCADE_QA_TABLES_ONLY) {
+  const desktop = await openArcade(1120, 720);
+  await screenshot(desktop, 'showroom-desktop');
+  await openSettings(desktop, 'desktop');
+  await desktop.close();
+  const phone = await openArcade(320, 640, true);
+  await openSettings(phone, 'phone');
+  await phone.setViewportSize({ width: 640, height: 320 });
+  await openSettings(phone, 'landscape');
+  await phone.setViewportSize({ width: 320, height: 640 });
+
+  await enter(phone, 'brick-blitz');
+  await exit(phone);
+  const chapterScore = id => phone.evaluate(gameId => {
+    const save = JSON.parse(localStorage.getItem('retroarcade3d_v1'));
+    return save.boards?.[gameId]?.[0]?.s ?? 0;
+  }, id);
+  assert.equal(await chapterScore('brick-blitz'), 0);
+
+  await enter(phone, 'rhythm-beatdown');
+  await phone.waitForFunction(() => window.arcadeQA.state().game.elapsed >= 1.90);
+  await phone.getByRole('button', { name: 'Play lane 1' }).tap({ force: true });
+  const rhythm = await phone.evaluate(() => window.arcadeQA.state().game);
+  assert.equal(rhythm.shotsFired, 1);
+  assert.ok(rhythm.combo === 1 && rhythm.score >= 115, JSON.stringify(rhythm));
+  await screenshot(phone, 'rhythm-touch-hit');
+  report.gameplay.rhythm = rhythm;
+  await phone.locator('[data-a=ok]').click({ timeout: 15_000 });
+  await phone.locator('#modal-box [data-a=exit]').click();
+  await phone.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
+  assert.equal(await chapterScore('rhythm-beatdown'), rhythm.score);
+  report.gameplay.neonNights = { enterAndExit: 0, completedRhythm: rhythm.score };
+
+  await enter(phone, 'garden-of-doom');
+  await phone.locator('[data-act=start-camp]').click();
+  await phone.locator('[data-act=begin-mission]').click();
+  const garden = await phone.evaluate(async () => {
+    const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+    const { poolQa } = window.arcadeQA;
+    const { camera } = poolQa();
+    return [-5.65, 6.85].flatMap(x => [-3.1, 3.1].map(z => {
+      const point = new Vector3(x, 0, z).project(camera);
+      return [(point.x + 1) * innerWidth / 2, (1 - point.y) * innerHeight / 2];
+    }));
+  });
+  assert.ok(garden.every(([x, y]) => x > 4 && x < 316 && y > 110 && y < 544), JSON.stringify(garden));
+  await screenshot(phone, 'garden-mobile-board');
+  const mission = await phone.evaluate(() => {
+    const qa = window.arcadeQA;
+    const game = qa.poolQa();
+    const random = Math.random;
+    // Put this test wave in lane one. The normal plant, spawn, hit and victory
+    // paths determine whether the game clears the mission.
+    Math.random = () => .01;
+    qa.skipRender = true;
+    const step = () => { game.update(.05); qa.input.endFrame(); };
+    const act = action => { qa.input.tap(action); step(); };
+    try {
+      for (let i = 0; i < 4; i++) act('up');
+      for (let i = 0; i < 8; i++) act('left');
+      act('alt');
+      act('fire');
+      for (let i = 0; i < 56; i++) step();
+      act('right');
+      act('fire');
+      for (let i = 0; i < 1_400 && game.qa().state === 'playing'; i++) step();
+      return game.qa();
+    } finally {
+      Math.random = random;
+      qa.skipRender = true;
+    }
+  });
+  assert.equal(mission.state, 'complete', JSON.stringify(mission));
+  assert.ok(mission.shotsFired > 0 && mission.score >= 550, JSON.stringify(mission));
+  await screenshot(phone, 'garden-mission-clear');
+  await phone.locator('[data-act=next-mission]').click();
+  await phone.locator('[data-act=begin-mission]').click();
+  await phone.waitForFunction(() => {
+    const { level, state } = window.arcadeQA.state().game;
+    return level === 2 && state === 'playing';
+  });
+  report.gameplay.garden = { corners: garden, completed: mission, next: 2 };
+  await exit(phone);
+
+  await enter(phone, 'apex-gp');
+  await phone.locator('[data-start=timetrial]').tap();
+  await phone.waitForFunction(() => {
+    const game = window.arcadeQA.state().game;
+    return game.state === 'boarding' && game.boardingAvatar && game.rigLoaded;
+  }, null, { timeout: 15_000 });
+  await screenshot(phone, 'apex-boarding');
+  await phone.waitForFunction(() => window.arcadeQA.state().game.state === 'racing');
+  await screenshot(phone, 'apex-chase-mobile');
+  await phone.locator('[data-cam]').tap();
+  await phone.waitForFunction(() => window.arcadeQA.state().game.camMode === 'cockpit');
+  await phone.evaluate(() => {
+    window.arcadeQA.input.press('fire');
+    window.arcadeQA.input.press('right');
+  });
+  await phone.waitForFunction(() => {
+    const game = window.arcadeQA.state().game;
+    return game.speed > 3 && game.steering < -.35;
+  });
+  await phone.evaluate(() => {
+    window.arcadeQA.input.release('fire');
+    window.arcadeQA.input.release('right');
+  });
+  report.gameplay.apex = await phone.evaluate(() => window.arcadeQA.state().game);
+  await screenshot(phone, 'apex-cockpit-mobile');
+  await phone.close();
+  }
+
+  const arcade = await openArcade(1120, 720);
+  await enter(arcade, 'neon-pong');
+  await arcade.locator('[data-m="2p"]').click();
+  await arcade.keyboard.press('Escape');
+  await arcade.locator('[data-a=resume]').click();
+  const serve = await arcade.evaluate(() => window.arcadeQA.state().game);
+  assert.equal(serve.state, 'serve');
+  await arcade.evaluate(() => { Math.random = () => .5; });
+  const rally = await arcade.evaluate(() => {
+    const game = window.arcadeQA.poolQa();
+    document.querySelector('[data-smash]').click();
+    const trace = [];
+    for (let i = 0; i < 600 && game.qa().state === 'playing'; i++) {
+      game.update(.01);
+      if (i % 25 === 0) trace.push(game.qa());
+      if (game.qa().rally >= 2) break;
+    }
+    return { ...game.qa(), trace: trace.map(({ bounces, ball, rally }) => ({ bounces, ball, rally })) };
+  });
+  await screenshot(arcade, 'ping-pong-rally');
+  report.gameplay.pingPong = rally;
+  assert.ok(rally.rally >= 2, JSON.stringify(rally));
+  await exit(arcade);
+
+  await enter(arcade, 'neon-shuffleboard');
+  const aims = ['ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowLeft'];
+  for (const [index, key] of aims.entries()) {
+    await arcade.waitForFunction(() => {
+      const game = window.arcadeQA.state().game;
+      return game.ready && game.turn === 1;
+    }, null, { timeout: 15_000 });
+    await arcade.keyboard.down(key);
+    await arcade.waitForFunction(direction => window.arcadeQA.state().game.player[0] * direction > .65,
+      key === 'ArrowLeft' ? -1 : 1);
+    await arcade.keyboard.up(key);
+    await arcade.keyboard.press('Space');
+    await arcade.waitForFunction(count => window.arcadeQA.state().game.shotsFired >= count, index * 2 + 1);
+  }
+  await arcade.waitForFunction(() => window.arcadeQA.state().game.level === 2, null, { timeout: 15_000 });
+  const shuffle = await arcade.evaluate(() => window.arcadeQA.state().game);
+  assert.equal(shuffle.shotsFired, 8);
+  assert.ok(shuffle.score > 0 || shuffle.botScore > 0, JSON.stringify(shuffle));
+  await screenshot(arcade, 'shuffleboard-frame-2');
+  report.gameplay.shuffleboard = shuffle;
+  assert.deepEqual(report.errors, []);
+} catch (error) {
+  report.failure = String(error);
+  throw error;
+} finally {
+  const filename = process.env.ARCADE_QA_TABLES_ONLY ? 'tables-report.json' : 'report.json';
+  await writeFile(resolve(evidence, filename), JSON.stringify(report, null, 2) + '\n');
+  await browser?.close();
+  server.close();
+}
