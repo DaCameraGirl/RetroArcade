@@ -51,9 +51,9 @@ function courtTexture() {
 export function createNeonHoops(ctx) {
   const id = 'neon-hoops';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#090d1c');
-  scene.fog = new THREE.Fog('#090d1c', 18, 48);
-  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e1b2e, 1.8));
+  scene.background = new THREE.Color('#242526');
+  scene.fog = new THREE.Fog('#242526', 18, 48);
+  scene.add(new THREE.HemisphereLight(0xfff0dc, 0x4a4644, 1.72));
   const spot = new THREE.DirectionalLight(0xfff5e0, 2.2);
   spot.position.set(4, 12, 6);
   scene.add(spot);
@@ -81,7 +81,7 @@ export function createNeonHoops(ctx) {
     const bleacher = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
     bleacher.position.set(sx * 9.2, 0.7, -1.5);
     scene.add(bleacher);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 16), new THREE.MeshBasicMaterial({ color: sx < 0 ? 0xff7a2f : 0x3ff6ff }));
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0x777269, metalness: .59, roughness: .33 }));
     rail.position.set(sx * 8.1, 1.45, -1.5);
     scene.add(rail);
   }

@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree, loadModel } from '../core/assets.js';
+import { loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -293,6 +294,39 @@ export function createNeonBowling(ctx) {
   let shotsFired = 0, paused = false, over = false, elapsed = 0;
   let consecutiveStrikes = 0;
   let pinAsset = null, ballAssetLoaded = false, pinAssetLoaded = false;
+  let avatarDisposed = false, bowler = null, releasePose = 1, approachTime = 0;
+  let deliveryX = 0, deliveryByPlayer = false;
+  loadCustomAvatar(Save.settings.avatar).then(avatar => {
+    if (avatarDisposed) return;
+    const arm = avatar.root.getObjectByName('RightArm');
+    bowler = { ...avatar, arm, armRest: arm?.quaternion.clone() };
+    avatar.root.name = 'Bowling participant';
+    avatar.root.rotation.y = Math.PI;
+    avatar.root.position.set(.64, 0, 6.5);
+    avatar.root.scale.setScalar(.91);
+    scene.add(avatar.root);
+  }).catch(error => console.warn('Bowling avatar unavailable', error));
+
+  function poseBowler(dt) {
+    if (!bowler) return;
+    const human = rolling ? deliveryByPlayer : !players[activePlayer]?.isAI;
+    bowler.root.visible = human && pinsetterTimer <= 0;
+    if (!bowler.root.visible) return;
+    approachTime = charging ? Math.min(.52, approachTime + dt) : 0;
+    releasePose = Math.min(1, releasePose + dt / .63);
+    const stride = 1 - Math.max(0, 1 - releasePose * 3) ** 2;
+    const forward = rolling ? .42 * stride : .23 * (approachTime / .52);
+    bowler.root.position.x = THREE.MathUtils.damp(bowler.root.position.x, (rolling ? deliveryX : aimX) + .64, 15, dt);
+    bowler.root.position.z = THREE.MathUtils.damp(bowler.root.position.z, 6.52 - forward, 17, dt);
+    bowler.animator.play('Idle', { fade: .13 });
+    bowler.animator.update(dt);
+    if (bowler.arm) {
+      bowler.arm.quaternion.copy(bowler.armRest);
+      const swing = rolling ? -.52 + Math.sin(Math.PI * releasePose) * 1.36
+        : -.58 * (approachTime / .52);
+      bowler.arm.rotateX(swing);
+    }
+  }
   const assetErrors = [];
 
   function cloneEquipment(root) {
@@ -485,6 +519,8 @@ export function createNeonBowling(ctx) {
     paused = false;
     elapsed = 0;
     shotsFired = 0;
+    releasePose = 1;
+    approachTime = 0;
     pinsetterTimer = 0;
     sweepBar.position.y = 1.25;
     initPlayers();
@@ -503,6 +539,9 @@ export function createNeonBowling(ctx) {
     shotsFired++;
     const bw = BALL_WEIGHTS[weightIdx];
     const ax = customAimX ?? aimX;
+    deliveryX = ax;
+    deliveryByPlayer = !players[activePlayer]?.isAI;
+    releasePose = 0;
     const ang = customAngle ?? aimAngle;
     const pwr = customPower ?? power;
     const sp = customSpin ?? spin;
@@ -638,6 +677,7 @@ export function createNeonBowling(ctx) {
     if (paused || over) return;
     dt = Math.min(dt, 0.04);
     elapsed += dt;
+    poseBowler(dt);
 
     if (pinsetterTimer > 0) {
       pinsetterTimer -= dt;
@@ -780,7 +820,7 @@ export function createNeonBowling(ctx) {
     pause() { paused = true; overlay.style.display = 'none'; },
     resume() { paused = false; overlay.style.display = 'block'; },
     restart() { reset(); },
-    dispose() { removeResizeListener?.(); overlay.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { avatarDisposed = true; removeResizeListener?.(); overlay.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       return {
         id,

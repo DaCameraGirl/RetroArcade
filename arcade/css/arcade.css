@@ -114,6 +114,7 @@ body.touch .touch-only { display:block; }
 .rhythm-pads:not([hidden]) { position:fixed; z-index:29; left:50%; transform:translateX(-50%); bottom:calc(118px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:min(360px,calc(100% - 24px)); }
 .rhythm-pads button { min-height:48px; border:2px solid var(--lane); border-radius:8px; color:var(--lane); background:#171422; font:700 18px system-ui; touch-action:none; }
 .rhythm-pads button:active { background:var(--lane); color:#171422; }
+.rhythm-pads--desktop:not([hidden]) { bottom:18px; }
 @media (max-width:480px) {
   .settings-controls .row { grid-template-columns:minmax(0,1fr); gap:4px; margin:12px 0; }
   .settings-controls .seg button { flex:1 0 auto; }

@@ -164,9 +164,25 @@ export function createRoom() {
     }
     return cabinet;
   });
-  for (let i = 0; i < Math.min(18, GAMES.length); i++) {
-    const side = i < 9 ? -1 : 1, lane = i < 9 ? i : i - 9, z = -8.2 + lane * 1.95;
-    model('stool', { height: .65 }).then(figure => { figure.position.set(side * 4.8, 0, z); figure.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(figure); }).catch(() => {});
+  const upholsteryMat = new THREE.MeshStandardMaterial({ color: 0x4d3029, roughness: .74 });
+  const stoolTop = new THREE.LatheGeometry([
+    [0, .525], [.25, .525], [.28, .56], [.283, .615], [.258, .655], [.21, .668], [0, .677],
+  ].map(([r, y]) => new THREE.Vector2(r, y)), 32);
+  const stoolColumn = new THREE.LatheGeometry([
+    [0, .02], [.23, .02], [.247, .034], [.238, .046], [.15, .061], [.043, .081], [.043, .539], [0, .539],
+  ].map(([r, y]) => new THREE.Vector2(r, y)), 28);
+  const footrest = new THREE.TorusGeometry(.177, .012, 8, 28);
+  footrest.rotateX(Math.PI / 2);
+  footrest.translate(0, .225, 0);
+  for (const [geometry, material] of [[stoolTop, upholsteryMat], [stoolColumn, brass], [footrest, brass]]) {
+    const count = Math.min(18, GAMES.length);
+    const seats = new THREE.InstancedMesh(geometry, material, count);
+    const transform = new THREE.Matrix4();
+    for (let i = 0; i < count; i++) {
+      transform.makeTranslation(i < 9 ? -4.8 : 4.8, 0, -8.2 + i % 9 * 1.95);
+      seats.setMatrixAt(i, transform);
+    }
+    scene.add(seats);
   }
   for (const [x, z] of [[-7.8, -9.4], [7.8, -9.4], [-7.8, 9.3], [7.8, 9.3], [-8.1, 0], [8.1, 0]]) {
     model('plant', { height: 1.45 }).then(figure => { figure.position.set(x, 0, z); scene.add(figure); }).catch(() => {});
@@ -537,18 +553,17 @@ export function createRoom() {
   ];
 
   // Glowing Casino Lounge doorway portal at the rear wall.
-  box(scene, [3.1, 2.75, .18], [0, 1.375, 10.82], new THREE.MeshStandardMaterial({ color: 0x160a22, emissive: 0x3b124d, emissiveIntensity: .6, roughness: .25 }));
-  box(scene, [.16, 2.85, .26], [-1.62, 1.42, 10.78], neon('#ffe35a'));
-  box(scene, [.16, 2.85, .26], [1.62, 1.42, 10.78], neon('#ffe35a'));
-  box(scene, [3.4, .16, .26], [0, 2.85, 10.78], neon('#ff4fd8'));
-  const portalGlow = glowSprite('#ffe35a', 3.4, .28); portalGlow.position.set(0, 1.4, 10.5); scene.add(portalGlow);
+  box(scene, [3.1, 2.75, .18], [0, 1.375, 10.82], walnut);
+  for (const x of [-1.62, 1.62]) box(scene, [.16, 2.85, .26], [x, 1.42, 10.78], brass);
+  box(scene, [3.4, .16, .26], [0, 2.85, 10.78], brass);
+  box(scene, [2.8, .048, .10], [0, 2.72, 10.65], opal);
   sign('CASINO LOUNGE', [0, 3.45, 10.82], '#ffe35a', 4.6, .88).rotation.y = Math.PI;
 
   // Prize counter with illuminated glass display top.
-  box(scene, [3.2, 1.1, 1], [3.5, .55, 9.2], pbr('laminate', { color: 0x84567c }));
+  box(scene, [3.2, 1.1, 1], [3.5, .55, 9.2], walnut);
   const glassCase = new THREE.Mesh(new THREE.BoxGeometry(3.05, .72, .85), new THREE.MeshPhysicalMaterial({ color: 0xa6f4ff, transparent: true, opacity: .16, roughness: .08, metalness: .1 }));
   glassCase.position.set(3.5, 1.48, 9.2); scene.add(glassCase);
-  box(scene, [3.1, .04, .9], [3.5, 1.85, 9.2], neon('#ffe35a'));
+  box(scene, [3.1, .04, .9], [3.5, 1.85, 9.2], brass);
   sign('PRIZES', [3.5, 2.5, 10.82], '#ffe35a', 4.2, .85).rotation.y = Math.PI;
 
   // Classic curved-top jukebox.

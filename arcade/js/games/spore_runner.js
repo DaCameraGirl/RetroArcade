@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
-import { Fx, glowSprite } from '../core/fx.js';
-import { model } from '../core/assets.js';
+import { Fx } from '../core/fx.js';
+import { Animator, disposeTree, model, pbr } from '../core/assets.js';
+import { loadCustomAvatar } from '../lobby/avatar.js';
 
 const W = 15, H = 11, TILE = .86;
 const idx = (x, y) => y * W + x;
@@ -15,39 +16,6 @@ const neighbors = (map, x, y) => Object.entries(dirs).map(([d, [dx, dy]]) => {
   if (y === 5 && nx >= W) nx = 0;
   return { d, x: nx, y: ny };
 }).filter(n => n.x >= 0 && n.x < W && n.y >= 0 && n.y < H && map[idx(n.x, n.y)] === 1);
-
-function lanternSpirit(color) {
-  const root = new THREE.Group();
-  const robe = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .52, roughness: .28, clearcoat: .75 });
-  root.userData.robe = robe;
-  root.userData.color = color;
-  const body = new THREE.Mesh(new THREE.LatheGeometry([
-    new THREE.Vector2(0, .27), new THREE.Vector2(.14, .25), new THREE.Vector2(.24, .15),
-    new THREE.Vector2(.26, -.02), new THREE.Vector2(.24, -.21), new THREE.Vector2(.21, -.24),
-  ], 18), robe);
-  root.userData.body = body;
-  root.add(body);
-  const skirt = [];
-  for (let i = 0; i < 6; i++) {
-    const a = i * Math.PI * 2 / 6;
-    const scallop = new THREE.Mesh(new THREE.SphereGeometry(.062, 10, 8), robe);
-    scallop.position.set(Math.cos(a) * .18, -.22, Math.sin(a) * .18);
-    root.add(scallop); skirt.push(scallop);
-  }
-  root.userData.skirt = skirt;
-  const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const pupil = new THREE.MeshBasicMaterial({ color: 0x151e4b });
-  const eyes = new THREE.Group();
-  for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(.072, 12, 8), white);
-    eye.scale.z = .55; eye.position.set(side * .09, .085, .218); eyes.add(eye);
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), pupil);
-    dot.position.set(side * .09, .085, .258); eyes.add(dot);
-  }
-  root.add(eyes);
-  root.userData.eyes = eyes;
-  return root;
-}
 
 function bonusFruit() {
   const root = new THREE.Group();
@@ -126,23 +94,22 @@ function roundedWallGeo(w, h, d, r = .12) {
 }
 
 export function createSporeRunner(ctx) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#040812');
-  scene.fog = new THREE.FogExp2('#06101e', .028);
-  scene.add(new THREE.HemisphereLight(0x90e0ff, 0x071522, 2.2));
-  const moon = new THREE.DirectionalLight(0xc2daff, 2.2); moon.position.set(-5, 12, -6); scene.add(moon);
-  for (const [x, z, c] of [[-5, -4, 0x39ff9a], [5, -4, 0xff4fd8], [-5, 4, 0x39d8ff], [5, 4, 0xffd86b]]) {
-    const light = new THREE.PointLight(c, 8, 6.5, 2); light.position.set(x, 2, z); scene.add(light);
-  }
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.6, .2, 11.4), new THREE.MeshPhysicalMaterial({ color: 0x03060d, roughness: .22, metalness: .42, clearcoat: .8 }));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#302a21');
+  scene.fog = new THREE.Fog('#302a21', 24, 49);
+  scene.add(new THREE.HemisphereLight(0xffe9c5, 0x56564b, 1.8));
+  const sun = new THREE.DirectionalLight(0xffdfaa, 2.05); sun.position.set(-6, 13, 7); scene.add(sun);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.15, .2, 10.65), pbr('bricks', { repeat: 7, color: 0xad9271, roughness: .86 }));
   floor.position.y = -.1; scene.add(floor);
-  // Subtle neon maze floor rim and wrap tunnel portal arches.
-  const rimMat = new THREE.MeshBasicMaterial({ color: 0x246bff, toneMapped: false });
-  for (const z of [-5.5, 5.5]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(13.8, .05, .08), rimMat);
-    bar.position.set(0, .03, z); scene.add(bar);
-  }
+  const masonry = pbr('bricks', { color: 0x99876f, roughness: .8 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0x9d7851, metalness: .55, roughness: .36 });
   for (const sx of [-1, 1]) {
-    const portal = new THREE.Mesh(new THREE.TorusGeometry(.42, .055, 8, 20, Math.PI), new THREE.MeshBasicMaterial({ color: 0x4af7ff, toneMapped: false }));
+    for (const z of [-4.9, 4.9]) {
+      const base = new THREE.Mesh(roundedWallGeo(.47, .64, .47, .06), masonry);
+      const cap = new THREE.Mesh(roundedWallGeo(.57, .15, .57, .05), masonry);
+      base.position.set(sx * 6.78, .31, z); cap.position.set(sx * 6.78, .66, z);
+      scene.add(base, cap);
+    }
+    const portal = new THREE.Mesh(new THREE.TorusGeometry(.42, .055, 10, 28, Math.PI), brass);
     portal.rotation.y = Math.PI / 2; portal.position.set(sx * 6.55, .36, 0); scene.add(portal);
   }
 
@@ -169,31 +136,28 @@ export function createSporeRunner(ctx) {
   const removeResizeListener = ctx.renderer.onResize?.((width, height) => fitBoard(width, height));
   const fx = new Fx(scene, ctx.renderer.preset.particles, 450);
 
-  // Articulated chomping yellow Pac-hero.
   const firefly = new THREE.Group(); scene.add(firefly);
-  const heroMat = new THREE.MeshPhysicalMaterial({ color: 0xffd62e, emissive: 0xa65200, emissiveIntensity: .45, roughness: .22, clearcoat: 1, side: THREE.DoubleSide });
-  const upperJaw = new THREE.Mesh(new THREE.SphereGeometry(.3, 22, 14, 0, Math.PI * 2, 0, Math.PI * .52), heroMat);
-  const lowerJaw = new THREE.Mesh(new THREE.SphereGeometry(.3, 22, 14, 0, Math.PI * 2, Math.PI * .48, Math.PI * .52), heroMat);
-  firefly.add(upperJaw); firefly.add(lowerJaw);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111122 });
-  for (const sx of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), eyeMat);
-    e.position.set(sx * .11, .16, .22); upperJaw.add(e);
-  }
-  const lamp = glowSprite('#ffdc60', .68, .5); lamp.position.y = .12; firefly.add(lamp);
+  let runnerAnimator = null;
+  loadCustomAvatar(Save.settings.avatar).then(avatar => {
+    if (disposed) return;
+    avatar.root.scale.setScalar(.51);
+    avatar.root.position.y = -.35;
+    firefly.add(avatar.root);
+    runnerAnimator = avatar.animator;
+  }).catch(error => console.warn('Runner avatar unavailable', error));
 
-  const wallGeo = roundedWallGeo(TILE * .92, .68, TILE * .92);
-  const capGeo = roundedWallGeo(TILE * .94, .06, TILE * .94);
-  const wallMat = new THREE.MeshPhysicalMaterial({ color: 0x1656de, emissive: 0x072684, emissiveIntensity: .75, metalness: .2, roughness: .26, clearcoat: .95 });
-  const wallTopMat = new THREE.MeshBasicMaterial({ color: 0x54a2ff, toneMapped: false });
-  const pelletMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  const powerMat = new THREE.MeshBasicMaterial({ color: 0xff94e4, toneMapped: false });
+  const wallGeo = roundedWallGeo(TILE * .92, .43, TILE * .92);
+  const capGeo = roundedWallGeo(TILE * .97, .10, TILE * .97, .07);
+  const wallMat = pbr('moss', { color: 0x798244, roughness: .89 });
+  const wallTopMat = masonry;
+  const pelletMat = new THREE.MeshStandardMaterial({ color: 0xf4ca76, emissive: 0x6d411b, emissiveIntensity: .28, metalness: .62, roughness: .31 });
+  const powerMat = new THREE.MeshStandardMaterial({ color: 0xe5bf88, emissive: 0xa86a3b, emissiveIntensity: .65, metalness: .36, roughness: .29 });
 
   let walls, caps, pellets, powers, pelletSlots = new Map(), map, remaining = 0;
   const beetles = [], decor = [];
   const fruit = bonusFruit(); scene.add(fruit); fruit.visible = false;
-  let x = 7, y = 9, dirName = 'right', score = 0, lives = 3, level = 1, state = 'ready', time = 0, moveClock = 0, bugClock = 0, power = 0, invuln = 0, chain = 0, disposed = false, generation = 0, fruitNext = 7, chompAngle = .3;
-  let levelCompleteTimer = 0;
+  let x = 7, y = 9, dirName = 'right', score = 0, lives = 3, level = 1, state = 'ready', time = 0, moveClock = 0, bugClock = 0, power = 0, invuln = 0, chain = 0, disposed = false, generation = 0, fruitNext = 7;
+  let queuedTurn = null, queueUntil = 0, paused = false;
 
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:20;font-family:system-ui,sans-serif;background:rgba(4,8,18,.68);backdrop-filter:blur(4px)';
@@ -223,7 +187,7 @@ export function createSporeRunner(ctx) {
   const dummy = new THREE.Object3D();
   const place = (mesh, i, gx, gy, scale = 1) => {
     dummy.position.copy(pos(gx, gy));
-    dummy.position.y = mesh === walls?.mesh ? .36 : mesh === caps?.mesh ? .73 : .15;
+    dummy.position.y = mesh === walls?.mesh ? .28 : mesh === caps?.mesh ? .066 : .13;
     dummy.scale.setScalar(scale); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
   };
   function removeLevel() {
@@ -234,6 +198,7 @@ export function createSporeRunner(ctx) {
   function build() {
     removeLevel(); generation++; const currentGeneration = generation;
     map = maze(1984 + level * 307); x = 7; y = 9; dirName = 'right'; power = 0; chain = 0; moveClock = 0; bugClock = 0; invuln = 0;
+    queuedTurn = null;
     // BFS from spawn (7, 9) so every pellet is guaranteed reachable
     const reachable = new Set([idx(x, y)]);
     const bfs = [[x, y]];
@@ -252,19 +217,27 @@ export function createSporeRunner(ctx) {
     const make = (geometry, material, cells) => ({ mesh: new THREE.InstancedMesh(geometry, material, cells.length), cells });
     walls = make(wallGeo, wallMat, wallCells);
     caps = make(capGeo, wallTopMat, wallCells);
-    pellets = make(new THREE.SphereGeometry(.058, 8, 6), pelletMat, pelletCells);
-    powers = make(new THREE.SphereGeometry(.17, 12, 8), powerMat, powerCells);
+    pellets = make(new THREE.CylinderGeometry(.081, .081, .031, 12), pelletMat, pelletCells);
+    powers = make(new THREE.IcosahedronGeometry(.14, 1), powerMat, powerCells);
     pelletSlots = new Map(); remaining = pelletCells.length + powerCells.length;
     for (const part of [walls, caps, pellets, powers]) {
       part.cells.forEach(([gx, gy], i) => { place(part.mesh, i, gx, gy); if (part === pellets || part === powers) pelletSlots.set(idx(gx, gy), { part, i, power: part === powers }); });
       part.mesh.instanceMatrix.needsUpdate = true; scene.add(part.mesh);
     }
     const corners = [[1, 1], [13, 1], [1, 9], [13, 9]];
-    for (let i = 0; i < 4; i++) {
+    const rivals = ['raccoon', 'robot', 'spider', 'bat'];
+    for (const [i, asset] of rivals.entries()) {
       const bx = [3, 5, 9, 11][i], by = 1;
-      const root = lanternSpirit([0xff5478, 0x55e4ff, 0xffaa40, 0xd47fff][i]);
+      const root = new THREE.Group();
       root.position.copy(pos(bx, by)); scene.add(root);
-      beetles.push({ x: bx, y: by, mesh: root, home: [7, 5], scatter: corners[i], role: i, active: true, eaten: false });
+      const bug = { x: bx, y: by, mesh: root, scatter: corners[i], role: i, active: true, eaten: false };
+      beetles.push(bug);
+      model(asset, { height: i === 1 ? .69 : .58 }).then(figure => {
+        if (disposed || generation !== currentGeneration) return;
+        root.add(figure);
+        bug.animator = new Animator(figure);
+        bug.animator.play(i === 3 ? 'Flying' : 'Walking', { fade: 0 });
+      }).catch(error => console.warn('Garden rival unavailable', error));
     }
     for (const [dx, dz] of [[-7.05, -4.4], [7.05, -4.4], [-7.05, 4.4], [7.05, 4.4]]) {
       model('mushroom', { height: 1.05 }).then(figure => { if (disposed || generation !== currentGeneration) return; figure.position.set(dx, 0, dz); scene.add(figure); decor.push(figure); }).catch(() => {});
@@ -302,7 +275,6 @@ export function createSporeRunner(ctx) {
       Audio.sfx('levelup');
       fx.burst(firefly.position, 0xffe448, 28);
       state = 'levelcomplete';
-      levelCompleteTimer = 3.5;
       showLevelComplete(bonusPts, bonusTickets);
     }
   }
@@ -310,6 +282,8 @@ export function createSporeRunner(ctx) {
     if (invuln > 0) return;
     lives--; invuln = 2; Audio.sfx('die'); fx.explosion(firefly.position, 0x59ff9f, .7);
     x = 7; y = 9; firefly.position.copy(pos(x, y));
+    moveClock = 0;
+    queuedTurn = null;
     ctx.hud({ lives: '♥'.repeat(Math.max(lives, 0)) });
     if (lives <= 0) { state = 'over'; ctx.gameOver(score); }
   }
@@ -323,11 +297,11 @@ export function createSporeRunner(ctx) {
     }
   }
   function update(dt) {
+    if (paused) return;
     if (state === 'levelcomplete') {
       dt = Math.min(dt, .05);
       fx.update(dt, camera);
-      levelCompleteTimer -= dt;
-      if (Input.pressed('fire') || Input.pressed('interact') || levelCompleteTimer <= 0) advanceLevel();
+      if (Input.pressed('fire') || Input.pressed('interact')) advanceLevel();
       return;
     }
     if (state !== 'playing') return;
@@ -343,10 +317,15 @@ export function createSporeRunner(ctx) {
       powers.mesh.instanceMatrix.needsUpdate = true;
     }
     const direction = Input.dir4();
-    if (direction && moveClock <= 0) {
-      const n = neighbors(map, x, y).find(n => n.d === direction);
+    const fresh = Object.keys(dirs).find(direction => Input.pressed(direction));
+    if (fresh) { queuedTurn = fresh; queueUntil = time + .28; }
+    if (queuedTurn && time > queueUntil) queuedTurn = null;
+    if ((direction || queuedTurn) && moveClock <= 0) {
+      const paths = neighbors(map, x, y);
+      const n = paths.find(path => path.d === queuedTurn) || paths.find(path => path.d === direction);
       if (n) {
-        dirName = direction; x = n.x; y = n.y; moveClock = .13 - Math.min(.04, level * .006); pickup();
+        if (n.d === queuedTurn) queuedTurn = null;
+        dirName = n.d; x = n.x; y = n.y; moveClock = .13 - Math.min(.04, level * .006); pickup();
         if (state !== 'playing') return;
         collision();
         if (state !== 'playing') return;
@@ -355,18 +334,22 @@ export function createSporeRunner(ctx) {
     }
     const goal = pos(x, y);
     if (firefly.position.distanceTo(goal) > 4) firefly.position.copy(goal);
-    else firefly.position.lerp(goal, Math.min(1, dt * 16));
-    firefly.position.y = .35 + Math.sin(time * 12) * .03;
+    else firefly.position.lerp(goal, 1 - Math.exp(-dt * 20));
+    firefly.position.y = .35;
     const faceMap = { up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 };
-    firefly.rotation.y = faceMap[dirName] ?? 0;
-    chompAngle = .08 + Math.abs(Math.sin(time * 14)) * .45;
-    upperJaw.rotation.x = -chompAngle;
-    lowerJaw.rotation.x = chompAngle;
-    firefly.visible = invuln <= 0 || Math.floor(time * 12) % 2 === 0;
+    const turn = (faceMap[dirName] ?? 0) - firefly.rotation.y;
+    firefly.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 22));
+    runnerAnimator?.play(moveClock > 0 ? 'Running' : 'Idle', { fade: .08, speed: power > 0 ? 1.36 : 1.13 });
+    runnerAnimator?.update(dt);
+    firefly.visible = invuln <= 0 || Save.settings.reducedMotion || Math.floor(time * 8) % 2 === 0;
     if (bugClock <= 0) {
       bugClock = power > 0 ? .46 : .34 - Math.min(.14, level * .02);
       for (const bug of beetles) if (bug.active) {
         const next = nextStep(map, bug, spiritTarget(bug), power > 0 && !bug.eaten);
+        if (next.x !== bug.x || next.y !== bug.y) {
+          const dx = next.x - bug.x;
+          bug.mesh.rotation.y = Math.atan2(Math.abs(dx) > 1 ? -Math.sign(dx) : dx, next.y - bug.y);
+        }
         bug.x = next.x; bug.y = next.y;
         if (bug.eaten && bug.x === 7 && bug.y === 5) bug.eaten = false;
         collision();
@@ -376,23 +359,19 @@ export function createSporeRunner(ctx) {
       const targetP = pos(bug.x, bug.y);
       if (bug.mesh.position.distanceTo(targetP) > 4) bug.mesh.position.copy(targetP);
       else bug.mesh.position.lerp(targetP, Math.min(1, dt * 9));
-      const robe = bug.mesh.userData.robe;
-      const bodyVisible = !bug.eaten;
-      bug.mesh.userData.body.visible = bodyVisible;
-      bug.mesh.userData.skirt.forEach(s => { s.visible = bodyVisible; });
-      const blink = power > 0 && power < 2 && Math.floor(time * 10) % 2 === 0;
-      const color = power > 0 ? (blink ? 0xddeeff : 0x3558ff) : bug.mesh.userData.color;
-      if (robe.color.getHex() !== color) { robe.color.setHex(color); robe.emissive.setHex(color); }
-      bug.mesh.scale.setScalar(power > 0 && !bug.eaten ? .86 : 1);
-      bug.mesh.position.y = .35 + Math.sin(time * 7 + bug.role) * .04;
+      bug.animator?.update(dt);
+      const blink = power > 0 && power < 2 && Math.floor(time * 8) % 2 === 0;
+      bug.mesh.visible = !bug.eaten && (!blink || Save.settings.reducedMotion);
+      bug.mesh.scale.setScalar(power > 0 && !bug.eaten ? .79 : 1);
+      bug.mesh.position.y = bug.role === 3 ? .38 + Math.sin(time * 6) * .07 : 0;
     }
     fx.update(dt, camera);
   }
   return { id: 'spore-runner', title: 'SPORE RUNNER', scene, camera,
     start() { state = 'playing'; Save.countPlay('spore-runner'); ctx.achieve('spore-runner:play'); build(); },
-    update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
-    restart() { hideOverlay(); score = 0; lives = 3; level = 1; time = 0; levelCompleteTimer = 0; state = 'playing'; build(); },
-    dispose() { disposed = true; removeResizeListener?.(); hideOverlay(); overlay.remove(); fx.dispose(); removeLevel(); scene.remove(firefly); floor.geometry.dispose(); wallGeo.dispose(); capGeo.dispose(); },
+    update, render() {}, pause() { paused = true; }, resume() { paused = false; },
+    restart() { hideOverlay(); score = 0; lives = 3; level = 1; time = 0; paused = false; state = 'playing'; build(); },
+    dispose() { disposed = true; removeResizeListener?.(); hideOverlay(); overlay.remove(); fx.dispose(); removeLevel(); disposeTree(scene); wallGeo.dispose(); capGeo.dispose(); },
     qaCompleteBoard() {
       if (state !== 'playing') return false;
       for (const cell of [...pelletSlots.keys()]) {
@@ -413,7 +392,7 @@ export function createSporeRunner(ctx) {
       return {
         id: 'spore-runner', score, lives, level, state,
         enemies: beetles.filter(b => b.active && !b.eaten).length,
-        remaining, fruitVisible: fruit.visible, chompAngle, invuln, shotsFired: 0, bullets: 0,
+        remaining, cell: [x, y], avatarReady: !!runnerAnimator, fruitVisible: fruit.visible, invuln, shotsFired: 0, bullets: 0,
         player: firefly.position.toArray(), elapsed: time, power,
         mapSignature: [...map].map(cell => cell ? '1' : '0').join(''),
         camera: { aspect: camera.aspect, fov: camera.fov, position: camera.position.toArray() },

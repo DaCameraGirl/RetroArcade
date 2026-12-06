@@ -10,15 +10,15 @@ const clamp = THREE.MathUtils.clamp;
 export function createTargetGallery(ctx) {
   const id = 'target-gallery';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#080416');
-  scene.add(new THREE.HemisphereLight(0xc8f0ff, 0x201030, 2.2));
+  scene.background = new THREE.Color('#292923');
+  scene.add(new THREE.HemisphereLight(0xffeedb, 0x585b55, 1.88));
   const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(2, 8, 6); scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .1, 50);
   camera.position.set(0, 1.8, 6.2);
   camera.lookAt(0, 1.2, -3);
 
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(10, .2, 10), pbr('laminate', { color: 0x161232 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(10, .2, 10), pbr('brushed', { color: 0x7c817a, metal: true, roughness: .61 }));
   floor.position.set(0, -.1, -2); scene.add(floor);
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 4.5, .2), pbr('bricks', { color: 0x251a48 }));
   backWall.position.set(0, 2.2, -6.5); scene.add(backWall);

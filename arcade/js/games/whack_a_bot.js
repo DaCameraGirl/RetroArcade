@@ -84,17 +84,17 @@ function buildBotVisual(kind) {
 
 export function createWhackABot(ctx) {
   const id = 'whack-a-bot';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0c051c'); scene.fog = new THREE.Fog('#0c051c', 16, 40);
-  scene.add(new THREE.HemisphereLight(0xc2d8ff, 0x241038, 2.3));
-  const key = new THREE.DirectionalLight(0xffd4ff, 2.1); key.position.set(-5, 11, 7); scene.add(key);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#2a2823'); scene.fog = new THREE.Fog('#2a2823', 16, 40);
+  scene.add(new THREE.HemisphereLight(0xffe9cf, 0x56534c, 1.8));
+  const key = new THREE.DirectionalLight(0xffeee0, 1.9); key.position.set(-5, 11, 7); scene.add(key);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 9.8, 10.6); camera.lookAt(0, .2, 0);
 
   // Neon arcade Whack-A-Bot table cabinet surface
-  const table = new THREE.Mesh(new THREE.BoxGeometry(9.2, .45, 9.2), pbr('laminate', { repeat: 3, color: 0x2b1b4a }));
+  const table = new THREE.Mesh(new THREE.BoxGeometry(9.2, .45, 9.2), pbr('wood', { repeat: 3, color: 0x76553a, roughness: .6 }));
   table.position.y = -.24; scene.add(table);
   for (const [bx, bz, w, d, c] of [[0, -4.6, 9.4, .22, 0xff4fd8], [0, 4.6, 9.4, .22, 0x3ff6ff], [-4.6, 0, .22, 9.4, 0xff4fd8], [4.6, 0, .22, 9.4, 0x3ff6ff]]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(w, .32, d), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w, .32, d), new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(new THREE.Color(0x7f786e), .8), metalness: .56, roughness: .42 }));
     rail.position.set(bx, .12, bz); scene.add(rail);
   }
 

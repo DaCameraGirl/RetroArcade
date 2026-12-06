@@ -64,7 +64,7 @@ export function createRenderer(canvas, initialPreset = 'Medium') {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     R.composer = new EffectComposer(renderer, rt);
     R.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
-    R.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.55, 0.78);
+    R.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .27, .38, .94);
     R.crtPass = new ShaderPass(CRTShader);
     R.composer.addPass(R.renderPass);
     R.composer.addPass(R.bloom);

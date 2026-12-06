@@ -10,15 +10,15 @@ const clamp = THREE.MathUtils.clamp;
 export function createClawCraneMania(ctx) {
   const id = 'claw-crane-mania';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#120624');
-  scene.add(new THREE.HemisphereLight(0xd8e8ff, 0x26103a, 2.2));
+  scene.background = new THREE.Color('#302923');
+  scene.add(new THREE.HemisphereLight(0xffedce, 0x5d4d40, 1.85));
   const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(3, 8, 5); scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, .1, 50);
   camera.position.set(0, 3.4, 5.4);
   camera.lookAt(0, 1.0, 0);
 
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(4.2, .2, 3.6), pbr('laminate', { color: 0x2a1448 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(4.2, .2, 3.6), pbr('wood', { repeat: 2, color: 0x795943, roughness: .49 }));
   floor.position.y = -.1; scene.add(floor);
   const chute = new THREE.Mesh(new THREE.BoxGeometry(1.0, .4, 1.0), new THREE.MeshStandardMaterial({ color: 0xffe448, emissive: 0x403000 }));
   chute.position.set(-1.45, .2, 1.15); scene.add(chute);

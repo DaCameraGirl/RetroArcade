@@ -10,13 +10,13 @@ const palette = ['#ff3fb4', '#ff6d8b', '#ffa65f', '#ffe65c', '#6af6ff', '#7979ff
 
 export function createBrickBlitz(ctx) {
   const id = 'brick-blitz';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0c031c'); scene.fog = new THREE.Fog('#0c031c', 18, 42);
-  scene.add(new THREE.HemisphereLight(0xc9aaff, 0x210829, 2.1));
-  const spot = new THREE.DirectionalLight(0xffd2ff, 2); spot.position.set(0, 8, 5); scene.add(spot);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#2d2c28'); scene.fog = new THREE.Fog('#2d2c28', 18, 42);
+  scene.add(new THREE.HemisphereLight(0xeedfc4, 0x534b40, 1.85));
+  const spot = new THREE.DirectionalLight(0xffe7c9, 1.86); spot.position.set(0, 8, 5); scene.add(spot);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 16.8); camera.lookAt(0, 0, 0);
 
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.8, .24, 14.8), pbr('laminate', { repeat: 4, color: 0x3b285c }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.8, .24, 14.8), pbr('plaster', { repeat: 4, color: 0x6e6960, roughness: .79 }));
   floor.position.y = -.15; scene.add(floor);
   const grid = new THREE.GridHelper(13.8, 14, 0x26eaff, 0x4b2674); grid.position.y = -.02; scene.add(grid);
   const fx = new Fx(scene, ctx.renderer.preset.particles, 550);
@@ -53,7 +53,7 @@ export function createBrickBlitz(ctx) {
   }
 
   const ballGeo = new THREE.SphereGeometry(.18, 16, 12);
-  const ballMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x7dedff, emissiveIntensity: 1.6, metalness: .35, roughness: .1 });
+  const ballMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x7dedff, emissiveIntensity: .32, metalness: .21, roughness: .29 });
   const laserBoltGeo = new THREE.BoxGeometry(.07, .07, .55), laserBoltMat = line('#9bff69');
 
   let bricksMesh, bricks = [], balls = [], powerups = [], lasers = [];

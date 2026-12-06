@@ -105,6 +105,99 @@ try {
     await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
   }
 
+  if (process.env.ARCADE_QA_CONTROLS_ONLY) {
+    const phone = await openArcade(390, 844, true);
+    await enter(phone, 'spore-runner');
+    await phone.waitForFunction(() => window.arcadeQA.state().game.avatarReady);
+    const traveled = await phone.evaluate(() => {
+      const { poolQa, input } = window.arcadeQA;
+      const game = poolQa();
+      const start = game.qa();
+      input.tap('up');
+      game.update(.016);
+      input.endFrame();
+      input.tap('up');
+      game.update(.016);
+      input.endFrame();
+      for (let i = 0; i < 14; i++) game.update(.016);
+      return { start, end: game.qa() };
+    });
+    assert.deepEqual(traveled.end.cell, [7, 7], JSON.stringify(traveled));
+    assert.equal(traveled.end.remaining, traveled.start.remaining - 2);
+    assert.ok(traveled.end.score > traveled.start.score);
+    await screenshot(phone, 'runner-garden-touch');
+    report.gameplay.runner = { cell: traveled.end.cell, score: traveled.end.score, avatar: traveled.end.avatarReady };
+    await exit(phone);
+
+    await enter(phone, 'neon-bowling');
+    await phone.waitForFunction(() => !!window.arcadeQA.poolQa().scene.getObjectByName('Bowling participant'));
+    const deliveries = await phone.evaluate(() => {
+      const { poolQa, input } = window.arcadeQA;
+      const game = poolQa();
+      const original = game.qa().shotsFired;
+      input.press('fire');
+      for (let i = 0; i < 20; i++) { game.update(.016); input.endFrame(); }
+      const held = game.qa().shotsFired;
+      input.release('fire');
+      for (let i = 0; i < 8; i++) { game.update(.016); input.endFrame(); }
+      return { original, held, released: game.qa().shotsFired };
+    });
+    assert.equal(deliveries.held, deliveries.original);
+    assert.equal(deliveries.released, deliveries.original + 1);
+    await screenshot(phone, 'bowling-avatar-delivery');
+    report.gameplay.animatedBowler = deliveries;
+    await exit(phone);
+
+    await enter(phone, 'cosmic-pinball');
+    const pinball = await phone.evaluate(() => {
+      const { poolQa, input } = window.arcadeQA;
+      const game = poolQa();
+      const peaks = [0, 0];
+      let attempts = 0;
+      let held = 0;
+      for (let i = 0; i < 5100; i++) {
+        const current = game.qa();
+        if (current.level > 1 || !current.lives) break;
+        if (current.inPlunger) {
+          if (held === 0) { input.press('fire'); attempts++; }
+          held++;
+          if (held >= 10 + attempts % 4 * 16) { input.release('fire'); held = 0; }
+        } else {
+          const [x, , z] = current.player;
+          const flip = z > 1.75 && z < 2.86 && current.velocity[1] > 0;
+          for (const [direction, on] of [['left', flip && x < 0], ['right', flip && x >= 0]]) {
+            if (on && !input.down(direction)) input.press(direction);
+            if (!on) input.release(direction);
+          }
+        }
+        game.update(1 / 120);
+        input.endFrame();
+        const { flippers } = game.qa();
+        peaks[0] = Math.max(peaks[0], flippers[0]);
+        peaks[1] = Math.min(peaks[1], flippers[1]);
+      }
+      input.clear();
+      return { ...game.qa(), attempts, peaks };
+    });
+    report.gameplay.pinball = pinball;
+    assert.ok(pinball.level > 1 && pinball.bumperHits >= 5, JSON.stringify(pinball));
+    assert.ok(pinball.shotsFired > 0 && pinball.score > 2000);
+    await screenshot(phone, 'pinball-stage-two');
+    await exit(phone);
+
+    await enter(phone, 'rhythm-beatdown');
+    await phone.waitForFunction(() => {
+      const game = window.arcadeQA.state().game;
+      return game.elapsed >= game.nextNote - .085;
+    });
+    await phone.getByRole('button', { name: 'Play lane 1' }).tap({ force: true });
+    const pulse = await phone.evaluate(() => window.arcadeQA.state().game);
+    assert.equal(pulse.shotsFired, 1);
+    assert.ok(pulse.combo === 1 && pulse.score >= 115, JSON.stringify(pulse));
+    await screenshot(phone, 'rhythm-synced-chart');
+    report.gameplay.rhythmSync = pulse;
+    await phone.close();
+  } else {
   if (!process.env.ARCADE_QA_TABLES_ONLY) {
   const desktop = await openArcade(1120, 720);
   await screenshot(desktop, 'showroom-desktop');
@@ -125,7 +218,10 @@ try {
   assert.equal(await chapterScore('brick-blitz'), 0);
 
   await enter(phone, 'rhythm-beatdown');
-  await phone.waitForFunction(() => window.arcadeQA.state().game.elapsed >= 1.90);
+  await phone.waitForFunction(() => {
+    const game = window.arcadeQA.state().game;
+    return game.elapsed >= game.nextNote - .09;
+  });
   await phone.getByRole('button', { name: 'Play lane 1' }).tap({ force: true });
   const rhythm = await phone.evaluate(() => window.arcadeQA.state().game);
   assert.equal(rhythm.shotsFired, 1);
@@ -261,12 +357,14 @@ try {
   assert.ok(shuffle.score > 0 || shuffle.botScore > 0, JSON.stringify(shuffle));
   await screenshot(arcade, 'shuffleboard-frame-2');
   report.gameplay.shuffleboard = shuffle;
+  }
   assert.deepEqual(report.errors, []);
 } catch (error) {
   report.failure = String(error);
   throw error;
 } finally {
-  const filename = process.env.ARCADE_QA_TABLES_ONLY ? 'tables-report.json' : 'report.json';
+  const filename = process.env.ARCADE_QA_CONTROLS_ONLY ? 'controls-report.json'
+    : process.env.ARCADE_QA_TABLES_ONLY ? 'tables-report.json' : 'report.json';
   await writeFile(resolve(evidence, filename), JSON.stringify(report, null, 2) + '\n');
   await browser?.close();
   server.close();

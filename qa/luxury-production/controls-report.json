@@ -1,0 +1,68 @@
+{
+  "settings": {},
+  "gameplay": {
+    "runner": {
+      "cell": [
+        7,
+        7
+      ],
+      "score": 20,
+      "avatar": true
+    },
+    "animatedBowler": {
+      "original": 0,
+      "held": 0,
+      "released": 1
+    },
+    "pinball": {
+      "id": "cosmic-pinball",
+      "score": 3100,
+      "lives": 3,
+      "level": 2,
+      "shotsFired": 1,
+      "inPlunger": false,
+      "ballSaveTimer": 5.366666666666585,
+      "bumperHits": 5,
+      "chargeHits": 0,
+      "chargeGoal": 6,
+      "flippers": [
+        -0.42,
+        0.42
+      ],
+      "velocity": [
+        -1.6424310140926295,
+        -8.22286503676448
+      ],
+      "bullets": 0,
+      "player": [
+        0.7507697928985703,
+        0.15,
+        -1.7476730959711873
+      ],
+      "elapsed": 1.8849999999999958,
+      "attempts": 1,
+      "peaks": [
+        0,
+        0
+      ]
+    },
+    "rhythmSync": {
+      "id": "rhythm-beatdown",
+      "score": 165,
+      "lives": 5,
+      "level": 1,
+      "shotsFired": 1,
+      "combo": 1,
+      "feedback": "PERFECT",
+      "nextNote": 2.8125,
+      "bullets": 0,
+      "player": [
+        0,
+        0,
+        2.2
+      ],
+      "elapsed": 2.4319999999999986
+    }
+  },
+  "errors": []
+}

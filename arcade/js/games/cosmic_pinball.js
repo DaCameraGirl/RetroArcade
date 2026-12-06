@@ -206,15 +206,30 @@ export function createCosmicPinball(ctx) {
   let score = 0, stage = 1, lives = 3, shotsFired = 0, bumperHits = 0, paused = false, over = false, elapsed = 0;
   let plungerArmed = false;
   let ballSaveTimer = 0;
+  let chargeHits = 0;
   let prevAngL = -0.42, prevAngR = 0.42;
+  const chargeGoal = () => Math.min(10, 4 + stage);
+
+  function advanceStage() {
+    stage++;
+    chargeHits = 0;
+    score += 1000 * stage;
+    Audio.sfx('cheer');
+    fx.burst(ballMesh.position, 0xffe448, 16);
+    updateStatusBar();
+  }
 
   function updateStatusBar() {
+    const objective = `STAGE ${stage} · BUMPER CHARGE ${chargeHits}/${chargeGoal()}`;
+    let detail;
     if (inPlunger) {
       const pct = Math.round(plungerCharge * 100);
-      ui.innerHTML = `<span style="color:#ffe448;font-weight:bold">${chargingPlunger ? `PLUNGER ${pct}% — RELEASE!` : 'HOLD & RELEASE SPACE / A TO LAUNCH'}</span>`;
+      detail = chargingPlunger ? `PLUNGER ${pct}% · RELEASE` : 'HOLD & RELEASE SPACE / A TO LAUNCH';
     } else {
-      ui.innerHTML = `<span>FLIP: LEFT / RIGHT · A / D · TAP SIDES${ballSaveTimer > 0 ? ' · <b style="color:#39ff9a">BALL SAVE</b>' : ''}</span>`;
+      detail = `FLIP: LEFT / RIGHT · A / D · TAP SIDES${ballSaveTimer > 0 ? ' · BALL SAVE' : ''}`;
     }
+    const message = `${objective}\n${detail}`;
+    if (ui.textContent !== message) ui.textContent = message;
   }
 
   function stageBallInPlunger() {
@@ -248,6 +263,8 @@ export function createCosmicPinball(ctx) {
     lives = 3;
     shotsFired = 0;
     bumperHits = 0;
+    chargeHits = 0;
+    ballSaveTimer = 0;
     over = false;
     paused = false;
     elapsed = 0;
@@ -272,16 +289,16 @@ export function createCosmicPinball(ctx) {
         vx -= (1 + bounce) * vn * nx;
         vz -= (1 + bounce) * vn * nz;
       }
-      if (boostImpulse > 0) {
+      if (vn < 0 && boostImpulse > 0) {
         vx += nx * boostImpulse;
         vz += nz * boostImpulse;
       }
-      return true;
+      return vn < 0;
     }
     return false;
   }
 
-  function collideFlipper(pivotX, pivotZ, angle, prevAngle, isLeft) {
+  function collideFlipper(pivotX, pivotZ, angle, prevAngle, isLeft, dt) {
     const dir = isLeft ? 1 : -1;
     const tipX = pivotX + Math.cos(angle) * FLIP_LEN * dir;
     const tipZ = pivotZ - Math.sin(angle) * FLIP_LEN * dir;
@@ -293,14 +310,14 @@ export function createCosmicPinball(ctx) {
       bx = cp.x + nx * (BR + FLIP_R + 0.01);
       bz = cp.z + nz * (BR + FLIP_R + 0.01);
 
-      const omega = angle - prevAngle; // positive for left upward, negative for right upward
-      const swingingUp = isLeft ? omega > 0.02 : omega < -0.02;
+      const omega = (angle - prevAngle) / dt;
+      const swingingUp = isLeft ? omega > 2.3 : omega < -2.3;
       const vn = vx * nx + vz * nz;
       if (vn < 0) {
         vx -= 1.55 * vn * nx;
         vz -= 1.55 * vn * nz;
       }
-      if (swingingUp) {
+      if (swingingUp && vz > -7) {
         const kick = 7.5 + cp.t * 6.5;
         vx = clamp(vx + nx * kick * 0.6 + (isLeft ? 1.4 : -1.4) * (1 - cp.t), -9.5, 9.5);
         vz = -Math.max(7.2, kick);
@@ -311,6 +328,38 @@ export function createCosmicPinball(ctx) {
       return true;
     }
     return false;
+  }
+
+  function checkTargetBanks() {
+    for (const r of rollovers) {
+      if (r.lit || Math.abs(bx - r.x) >= .22 || Math.abs(bz - r.z) >= .28) continue;
+      r.lit = true;
+      r.mesh.material.color.setHex(0x3ff6ff);
+      score += 150;
+      Audio.sfx('coin');
+      if (rollovers.every(rollover => rollover.lit)) {
+        for (const rollover of rollovers) {
+          rollover.lit = false;
+          rollover.mesh.material.color.setHex(0x334155);
+        }
+        advanceStage();
+        break;
+      }
+    }
+    for (const target of dropTargets) {
+      if (!target.up || Math.abs(bx - target.x) >= .28 || Math.abs(bz - target.z) >= .28) continue;
+      target.up = false;
+      target.mesh.visible = false;
+      score += 250;
+      vx = Math.abs(vx) + 2.5;
+      Audio.sfx('hit');
+      fx.burst(ballMesh.position, 0x39ff9a, 10);
+      if (dropTargets.every(target => !target.up)) {
+        for (const target of dropTargets) { target.up = true; target.mesh.visible = true; }
+        advanceStage();
+        break;
+      }
+    }
   }
 
   function update(dt) {
@@ -396,10 +445,14 @@ export function createCosmicPinball(ctx) {
           const nx = dx / dist, nz = dz / dist;
           bx = bmp.x + nx * (BR + bmp.r + 0.02);
           bz = bmp.z + nz * (BR + bmp.r + 0.02);
+          if (vx * nx + vz * nz >= 0) continue;
           vx = nx * 8.4;
           vz = nz * 8.4;
           score += bmp.pts * stage;
           bumperHits++;
+          chargeHits++;
+          if (chargeHits >= chargeGoal()) advanceStage();
+          else updateStatusBar();
           if (bumperHits >= 10) ctx.achieve(`${id}:multiball`);
           bmp.flash = 0.18;
           fx.burst(ballMesh.position, bmp.col, 10);
@@ -408,8 +461,9 @@ export function createCosmicPinball(ctx) {
       }
 
       // Flippers
-      collideFlipper(-1.16, 2.75, flipL.rotation.y, prevAngL, true);
-      collideFlipper(1.02, 2.75, flipR.rotation.y, prevAngR, false);
+      collideFlipper(-1.16, 2.75, flipL.rotation.y, prevAngL, true, subDt);
+      collideFlipper(1.02, 2.75, flipR.rotation.y, prevAngR, false, subDt);
+      checkTargetBanks();
     }
 
     // Bumper flash animation
@@ -419,41 +473,6 @@ export function createCosmicPinball(ctx) {
         bmp.mesh.scale.setScalar(1 + bmp.flash * 1.4);
       } else {
         bmp.mesh.scale.setScalar(1);
-      }
-    }
-
-    // Rollover lanes
-    for (const r of rollovers) {
-      if (!r.lit && Math.abs(bx - r.x) < 0.22 && Math.abs(bz - r.z) < 0.28) {
-        r.lit = true;
-        r.mesh.material.color.setHex(0x3ff6ff);
-        score += 150;
-        Audio.sfx('coin');
-        if (rollovers.every(x => x.lit)) {
-          stage++;
-          score += 1000 * stage;
-          Audio.sfx('cheer');
-          fx.burst(ballMesh.position, 0xffe448, 16);
-          for (const x of rollovers) { x.lit = false; x.mesh.material.color.setHex(0x334155); }
-        }
-      }
-    }
-
-    // Drop targets
-    for (const d of dropTargets) {
-      if (d.up && Math.abs(bx - d.x) < 0.28 && Math.abs(bz - d.z) < 0.28) {
-        d.up = false;
-        d.mesh.visible = false;
-        score += 250;
-        vx = Math.abs(vx) + 2.5;
-        Audio.sfx('hit');
-        fx.burst(ballMesh.position, 0x39ff9a, 10);
-        if (dropTargets.every(x => !x.up)) {
-          stage++;
-          score += 1000 * stage;
-          Audio.sfx('cheer');
-          for (const x of dropTargets) { x.up = true; x.mesh.visible = true; }
-        }
       }
     }
 
@@ -491,7 +510,7 @@ export function createCosmicPinball(ctx) {
     resume() { paused = false; ui.style.display = 'block'; },
     restart() { reset(); },
     dispose() { removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives, level: stage, shotsFired, inPlunger, ballSaveTimer, bumperHits, bullets: 0, player: [bx, BR, bz], elapsed }; },
+    qa() { return { id, score, lives, level: stage, shotsFired, inPlunger, ballSaveTimer, bumperHits, chargeHits, chargeGoal: chargeGoal(), flippers: [flipL.rotation.y, flipR.rotation.y], velocity: [vx, vz], bullets: 0, player: [bx, BR, bz], elapsed }; },
     qaLaunch(pwr = 0.85) { firePlunger(pwr); },
   };
 }

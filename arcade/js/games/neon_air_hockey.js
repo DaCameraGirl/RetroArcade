@@ -17,17 +17,17 @@ const DIFFICULTIES = {
 export function createNeonAirHockey(ctx) {
   const id = 'neon-air-hockey';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#070414');
-  scene.fog = new THREE.Fog('#070414', 14, 34);
-  scene.add(new THREE.HemisphereLight(0xd8f4ff, 0x1a0830, 2.3));
+  scene.background = new THREE.Color('#2a3232');
+  scene.fog = new THREE.Fog('#2a3232', 14, 34);
+  scene.add(new THREE.HemisphereLight(0xf7f4e8, 0x565c57, 1.85));
   const key = new THREE.DirectionalLight(0xffffff, 1.9);
   key.position.set(2.5, 11, 4.5);
   scene.add(key);
 
-  const p1GlowLight = new THREE.PointLight(0x3ff6ff, 1.4, 6);
+  const p1GlowLight = new THREE.PointLight(0xe9f3fa, .85, 5);
   p1GlowLight.position.set(0, 0.8, 3.4);
   scene.add(p1GlowLight);
-  const p2GlowLight = new THREE.PointLight(0xff4fd8, 1.4, 6);
+  const p2GlowLight = new THREE.PointLight(0xffeedc, .85, 5);
   p2GlowLight.position.set(0, 0.8, -3.4);
   scene.add(p2GlowLight);
 
@@ -72,7 +72,7 @@ export function createNeonAirHockey(ctx) {
   const p2GoalStrip = makeCrease(-D / 2, 0xff4fd8);
 
   const railMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .72, roughness: .22 });
-  const railTrimMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false });
+  const railTrimMat = pbr("brushed", { color: 0xb1ad9f, metal: true, roughness: .34 });
   for (const [x, z, rw, rd] of [[-W / 2 - .12, 0, .24, D + .48], [W / 2 + .12, 0, .24, D + .48]]) {
     const r = new THREE.Mesh(new THREE.BoxGeometry(rw, .34, rd), railMat);
     r.position.set(x, .09, z);
@@ -121,7 +121,7 @@ export function createNeonAirHockey(ctx) {
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.011; g.add(shadow);
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(MR, MR * 1.05, .13, 24),
-      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .38, roughness: .22 })
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .08, roughness: .48 })
     );
     base.position.y = .07; g.add(base);
     const ring = new THREE.Mesh(

@@ -369,7 +369,11 @@ export const Audio = {
     g.gain.setValueAtTime(0.001, now);
     g.gain.linearRampToValueAtTime(1, now + Math.max(0.05, fade));
     src.connect(g); g.connect(musicBus); src.start();
-    music = { id, src, gain: g };
+    music = { id, src, gain: g, startedAt: now };
+  },
+  musicTime(id) {
+    return ctx?.state === 'running' && music.src && music.id === id
+      ? Math.max(0, ctx.currentTime - music.startedAt) : null;
   },
   stopMusic(fade = 0.3) {
     if (!music.src) { music.id = null; return; }

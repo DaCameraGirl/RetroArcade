@@ -23,19 +23,19 @@ const VEHICLES = [
 
 const CIRCUITS = [
   {
-    id: 'harbor', name: 'Harbor Neon Circuit', sky: '#09071d', ground: 0x0b1628, curb: 0x3ff6ff, width: 9.8,
+    id: 'harbor', name: 'Harbor Neon Circuit', sky: '#697884', ground: 0x343438, curb: 0x446479, width: 9.8,
     pts: [[0, 42], [28, 42], [44, 24], [38, 0], [46, -26], [24, -44], [-10, -38], [-38, -42], [-46, -12], [-34, 14], [-40, 34], [-20, 44]],
   },
   {
-    id: 'canyon', name: 'Sunset Canyon', sky: '#240c1e', ground: 0x2b1610, curb: 0xff8a3f, width: 9.0,
+    id: 'canyon', name: 'Sunset Canyon', sky: '#8c7062', ground: 0x584333, curb: 0x995541, width: 9.0,
     pts: [[0, 44], [32, 40], [46, 12], [20, 6], [42, -22], [18, -44], [-14, -28], [-38, -44], [-48, -14], [-22, 4], [-44, 28], [-22, 44]],
   },
   {
-    id: 'speedway', name: 'Cyber Speedway', sky: '#060314', ground: 0x120a24, curb: 0xff4fd8, width: 10.6,
+    id: 'speedway', name: 'Cyber Speedway', sky: '#262e38', ground: 0x2b3436, curb: 0x6d555f, width: 10.6,
     pts: [[0, 38], [36, 38], [52, 18], [52, -18], [36, -38], [0, -38], [-36, -38], [-52, -18], [-52, 18], [-36, 38]],
   },
   {
-    id: 'alpine', name: 'Alpine Switchback', sky: '#0a1829', ground: 0x11202c, curb: 0x39ff9a, width: 8.8,
+    id: 'alpine', name: 'Alpine Switchback', sky: '#7e8f96', ground: 0x35423b, curb: 0x6f815f, width: 8.8,
     pts: [[0, 46], [24, 42], [44, 28], [26, 10], [46, -10], [32, -36], [4, -44], [-14, -22], [-36, -40], [-48, -12], [-28, 12], [-42, 36]],
   },
 ];
@@ -77,7 +77,7 @@ function makeCheckeredTexture() {
         g.fillRect(x, y, sq, sq);
       }
     }
-    g.fillStyle = 'rgba(63,246,255,0.85)';
+    g.fillStyle = 'rgba(220,212,190,0.75)';
     g.fillRect(0, 0, w, 5);
     g.fillRect(0, h - 5, w, 5);
   });
@@ -266,12 +266,12 @@ export function createApexGP(ctx) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#09071d');
   scene.fog = new THREE.Fog('#09071d', 40, 140);
-  const hemi = new THREE.HemisphereLight(0xd8e8ff, 0x161224, 2.1);
+  const hemi = new THREE.HemisphereLight(0xf3ecdf, 0x4b5357, 1.8);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
   sun.position.set(18, 35, 14);
   scene.add(sun);
-  const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.9);
+  const rimLight = new THREE.DirectionalLight(0xd2dfec, 0.72);
   rimLight.position.set(-16, 14, -22);
   scene.add(rimLight);
   Promise.all(VEHICLES.map(v => loadModel(v.model))).catch(() => {});
