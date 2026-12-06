@@ -51,7 +51,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 const base = `http://127.0.0.1:${port}`;
-const outDir = path.join(root, 'qa', 'gameplay-evidence', 'final');
+const outDir = process.env.ARCADE_SPORTS_EVIDENCE || path.join(root, 'qa', 'gameplay-evidence', 'final');
 const vidDir = path.join(outDir, 'videos');
 await fs.mkdir(vidDir, { recursive: true });
 

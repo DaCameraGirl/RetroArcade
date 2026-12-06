@@ -78,6 +78,83 @@ function updateAthlete(player, dt, running, swing) {
   arm.rotation.x = -Math.sin(swing * Math.PI) * 1.4;
 }
 
+function buildCourtSurround(scene) {
+  const stone = pbr('plaster', { color: 0xae9c83, repeat: 2, roughness: .88, normalScale: .4 });
+  const timber = pbr('wood', { color: 0x71523a, repeat: 2, roughness: .63 });
+  const metal = pbr('brushed', { color: 0x626b60, metal: true, roughness: .58 });
+  const glazing = new THREE.MeshStandardMaterial({ color: 0x849ca2, metalness: .24, roughness: .24 });
+  const pad = new THREE.MeshStandardMaterial({ color: 0x464e48, roughness: .92 });
+  const add = (geometry, material, x, y, z) => {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(x, y, z);
+    scene.add(object);
+    return object;
+  };
+  const floor = add(new THREE.PlaneGeometry(46, 59), stone, 0, -.026, 0);
+  floor.rotation.x = -Math.PI / 2;
+  add(new THREE.BoxGeometry(33, .28, 1.4), timber, 0, 6.45, -16);
+  add(new THREE.BoxGeometry(33, .20, 1.4), stone, 0, .11, -16);
+  add(new THREE.BoxGeometry(33, 2.1, .52), stone, 0, 1.05, -16.3);
+  const windowPane = new THREE.BoxGeometry(3.72, 4.22, .1);
+  const mullion = new THREE.BoxGeometry(.19, 5.48, .39);
+  for (let i = -4; i <= 4; i++) {
+    const x = i * 3.9;
+    add(windowPane, glazing, x, 4.26, -16.14);
+    add(mullion, timber, x - 1.95, 3.7, -15.98);
+  }
+  add(mullion, timber, 17.55, 3.7, -15.98);
+  add(new THREE.BoxGeometry(35, .12, .32), metal, 0, 4.45, -16);
+  const banner = canvasTexture(768, 160, (g, w, h) => {
+    g.fillStyle = '#283e37';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#bda981';
+    g.lineWidth = 3;
+    g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#f1e7d4';
+    g.font = '45px Georgia';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('GRAND SLAM TENNIS', w / 2, h / 2);
+  });
+  add(new THREE.PlaneGeometry(6.2, 1.3), new THREE.MeshStandardMaterial({ map: banner }), 0, 3.4, -15.86);
+  const seatSlat = new THREE.BoxGeometry(.72, .08, .58);
+  const seatBack = new THREE.BoxGeometry(.10, .47, .58);
+  const seats = new THREE.InstancedMesh(seatSlat, timber, 90);
+  const backs = new THREE.InstancedMesh(seatBack, pad, 90);
+  const matrix = new THREE.Matrix4();
+  let index = 0;
+  for (const sign of [-1, 1]) {
+    for (let tier = 0; tier < 3; tier++) {
+      const x = sign * (9.3 + tier * 1.14);
+      const riser = .22 + tier * .36;
+      add(new THREE.BoxGeometry(1.12, riser, 24), stone, x, riser * .5, 0);
+      for (let row = -7; row <= 7; row++) {
+        const z = row * 1.47;
+        seats.setMatrixAt(index, matrix.makeTranslation(x, riser + .43, z));
+        backs.setMatrixAt(index, matrix.makeTranslation(x + sign * .35, riser + .66, z));
+        index++;
+      }
+    }
+    for (const z of [-10, -5, 5, 10]) {
+      add(new THREE.CylinderGeometry(.035, .035, 1.12, 10), metal, sign * 8.55, .58, z);
+    }
+    add(new THREE.CylinderGeometry(.043, .043, 21, 12), metal, sign * 8.55, 1.14, 0).rotation.x = Math.PI / 2;
+  }
+  scene.add(seats, backs);
+  for (const x of [-6.28, -5.73]) {
+    add(new THREE.CylinderGeometry(.029, .029, 2.25, 10), metal, x, 1.10, -.37);
+    add(new THREE.CylinderGeometry(.029, .029, 1.69, 10), metal, x, .77, .18).rotation.x = -.42;
+  }
+  for (let i = 1; i < 6; i++) {
+    add(new THREE.BoxGeometry(.58, .045, .16), timber, -6, i * .26, .50 - i * .115);
+  }
+  add(new THREE.BoxGeometry(.66, .10, .62), timber, -6, 1.65, -.22);
+  add(new THREE.BoxGeometry(.66, .46, .10), pad, -6, 1.90, -.55);
+  for (const x of [-5.52, 5.52]) {
+    add(new THREE.CylinderGeometry(.07, .087, 1.04, 16), metal, x, .52, 0);
+  }
+}
+
 export function createGrandSlamTennis(ctx) {
   const id = 'grand-slam-tennis';
   const scene = new THREE.Scene();
@@ -89,8 +166,8 @@ export function createGrandSlamTennis(ctx) {
   scene.add(sun);
 
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 100);
-  camera.position.set(0, 6.2, 14.5);
-  camera.lookAt(0, 0.8, 0);
+  camera.position.set(0, 6.8, 17.4);
+  camera.lookAt(0, 0.6, .35);
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 240);
 
@@ -103,25 +180,21 @@ export function createGrandSlamTennis(ctx) {
   court.rotation.x = -Math.PI / 2;
   scene.add(court);
 
-  // Stadium seating & umpire chair
-  for (const sx of [-1, 1]) {
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.2, 26), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
-    stand.position.set(sx * 9.5, 1.1, 0);
-    scene.add(stand);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 26), pbr('brushed', { color: 0xa8a499, metal: true, roughness: .46 }));
-    rail.position.set(sx * 8.2, 2.25, 0);
-    scene.add(rail);
-  }
-  const umpireChair = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.2, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-  umpireChair.position.set(-5.6, 1.1, 0);
-  scene.add(umpireChair);
+  buildCourtSurround(scene);
 
   // Net
-  const net = new THREE.Mesh(
-    new THREE.BoxGeometry(10.8, 0.92, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72, wireframe: false })
-  );
-  net.position.set(0, 0.46, 0);
+  const weave = [];
+  for (let i = 0; i <= 108; i++) {
+    const x = i / 10 - 5.4;
+    weave.push(x, .05, 0, x, .91, 0);
+  }
+  for (let i = 0; i < 12; i++) {
+    const y = .05 + i * .075;
+    weave.push(-5.4, y, 0, 5.4, y, 0);
+  }
+  const netGeometry = new THREE.BufferGeometry();
+  netGeometry.setAttribute('position', new THREE.Float32BufferAttribute(weave, 3));
+  const net = new THREE.LineSegments(netGeometry, new THREE.LineBasicMaterial({ color: 0xada498, transparent: true, opacity: .74 }));
   scene.add(net);
   const netTape = new THREE.Mesh(new THREE.BoxGeometry(10.85, 0.08, 0.1), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   netTape.position.set(0, 0.92, 0);
@@ -369,7 +442,7 @@ export function createGrandSlamTennis(ctx) {
       }
       pSwing = Math.max(0, pSwing - dt * 5);
       aSwing = Math.max(0, aSwing - dt * 5);
-      if (netPulse > 0) { netPulse = Math.max(0, netPulse - dt * 4); net.scale.z = 1 + Math.sin(netPulse * 12) * 0.5; }
+      if (netPulse > 0) { netPulse = Math.max(0, netPulse - dt * 4); net.position.z = Math.sin(netPulse * 12) * netPulse * .09; }
 
       // Player movement
       const ax = Input.axis();
@@ -472,8 +545,8 @@ export function createGrandSlamTennis(ctx) {
 
       ball.position.copy(ballPos);
       shadow.position.set(ballPos.x, 0.02, ballPos.z);
-      camera.position.lerp(new THREE.Vector3(pPos.x * 0.45, 6.0, 14.4), clamp(dt * 4, 0, 1));
-      camera.lookAt(pPos.x * 0.25, 0.8, -1.0);
+      camera.position.lerp(new THREE.Vector3(pPos.x * .38, 6.8, 17.4), clamp(dt * 4, 0, 1));
+      camera.lookAt(pPos.x * .22, .6, .35);
       fx.update(dt);
       updateHud();
     },

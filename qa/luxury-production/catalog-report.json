@@ -1,0 +1,127 @@
+{
+  "settings": {},
+  "gameplay": {},
+  "errors": [],
+  "presentations": [
+    {
+      "cabinet": "spore-runner",
+      "path": "catalog/spore-runner.png"
+    },
+    {
+      "cabinet": "brick-blitz",
+      "path": "catalog/brick-blitz.png"
+    },
+    {
+      "cabinet": "rock-drift",
+      "path": "catalog/rock-drift.png"
+    },
+    {
+      "cabinet": "orbit-siege",
+      "path": "catalog/orbit-siege.png"
+    },
+    {
+      "cabinet": "swarm-strike",
+      "path": "catalog/swarm-strike.png"
+    },
+    {
+      "cabinet": "sky-shield",
+      "path": "catalog/sky-shield.png"
+    },
+    {
+      "cabinet": "critter-crossing",
+      "path": "catalog/critter-crossing.png"
+    },
+    {
+      "cabinet": "garden-wyrm",
+      "path": "catalog/garden-wyrm.png"
+    },
+    {
+      "cabinet": "pyramid-pogo",
+      "path": "catalog/pyramid-pogo.png"
+    },
+    {
+      "cabinet": "burrow-blaster",
+      "path": "catalog/burrow-blaster.png"
+    },
+    {
+      "cabinet": "girder-gauntlet",
+      "path": "catalog/girder-gauntlet.png"
+    },
+    {
+      "cabinet": "feather-fury",
+      "path": "catalog/feather-fury.png"
+    },
+    {
+      "cabinet": "sky-joust",
+      "path": "catalog/sky-joust.png"
+    },
+    {
+      "cabinet": "garden-of-doom",
+      "path": "catalog/garden-of-doom.png"
+    },
+    {
+      "cabinet": "whack-a-bot",
+      "path": "catalog/whack-a-bot.png"
+    },
+    {
+      "cabinet": "neon-pool",
+      "path": "catalog/neon-pool.png"
+    },
+    {
+      "cabinet": "neon-pong",
+      "path": "catalog/neon-pong.png"
+    },
+    {
+      "cabinet": "neon-air-hockey",
+      "path": "catalog/neon-air-hockey.png"
+    },
+    {
+      "cabinet": "cosmic-pinball",
+      "path": "catalog/cosmic-pinball.png"
+    },
+    {
+      "cabinet": "skee-roll-blitz",
+      "path": "catalog/skee-roll-blitz.png"
+    },
+    {
+      "cabinet": "claw-crane-mania",
+      "path": "catalog/claw-crane-mania.png"
+    },
+    {
+      "cabinet": "turbo-drift-gp",
+      "path": "catalog/turbo-drift-gp.png"
+    },
+    {
+      "cabinet": "rhythm-beatdown",
+      "path": "catalog/rhythm-beatdown.png"
+    },
+    {
+      "cabinet": "target-gallery",
+      "path": "catalog/target-gallery.png"
+    },
+    {
+      "cabinet": "neon-bowling",
+      "path": "catalog/neon-bowling.png"
+    },
+    {
+      "cabinet": "neon-shuffleboard",
+      "path": "catalog/neon-shuffleboard.png"
+    },
+    {
+      "cabinet": "neon-hoops",
+      "path": "catalog/neon-hoops.png"
+    },
+    {
+      "cabinet": "royal-greens-golf",
+      "path": "catalog/royal-greens-golf.png"
+    },
+    {
+      "cabinet": "grand-slam-tennis",
+      "path": "catalog/grand-slam-tennis.png"
+    },
+    {
+      "cabinet": "apex-gp",
+      "path": "catalog/apex-gp.png"
+    }
+  ]
+}

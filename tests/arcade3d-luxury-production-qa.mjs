@@ -106,6 +106,7 @@ try {
   }
 
   const pinballOnly = process.env.ARCADE_QA_PINBALL_ONLY;
+  const artSelection = process.env.ARCADE_QA_ART_GAMES?.split(',').map(id => id.trim());
   const artOnly = process.env.ARCADE_QA_ART_ONLY;
   if (artOnly) {
     const desktop = await openArcade(1120, 720);
@@ -113,18 +114,40 @@ try {
     await mkdir(catalog, { recursive: true });
     const cabinets = await desktop.evaluate(async () => (await import('/arcade/js/data.js')).GAMES.map(game => game.id));
     assert.equal(cabinets.length, 30);
-    await screenshot(desktop, 'showroom-materials');
+    if (!artSelection) await screenshot(desktop, 'showroom-materials');
     const entrances = {
       'neon-pong': ['[data-m=bot]'],
       'garden-of-doom': ['[data-act=start-camp]', '[data-act=begin-mission]'],
       'apex-gp': ['[data-start=timetrial]'],
     };
     report.presentations = [];
-    for (const id of cabinets) {
+    const selected = artSelection ?? cabinets;
+    for (const id of selected) {
+      assert.ok(cabinets.includes(id), `Unknown cabinet: ${id}`);
       await enter(desktop, id);
       for (const control of entrances[id] ?? []) await desktop.locator(control).click();
       if (id === 'apex-gp') await desktop.waitForFunction(() => window.arcadeQA.state().game.rigLoaded);
       if (id === 'spore-runner') await desktop.waitForFunction(() => window.arcadeQA.state().game.avatarReady);
+      if (id === 'cosmic-pinball') await desktop.waitForFunction(() => window.arcadeQA.state().game.operatorReady);
+      if (id === 'grand-slam-tennis') {
+        await desktop.waitForFunction(() => window.arcadeQA.poolQa().scene.children.filter(object => object.userData.figure).length === 2);
+      }
+      if (id === 'turbo-drift-gp') {
+        const racing = await desktop.evaluate(() => {
+          const { poolQa, input } = window.arcadeQA;
+          const game = poolQa();
+          game.restart();
+          input.press('up');
+          for (let i = 0; i < 60; i++) { game.update(1 / 120); input.endFrame(); }
+          input.release('up');
+          game.update(1 / 120);
+          input.endFrame();
+          return game.qa();
+        });
+        assert.equal(racing.shotsFired, 1);
+        assert.ok(racing.score > 25);
+        report.gameplay.turboDrift = racing;
+      }
       await screenshot(desktop, `catalog/${id}`);
       report.presentations.push({ cabinet: id, path: `catalog/${id}.png` });
       await exit(desktop);
@@ -409,7 +432,7 @@ try {
   report.failure = String(error);
   throw error;
 } finally {
-  const filename = process.env.ARCADE_QA_ART_ONLY ? 'catalog-report.json'
+  const filename = process.env.ARCADE_QA_ART_ONLY ? (process.env.ARCADE_QA_ART_GAMES ? 'catalog-followup-report.json' : 'catalog-report.json')
     : process.env.ARCADE_QA_PINBALL_ONLY ? 'pinball-report.json'
     : process.env.ARCADE_QA_CONTROLS_ONLY ? 'controls-report.json'
     : process.env.ARCADE_QA_TABLES_ONLY ? 'tables-report.json' : 'report.json';
