@@ -1,0 +1,114 @@
+{
+  "cabinets": {
+    "grand-slam-tennis": {
+      "ok": true,
+      "fps": 22,
+      "geometries": 1300
+    }
+  },
+  "sports": {
+    "grand-slam-tennis": {
+      "id": "grand-slam-tennis",
+      "score": 0,
+      "level": 1,
+      "pSets": 0,
+      "aSets": 0,
+      "pGames": 0,
+      "aGames": 0,
+      "setScores": [],
+      "pPts": 0,
+      "aPts": 1,
+      "tiePoints": 0,
+      "server": "player",
+      "shotsFired": 1,
+      "rally": 0,
+      "mode": "match",
+      "difficulty": "easy",
+      "matchComplete": false,
+      "matchWon": false
+    },
+    "tennisTiebreak": {
+      "id": "grand-slam-tennis",
+      "score": 6000,
+      "level": 2,
+      "pSets": 0,
+      "aSets": 1,
+      "pGames": 0,
+      "aGames": 0,
+      "setScores": [
+        [
+          6,
+          7
+        ]
+      ],
+      "pPts": 0,
+      "aPts": 0,
+      "tiePoints": 0,
+      "server": "player",
+      "shotsFired": 0,
+      "rally": 0,
+      "mode": "match",
+      "difficulty": "easy",
+      "matchComplete": false,
+      "matchWon": false,
+      "serveOrder": [
+        "ai",
+        "ai",
+        "player"
+      ]
+    },
+    "tennisMatch": {
+      "id": "grand-slam-tennis",
+      "score": 12600,
+      "level": 3,
+      "pSets": 2,
+      "aSets": 0,
+      "pGames": 6,
+      "aGames": 0,
+      "setScores": [
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          0
+        ]
+      ],
+      "pPts": 0,
+      "aPts": 0,
+      "tiePoints": 0,
+      "server": "player",
+      "shotsFired": 0,
+      "rally": 0,
+      "mode": "match",
+      "difficulty": "easy",
+      "matchComplete": true,
+      "matchWon": true
+    }
+  },
+  "errors": [],
+  "inputReset": {
+    "fireReleased": true,
+    "edgeReleased": true,
+    "stickReleased": true,
+    "axis": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "wallet": {
+    "invalidAward": 0,
+    "earned": 50,
+    "invalidSpend": false,
+    "spent": true,
+    "redeemed": true,
+    "balance": 20,
+    "ticketsEarned": 50,
+    "afterReload": {
+      "balance": 20,
+      "ticketsEarned": 50,
+      "ownsPrize": true
+    }
+  }
+}

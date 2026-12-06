@@ -106,9 +106,25 @@ try {
   }
 
   const pinballOnly = process.env.ARCADE_QA_PINBALL_ONLY;
+  const showroomOnly = process.env.ARCADE_QA_SHOWROOM_ONLY;
   const artSelection = process.env.ARCADE_QA_ART_GAMES?.split(',').map(id => id.trim());
   const artOnly = process.env.ARCADE_QA_ART_ONLY;
-  if (artOnly) {
+  if (showroomOnly) {
+    const desktop = await openArcade(1120, 720);
+    await screenshot(desktop, 'showroom-materials');
+    assert.ok(await desktop.locator('#prompt').evaluate(el => {
+      const bounds = el.getBoundingClientRect();
+      const color = getComputedStyle(el).borderTopColor;
+      return bounds.top > innerHeight * .75 && color === 'rgb(195, 160, 107)';
+    }));
+    await openSettings(desktop, 'desktop');
+    await desktop.close();
+    const phone = await openArcade(320, 640, true);
+    await openSettings(phone, 'phone');
+    await phone.setViewportSize({ width: 640, height: 320 });
+    await openSettings(phone, 'landscape');
+    await phone.close();
+  } else if (artOnly) {
     const desktop = await openArcade(1120, 720);
     const catalog = resolve(evidence, 'catalog');
     await mkdir(catalog, { recursive: true });
@@ -432,7 +448,8 @@ try {
   report.failure = String(error);
   throw error;
 } finally {
-  const filename = process.env.ARCADE_QA_ART_ONLY ? (process.env.ARCADE_QA_ART_GAMES ? 'catalog-followup-report.json' : 'catalog-report.json')
+  const filename = process.env.ARCADE_QA_SHOWROOM_ONLY ? 'showroom-report.json'
+    : process.env.ARCADE_QA_ART_ONLY ? (process.env.ARCADE_QA_ART_GAMES ? 'catalog-followup-report.json' : 'catalog-report.json')
     : process.env.ARCADE_QA_PINBALL_ONLY ? 'pinball-report.json'
     : process.env.ARCADE_QA_CONTROLS_ONLY ? 'controls-report.json'
     : process.env.ARCADE_QA_TABLES_ONLY ? 'tables-report.json' : 'report.json';

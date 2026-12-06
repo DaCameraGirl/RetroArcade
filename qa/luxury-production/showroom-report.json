@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "desktop": {
+      "width": 643,
+      "scrollWidth": 643,
+      "top": 10,
+      "bottom": 710,
+      "height": 720,
+      "scrollHeight": 796,
+      "clientHeight": 698
+    },
+    "phone": {
+      "width": 298,
+      "scrollWidth": 298,
+      "top": 10,
+      "bottom": 630,
+      "height": 640,
+      "scrollHeight": 1187,
+      "clientHeight": 618
+    },
+    "landscape": {
+      "width": 618,
+      "scrollWidth": 618,
+      "top": 10,
+      "bottom": 310,
+      "height": 320,
+      "scrollHeight": 783,
+      "clientHeight": 298
+    }
+  },
+  "gameplay": {},
+  "errors": []
+}
