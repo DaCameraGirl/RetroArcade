@@ -208,6 +208,17 @@ body.touch #gh-controls { top:max(106px, calc(env(safe-area-inset-top) + 98px));
 body.touch #minimap { top:max(98px, calc(env(safe-area-inset-top) + 90px)); right:max(10px, env(safe-area-inset-right)); bottom:auto; width:88px; height:88px; }
 body.touch #prompt { top:46%; white-space:normal; font-size:11px; line-height:1.5; padding:12px 14px; background:rgba(10,0,25,.96); }
 body.touch .game-top-bar { top:max(100px, calc(env(safe-area-inset-top) + 92px)) !important; max-width:calc(100vw - 20px) !important; }
+#apex-race-bar { width:max-content; }
+@media (orientation:landscape) {
+  body.touch #apex-race-bar {
+    top:max(48px, calc(env(safe-area-inset-top) + 40px)) !important;
+    left:max(10px, env(safe-area-inset-left)) !important;
+    max-width:calc(100vw - 196px) !important;
+    transform:none !important;
+    gap:6px !important;
+  }
+  body.touch #apex-race-bar [data-race=lap] { display:none; }
+}
 body.touch .game-bottom-bar { bottom:max(136px, calc(env(safe-area-inset-bottom) + 128px)) !important; max-width:calc(100vw - 20px) !important; font-size:11px !important; }
 body.touch #pool-action-bar { width:calc(100vw - 16px); max-width:none !important; bottom:max(130px, calc(env(safe-area-inset-bottom) + 122px)) !important; flex-wrap:nowrap !important; justify-content:flex-start !important; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; touch-action:pan-x; scrollbar-width:thin; }
 body.touch #pool-action-bar > * { flex-shrink:0; }

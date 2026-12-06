@@ -306,6 +306,9 @@ try {
     }
     await phone.locator('[data-cam]').tap();
     await phone.waitForFunction(() => window.arcadeQA.state().game.camMode === 'cockpit');
+    const bar = await phone.locator('#apex-race-bar').boundingBox();
+    const controls = await phone.locator('#gh-help').boundingBox();
+    assert.ok(bar.x + bar.width < controls.x && bar.y + bar.height < 117, JSON.stringify({ bar, controls }));
     await screenshot(phone, 'apex-grand-mobile-cockpit');
     report.gameplay.apexMobile = { acceleratedByTouch: true, camera: 'cockpit' };
     await phone.close();
