@@ -331,7 +331,7 @@
 
   function cardHtml(card, index, selected, fresh){
     if(!card) return '';
-    return '<button type="button" class="draw-card ' + (card.color === 'red' ? 'red' : 'black') + (selected ? ' selected' : '') + (fresh ? ' deal-new' : '') + '" data-card-index="' + index + '" style="--i:' + index + '"><span>' + card.rank + '</span><strong>' + card.suit + '</strong></button>';
+    return '<button type="button" aria-pressed="' + selected + '" class="draw-card ' + (card.color === 'red' ? 'red' : 'black') + (selected ? ' selected' : '') + (fresh ? ' deal-new' : '') + '" data-card-index="' + index + '" style="--i:' + index + '"><span>' + card.rank + '</span><strong>' + card.suit + '</strong></button>';
   }
 
   function playerCardBackHtml(index, fresh){
@@ -568,7 +568,7 @@
       game.phase === 'bet' ? '<button type="button" class="draw-btn" id="drawCheck">Check</button>' :
       game.phase === 'player-response' ? '<button type="button" class="draw-btn danger" id="drawFold">Fold</button>' : '';
     const betControls = !busy && game.phase === 'bet' ? '<div class="draw-bet-controls"><button type="button" id="drawBetDown">-</button><span>' + formatChips(mounted.uiBet) + '</span><button type="button" id="drawBetUp">+</button></div>' : '';
-    mounted.parent.innerHTML = '<section class="draw-poker-game' + (mounted.isDealing ? ' is-dealing' : '') + (mounted.isDrawAnimating ? ' is-drawing' : '') + '" aria-label="5-card draw poker table">' +
+    mounted.parent.innerHTML = '<section class="draw-poker-game' + (mounted.isDealing ? ' is-dealing' : '') + (mounted.isDrawAnimating ? ' is-drawing' : '') + '" data-phase="' + game.phase + '" aria-label="5-card draw poker table">' +
       '<div class="draw-topbar"><strong>Poker Room - Table 1</strong><span>5-Card Draw</span><span>Arcade Chips <b>' + formatChips(player.chips) + '</b></span></div>' +
       '<div class="draw-table-wrap"><div class="draw-poker-table">' +
         '<div class="draw-pot-area">' + chipStackHtml(game.pot) + '<strong>' + formatChips(game.pot) + '</strong><span>POT</span></div>' +

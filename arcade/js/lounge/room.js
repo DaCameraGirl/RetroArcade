@@ -4,6 +4,9 @@ import { paintSlotSymbol } from './symbols.js';
 import { pbr, canvasTexture, model, Animator } from '../core/assets.js';
 import { glowSprite } from '../core/fx.js';
 import { createRouletteWheel, pocketColor } from './roulette.js';
+import { buildDiceTray } from './dice.js';
+import { paintGrandCard } from './card-art.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const mat = (color, metalness = .1, roughness = .4) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
 const neon = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
@@ -214,38 +217,80 @@ function slotCabinet(station) {
   group.add(leverBall);
   return { group, station, canvas, texture, displayState: null, kind: 'slot', leverArm, leverBall };
 }
-function makePlayingCardMesh(rank, suit, isRed) {
-  const tex = canvasTexture(128, 192, (g, w, h) => {
-    g.fillStyle = '#fcfaf4';
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#d4af37';
-    g.lineWidth = 5;
-    g.strokeRect(5, 5, w - 10, h - 10);
-    g.fillStyle = isRed ? '#dc2626' : '#0f172a';
-    g.font = 'bold 26px Georgia, serif';
-    g.textAlign = 'left';
-    g.fillText(rank, 14, 34);
-    g.font = '22px serif';
-    g.fillText(suit, 14, 58);
-    g.save();
-    g.translate(w, h);
-    g.rotate(Math.PI);
-    g.font = 'bold 26px Georgia, serif';
-    g.fillText(rank, 14, 34);
-    g.font = '22px serif';
-    g.fillText(suit, 14, 58);
-    g.restore();
-    g.font = 'bold 62px serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(suit, w / 2, h / 2 + 2);
-  });
+function makePlayingCardMesh(rank, suit) {
+  const tex = canvasTexture(280, 392, g => paintGrandCard(g, rank, suit));
   const faceMat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.22, clearcoat: 0.75 });
   const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.4 });
   return new THREE.Mesh(
     new THREE.BoxGeometry(0.18, 0.012, 0.26),
     [edgeMat, edgeMat, faceMat, edgeMat, edgeMat, edgeMat]
   );
+}
+
+function videoPokerMachine(station) {
+  const group = new THREE.Group();
+  group.name = 'table:poker';
+  const shell = mat('#1d2a3a', .47, .33);
+  const steel = mat('#839ab0', .74, .24);
+  const glass = mat('#111d2f', .31, .22);
+  const round = (size, at, material, radius) => {
+    const mesh = new THREE.Mesh(new RoundedBoxGeometry(...size, 3, radius), material);
+    mesh.position.set(...at); mesh.castShadow = true; mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  round([1.42, 1.18, .91], [0, .59, 0], shell, .09);
+  round([1.53, .97, .56], [0, 1.71, -.12], shell, .11);
+  round([1.44, .88, .055], [0, 1.72, .17], steel, .023);
+  round([1.34, .76, .06], [0, 1.71, .195], glass, .028);
+  const texture = canvasTexture(720, 406, () => {});
+  const g = texture.image.getContext('2d');
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.27, .716), new THREE.MeshBasicMaterial({ map: texture }));
+  screen.position.set(0, 1.71, .229);
+  group.add(screen);
+
+  round([1.48, .18, .52], [0, 1.143, .33], steel, .052).rotation.x = .14;
+  for (let i = 0; i < 5; i++) {
+    round([.12, .036, .092], [(i - 2) * .166, 1.24, .324],
+      mat('#b2cbdc', .18, .32), .016);
+  }
+  round([.23, .042, .10], [.56, 1.22, .47], mat('#50a996', .16, .31), .017);
+  round([.64, .16, .05], [0, .74, .466], glass, .024);
+  round([.48, .11, .41], [0, .54, 1.14], mat('#314963', .14, .8), .049);
+  round([.13, .5, .13], [0, .257, 1.14], steel, .023);
+  round([.50, .054, .45], [0, .027, 1.14], shell, .024);
+  for (const x of [-.61, .61]) {
+    round([.047, .71, .047], [x, .58, .471], steel, .022);
+  }
+  const marquee = sign('JACKS OR BETTER', '#cbdff8', 1.42, .32);
+  marquee.position.set(0, 2.30, .138);
+  group.add(marquee);
+
+  const displayHand = (cards = []) => {
+    const bg = g.createLinearGradient(0, 0, 0, 406);
+    bg.addColorStop(0, '#243d6b'); bg.addColorStop(1, '#0c1935');
+    g.fillStyle = bg; g.fillRect(0, 0, 720, 406);
+    g.strokeStyle = '#7491b6'; g.lineWidth = 3; g.strokeRect(11, 11, 698, 384);
+    g.fillStyle = '#eef4fd'; g.font = 'bold 39px Georgia'; g.textAlign = 'center';
+    g.fillText('Video Poker', 360, 70);
+    g.font = 'bold 22px system-ui'; g.fillStyle = '#abc5e7'; g.fillText('9/6 JACKS OR BETTER', 360, 105);
+    for (let i = 0; i < 5; i++) {
+      const card = cards[i];
+      const x = 49 + i * 126;
+      g.save();
+      g.translate(x, 152);
+      g.scale(.42, .42);
+      paintGrandCard(g, card?.rank, card?.suit);
+      g.restore();
+      if (card?.held) {
+        g.fillStyle = '#a3dbc8'; g.fillRect(x, 327, 117, 34);
+        g.fillStyle = '#143b41'; g.fillText('HELD', x + 58, 351);
+      }
+    }
+    texture.needsUpdate = true;
+  };
+  displayHand();
+  return { group, station, kind: 'poker', displayHand };
 }
 
 function tableStation(station) {
@@ -259,6 +304,7 @@ function tableStation(station) {
     box(group, [.41, .08, .35], [x, .53, z], rail); box(group, [.1, .5, .1], [x, .27, z], dark);
   }
   let roulette = null;
+  let dice = null;
   if (station.id === 'roulette') {
     roulette = createRouletteWheel();
     roulette.group.position.set(-.53, 1.04, -.02);
@@ -299,26 +345,15 @@ function tableStation(station) {
     baize.receiveShadow = true;
     group.add(baize);
   } else if (station.id === 'sicbo') {
-    const tray = new THREE.Mesh(new THREE.CylinderGeometry(.52, .48, .06, 36), dark);
-    tray.position.set(0, 1.06, -.05); group.add(tray);
-    const ivory = mat('#f4eddf', .15, .26), pip = mat('#21253a');
-    for (const [index, pips] of [[-1, [[0, 0]]], [0, [[-1, -1], [0, 0], [1, 1]]], [1, [[-1, -1], [-1, 1], [1, -1], [1, 1]]]]) {
-      const die = new THREE.Group();
-      die.position.set(index * .25, 1.18, -.05); die.rotation.y = index * .27;
-      box(die, [.19, .19, .19], [0, 0, 0], ivory);
-      for (const [x, z] of pips) {
-        const dot = new THREE.Mesh(new THREE.CircleGeometry(.014, 12), pip);
-        dot.rotation.x = -Math.PI / 2;
-        dot.position.set(x * .043, .096, z * .043);
-        die.add(dot);
-      }
-      group.add(die);
-    }
+    dice = buildDiceTray();
+    dice.group.position.set(0, 1.064, -.12);
+    dice.set([1, 2, 3], false);
+    group.add(dice.group);
   } else {
-    const hand = [['A', '♠', false], ['K', '♥', true], ['Q', '♦', true], ['J', '♣', false], ['10', '♠', false]];
+    const hand = [['A', '♠'], ['K', '♥'], ['Q', '♦'], ['J', '♣'], ['10', '♠']];
     for (let i = 0; i < hand.length; i++) {
-      const [rk, st, red] = hand[i];
-      const card = makePlayingCardMesh(rk, st, red);
+      const [rk, st] = hand[i];
+      const card = makePlayingCardMesh(rk, st);
       card.position.set(-0.46 + i * 0.23, 1.045 + i * 0.002, -0.05 + Math.abs(i - 2) * 0.015);
       card.rotation.y = (i - 2) * 0.11;
       group.add(card);
@@ -343,7 +378,7 @@ function tableStation(station) {
     flute.position.set(0.92, 1.10, 0.12);
     group.add(flute);
   }
-  return { group, station, kind: station.kind, roulette };
+  return { group, station, kind: station.kind, roulette, dice };
 }
 
 const SHORT_GLYPH = {
@@ -502,7 +537,8 @@ export function createLoungeRoom() {
   };
   let tableIndex = 0;
   const stations = STATIONS.map(station => {
-    const item = station.kind === 'slot' ? slotCabinet(station) : tableStation(station);
+    const item = station.kind === 'slot' ? slotCabinet(station)
+      : station.kind === 'poker' ? videoPokerMachine(station) : tableStation(station);
     if (station.kind === 'slot') {
       const [x, z, rotation] = slots[station.id];
       item.group.position.set(x, 0, z);
@@ -545,6 +581,7 @@ export function createLoungeRoom() {
       for (const n of npcs) n.update(dt);
       const tick = Math.floor(time * 12);
       for (const item of stations) {
+        item.dice?.update();
         if (item.kind === 'slot' && tick !== lastPaint && (!item.painted || item.displayState?.spinning || item.paintedState !== item.displayState)) {
           paintReels(item, time);
           item.painted = true;

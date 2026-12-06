@@ -6,6 +6,7 @@ import { Audio } from '../core/audio.js';
 import { createPlayer } from '../lobby/player.js';
 import { createLoungeRoom } from './room.js';
 import { LoungeGames } from './games.js';
+import { validDice } from './dice.js';
 
 const $ = id => document.getElementById(id);
 let room, player, renderer, mode = 'boot', selected = null, last = performance.now(), time = 0;
@@ -84,6 +85,14 @@ function boot() {
       }
       if (e.data?.type === 'lounge-sfx' && e.data.sfx) {
         Audio.sfx(e.data.sfx);
+      }
+      if (e.data?.type === 'lounge-dice' && selected?.dice && validDice(e.data.faces)) {
+        selected.dice.set(e.data.faces, e.data.rolling === true);
+        if (e.data.rolling) Audio.sfx('start');
+      }
+      if (e.data?.type === 'lounge-video-hand' && selected?.kind === 'poker' && Array.isArray(e.data.cards)
+          && e.data.cards.length <= 5 && e.data.cards.every(card => /^(10|[2-9AJQK])$/.test(card?.rank) && /^[♠♥♦♣]$/u.test(card?.suit))) {
+        selected.displayHand(e.data.cards);
       }
     });
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); });

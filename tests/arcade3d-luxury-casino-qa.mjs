@@ -44,6 +44,8 @@ const port = server.address().port;
 const base = process.env.ARCADE_PREVIEW || `http://127.0.0.1:${port}`;
 const outDir = path.resolve(process.env.ARCADE_QA_EVIDENCE || 'qa/luxury-production');
 const rouletteOnly = process.env.ARCADE_QA_ROULETTE_ONLY;
+const tablesOnly = process.env.ARCADE_QA_TABLES_ONLY;
+const tableStations = ['sicbo', 'blackjack', 'draw', 'poker'];
 await fs.mkdir(outDir, { recursive: true });
 
 const chromePath = process.env.ARCADE_CHROME || (process.platform === 'win32' && existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
@@ -126,7 +128,7 @@ try {
     assert.ok(wheel.radius < .4, 'The ball should settle inside the pocket ring.');
   }
   await page.evaluate(() => { Math.random = () => .001; });
-  for (const id of rouletteOnly ? ['roulette'] : STATIONS) {
+  for (const id of rouletteOnly ? ['roulette'] : tablesOnly ? tableStations : STATIONS) {
     await takeSeat(id);
     await page.waitForFunction(() => window.loungeQA.state().mode === 'seated', undefined, { timeout: 8000 });
     await page.waitForTimeout(300);
@@ -162,20 +164,79 @@ try {
       await table.locator('[data-sic-bet=any-triple]').click();
       const before = (await wallet()).bank.credits;
       await roll.click();
+      await table.getByRole('img', { name: 'Three dice rolling' }).waitFor();
+      await table.getByRole('img', { name: 'Dice faces 1, 1, 1' }).waitFor();
+      assert.equal(await table.locator('.grand-dice-bowl canvas').getAttribute('data-top-faces'), '1,1,1');
       await table.getByText(/Any triple pays/).waitFor();
       await page.waitForFunction(credits => window.loungeQA.state().game.bank.credits === credits, before + 750);
       assert.equal((await wallet()).bank.credits, before + 750);
       stations[id].netCredits = 750;
       await capture(page, 'grand-casino-sicbo');
     }
+    if (id === 'blackjack') {
+      const table = page.frameLocator('iframe');
+      const deal = table.locator('#bjDeal');
+      await deal.evaluate(() => { Math.random = () => .999999; });
+      const before = (await wallet()).bank.credits;
+      await deal.click();
+      const cards = table.locator('.player-zone .grand-art-card');
+      await cards.nth(1).waitFor();
+      await table.locator('.dealer-zone .bj-card-back.grand-art-card').waitFor();
+      await table.locator('#bjStand').click();
+      await table.locator('.bj-result-strip').waitFor();
+      assert.equal(await table.locator('.bj-outcome-layer').isVisible(), false);
+      assert.equal(await cards.count(), 2);
+      const paid = Number((await table.locator('#bjPaid').textContent()).replace(/,/g, ''));
+      await page.waitForFunction(value => window.loungeQA.state().game.bank.credits === value, before - 25 + paid);
+      await capture(page, 'grand-casino-blackjack-desktop');
+      stations[id].settled = { wagered: 25, paid };
+    }
+    if (id === 'poker') {
+      const table = page.frameLocator('iframe');
+      const royal = table.locator('.pk-pay-row').filter({ hasText: 'Royal Flush' }).locator('strong');
+      const deals = table.locator('#pkDeal');
+      for (const [stake, returnValue] of [[1, 250], [5, 4000]]) {
+        if (stake === 5) {
+          for (let i = 1; i < stake; i++) await table.locator('#pkBetUp').click();
+        }
+        assert.equal(Number((await royal.textContent()).replace(/,/g, '')), returnValue);
+        const before = (await wallet()).bank.credits;
+        await deals.evaluate(() => {
+          let position = 51;
+          Math.random = () => position-- === 47 ? 39.4 / 48 : .999999;
+        });
+        await deals.click();
+        await table.locator('.pk-card.grand-art-card').nth(4).waitFor();
+        await table.locator('.pk-card').first().click();
+        assert.equal(await table.locator('.pk-card').first().getAttribute('aria-pressed'), 'true');
+        await table.locator('#pkHoldAll').click();
+        await table.locator('#pkDraw').click();
+        await table.locator('.pk-pay-row.active').filter({ hasText: 'Royal Flush' }).waitFor();
+        await page.waitForFunction(value => window.loungeQA.state().game.bank.credits === value, before - stake + returnValue);
+      }
+      await capture(page, 'grand-casino-video-poker-desktop');
+      stations[id].royalReturns = [250, 4000];
+    }
     if (id === 'draw') {
       const table = page.frameLocator('iframe');
       const before = (await wallet()).bank.credits;
       await table.locator('#drawMain').click();
-      await table.locator('.draw-your-cards [data-card-index]').first().waitFor();
+      const hand = table.locator('.draw-your-cards [data-card-index].grand-art-card');
+      await hand.nth(4).waitFor();
       const ante = before - (await wallet()).bank.credits;
       assert.ok(ante > 0);
+      const discarded = await hand.first().getAttribute('aria-label');
+      await hand.first().click();
+      assert.equal(await hand.first().getAttribute('aria-pressed'), 'true');
+      await table.locator('#drawMain').click();
+      await table.locator('#drawCheck').waitFor();
+      assert.notEqual(await hand.first().getAttribute('aria-label'), discarded);
+      await table.locator('#drawCheck').click();
+      await table.locator('.draw-poker-game:is([data-phase=showdown],[data-phase=player-response])').waitFor();
+      if (await table.locator('#drawFold').count()) await table.locator('#drawMain').click();
+      await table.locator('.draw-poker-game[data-phase=showdown]').waitFor();
       stations[id].ante = ante;
+      stations[id].completed = true;
       await capture(page, 'grand-casino-five-card-draw');
     }
     if (id === 'roulette') {
@@ -200,7 +261,7 @@ try {
     await page.waitForFunction(() => window.loungeQA.state().mode === 'walk', undefined, { timeout: 8000 });
   }
 
-  if (!rouletteOnly) {
+  if (!rouletteOnly && !tablesOnly) {
     await takeSeat('diamond');
     await page.evaluate(() => { Math.random = () => .001; });
     const preReload = await wallet();
@@ -216,21 +277,23 @@ try {
     await startRoom(page, '#lounge-start');
     assert.equal((await wallet()).bank.credits, recovered.bank.credits);
   }
-  await takeSeat('roulette');
-  await page.evaluate(() => { Math.random = () => 0; });
-  await page.locator('[data-a=denom-5]').click();
-  await page.locator('[data-a=chip-0]').click();
-  await page.locator('[data-a=chip-black]').click();
-  const beforeRouletteReload = (await wallet()).bank.credits;
-  await page.locator('[data-a=spin-roulette]').click();
-  assert.ok((await wallet()).bank.pendingRoulette);
-  await page.reload();
-  await startRoom(page, '#lounge-start');
-  assert.equal((await wallet()).bank.credits, beforeRouletteReload - 10 + 180);
-  assert.equal((await wallet()).bank.pendingRoulette, null);
-  await page.reload();
-  await startRoom(page, '#lounge-start');
-  assert.equal((await wallet()).bank.credits, beforeRouletteReload - 10 + 180);
+  if (!tablesOnly) {
+    await takeSeat('roulette');
+    await page.evaluate(() => { Math.random = () => 0; });
+    await page.locator('[data-a=denom-5]').click();
+    await page.locator('[data-a=chip-0]').click();
+    await page.locator('[data-a=chip-black]').click();
+    const beforeRouletteReload = (await wallet()).bank.credits;
+    await page.locator('[data-a=spin-roulette]').click();
+    assert.ok((await wallet()).bank.pendingRoulette);
+    await page.reload();
+    await startRoom(page, '#lounge-start');
+    assert.equal((await wallet()).bank.credits, beforeRouletteReload - 10 + 180);
+    assert.equal((await wallet()).bank.pendingRoulette, null);
+    await page.reload();
+    await startRoom(page, '#lounge-start');
+    assert.equal((await wallet()).bank.credits, beforeRouletteReload - 10 + 180);
+  }
   await page.locator('#lounge-hud .lounge-back').click();
   await page.waitForURL('**/arcade/?qa=1');
   await page.close();
@@ -257,7 +320,7 @@ try {
     });
     assert.equal(reachable, true, `The touch look zone covered ${id}`);
   }
-  if (!rouletteOnly) {
+  if (!rouletteOnly && !tablesOnly) {
     await phone.locator('#lounge-directory-btn').tap();
     await phone.locator('[data-lounge-station=ocean]').tap();
     await phone.locator('[data-a=spin]').tap();
@@ -265,23 +328,60 @@ try {
     await capture(phone, 'grand-slot-mobile');
     await phone.locator('#lounge-leave').tap();
   }
-  await phone.locator('#lounge-directory-btn').tap();
-  await phone.locator('[data-lounge-station=roulette]').tap();
-  await phone.evaluate(() => { Math.random = () => 0; });
-  const phoneBefore = await phone.evaluate(() => window.loungeQA.state().game.bank.credits);
-  await phone.locator('[data-a=denom-5]').tap();
-  await phone.locator('[data-a=chip-0]').tap();
-  await phone.locator('[data-a=spin-roulette]').tap();
-  await assertRoulettePocket(phone, 0);
-  const phoneRound = await phone.evaluate(() => window.loungeQA.state().game);
-  assert.equal(phoneRound.bank.credits, phoneBefore + 175);
-  await phone.locator('.roulette-wheel-slot').scrollIntoViewIfNeeded();
-  await capture(phone, 'grand-casino-roulette-phone');
+  let phoneTableRounds;
+  if (!rouletteOnly) {
+    const mobileTable = phone.frameLocator('iframe');
+    await phone.locator('#lounge-directory-btn').tap();
+    await phone.locator('[data-lounge-station=sicbo]').tap();
+    const roll = mobileTable.locator('#sicRoll');
+    await roll.evaluate(() => {
+      const example = [.04, .56, .89];
+      Math.random = () => example.shift() ?? 0;
+    });
+    await mobileTable.locator('[data-sic-bet=total-11]').tap();
+    await roll.tap();
+    await mobileTable.getByRole('img', { name: 'Dice faces 1, 4, 6' }).waitFor();
+    assert.equal(await mobileTable.locator('.grand-dice-bowl canvas').getAttribute('data-top-faces'), '1,4,6');
+    await mobileTable.getByRole('status').filter({ hasText: /Total 11 pays 175/ }).waitFor();
+    await mobileTable.getByRole('img', { name: 'Dice faces 1, 4, 6' }).scrollIntoViewIfNeeded();
+    await capture(phone, 'grand-casino-sicbo-phone');
+    await phone.locator('#lounge-leave').tap();
+    await phone.locator('#lounge-directory-btn').tap();
+    await phone.locator('[data-lounge-station=poker]').tap();
+    await mobileTable.locator('#pkDeal').tap();
+    const hand = mobileTable.locator('.pk-card.grand-art-card');
+    await hand.nth(4).waitFor();
+    await hand.first().tap();
+    assert.equal(await hand.first().getAttribute('aria-pressed'), 'true');
+    const cardEdges = await hand.evaluateAll(cards => cards.map(card => card.getBoundingClientRect().right));
+    const width = await mobileTable.locator('html').evaluate(el => el.clientWidth);
+    assert.ok(cardEdges.every(right => right <= width + 1), JSON.stringify(cardEdges));
+    await capture(phone, 'grand-casino-video-poker-phone');
+    await mobileTable.locator('#pkDraw').tap();
+    await mobileTable.locator('#pkDeal').waitFor();
+    await phone.locator('#lounge-leave').tap();
+    phoneTableRounds = true;
+  }
+  let phoneRound;
+  if (!tablesOnly) {
+    await phone.locator('#lounge-directory-btn').tap();
+    await phone.locator('[data-lounge-station=roulette]').tap();
+    await phone.evaluate(() => { Math.random = () => 0; });
+    const phoneBefore = await phone.evaluate(() => window.loungeQA.state().game.bank.credits);
+    await phone.locator('[data-a=denom-5]').tap();
+    await phone.locator('[data-a=chip-0]').tap();
+    await phone.locator('[data-a=spin-roulette]').tap();
+    await assertRoulettePocket(phone, 0);
+    phoneRound = await phone.evaluate(() => window.loungeQA.state().game);
+    assert.equal(phoneRound.bank.credits, phoneBefore + 175);
+    await phone.locator('.roulette-wheel-slot').scrollIntoViewIfNeeded();
+    await capture(phone, 'grand-casino-roulette-phone');
+  }
   await phone.close();
 
-  const report = { stations, pendingSpinRecoveredOnce: !rouletteOnly, arcadeCasinoRoundTrip: true, mobileHudReachable: true,
-    mobileTouchSpin: !rouletteOnly, rouletteReloadRecoveredOnce: true,
-    roulettePhone: { pocket: 0, return: phoneRound.lastWin, credits: phoneRound.bank.credits }, errors };
+  const report = { stations, pendingSpinRecoveredOnce: !rouletteOnly && !tablesOnly, arcadeCasinoRoundTrip: true, mobileHudReachable: true,
+    mobileTouchSpin: !rouletteOnly && !tablesOnly, rouletteReloadRecoveredOnce: !tablesOnly, phoneTableRounds,
+    roulettePhone: phoneRound && { pocket: 0, return: phoneRound.lastWin, credits: phoneRound.bank.credits }, errors };
   await fs.writeFile(path.join(outDir, 'grand-casino-report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   assert.deepEqual(errors, []);

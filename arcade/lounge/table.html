@@ -5,17 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="table.css">
-<style>
-  html,body{margin:0;min-height:100%;background:#100919;color:white}
-  #table{min-height:100vh;overflow:auto}
-  .blackjack-game,.poker-game,.sicbo-game,.draw-poker-game{min-height:100vh!important}
-  .lounge-refill-bar{position:fixed;bottom:10px;right:12px;z-index:20}
-  .lounge-refill-bar button{border:2px solid #f2d488;background:#2e163b;color:#fff4dc;padding:8px 14px;font:bold 13px sans-serif;cursor:pointer;border-radius:6px}
-</style>
+<link rel="stylesheet" href="grand-tables.css">
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="table"></div>
-<div class="lounge-refill-bar"><button id="loungeRefill" type="button">+2,000 Free Credits</button></div>
+<footer class="lounge-refill-bar"><button id="loungeRefill" type="button">Add 2,000 practice credits</button></footer>
 <script>
   // Isolate lounge table credit storage from the original production casino localStorage keys.
   (function () {
@@ -55,9 +50,13 @@
 <script src="../../games/poker/table.js"></script>
 <script src="../../games/sicbo/table.js"></script>
 <script src="../../games/poker/draw-table.js"></script>
-<script>
+<script type="module">
+  import { viewDiceTray } from '../js/lounge/dice.js';
+  import { installGrandCards } from '../js/lounge/card-art.js';
+
   const { game, key, amount } = window.loungeTable;
   const host = document.getElementById('table');
+  document.body.dataset.grandTable = game;
   const engines = {
     blackjack: window.RetroArcadeBlackjack,
     poker: window.RetroArcadePoker,
@@ -65,18 +64,27 @@
     draw: window.RetroArcadeDrawPoker,
   };
   const engine = Object.hasOwn(engines, game) ? engines[game] : null;
-  if (engine) engine.mount({ parent: host });
+  const tray = game === 'sicbo' ? viewDiceTray() : null;
+  if (game !== 'sicbo') installGrandCards(host, game === 'poker' ? cards => {
+    window.parent.postMessage({ type: 'lounge-video-hand', cards }, location.origin);
+  } : undefined);
+  const options = { parent: host, grand: true };
+  if (game === 'sicbo') options.onDice = state => {
+    tray?.show(host.querySelector('.sic-dice-bowl'), state);
+    window.parent.postMessage({ type: 'lounge-dice', ...state }, location.origin);
+  };
+  if (engine) engine.mount(options);
   else host.textContent = 'Table unavailable';
   host.addEventListener('click', e => {
     if (e.target.closest('button')) window.parent.postMessage({ type: 'lounge-sfx', sfx: 'select' }, location.origin);
   });
   document.getElementById('loungeRefill').addEventListener('click', () => {
-    if (host.querySelector('.sic-die.rolling, .draw-poker-game.is-dealing, .draw-poker-game.is-drawing')) return;
+    if (host.querySelector('.sic-die.rolling,.draw-poker-game:not([data-phase=idle],[data-phase=showdown]),#bjHit:not(.is-disabled),.dealer-zone.active,#pkDraw')) return;
     try {
       const cur = JSON.parse(localStorage.getItem(key) || '{}');
       cur[amount] = (Number.isFinite(cur[amount]) ? cur[amount] : 0) + 2000;
       localStorage.setItem(key, JSON.stringify(cur));
-      if (engine) engine.mount({ parent: host });
+      if (engine) engine.mount(options);
     } catch {}
   });
 </script>

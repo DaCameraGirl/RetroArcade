@@ -72,9 +72,14 @@ button:disabled{opacity:.5;cursor:default}
 .roulette-denominations button[aria-pressed="true"],.roulette-actions [data-a=spin-roulette]{background:#cae0f5;color:#0c2642;border-color:#e1edfa}
 .roulette-actions{margin-top:12px}
 .roulette-pays{margin:14px 0 0;line-height:1.4}
-.lounge-table-wrap{width:min(1250px,100%);height:min(78vh,820px);background:#100919;border:3px solid #cb9d55;box-shadow:0 0 30px #d6a1576c;display:flex;flex-direction:column}
-.lounge-table-wrap iframe{border:0;width:100%;flex:1;background:#100919}
-.lounge-table-wrap p{margin:3px;text-align:center;font-size:15px;color:#e5ca8d}
+.lounge-table-wrap{width:min(1250px,100%);height:min(83vh,850px);background:#101927;border:1px solid #7891af;border-radius:10px;overflow:hidden;box-shadow:0 16px 38px #060b16ad;display:flex;flex-direction:column}
+.lounge-table-wrap iframe{border:0;width:100%;flex:1;background:#101927}
+.lounge-table-wrap p{margin:3px;text-align:center;font:600 .8rem system-ui,sans-serif;color:#bfcee2}
+#lounge-play:has(.lounge-table-wrap){background:linear-gradient(135deg,#101927e6,#121b2be8)}
+#lounge-play:has(.lounge-table-wrap) header{background:#142035;border-color:#6f88a7}
+#lounge-play:has(.lounge-table-wrap) h1{font:600 clamp(1.2rem,2.8vw,2rem) Georgia,serif}
+#lounge-play:has(.lounge-table-wrap) header small,#lounge-play:has(.lounge-table-wrap) .lounge-head-actions{color:#c4d9f0}
+#lounge-play:has(.lounge-table-wrap) #lounge-leave{min-height:44px;background:#243956;border:1px solid #91acca;border-radius:7px;color:#e6f1ff;font:700 .9rem system-ui,sans-serif}
 #lounge-toast{position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:40;font:clamp(18px,3vw,34px) Pixel,monospace;text-align:center;color:#fff5c3;text-shadow:0 0 18px #ffcc4d;padding:22px 35px;border:3px solid #ffe481;background:#4b2760ee;box-shadow:0 0 90px #d5a64d}
 #lounge-toast.burst{animation:jackpot-burst .65s ease-out}
 @keyframes jackpot-burst{from{transform:translateX(-50%) scale(.4);opacity:0}50%{transform:translateX(-50%) scale(1.13)}to{transform:translateX(-50%) scale(1);opacity:1}}
@@ -89,7 +94,12 @@ button:disabled{opacity:.5;cursor:default}
   .lounge-roulette{grid-template-columns:minmax(0,1fr);gap:8px}
   .roulette-wheel-slot{width:min(100%,310px);margin-inline:auto}
   .roulette-view #lounge-status-line{min-height:auto;margin:9px 0 3px}
-  .lounge-table-wrap{height:75vh}
+  #lounge-game-content:has(.lounge-table-wrap){padding:8px}
+  .lounge-table-wrap{height:min(85dvh,100%)}
+  #lounge-play:has(.lounge-table-wrap) header{padding:7px 10px;gap:5px;flex-wrap:nowrap}
+  #lounge-play:has(.lounge-table-wrap) header small{font:650 .63rem system-ui,sans-serif}
+  #lounge-play:has(.lounge-table-wrap) .lounge-head-actions span{display:none}
+  #lounge-play:has(.lounge-table-wrap) #lounge-leave{padding:7px 9px}
   .lounge-page .hint{display:none}
 }
 .theme-wild .slot-scene{--accent:#70e4ad;background:radial-gradient(ellipse at 50% 20%,#246954,#0e2528 66%);border-color:#71ac87;border-radius:32px 32px 16px 16px}
