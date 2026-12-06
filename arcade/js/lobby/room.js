@@ -13,40 +13,44 @@ const box = (scene, size, pos, mat) => {
 };
 const neon = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 
-function showroomParquet() {
+function showroomMarble() {
   const tex = canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = '#4c3326'; g.fillRect(0, 0, w, h);
-    for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+    g.fillStyle = '#141b25';
+    g.fillRect(0, 0, w, h);
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+      const size = w / 3, x = col * size, y = row * size;
       g.save();
-      g.translate(col * 128 + 64, row * 128 + 64);
-      g.rotate((row + col) % 2 * Math.PI / 2);
-      for (let plank = 0; plank < 4; plank++) {
-        const y = -64 + plank * 32;
-        const tone = 24 + (row * 13 + col * 7 + plank * 3) % 9;
-        g.fillStyle = `hsl(27 38% ${tone}%)`;
-        g.fillRect(-63, y + 1, 126, 30);
-        for (let grain = 0; grain < 14; grain++) {
-          const offset = y + 2 + grain * 2;
-          g.beginPath();
-          g.moveTo(-63, offset);
-          g.bezierCurveTo(-18, offset + Math.sin(grain + col) * 2,
-            18, offset + Math.cos(grain + row) * 2, 63, offset);
-          g.strokeStyle = grain % 3 ? 'rgba(58,32,19,.10)' : 'rgba(237,192,136,.08)';
-          g.stroke();
-        }
+      g.beginPath();
+      g.rect(x + .8, y + .8, size - 1.6, size - 1.6);
+      g.clip();
+      const tint = (col * 13 + row * 5) % 9;
+      const tone = g.createLinearGradient(x, y, x + size, y + size);
+      tone.addColorStop(0, `hsl(224 21% ${14 + tint}%)`);
+      tone.addColorStop(1, `hsl(213 27% ${8 + tint}%)`);
+      g.fillStyle = tone;
+      g.fillRect(x, y, size, size);
+      for (let vein = 0; vein < 12; vein++) {
+        const a = (vein * 41 + col * 19 + row * 37) % 196 - 12;
+        const displacement = Math.sin(vein * 4.37 + col * 9 + row) * 45;
+        g.beginPath();
+        g.moveTo(x - 8, y + a);
+        g.bezierCurveTo(x + 38, y + a - 25 + displacement, x + 91, y + a - 54, x + size + 5, y + a - 85 - displacement);
+        g.strokeStyle = vein % 4 ? 'rgba(134,159,186,.07)' : 'rgba(211,221,233,.28)';
+        g.lineWidth = vein % 4 ? 3 + vein % 4 : .82;
+        g.stroke();
       }
       g.restore();
     }
   });
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(5, 10);
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: .46 });
+  tex.repeat.set(4, 5);
+  return new THREE.MeshPhysicalMaterial({ map: tex, roughness: .30, metalness: .06, clearcoat: .72, clearcoatRoughness: .24 });
 }
 
 function stoneTileMaterial() {
   const tex = canvasTexture(256, 256, (g, w, h) => {
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-      g.fillStyle = ['#514c45', '#655d51', '#5a544b', '#5d574f'][(x * 3 + y * 5) % 4];
+      g.fillStyle = ['#354052', '#414c62', '#252e3d', '#353a4a'][(x * 3 + y * 5) % 4];
       g.fillRect(x * 64 + 1, y * 64 + 1, 63, 63);
     }
   });
@@ -56,21 +60,23 @@ function stoneTileMaterial() {
 }
 
 export function createRoom() {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#282522');
-  scene.fog = new THREE.FogExp2('#282522', 0.015);
-  const hemi = new THREE.HemisphereLight(0xffead5, 0x51453c, 1.05);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#151b29');
+  scene.fog = new THREE.FogExp2('#151b29', 0.013);
+  const hemi = new THREE.HemisphereLight(0xe9f2ff, 0x384359, 1.28);
   scene.add(hemi);
-  const fill = new THREE.DirectionalLight(0xffefd9, .55); fill.position.set(5, 10, 3); scene.add(fill);
-  const brass = new THREE.MeshStandardMaterial({ color: 0xa6814f, metalness: .62, roughness: .37 });
-  const walnut = pbr('wood', { repeat: 3, color: 0x613c27 });
-  const opal = new THREE.MeshStandardMaterial({ color: 0xffe8c7, emissive: 0xffbe76, emissiveIntensity: .55, roughness: .48 });
-  const ceiling = new THREE.MeshStandardMaterial({ color: 0xded0bb, roughness: .8 });
-  for (const [x, z] of [[-5,-5],[5,-5],[-5,4],[5,4],[0,-9],[0,8]]) {
-    const light = new THREE.PointLight(0xffdfb4, 12, 10, 2); light.position.set(x, 4.15, z); scene.add(light);
+  const fill = new THREE.DirectionalLight(0xf2f3ff, .76); fill.position.set(5, 10, 3); scene.add(fill);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xaebcc8, metalness: .74, roughness: .30 });
+  const walnut = pbr('brushed', { repeat: 3, color: 0x454a58, roughness: .51, metal: true });
+  const opal = new THREE.MeshStandardMaterial({ color: 0xebf3ff, emissive: 0x8cabed, emissiveIntensity: .64, roughness: .40 });
+  const ceiling = new THREE.MeshStandardMaterial({ color: 0x303747, roughness: .74 });
+  for (const [x, z, color] of [[-5,-5,0x789fea],[5,-5,0xb59ced],[-5,4,0x72b9a8],[5,4,0x9bbdff],[0,-9,0xded7c2],[0,8,0xd8e3ff]]) {
+    const light = new THREE.PointLight(color, 16, 11, 2);
+    light.position.set(x, 4.15, z);
+    scene.add(light);
   }
-  box(scene, [18, .16, 22], [0, -.08, 0], showroomParquet());
+  box(scene, [18, .16, 22], [0, -.08, 0], showroomMarble());
   box(scene, [7.2, .02, 2.5], [0, .012, -9.65], stoneTileMaterial());
-  const wall = pbr('plaster', { color: 0xa08972, repeat: 3, roughness: .85 });
+  const wall = pbr('plaster', { color: 0x525b6c, repeat: 3, roughness: .82 });
   // North wall with 2 grand archways: Bowling Alley (x = -8.2..-4.8) & Motorsport Pavilion (x = 4.8..8.2)
   box(scene, [.8, 5, .25], [-8.6, 2.5, -11], wall);
   box(scene, [9.6, 5, .25], [0, 2.5, -11], wall);
@@ -98,6 +104,29 @@ export function createRoom() {
   box(scene, [.3, 3.6, .18], [9, 1.8, 9.4], walnut);
   box(scene, [.3, .18, 3.75], [9, 3.6, 7.6], brass);
   box(scene, [18, .15, 22], [0, 5.08, 0], ceiling);
+  const chandelier = new THREE.Group();
+  chandelier.position.set(0, 4.56, -.8);
+  scene.add(chandelier);
+  const crystal = new THREE.MeshPhysicalMaterial({ color: 0xe2e9f8, roughness: .17, metalness: .18, clearcoat: .86, emissive: 0xc6ddff, emissiveIntensity: .16 });
+  const champagne = new THREE.MeshStandardMaterial({ color: 0xd8c7ac, metalness: .82, roughness: .26 });
+  const frame = new THREE.Object3D();
+  for (const [radius, height, count] of [[1.08, .03, 34], [.72, -.20, 26], [.39, -.43, 18]]) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(radius, .035, 8, 56), champagne);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = height;
+    chandelier.add(band);
+    const glasses = new THREE.InstancedMesh(new THREE.CylinderGeometry(.033, .040, .36, 6), crystal, count);
+    for (let i = 0; i < count; i++) {
+      const angle = i * Math.PI * 2 / count;
+      frame.position.set(Math.cos(angle) * radius, height - .165, Math.sin(angle) * radius);
+      frame.updateMatrix();
+      glasses.setMatrixAt(i, frame.matrix);
+    }
+    chandelier.add(glasses);
+  }
+  const chandelierLight = new THREE.PointLight(0xe8ecff, 17, 8, 2);
+  chandelierLight.position.y = -.54;
+  chandelier.add(chandelierLight);
   for (const x of [-8.8, 8.8]) {
     if (x < 0) {
       box(scene, [.08, .12, 13.7], [x, 1.45, -4.15], walnut);
@@ -164,7 +193,7 @@ export function createRoom() {
     }
     return cabinet;
   });
-  const upholsteryMat = new THREE.MeshStandardMaterial({ color: 0x4d3029, roughness: .74 });
+  const upholsteryMat = new THREE.MeshStandardMaterial({ color: 0x233d56, roughness: .74 });
   const stoolTop = new THREE.LatheGeometry([
     [0, .525], [.25, .525], [.28, .56], [.283, .615], [.258, .655], [.21, .668], [0, .677],
   ].map(([r, y]) => new THREE.Vector2(r, y)), 32);
@@ -262,7 +291,7 @@ export function createRoom() {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace }), toneMapped: false }));
     m.position.set(...pos); scene.add(m); return m;
   };
-  sign('NEON NIGHTS', [0, 3.65, -10.82], '#ff53ce');
+  sign('RETROARCADE GRAND', [0, 3.65, -10.82], '#e3eaff', 6.1, .95);
   sign('SNACKS', [7.7, 2.0, 10.7], '#ffe448', 1.5, .42).rotation.y = Math.PI;
   sign('SODA', [-7.7, 2.35, 7.5], '#3ff6ff', 1.2, .35).rotation.y = Math.PI;
   sign('DRESSING ROOM', [-7.7, 2.65, 10.2], '#ff4fd8', 1.9, .38).rotation.y = Math.PI;
@@ -497,8 +526,8 @@ export function createRoom() {
   }
   scene.add(recPongGroup);
 
-  const leather = new THREE.MeshStandardMaterial({ color: 0x493329, roughness: .66 });
-  const upholstery = new THREE.MeshStandardMaterial({ color: 0x685042, roughness: .78 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x20364d, roughness: .62 });
+  const upholstery = new THREE.MeshStandardMaterial({ color: 0x31516d, roughness: .76 });
   for (const [cx, cz, ry] of [[11.2, -2.2, Math.PI / 2], [19.4, 4.2, -Math.PI / 2]]) {
     const sofa = new THREE.Group();
     sofa.position.set(cx, 0, cz);
@@ -597,9 +626,9 @@ export function createRoom() {
 
   let lastT = 0, nextCab = 0, lastVideo = -1;
   const setEnv = mode => {
-    const [color, ambient, direct] = mode === 'day' ? ['#47443e', 1.5, .95]
-      : mode === 'night' ? ['#141311', .70, .30]
-        : ['#282522', 1.05, .55];
+    const [color, ambient, direct] = mode === 'day' ? ['#434c60', 1.65, 1.0]
+      : mode === 'night' ? ['#101520', .83, .38]
+        : ['#151b29', 1.28, .76];
     scene.background.set(color);
     scene.fog.color.set(color);
     hemi.intensity = ambient;

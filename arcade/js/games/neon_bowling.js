@@ -118,7 +118,7 @@ function computeBowlingScores(rolls) {
 export function createNeonBowling(ctx) {
   const id = 'neon-bowling';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#c6b7a4');
+  scene.background = new THREE.Color('#364159');
   scene.fog = new THREE.Fog('#c6b7a4', 28, 55);
   scene.add(new THREE.HemisphereLight(0xfff4dc, 0x544b42, 2.2));
   const key = new THREE.DirectionalLight(0xffe8c0, 2.2);
@@ -143,8 +143,8 @@ export function createNeonBowling(ctx) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.18;
   scene.add(floor);
-  const wallMat = pbr('plaster', { color: 0xd6c8b3, repeat: 2, roughness: 0.82 });
-  const walnut = pbr('wood', { color: 0x69503b, repeat: 2, roughness: 0.48 });
+  const wallMat = pbr('plaster', { color: 0x8091ae, repeat: 2, roughness: 0.82 });
+  const walnut = pbr('brushed', { color: 0x313942, repeat: 2, roughness: .46, metal: true });
   const brass = new THREE.MeshStandardMaterial({ color: 0xa68a5d, metalness: 0.72, roughness: 0.32 });
   for (const x of [-7.2, 7.2]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.2, 25), wallMat);

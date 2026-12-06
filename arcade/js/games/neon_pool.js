@@ -90,9 +90,9 @@ function makeBallTexture(num) {
 export function createNeonPool(ctx) {
   const id = 'neon-pool';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#d6c7b4');
-  scene.fog = new THREE.Fog('#d6c7b4', 32, 64);
-  scene.add(new THREE.HemisphereLight(0xfff0d6, 0x615547, 2.45));
+  scene.background = new THREE.Color('#1c2639');
+  scene.fog = new THREE.Fog('#1c2639', 32, 64);
+  scene.add(new THREE.HemisphereLight(0xecf4ff, 0x426151, 2.45));
   const key = new THREE.DirectionalLight(0xffe5b9, 2.4);
   key.position.set(3, 11, 5);
   scene.add(key);
@@ -110,12 +110,12 @@ export function createNeonPool(ctx) {
   // Billiards Room Environment
   const roomFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(34, 34),
-    pbr('wood', { color: 0x9e8062, repeat: 3, roughness: 0.62 })
+    pbr('carpet', { color: 0xa0abc5, repeat: 3, roughness: .74 })
   );
   roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -1.35; scene.add(roomFloor);
 
-  const wallMat = pbr('plaster', { color: 0xe9e0d1, repeat: 2, roughness: 0.83 });
-  const wainscotMat = pbr('wood', { color: 0x563b2e, repeat: 2, roughness: 0.55 });
+  const wallMat = pbr('plaster', { color: 0x7a9392, repeat: 2, roughness: 0.83 });
+  const wainscotMat = pbr('brushed', { color: 0x263b41, repeat: 2, roughness: .48, metal: true });
   for (const [wx, wz, ww, wd, ry] of [
     [0, -10.5, 24, .3, 0], [-11, 0, .3, 22, 0], [11, 0, .3, 22, 0],
   ]) {

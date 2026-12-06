@@ -532,6 +532,26 @@ function finishMaleEyes(mesh, material, eyeColor, shoesColor) {
   material.roughness = .42;
 }
 
+function fitFaceDetails(detail, skin, head, config) {
+  const boneIndex = skin?.skeleton?.bones.indexOf(head) ?? -1;
+  if (!detail || boneIndex < 0) return;
+  const transform = skin.skeleton.boneInverses[boneIndex].clone().multiply(skin.bindMatrix);
+  detail.applyMatrix4(transform);
+  detail.name = 'Grand face details';
+  const skinTone = new THREE.Color(config.skinColor);
+  const lipTone = skinTone.clone().multiplyScalar(.57).lerp(new THREE.Color(0x88505a), .32);
+  const eyelidMaterial = new THREE.MeshStandardMaterial({ color: skinTone, roughness: .65, side: THREE.DoubleSide });
+  const upperLip = new THREE.MeshStandardMaterial({ color: lipTone, roughness: .67, side: THREE.DoubleSide });
+  const lowerLip = upperLip.clone();
+  lowerLip.color.lerp(skinTone, .10);
+  detail.traverse(node => {
+    if (!node.isMesh) return;
+    node.material = node.name.includes('UpperLip') ? upperLip
+      : node.name.includes('LowerLip') ? lowerLip : eyelidMaterial;
+  });
+  head.add(detail);
+}
+
 export async function loadCustomAvatar(raw = {}) {
   const cfg = {
     gender: raw.gender === 'male' ? 'male' : 'female',
@@ -551,7 +571,11 @@ export async function loadCustomAvatar(raw = {}) {
     ? (cfg.outfit === 'longsleeve' || cfg.outfit === 'hoodie' || cfg.outfit === 'jacket' ? 'avatar_male_long' : 'avatar_male')
     : 'avatar';
 
-  const root = await model(assetName, { height: 1.7 });
+  const [root, faceDetails] = await Promise.all([
+    model(assetName, { height: 1.7 }),
+    model(`grand_face_${cfg.gender}`).catch(() => null),
+  ]);
+  let skinMesh;
 
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
@@ -563,6 +587,7 @@ export async function loadCustomAvatar(raw = {}) {
       m.roughness = Math.max(0.42, m.roughness ?? 0.6);
       const n = (m.name || '').toLowerCase();
       if (n === 'skin') {
+        skinMesh = o;
         if (!skinGeometry.has(o.geometry)) {
           const shaped = o.geometry.clone();
           shapeSkin(shaped, false);
@@ -584,6 +609,7 @@ export async function loadCustomAvatar(raw = {}) {
       else if (n === 'pants') { m.color.set(cfg.pantsColor); m.roughness = .86; }
       else if (n === 'shoes') m.color.set(cfg.shoesColor);
       else if (cfg.gender === 'female' && m.map) {
+        skinMesh = o;
         finishFemaleFace(o, m, cfg);
       }
     }
@@ -591,6 +617,7 @@ export async function loadCustomAvatar(raw = {}) {
 
   const head = root.getObjectByName('Head');
   if (head) {
+    fitFaceDetails(faceDetails, skinMesh, head, cfg);
     const scaleNorm = head.getWorldScale(new THREE.Vector3()).y || 1;
     const k = 1 / scaleNorm;
     attachHairAndHeadGear(head, cfg, k);

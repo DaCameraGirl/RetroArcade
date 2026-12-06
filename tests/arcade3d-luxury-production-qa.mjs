@@ -170,11 +170,15 @@ try {
           const { x, y, width, height } = await page.locator('#gl').boundingBox();
           await page.mouse.click(x + width * .52, y + height * .43);
         }
-        await page.waitForFunction(n => window.arcadeQA.state().game.playerDeliveries === n, shot);
+        await page.waitForFunction(n => {
+          const game = window.arcadeQA.state().game;
+          return game.playerDeliveries === n && game.rolling;
+        }, shot);
         if (shot === 1) {
-          await screenshot(page, mobile ? 'bowling-single-touch-delivery' : 'bowling-single-desktop-delivery');
           if (mobile) await page.locator('#btn-a').tap();
           else await page.keyboard.down('Space');
+          assert.equal((await state()).rolling, true);
+          await screenshot(page, mobile ? 'bowling-single-touch-delivery' : 'bowling-single-desktop-delivery');
         }
         const settled = await advance();
         if (shot === 1 && !mobile) {
@@ -428,7 +432,7 @@ try {
       const participant = () => {
         const game = window.arcadeQA.poolQa();
         const figure = game.scene.getObjectByName('Billiards participant');
-        return figure?.visible;
+        return figure?.visible && !!figure.getObjectByName('Grand face details');
       };
       await desktop.waitForFunction(participant);
       const hands = await desktop.evaluate(async () => {

@@ -1,10 +1,13 @@
 # Art direction: authentic luxury, not neon
 
 ## Venue palette
+
+RetroArcade Grand uses the December 6 palette for shared resort architecture and navigation. Use graphite and black marble for the main floor, brushed chrome for trim, and sapphire, emerald, and violet to distinguish destinations. Keep natural materials where the equipment calls for them, including bowling lanes and cue shafts.
 - Warm ivory #E9E0D1; natural walnut #563B2E; oak #B68C59; charcoal #333435.
 - Brushed steel #9EA4A7; restrained brass #B08A53; billiard green #205B45; court blue #326F99.
 - These values are a starting point only; do not recolor branded cabinet artwork indiscriminately.
 - Use warm, neutral lights around 3000–3500 K in lounges and neutral task lighting in courts. Maintain sufficient visibility and avoid excessive bloom.
+- Use neutral task lighting for gameplay and separate jewel-toned architectural wash from the work surface. Keep metals readable across the graphics presets.
 - Real material detail: wood grain following construction, fine metal roughness, glass reflections, cloth texture, readable typography, sensible scale and contact shadows.
 - Distinct stylized game worlds remain appropriate for space, rhythm and maze games. No gratuitous neon borders or glowing primitive models.
 

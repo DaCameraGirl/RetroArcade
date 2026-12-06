@@ -235,7 +235,6 @@ export function createDoomUI(callbacks) {
     const starsTotal = Object.values(progress.stars).reduce((a, b) => a + b, 0);
     modalBox.innerHTML = `
       <div style="text-align:center">
-        <div style="font-size:11px;letter-spacing:2px;color:#78ff9a;font-weight:800">NEON NIGHTS ARCADE ORIGINAL</div>
         <h2 style="margin:4px 0 8px;font-size:28px;color:#ffe448;text-shadow:0 2px 14px rgba(255,228,72,.35)">🌻 GARDEN OF DOOM 🧟</h2>
         <p style="color:#cfe2ff;font-size:13px;max-width:520px;margin:0 auto 14px">
           Defend your lawn across 6 worlds & 30 missions! Collect sunlight, grow singing & chomping Killer Plants, upgrade your defense, and unleash the Giant Singing Sunflower.

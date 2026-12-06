@@ -1,6 +1,8 @@
 # RetroArcade | Luxury visual development pack
 Owner direction: December 5, 2026
 
+The December 6 RetroArcade Grand directive updates the venue palette to graphite, black marble, brushed chrome, sapphire, emerald, violet, and restrained champagne. The boards continue to guide room layouts, equipment, cabinet silhouettes, and gameplay presentation.
+
 **The neon-heavy aesthetic is rejected.** Preserve individual cabinet advertisements, the existing game identities, showroom navigation, and working game mechanics. The new look is an authentic upscale entertainment center: oak, walnut, polished hardwood, brushed metal, glass, leather, natural stone, tasteful architectural lighting and clear gameplay.
 
 ## For Codex

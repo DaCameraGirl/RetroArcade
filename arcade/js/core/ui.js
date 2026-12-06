@@ -121,7 +121,7 @@ export const UI = {
         <button class="mbtn" data-a="jukebox">JUKEBOX</button>
         <button class="mbtn" data-a="settings">SETTINGS</button>
         <button class="mbtn" data-a="help">HOW TO PLAY</button>
-        <button class="mbtn" data-a="casino">GO TO THE CASINO FLOOR</button>
+        <button class="mbtn" data-a="casino">ENTER THE 3D CASINO</button>
       </div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
@@ -138,7 +138,7 @@ export const UI = {
       if (a === 'jukebox') this.jukebox();
       if (a === 'settings') { this.show(`<h2>SETTINGS</h2>${this.settingsHtml(null)}<div class="menu-list" style="margin-top:16px"><button class="mbtn primary" data-a="back">DONE</button></div>`, { onClose: () => this.app.lobbyResume() }); this.bindSettings(null); box.onclick = ev => { if (ev.target.closest('[data-a=back]')) this.lobbyMenu(); }; }
       if (a === 'help') this.help();
-      if (a === 'casino') location.href = '../index.html';
+      if (a === 'casino') location.href = 'lounge.html' + location.search;
     };
   },
   avatarMenu(opts = {}) {
@@ -423,7 +423,7 @@ export const UI = {
       ${wings.map(w => `<div class="prize"><div><b>${w.name}</b><span>${w.desc}</span></div>
         <button class="mbtn primary" data-tp="${w.id}">GO</button></div>`).join('')}
       <h3>PLAY A CABINET · CAMPAIGN</h3>
-      <p class="center muted">Story Campaign: <b>${GAMES.filter(g => Save.hi(g.id) > 0).length}/${GAMES.length} Chapters Cleared</b> — Clear all ${GAMES.length} cabinets to reclaim the Neon Nights Grid.</p>
+      <p class="center muted">Story Campaign · <b>${GAMES.filter(g => Save.hi(g.id) > 0).length}/${GAMES.length} chapters cleared</b></p>
       <div class="cabinet-directory">${GAMES.map((g, idx) => `<button class="mbtn" data-cabinet="${g.id}">Ch.${idx + 1} · ${g.title}${Save.hi(g.id) > 0 ? ' ✓' : ''}</button>`).join('')}</div>
       <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
@@ -539,7 +539,7 @@ export const UI = {
   jukebox() {
     const cur = Save.settings.track, on = Save.settings.jukeboxOn;
     const tracks = TRACKS.filter(t => t.jukebox);
-    this.show(`<h2>JUKEBOX</h2><p class="center muted">Original chiptune songs made for Neon Nights</p>
+    this.show(`<h2>JUKEBOX</h2><p class="center muted">Original RetroArcade Grand chiptunes</p>
       ${tracks.map(t => {
         const locked = t.prize && !Save.ownsPrize(t.prize);
         return `<div class="track ${t.id === cur && on ? 'on' : ''} ${locked ? 'locked' : ''}" data-t="${locked ? '' : t.id}"><b>${t.title}</b><span>${locked ? 'Prize counter' : t.bpm + ' bpm'}</span></div>`;

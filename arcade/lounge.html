@@ -2,22 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#130717">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10141d">
+<meta name="description" content="Visit the walkable RetroArcade Grand casino with table games and slot machines using virtual credits.">
 <link rel="icon" href="data:,">
-<title>Retro Casino Lounge | RetroArcade 3D</title>
+<title>Casino | RetroArcade Grand</title>
 <link rel="stylesheet" href="css/arcade.css">
 <link rel="stylesheet" href="css/lounge.css">
+<link rel="stylesheet" href="css/grand.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
-<body class="lounge-page">
+<body class="lounge-page grand-page">
 <canvas id="gl" aria-label="Walkable 3D casino lounge"></canvas>
-<section id="lounge-boot" class="screen">
+<section id="lounge-boot" class="screen grand-boot">
   <div class="boot-inner">
-    <div class="boot-logo"><span class="neon-pink">RETRO</span> <span class="neon-cyan">LOUNGE</span><small>FICTIONAL CREDITS · JUST FOR FUN</small></div>
-    <p id="lounge-status">Opening the lounge...</p>
-    <button id="lounge-start" class="big-btn" disabled>ENTER LOUNGE</button>
-    <p class="boot-help">WASD walk · mouse look · Shift run · E sit and play · V camera · Esc release mouse. Walk to the gold EXIT sign to return to the arcade.</p>
+    <h1>RetroArcade Grand <span>Casino</span></h1>
+    <p id="lounge-status" role="status">Preparing the casino…</p>
+    <button id="lounge-start" class="big-btn" disabled>Enter the casino</button>
+    <p class="boot-help">Walk with WASD or the touch stick. Press E or tap Use to sit and play. The Arcade button and marked doorway return you to the arcade.</p>
     <a class="boot-link" href="./">Return to arcade</a>
   </div>
 </section>
@@ -27,13 +29,20 @@
     <div class="pill">VIRTUAL JACKPOT <b id="lounge-jackpot">5,000</b></div>
     <button class="pill btn avatar-cta" id="lounge-avatar-btn" aria-label="Choose my avatar">CHOOSE MY AVATAR</button>
     <button class="pill btn" id="lounge-cam-btn" aria-label="Toggle camera view">3RD PERSON (V)</button>
+    <button class="pill btn" id="lounge-directory-btn">CASINO DIRECTORY</button>
     <a class="pill lounge-back" href="./">ARCADE</a>
   </div>
   <div id="lounge-prompt" class="lounge-prompt hidden"></div>
-  <div class="hint">WASD walk · E sit/play · V camera · gold EXIT returns to arcade</div>
+  <div class="hint">WASD walk · E sit/play · V camera · Arcade doorway returns to the arcade</div>
 </div>
+<dialog id="lounge-directory" aria-labelledby="lounge-directory-title">
+  <form method="dialog"><button class="pill btn" aria-label="Close casino directory">Close</button></form>
+  <h2 id="lounge-directory-title">Casino directory</h2>
+  <div id="lounge-directory-stations"></div>
+  <a class="pill lounge-back" href="./">Return to the arcade and sports pavilion</a>
+</dialog>
 <div id="lounge-play" class="hidden" role="dialog" aria-modal="true" aria-label="Casino game">
-  <header><div><small>RETRO CASINO LOUNGE</small><h1 id="lounge-game-title"></h1></div><div class="lounge-head-actions"><span>FICTIONAL CREDITS ONLY</span><button id="lounge-leave" type="button">STAND UP / ESC</button></div></header>
+  <header><div><small>RETROARCADE GRAND CASINO</small><h1 id="lounge-game-title"></h1></div><div class="lounge-head-actions"><span>VIRTUAL CREDITS ONLY</span><button id="lounge-leave" type="button">STAND UP / ESC</button></div></header>
   <div id="lounge-game-content"></div>
 </div>
 <div id="lounge-toast" class="hidden" role="status"></div>

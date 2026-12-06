@@ -349,8 +349,10 @@ function boot() {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'playing') pauseGame(); });
     window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); });
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); lastMinimap = -1; drawMinimap(); });
-    if (new URLSearchParams(location.search).has('chooseAvatar')) {
-      UI.avatarMenu({ fromBoot: true, onSave: begin });
+    const route = new URLSearchParams(location.search);
+    if (route.has('chooseAvatar')) {
+      const fromCasino = route.get('from') === 'casino';
+      UI.avatarMenu({ fromBoot: true, onSave: fromCasino ? () => { location.href = 'lounge.html'; } : begin });
     }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
       state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),

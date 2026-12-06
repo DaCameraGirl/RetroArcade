@@ -11,6 +11,10 @@ const $ = id => document.getElementById(id);
 let room, player, renderer, mode = 'boot', selected = null, last = performance.now(), time = 0;
 const position = new THREE.Vector3();
 const normal = new THREE.Vector3();
+const side = new THREE.Vector3();
+const seatPosition = new THREE.Vector3();
+const seatLook = new THREE.Vector3();
+const spinButton = new THREE.Vector3();
 const syncCam = () => { const b = $('lounge-cam-btn'); if (b) b.textContent = Save.settings.cam === 'third' ? '3RD PERSON (V)' : '1ST PERSON (V)'; };
 function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
 window.addEventListener('retroarcade3d:save-error', () => {
@@ -33,7 +37,7 @@ function boot() {
     });
     bindTouch($('touch'));
     document.body.classList.toggle('touch', isTouch());
-    $('lounge-status').textContent = 'The practice lounge is open.';
+    $('lounge-status').textContent = 'The casino is ready.';
     $('lounge-start').disabled = false;
     $('lounge-start').addEventListener('click', () => {
       Audio.unlock(); Audio.resume();
@@ -48,12 +52,32 @@ function boot() {
     });
     $('gl').addEventListener('click', () => { if (mode === 'walk' && !isTouch()) $('gl').requestPointerLock?.(); });
     $('lounge-cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCam(); });
-    $('lounge-avatar-btn')?.addEventListener('click', () => { location.href = './?chooseAvatar=1'; });
+    const directory = $('lounge-directory');
+    $('lounge-directory-stations').innerHTML = [
+      ['Slot lounge', room.stations.filter(item => item.kind === 'slot')],
+      ['Card and table salon', room.stations.filter(item => item.kind !== 'slot')],
+    ].map(([label, stations]) => `<section><h3>${label}</h3><div class="lounge-directory-grid">${stations.map(({ station }) =>
+      `<button class="pill btn" data-lounge-station="${station.id}">${station.title}</button>`).join('')}</div></section>`).join('');
+    $('lounge-directory-btn').addEventListener('click', () => {
+      document.exitPointerLock?.(); Input.clear(); directory.showModal();
+    });
+    directory.addEventListener('click', e => {
+      const id = e.target.closest('[data-lounge-station]')?.dataset.loungeStation;
+      const item = room.stations.find(station => station.station.id === id);
+      if (!item) return;
+      directory.close();
+      item.group.getWorldPosition(position);
+      normal.set(0, 0, 1).applyQuaternion(item.group.quaternion);
+      player.teleport(position.x + normal.x * 2.0, position.z + normal.z * 2.0);
+      sit(item);
+    });
+    directory.addEventListener('close', () => Input.clear());
+    $('lounge-avatar-btn')?.addEventListener('click', () => { location.href = './?chooseAvatar=1&from=casino'; });
     $('lounge-leave').addEventListener('click', stand);
     $('lounge-game-content').addEventListener('click', e => LoungeGames.click(e.target.closest('[data-a]')?.dataset.a));
     $('lounge-play').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); stand(); } });
     window.addEventListener('message', e => {
-      if (e.origin !== location.origin) return;
+      if (e.origin !== location.origin || e.source !== $('lounge-game-content').querySelector('iframe')?.contentWindow) return;
       if (e.data?.type === 'lounge-bank' && Number.isFinite(e.data.credits)) {
         LoungeGames.syncCredits(e.data.credits);
       }
@@ -84,9 +108,13 @@ function sit(item) {
   selected = item; mode = 'seated'; Input.clear(); document.exitPointerLock?.();
   item.group.getWorldPosition(position);
   normal.set(0, 0, 1).applyQuaternion(item.group.quaternion);
-  player.camera.position.copy(position).addScaledVector(normal, 2.3); player.camera.position.y = 1.7;
-  player.camera.lookAt(position.x, 1.45, position.z);
-  player.avatar.visible = false;
+  side.set(normal.z, 0, -normal.x);
+  seatPosition.copy(position).addScaledVector(normal, item.kind === 'slot' ? 1.25 : 1.55);
+  seatLook.copy(position).addScaledVector(side, innerWidth > 960 && item.kind === 'slot' ? .46 : 0);
+  player.camera.position.copy(position).addScaledVector(normal, 2.65).addScaledVector(side, item.kind === 'slot' ? 1.38 : 0);
+  player.camera.position.y = 2.15;
+  player.camera.lookAt(seatLook.x, 1.27, seatLook.z);
+  player.sitAt(seatPosition.x, seatPosition.z, item.group.rotation.y + Math.PI, 0);
   $('lounge-game-title').textContent = item.station.title;
   show('lounge-play', true); show('touch', false); show('lounge-hud', false);
   LoungeGames.enter(item);
@@ -100,7 +128,7 @@ function stand() {
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - last) / 1000, .05); last = now; time += dt; Input.poll();
-  if (mode === 'walk') {
+  if (mode === 'walk' && !$('lounge-directory').open) {
     player.update(dt);
     const near = player.nearest(room.stations);
     const atExit = player.position.z > 9.6 && Math.abs(player.position.x) < 2.2;
@@ -112,9 +140,20 @@ function frame(now) {
       if (near) sit(near);
       else if (atExit) returnToArcade();
     }
-  } else if (mode === 'seated' && Input.pressed('pause')) stand();
+  } else if (mode === 'seated') {
+    player.sitAt(seatPosition.x, seatPosition.z, selected.group.rotation.y + Math.PI, dt);
+    if (selected.kind === 'slot' && selected.displayState?.spinning && performance.now() - selected.displayState.started < 330) {
+      selected.group.localToWorld(spinButton.set(0, .83, .64));
+      player.reachAt(spinButton);
+    }
+    if (Input.pressed('pause')) stand();
+  }
   room.update(time);
   player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix();
-  renderer.frame(room.scene, player.camera, time); renderer.measure(dt * 1000); Input.endFrame();
+  if (!window.loungeQA?.skipRender) {
+    renderer.frame(room.scene, player.camera, time);
+    renderer.measure(dt * 1000);
+  }
+  Input.endFrame();
 }
 boot();

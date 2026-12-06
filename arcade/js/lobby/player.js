@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Save } from '../core/save.js';
-import { loadCustomAvatar } from './avatar.js';
+import { avatarArm, loadCustomAvatar, poseAvatarArm } from './avatar.js';
 
 function shortestAngle(a, b) {
   let d = (b - a) % (Math.PI * 2);
@@ -75,7 +75,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   const DEFAULT_DIST = 3.8;
   let yaw = 0, pitch = DEFAULT_PITCH, targetYaw = 0, targetPitch = DEFAULT_PITCH;
   let camDist = DEFAULT_DIST, targetDist = DEFAULT_DIST;
-  let facing = Math.PI, figure = null, animator = null, ready = false, avatarToken = 0;
+  let facing = Math.PI, figure = null, animator = null, ready = false, avatarToken = 0, seatArm = null;
   let initialized = false, clock = 0;
   const pivot = new THREE.Vector3();
   const desired = new THREE.Vector3();
@@ -119,6 +119,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
       if (figure) avatar.remove(figure);
       figure = res.root;
       animator = res.animator;
+      seatArm = null;
       avatar.add(figure);
       ready = true;
     }).catch(err => {
@@ -285,6 +286,8 @@ export function createPlayer(scene, obstacles = [], options = {}) {
 
     const third = Save.settings.cam === 'third';
     avatar.visible = third;
+    playerRing.visible = true;
+    youBadge.visible = true;
     playerRing.material.opacity = .50 + Math.sin(clock * 3.5) * .08;
     youBadge.position.y = 2.08 + Math.sin(clock * 2.4) * 0.035;
 
@@ -344,6 +347,21 @@ export function createPlayer(scene, obstacles = [], options = {}) {
       position.set(x, 0, z); avatar.position.copy(position);
       initialized = false;
       return true;
+    },
+    sitAt(x, z, rotation, dt) {
+      avatar.position.set(x, 0, z);
+      avatar.rotation.y = rotation;
+      avatar.visible = true;
+      playerRing.visible = false;
+      youBadge.visible = false;
+      if (!animator) return;
+      animator.play(animator.find('SitIdle') ? 'SitIdle' : 'Sitting', { fade: .22 });
+      animator.update(dt);
+    },
+    reachAt(target) {
+      if (!figure) return;
+      seatArm ||= avatarArm(figure, 'Right');
+      poseAvatarArm(seatArm, target, new THREE.Vector3(.35, -.72, .18));
     },
     get animState() { return animator?.name || (ready ? 'Idle' : 'Loading'); },
     get modelReady() { return ready; },

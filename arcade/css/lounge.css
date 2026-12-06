@@ -73,3 +73,36 @@ button:disabled{opacity:.5;cursor:default}
   .lounge-table-wrap{height:75vh}
   .lounge-page .hint{display:none}
 }
+.theme-wild .slot-scene{--accent:#70e4ad;background:radial-gradient(ellipse at 50% 20%,#246954,#0e2528 66%);border-color:#71ac87;border-radius:32px 32px 16px 16px}
+.theme-cosmic .slot-scene{--accent:#a5bcff;background:radial-gradient(ellipse at 60% 27%,#453b85,#11172c 70%);border-color:#817daf;border-radius:36px 14px 36px 14px}
+.theme-dragon .slot-scene{--accent:#ffad92;background:radial-gradient(ellipse at 50% 24%,#733343,#241c36 68%);border-color:#b76469;border-radius:28px 28px 10px 10px}
+.theme-diamond .slot-scene{--accent:#c5f3ff;background:radial-gradient(ellipse at 50% 21%,#607eaa,#1e2542 68%);border-color:#9daee3;border-radius:12px 30px 12px 30px}
+.theme-wild .slot-scene-art{background:repeating-linear-gradient(116deg,transparent 0 29px,#80ebad28 30px 33px,transparent 34px 56px)}
+.theme-cosmic .slot-scene-art{background:radial-gradient(ellipse at 65% 31%,transparent 0 90px,#c9baff42 91px 93px,transparent 94px 119px,#82d3ff3d 120px 123px,transparent 124px);animation:lounge-float 4s ease-in-out infinite alternate}
+.theme-dragon .slot-scene-art{background:radial-gradient(circle at 20% 74%,#fb936b55,transparent 29%),radial-gradient(circle at 78% 52%,#9660c54f,transparent 22%);animation:lounge-float 2.8s ease-in-out infinite alternate}
+.theme-diamond .slot-scene-art{background:repeating-conic-gradient(from 17deg at 76% 30%,#bbddff1d 0deg 19deg,transparent 19deg 43deg)}
+.lounge-reel .reel-symbol{width:min(72%,84px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 4px 5px #19223a7a)}
+.lounge-reel-row.spinning .lounge-reel:not(.stopped) .reel-symbol{animation:reel-bounce .14s linear infinite}
+.lounge-reel-row.spinning .lounge-reel.stopped :is(.reel-symbol,.reel-icon,small){animation:none}
+#lounge-directory{width:min(650px,calc(100vw - 32px));max-height:84dvh;box-sizing:border-box;padding:22px;border:1px solid #a8bbd1;border-radius:14px;color:#f1f4fa;background:#111a2aeF;font:1rem system-ui,sans-serif;overflow:auto}
+#lounge-directory::backdrop{background:#09101bb0}
+#lounge-directory form{float:right}
+#lounge-directory h2{margin:0 0 14px}
+#lounge-directory h3{font-size:1rem;margin:18px 0 9px;color:#c9def7}
+.lounge-directory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}
+.lounge-directory-grid .pill{justify-content:center;min-height:44px;border-radius:7px}
+#lounge-directory .lounge-back{display:inline-flex;align-items:center;min-height:44px;margin-top:20px}
+#lounge-toast.burst[data-slot-theme]:not([data-slot-theme=""]){border-color:var(--win-light);box-shadow:0 0 38px var(--win-light);animation:grand-jackpot 1.1s ease-out}
+#lounge-toast[data-slot-theme="egypt"]{--win-light:#f9c87b;background:repeating-linear-gradient(100deg,#252031 0 38px,#503d29 42px,#211b33 48px)}
+#lounge-toast[data-slot-theme="ocean"]{--win-light:#7cd9ff;background:radial-gradient(ellipse at bottom,#2e7292,#151e46 76%)}
+#lounge-toast[data-slot-theme="wild"]{--win-light:#9ceac7;background:repeating-linear-gradient(140deg,#193930 0 34px,#31544b 36px,#172b33 43px)}
+#lounge-toast[data-slot-theme="cosmic"]{--win-light:#d1affd;background:radial-gradient(circle at 12% 22%,#ffe7ff 0 2px,transparent 3px),radial-gradient(circle at 86% 34%,#ceeeff 0 3px,transparent 4px),linear-gradient(120deg,#272048,#512b70,#183153)}
+#lounge-toast[data-slot-theme="dragon"]{--win-light:#ff9e82;background:radial-gradient(ellipse at bottom,#8d4225,#311d3f 70%);animation-duration:.82s}
+#lounge-toast[data-slot-theme="diamond"]{--win-light:#d6f8fe;background:conic-gradient(from 30deg at 32% 53%,#465780,#2e2d55,#4a557b,#273448,#465780)}
+@keyframes grand-jackpot{from{filter:brightness(1.7);opacity:.66}30%{filter:brightness(1.3);opacity:1}to{filter:brightness(1);opacity:1}}
+@media (min-width: 1024px) {
+  #lounge-play:has(.lounge-slot,.lounge-bonus){left:51%;background:#101728f3;border-left:1px solid #394e70}
+  #lounge-play:has(.lounge-slot,.lounge-bonus) .lounge-slot{display:flex;flex-direction:column;min-height:0}
+  #lounge-play:has(.lounge-slot,.lounge-bonus) .slot-scene{min-height:310px}
+  #lounge-play:has(.lounge-slot,.lounge-bonus) .lounge-reel{height:110px}
+}

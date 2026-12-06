@@ -1,10 +1,22 @@
 import { Audio } from '../core/audio.js';
+import { STATIONS } from './data.js';
+import { slotSymbolUrl } from './symbols.js';
 
 const KEY = 'retroarcade3d_lounge_v1';
 const MAX_CREDITS = 1000000000;
 const BETS = [5, 10, 20, 25, 50, 100];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const fmt = n => Math.floor(n).toLocaleString('en-US');
+const bonusThemes = {
+  'fruit-pick': { title: 'Orchard Bonus', choices: ['Red basket', 'Green basket', 'Gold basket'], awards: [4, 8, 12] },
+  scarab: { title: 'Pharaoh’s Treasure Chamber', choices: ['Scarab chest', 'Ankh chest', 'Sun chest'], awards: [6, 12, 20] },
+  'pearl-dive': { title: 'Deep-Sea Dive', choices: ['Coral reef', 'Sunken wreck', 'Pearl bed'], awards: [5, 11, 19] },
+  'jungle-trail': { title: 'Hidden Jungle Trail', choices: ['Canopy', 'Temple', 'Emerald stream'], awards: [5, 10, 18] },
+  'orbit-pick': { title: 'Orbital Expedition', choices: ['Moon base', 'Ring system', 'Nebula'], awards: [7, 12, 24] },
+  'vault-keys': { title: 'Unlock the Dragon’s Vault', choices: ['Ruby key', 'Fire key', 'Obsidian key'], awards: [6, 13, 25] },
+  'jewel-case': { title: 'The Crown Collection', choices: ['Diamond case', 'Sapphire case', 'Crown case'], awards: [8, 14, 22] },
+  sevens: { title: '777 Multiplier', choices: ['Bronze', 'Silver', 'Platinum'], awards: [5, 10, 20] },
+};
 
 function loadBank() {
   try {
@@ -15,10 +27,15 @@ function loadBank() {
           ? Math.min(MAX_CREDITS, Math.max(0, Math.floor(saved.credits))) : 2000,
         jackpot: Number.isFinite(saved.jackpot)
           ? Math.min(MAX_CREDITS, Math.max(5000, Math.floor(saved.jackpot))) : 5000,
+        pendingSpin: saved.pendingSpin ?? null,
+        earnedBonuses: Object.fromEntries(STATIONS.flatMap(({ id }) => {
+          const value = saved.earnedBonuses?.[id];
+          return value && Object.hasOwn(bonusThemes, value.type) && BETS.includes(value.wager) ? [[id, value]] : [];
+        })),
       };
     }
   } catch {}
-  return { credits: 2000, jackpot: 5000 };
+  return { credits: 2000, jackpot: 5000, pendingSpin: null, earnedBonuses: {} };
 }
 const bank = loadBank();
 function save() {
@@ -55,8 +72,9 @@ function meters() {
   if (cr) cr.textContent = fmt(bank.credits);
   if (jp) jp.textContent = fmt(bank.jackpot);
 }
-function celebrate(text) {
+function celebrate(text, theme = '') {
   const t = $('#lounge-toast'); if (!t) return;
+  t.dataset.slotTheme = theme;
   t.textContent = text; t.classList.remove('hidden');
   t.classList.remove('burst'); void t.offsetWidth; t.classList.add('burst');
   setTimeout(() => t.classList.add('hidden'), 2800);
@@ -78,32 +96,56 @@ function resultFor(s, reels, wager) {
     if (reels.filter(r => r === 'STAR').length >= 2) return { win: wager * 2, label: 'STAR BONUS', bonus: 'sevens' };
     return { win: 0, label: 'No neon line' };
   }
-  const wild = r => r === 'WILD';
+  const target = reels.find(symbol => symbol !== 'WILD') || s.symbols[0];
   let run = 1;
   for (let i = 1; i < n; i++) {
-    if (reels[i] === reels[0] || wild(reels[i]) || wild(reels[0])) run++;
+    if (reels[i] === target || reels[i] === 'WILD') run++;
     else break;
   }
   const base = run >= 5 ? 30 : run === 4 ? 8 : run === 3 ? 3 : 0;
-  const scatter = s.id === 'ocean' ? reels.filter(r => r === 'PEARL').length
-    : s.id === 'haunt' ? reels.filter(r => r === 'GHOST').length
-    : reels.filter(r => r === 'SCARAB').length;
+  const scatter = reels.filter(symbol => symbol === s.scatter).length;
   const bonus = scatter >= 3 ? s.bonus : null;
-  return { win: base * wager, label: base ? `${run} ${reels[0]} IN A ROW` : 'No line win', bonus };
+  const jackpot = reels.every(symbol => symbol === s.scatter);
+  return { win: base * wager, label: base ? `${run} ${target} IN A ROW` : 'No line win', bonus, jackpot };
 }
+
+function creditResult(s, reels, wager) {
+  const result = resultFor(s, reels, wager);
+  const paid = credit(result.win + (result.jackpot ? bank.jackpot : 0));
+  if (result.jackpot) bank.jackpot = 5000;
+  if (bonusThemes[result.bonus]) bank.earnedBonuses[s.id] = { type: result.bonus, wager };
+  bank.pendingSpin = null;
+  save();
+  return { result, paid };
+}
+
+function recoverSpin() {
+  const pending = bank.pendingSpin;
+  if (!pending) return;
+  const station = STATIONS.find(s => s.kind === 'slot' && s.id === pending.id);
+  if (station && BETS.includes(pending.wager) && Array.isArray(pending.reels) &&
+      pending.reels.length === station.reels && pending.reels.every(symbol => station.symbols.includes(symbol))) {
+    creditResult(station, pending.reels, pending.wager);
+  } else {
+    bank.pendingSpin = null;
+    save();
+  }
+}
+recoverSpin();
 function status(text) { lastResult = text; const el = $('#lounge-status-line'); if (el) el.textContent = text; }
 
 function symbolTile(sym) {
+  const src = slotSymbolUrl(sym);
+  if (src) return `<img class="reel-symbol" src="${src}" alt=""><small>${sym}</small>`;
   const art = SYMBOL_ART[sym] || { icon: sym[0], color: '#fff' };
   return `<em class="reel-icon" style="--sym:${art.color}">${art.icon}</em><small>${sym}</small>`;
 }
 function slotView() {
-  const s = active.station, state = spinState.get(s.id) || { reels: Array(s.reels).fill(s.symbols[0]), spinning: false, win: 0 };
+  const s = active.station, state = spinState.get(s.id) || { reels: s.symbols.slice(0, s.reels), spinning: false, win: 0 };
   const symbols = state.reels.map((v, i) => `<div class="lounge-reel ${state.win > 0 ? 'win' : ''}" style="--i:${i}">${symbolTile(v)}</div>`).join('');
   const theme = `theme-${s.id}`;
   $('#lounge-game-content').innerHTML = `<section class="lounge-slot ${theme}">
     <div class="slot-scene"><div class="slot-scene-art" aria-hidden="true"></div>
-      <div class="lounge-slot-marquee">${s.title}</div>
       <div class="lounge-reel-row ${state.spinning ? 'spinning' : ''}">${symbols}</div>
       <div class="lounge-slot-readout"><span>CREDITS <b>${fmt(bank.credits)}</b></span><span>BET <b>${fmt(bet)}</b></span><span>JACKPOT <b>${fmt(bank.jackpot)}</b></span></div>
     </div>
@@ -119,24 +161,19 @@ function rules(s) {
   if (s.id === 'egypt') return 'Five reels · adjacent left-to-right symbols + WILD pay · three scarabs open the Treasure Chest bonus.';
   if (s.id === 'ocean') return 'Five reels · adjacent left-to-right symbols + WILD pay · three pearls start a Deep-Sea Bonus Dive.';
   if (s.id === 'neon') return 'Three reels · two sevens pay 4× · triple 7 pays 100× plus the virtual jackpot · 2+ stars trigger the Neon 777 Multiplier.';
-  return 'Five reels · adjacent left-to-right symbols + WILD pay · three ghosts trigger three Haunted Free Spins.';
+  if (s.id === 'haunt') return 'Five reels · adjacent left-to-right symbols + WILD pay · three ghosts trigger three Haunted Free Spins.';
+  return `Three matching symbols pay 3×, four pay 8×, five pay 30×. Three ${s.scatter} symbols open ${bonusThemes[s.bonus].title}. Five pay the shared virtual jackpot.`;
 }
 function bonusView(type) {
-  const title = type === 'scarab' ? 'CHOOSE A TREASURE CHEST'
-    : type === 'pearl-dive' ? 'DIVE FOR A PEARL'
-    : type === 'sevens' ? 'NEON 777 MULTIPLIER PICK'
-    : 'ORCHARD BONUS';
-  const icon = type === 'scarab' ? '✦' : type === 'pearl-dive' ? '◉' : type === 'sevens' ? '⚡' : '✿';
-  $('#lounge-game-content').innerHTML = `<section class="lounge-bonus"><h2>${title}</h2><p>Pick one. Every prize is fictional credits.</p>
-    <div class="lounge-bonus-choices">${[0, 1, 2].map(i => button('bonus-' + i, icon)).join('')}</div></section>`;
+  const theme = bonusThemes[type];
+  $('#lounge-game-content').innerHTML = `<section class="lounge-bonus theme-${active.station.id}"><h2>${theme.title}</h2><p>Choose one reward. All prizes use virtual credits.</p>
+    <div class="lounge-bonus-choices">${theme.choices.map((label, i) => button('bonus-' + i, label)).join('')}</div></section>`;
 }
 function settle(s, reels, wager, free = false) {
-  const result = resultFor(s, reels, wager);
-  let paid = result.win;
-  if (result.jackpot) { paid += bank.jackpot; bank.jackpot = 5000; }
-  paid = credit(paid);
+  if (bank.pendingSpin?.id !== s.id) return;
+  const { result, paid } = creditResult(s, reels, wager);
   lastWinAmount = paid;
-  if (result.jackpot && paid) celebrate(`${s.title} VIRTUAL JACKPOT · +${fmt(paid)} CREDITS!`);
+  if (result.jackpot && paid) celebrate(`${s.title} VIRTUAL JACKPOT · +${fmt(paid)} CREDITS!`, s.id);
   else if (paid) celebrate(`${s.title} · +${fmt(paid)} CREDITS!`);
   save(); meters();
   const state = { reels, spinning: false, win: paid }; spinState.set(s.id, state); active.displayState = state;
@@ -169,11 +206,37 @@ function hauntedFreeSpins(s, count) {
 function spin() {
   if (!active || busy || active.kind !== 'slot' || bank.credits < bet) return;
   const s = active.station; busy = true; pendingBonus = null; lastWinAmount = 0;
-  bank.credits -= bet; bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + Math.max(1, Math.floor(bet * .08))); save(); meters();
+  const wager = bet;
   const reels = Array.from({ length: s.reels }, () => pick(s.symbols));
-  const spinning = { reels, spinning: true, win: 0 }; spinState.set(s.id, spinning); active.displayState = spinning;
+  const previousJackpot = bank.jackpot;
+  bank.credits -= wager;
+  bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + Math.max(1, Math.floor(wager * .08)));
+  bank.pendingSpin = { id: s.id, reels, wager };
+  if (!save()) {
+    bank.credits += wager; bank.jackpot = previousJackpot; bank.pendingSpin = null;
+    busy = false;
+    status('Credits could not be saved. The wager was returned.');
+    slotView();
+    return;
+  }
+  meters();
+  const stopAt = reels.map((_, index) => 560 + index * 165);
+  const spinning = { reels, spinning: true, win: 0, stopAt, started: performance.now() };
+  spinState.set(s.id, spinning); active.displayState = spinning;
   status('Reels spinning...'); slotView(); Audio.sfx('start');
-  timer = setTimeout(() => { Audio.sfx('tick'); settle(s, reels, bet); }, 1100 + s.reels * 80);
+  const curtain = setInterval(() => {
+    const elapsed = performance.now() - spinning.started;
+    document.querySelectorAll('.lounge-reel').forEach((node, i) => {
+      const stopped = elapsed >= stopAt[i];
+      const symbol = stopped ? reels[i] : s.symbols[(Math.floor(elapsed / 63) + i) % s.symbols.length];
+      if (node.dataset.symbol !== symbol) { node.innerHTML = symbolTile(symbol); node.dataset.symbol = symbol; }
+      if (stopped && !node.classList.contains('stopped')) {
+        node.classList.add('stopped');
+        Audio.sfx('tick', { vol: .36 });
+      }
+    });
+  }, 62);
+  timer = setTimeout(() => { clearInterval(curtain); settle(s, reels, wager); }, stopAt.at(-1) + 100);
 }
 
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -205,8 +268,14 @@ function roulette(choice) {
     else Audio.sfx('tick');
   }, 1900);
 }
-function chooseBonus() {
-  const prize = bet * pick([5, 8, 12, 18]);
+function chooseBonus(index) {
+  const earned = bank.earnedBonuses[active.station.id];
+  if (earned?.type !== pendingBonus || !BETS.includes(earned.wager)) return;
+  const awards = bonusThemes[pendingBonus].awards;
+  if (!Number.isInteger(index) || index < 0 || index >= awards.length) return;
+  const award = awards[index];
+  const prize = earned.wager * (pendingBonus === 'jewel-case' ? award : award + pick([0, 1, 3]));
+  delete bank.earnedBonuses[active.station.id];
   lastWinAmount = credit(prize); save(); meters(); pendingBonus = null; Audio.sfx('cheer');
   status('BONUS PRIZE · +' + fmt(lastWinAmount) + ' fictional credits'); slotView(); celebrate('BONUS · +' + fmt(lastWinAmount) + ' CREDITS!');
 }
@@ -226,7 +295,12 @@ function render() {
 export const LoungeGames = {
   get bank() { return { ...bank }; },
   get busy() { return busy; },
-  enter(item) { active = item; lastResult = ''; bet = item.station.bet || 25; pendingBonus = null; lastWinAmount = 0; render(); meters(); },
+  enter(item) {
+    active = item; lastResult = ''; bet = item.station.bet || 25; lastWinAmount = 0;
+    const earned = bank.earnedBonuses[item.station.id];
+    pendingBonus = earned?.type ?? null;
+    render(); meters();
+  },
   leave() { if (busy) return false; active = null; $('#lounge-game-content').replaceChildren(); return true; },
   syncCredits(credits) {
     if (!Number.isFinite(credits)) return;
@@ -239,7 +313,7 @@ export const LoungeGames = {
     else if (action === 'bet-up' && !busy) { bet = BETS[Math.min(BETS.length - 1, BETS.indexOf(bet) + 1)]; Audio.sfx('select'); render(); }
     else if (action === 'spin') spin();
     else if (action.startsWith('choice-')) roulette(action.slice(7));
-    else if (action.startsWith('bonus-') && pendingBonus) chooseBonus();
+    else if (action.startsWith('bonus-') && pendingBonus) chooseBonus(Number(action.slice(6)));
     else if (action === 'refill') refill();
   },
   meters,

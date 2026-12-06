@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STATIONS } from './data.js';
+import { paintSlotSymbol } from './symbols.js';
 import { pbr, canvasTexture, model, Animator } from '../core/assets.js';
 import { glowSprite } from '../core/fx.js';
 
@@ -21,17 +22,17 @@ function sign(text, color, w = 1.55, h = .4) {
 }
 function marbleMaterial() {
   const tex = canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = '#f3efe6'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(180, 165, 145, 0.35)'; g.lineWidth = 3;
+    g.fillStyle = '#1c2536'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(156, 179, 212, 0.30)'; g.lineWidth = 2;
     for (let i = 0; i < 14; i++) {
       g.beginPath();
       g.moveTo((i * 73) % w, 0);
       g.bezierCurveTo((i * 131) % w, h * 0.33, (i * 197) % w, h * 0.66, (i * 59 + 120) % w, h);
       g.stroke();
     }
-    g.strokeStyle = '#c89d48'; g.lineWidth = 6;
+    g.strokeStyle = '#313d51'; g.lineWidth = 4;
     g.strokeRect(4, 4, w - 8, h - 8);
-    g.strokeStyle = 'rgba(200, 157, 72, 0.45)'; g.lineWidth = 2;
+    g.strokeStyle = 'rgba(150, 167, 195, 0.22)'; g.lineWidth = 2;
     g.strokeRect(20, 20, w - 40, h - 40);
   });
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 6);
@@ -39,11 +40,11 @@ function marbleMaterial() {
 }
 function carpetMaterial() {
   const tex = canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = '#2d0d1e'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#16243f'; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) {
-      g.strokeStyle = '#7a1f48'; g.lineWidth = 5; g.strokeRect(x + 8, y + 8, 48, 48);
-      g.strokeStyle = '#d4a84f'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 32, y + 8); g.lineTo(x + 56, y + 32); g.lineTo(x + 32, y + 56); g.lineTo(x + 8, y + 32); g.closePath(); g.stroke();
-      g.fillStyle = '#4b164d'; g.beginPath(); g.arc(x + 32, y + 32, 6, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#293e65'; g.lineWidth = 4; g.strokeRect(x + 8, y + 8, 48, 48);
+      g.strokeStyle = '#8794b7'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 32, y + 8); g.lineTo(x + 56, y + 32); g.lineTo(x + 32, y + 56); g.lineTo(x + 8, y + 32); g.closePath(); g.stroke();
+      g.fillStyle = '#493967'; g.beginPath(); g.arc(x + 32, y + 32, 6, 0, Math.PI * 2); g.fill();
     }
   });
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 5);
@@ -175,7 +176,7 @@ function display(station) {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 320;
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.15, .72), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
-  screen.position.set(0, 1.42, .49);
+  screen.position.set(0, 1.42, .536);
   return { canvas, texture, screen };
 }
 function slotCabinet(station) {
@@ -220,6 +221,61 @@ function slotCabinet(station) {
     const arch = new THREE.Mesh(new THREE.TorusGeometry(.69, .11, 10, 28, Math.PI), accent);
     arch.position.set(0, 2.4, .48); group.add(arch);
     for (const sx of [-1, 1]) { box(group, [.11, .32, .11], [sx * .6, 2.58, .48], mat('#e5dfc9')); const flame = glowSprite('#ffb35d', .34, .45); flame.position.set(sx * .6, 2.78, .49); group.add(flame); }
+  } else if (station.id === 'wild') {
+    for (const side of [-1, 1]) {
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(.07, .16, 1.63, 9), mat('#324638', .1, .72));
+      branch.position.set(side * .82, 1.55, .16);
+      branch.rotation.z = side * -.22;
+      group.add(branch);
+      for (let i = 0; i < 4; i++) {
+        const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(.19, 1), accent);
+        leaf.scale.set(.55, 1.58, .22);
+        leaf.position.set(side * (.82 + .05 * i), 2.06 + .16 * i, .45);
+        leaf.rotation.z = side * (.64 - i * .2);
+        group.add(leaf);
+      }
+    }
+    const idol = new THREE.Mesh(new THREE.OctahedronGeometry(.28, 0), edge);
+    idol.position.set(0, 2.75, .1);
+    group.add(idol);
+  } else if (station.id === 'cosmic') {
+    const planet = new THREE.Mesh(new THREE.SphereGeometry(.34, 24, 14), accent);
+    planet.position.set(0, 2.64, .11);
+    group.add(planet);
+    for (const angle of [.56, -.47]) {
+      const orbit = new THREE.Mesh(new THREE.TorusGeometry(.49, .026, 8, 42), edge);
+      orbit.position.copy(planet.position);
+      orbit.rotation.set(1.05, 0, angle);
+      group.add(orbit);
+    }
+    group.userData.planet = planet;
+  } else if (station.id === 'dragon') {
+    const crestShape = new THREE.Shape();
+    crestShape.moveTo(-.49, -.22);
+    crestShape.quadraticCurveTo(-.6, .16, -.29, .26);
+    crestShape.lineTo(-.34, .53); crestShape.lineTo(-.08, .31); crestShape.lineTo(.02, .54);
+    crestShape.lineTo(.14, .34); crestShape.quadraticCurveTo(.32, .34, .52, .06);
+    crestShape.lineTo(.34, -.05); crestShape.lineTo(.14, .08);
+    crestShape.quadraticCurveTo(-.08, -.02, .19, -.27);
+    crestShape.quadraticCurveTo(-.24, -.41, -.3, -.02);
+    crestShape.closePath();
+    const crest = new THREE.Mesh(new THREE.ExtrudeGeometry(crestShape, { depth: .08, bevelSize: .035, bevelThickness: .025, bevelSegments: 2 }), accent);
+    crest.position.set(0, 2.66, .41);
+    group.add(crest);
+    for (const side of [-1, 1]) {
+      const stone = new THREE.Mesh(new THREE.OctahedronGeometry(.17), edge);
+      stone.position.set(side * .78, 2.0, .45);
+      group.add(stone);
+    }
+  } else if (station.id === 'diamond') {
+    for (const [x, y, radius] of [[0, 2.72, .39], [-.79, 2.25, .18], [.79, 2.25, .18], [-.79, 1.70, .12], [.79, 1.70, .12]]) {
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(radius), new THREE.MeshPhysicalMaterial({
+        color: station.a, metalness: .38, roughness: .11, clearcoat: .95, emissive: station.b, emissiveIntensity: .22,
+      }));
+      gem.position.set(x, y, .45);
+      gem.rotation.y = Math.PI / 4;
+      group.add(gem);
+    }
   } else {
     const crown = new THREE.Mesh(new THREE.TorusGeometry(.57, .09, 10, 24, Math.PI), edge);
     crown.position.set(0, 2.38, .46); group.add(crown);
@@ -234,7 +290,7 @@ function slotCabinet(station) {
   const leverBall = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), new THREE.MeshPhysicalMaterial({ color: 0xef4444, roughness: 0.15, clearcoat: 1 }));
   leverBall.position.set(0.84, 1.74, 0.26);
   group.add(leverBall);
-  return { group, station, canvas, texture, displayState: null, kind: 'slot' };
+  return { group, station, canvas, texture, displayState: null, kind: 'slot', leverArm, leverBall };
 }
 function makePlayingCardMesh(rank, suit, isRed) {
   const tex = canvasTexture(128, 192, (g, w, h) => {
@@ -333,19 +389,23 @@ const SHORT_GLYPH = {
 
 function paintReels(machine, time) {
   const { canvas, texture, station } = machine, g = canvas.getContext('2d');
-  const state = machine.displayState || { reels: Array(station.reels).fill(station.symbols[0]), spinning: false };
+  const state = machine.displayState || { reels: station.symbols.slice(0, station.reels), spinning: false };
   g.fillStyle = '#090b1c'; g.fillRect(0, 0, 512, 320);
   const grad = g.createLinearGradient(0, 0, 512, 320); grad.addColorStop(0, station.a); grad.addColorStop(1, station.b);
   g.fillStyle = grad; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText(station.title, 256, 44);
   const n = station.reels, w = 450 / n;
   for (let i = 0; i < n; i++) {
     const x = 31 + i * w;
-    g.fillStyle = '#f8eeda'; g.fillRect(x, 82, w - 6, 134);
+    g.fillStyle = '#223049'; g.fillRect(x, 82, w - 6, 134);
     let symbol = state.reels[i] || station.symbols[0];
-    if (state.spinning) symbol = station.symbols[Math.floor(time * 16 + i * 3) % station.symbols.length];
+    if (state.spinning && (!state.stopAt || performance.now() - state.started < state.stopAt[i])) {
+      symbol = station.symbols[Math.floor(time * 16 + i * 3) % station.symbols.length];
+    }
     g.fillStyle = station.a; g.font = `bold ${n === 3 ? 34 : 24}px sans-serif`;
-    g.fillText(SHORT_GLYPH[symbol] || symbol.slice(0, 3), x + (w - 6) / 2, 144, w - 12);
-    g.fillStyle = '#241328'; g.font = `bold ${n === 3 ? 16 : 12}px sans-serif`;
+    if (!paintSlotSymbol(g, symbol, x + (w - 6) / 2, 135, Math.min(w - 18, 80))) {
+      g.fillText(SHORT_GLYPH[symbol] || symbol.slice(0, 3), x + (w - 6) / 2, 144, w - 12);
+    }
+    g.fillStyle = '#edf4ff'; g.font = `bold ${n === 3 ? 16 : 12}px sans-serif`;
     g.fillText(symbol, x + (w - 6) / 2, 192, w - 12);
     g.fillStyle = station.a; g.fillRect(x, 79, w - 6, 5); g.fillRect(x, 215, w - 6, 5);
   }
@@ -355,23 +415,23 @@ function paintReels(machine, time) {
 }
 
 export function createLoungeRoom() {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#140a16'); scene.fog = new THREE.FogExp2('#180c18', .018);
-  scene.add(new THREE.HemisphereLight(0xffe9d2, 0x24101c, 1.55));
-  const key = new THREE.DirectionalLight(0xffe4b5, .95); key.position.set(-4, 10, 6); scene.add(key);
-  for (const [x, z, c] of [[-5, -5, 0xffd27d], [5, -5, 0xffe4a8], [-5, 4, 0xffc75b], [5, 4, 0x70f9ff], [0, -9, 0xffbd6b], [-16, 0, 0xff70d0]]) {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#10162a'); scene.fog = new THREE.FogExp2('#10162a', .015);
+  scene.add(new THREE.HemisphereLight(0xe3edff, 0x29274b, 1.55));
+  const key = new THREE.DirectionalLight(0xeef2ff, .95); key.position.set(-4, 10, 6); scene.add(key);
+  for (const [x, z, c] of [[-5, -5, 0x9080f4], [5, -5, 0x83d0aa], [-5, 4, 0xa0aaf8], [5, 4, 0x70cfff], [0, -9, 0xf2dcc5], [-16, 0, 0x9c8af7]]) {
     const lamp = new THREE.PointLight(c, 9, 12, 1.8); lamp.position.set(x, 3.6, z); scene.add(lamp);
   }
   const marble = marbleMaterial();
   const royalCarpet = carpetMaterial();
-  const goldTrim = mat('#d6a852', .88, .22);
-  const mahogany = pbr('wood', { color: 0x4a1d15, repeat: 3 });
+  const goldTrim = mat('#cabda8', .88, .22);
+  const mahogany = pbr('brushed', { color: 0x394052, repeat: 3, metal: true });
 
   // Main Luxury Casino Atrium (x = -11..11, z = -12..12)
   box(scene, [22, .18, 24], [0, -.09, 0], marble);
   // Plush Burgundy & Gold Carpet Runners
   box(scene, [3.2, .02, 19], [0, .012, .5], royalCarpet);
   box(scene, [10.5, .02, 3.2], [-5.2, .012, 0], royalCarpet);
-  const wall = pbr('bricks', { repeat: 4, color: 0x4a2534 });
+  const wall = pbr('plaster', { repeat: 4, color: 0x45506d });
   box(scene, [22, 5.4, .26], [0, 2.7, -12], wall);
   box(scene, [22, 5.4, .26], [0, 2.7, 12], wall);
   box(scene, [.26, 5.4, 24], [11, 2.7, 0], wall);
@@ -411,7 +471,7 @@ export function createLoungeRoom() {
   box(scene, [6.6, .1, 1.4], [0, 1.14, -10.2], marble);
   box(scene, [6.5, .06, .06], [0, .24, -9.45], goldTrim);
   box(scene, [5.8, 1.8, .25], [0, 2.3, -11.6], goldTrim);
-  const vipSign = sign('ROYAL RESORT · PRACTICE CREDITS', '#ffe194', 5.4, .82);
+  const vipSign = sign('RETROARCADE GRAND CASINO', '#e8f0ff', 5.4, .82);
   vipSign.position.set(0, 3.85, -11.78); scene.add(vipSign);
   for (const sx of [-2.2, -0.75, 0.75, 2.2]) {
     model('stool', { height: .74 }).then(m => { m.position.set(sx, 0, -8.85); scene.add(m); }).catch(() => {});
@@ -424,8 +484,8 @@ export function createLoungeRoom() {
   box(scene, [10, 5.4, .26], [-16, 2.7, 9], wall);
   box(scene, [.26, 5.4, 18], [-21, 2.7, 0], wall);
   const chSlots = buildChandelier(-16, 4.85, 0, 0.95); scene.add(chSlots);
-  const slotsSign = sign('HOLIDAY JACKPOT SLOTS', '#ff80d5', 4.6, .75); slotsSign.position.set(-10.8, 4.35, 0); slotsSign.rotation.y = Math.PI / 2; scene.add(slotsSign);
-  const tablesSign = sign('HIGH-LIMIT CARD SALON', '#ffd87a', 4.4, .68); tablesSign.position.set(10.8, 4.15, 0); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
+  const slotsSign = sign('GRAND SLOT LOUNGE', '#c7baff', 4.6, .75); slotsSign.position.set(-10.8, 4.35, 0); slotsSign.rotation.y = Math.PI / 2; scene.add(slotsSign);
+  const tablesSign = sign('CARD & TABLE SALON', '#c7ece7', 4.4, .68); tablesSign.position.set(10.8, 4.15, 0); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
 
   // Festive Christmas Trees, Wreaths & Velvet Rope Garlands
   const holidayTrees = [
@@ -468,20 +528,21 @@ export function createLoungeRoom() {
   const snow = new THREE.Points(snowGeo, snowMat);
   scene.add(snow);
 
-  const stations = STATIONS.map((station, i) => {
+  const slots = {
+    fruit: [-7.7, -5.6, Math.PI / 2], neon: [-7.7, 5.6, Math.PI / 2], haunt: [-6.4, -9.0, 0],
+    egypt: [-18.9, -5.7, Math.PI / 2], ocean: [-18.9, -2.8, Math.PI / 2],
+    wild: [-18.9, .1, Math.PI / 2], cosmic: [-18.9, 3.0, Math.PI / 2],
+    dragon: [-18.9, 5.9, Math.PI / 2], diamond: [-14.4, -6.8, 0],
+  };
+  let tableIndex = 0;
+  const stations = STATIONS.map(station => {
     const item = station.kind === 'slot' ? slotCabinet(station) : tableStation(station);
     if (station.kind === 'slot') {
-      const slotPos = [
-        [-14.5, -6.2, Math.PI * 0.35],
-        [-17.8, -3.4, Math.PI * 0.45],
-        [-18.6, 0, Math.PI * 0.5],
-        [-17.8, 3.4, Math.PI * 0.55],
-        [-14.5, 6.2, Math.PI * 0.65],
-      ][i];
-      item.group.position.set(slotPos[0], 0, slotPos[1]);
-      item.group.rotation.y = slotPos[2];
+      const [x, z, rotation] = slots[station.id];
+      item.group.position.set(x, 0, z);
+      item.group.rotation.y = rotation;
     } else {
-      item.group.position.set(6.8, 0, -5.2 + (i - 5) * 5.2);
+      item.group.position.set(6.8, 0, -5.2 + tableIndex++ * 5.2);
       item.group.rotation.y = -Math.PI / 2;
     }
     scene.add(item.group); return item;
@@ -534,7 +595,17 @@ export function createLoungeRoom() {
       snowGeo.attributes.position.needsUpdate = true;
       const tick = Math.floor(time * 12);
       for (const item of stations) {
-        if (item.kind === 'slot' && tick !== lastPaint) paintReels(item, time);
+        if (item.kind === 'slot' && tick !== lastPaint && (!item.painted || item.displayState?.spinning || item.paintedState !== item.displayState)) {
+          paintReels(item, time);
+          item.painted = true;
+          item.paintedState = item.displayState;
+        }
+        if (item.kind === 'slot') {
+          const pulling = item.displayState?.spinning ? Math.max(0, 1 - (performance.now() - (item.displayState.started || 0)) / 480) : 0;
+          item.leverArm.rotation.x = .22 + pulling * .88;
+          item.leverBall.position.set(.84, 1.38 + Math.cos(item.leverArm.rotation.x) * .36, .18 + Math.sin(item.leverArm.rotation.x) * .36);
+          if (item.group.userData.planet) item.group.userData.planet.rotation.y = time * .38;
+        }
         if (item.wheel) { item.wheel.rotation.y = time * .52; item.ball.position.set(Math.cos(time * 2.5) * .5, .08, Math.sin(time * 2.5) * .5); }
       }
       lastPaint = tick;

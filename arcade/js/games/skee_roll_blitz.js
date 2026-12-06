@@ -25,9 +25,9 @@ function makeTargetLabelTex(text, color) {
 export function createSkeeRollBlitz(ctx) {
   const id = 'skee-roll-blitz';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#c9baa5');
-  scene.fog = new THREE.Fog('#c9baa5', 24, 50);
-  scene.add(new THREE.HemisphereLight(0xffeed6, 0x594b3d, 2.25));
+  scene.background = new THREE.Color('#36364e');
+  scene.fog = new THREE.Fog('#36364e', 24, 50);
+  scene.add(new THREE.HemisphereLight(0xefefff, 0x4c4261, 2.25));
   const key = new THREE.DirectionalLight(0xffe8c4, 2.1);
   key.position.set(2.5, 9, 5);
   scene.add(key);
@@ -51,7 +51,7 @@ export function createSkeeRollBlitz(ctx) {
   layoutCamera();
   const removeResizeListener = ctx.renderer.onResize?.(layoutCamera);
 
-  const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), pbr('carpet', { color: 0x8f806b, repeat: 3, roughness: 0.9 }));
+  const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), pbr('carpet', { color: 0x706481, repeat: 3, roughness: 0.9 }));
   roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -0.3; scene.add(roomFloor);
   const woodMat = pbr('wood', { color: 0xb68c59, repeat: 4, roughness: 0.42 });
   const deckMat = pbr('wood', { color: 0x76523b, roughness: 0.48 });
@@ -59,7 +59,7 @@ export function createSkeeRollBlitz(ctx) {
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.72, roughness: 0.3 });
   const holeMat = new THREE.MeshStandardMaterial({ color: 0x211c17, roughness: .91, side: THREE.DoubleSide });
 
-  const plaster = pbr('plaster', { color: 0xb3a18b, repeat: 3, roughness: .9 });
+  const plaster = pbr('plaster', { color: 0x777f9f, repeat: 3, roughness: .9 });
   for (const [x, z, width, rotation] of [[0, -9.7, 16, 0], [-7.9, -.4, 18.5, Math.PI / 2], [7.9, -.4, 18.5, Math.PI / 2]]) {
     const wall = new THREE.Group();
     wall.position.set(x, -.3, z);
