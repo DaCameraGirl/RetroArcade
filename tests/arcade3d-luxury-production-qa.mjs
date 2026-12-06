@@ -44,6 +44,7 @@ try {
   async function openArcade(width, height, touch = false) {
     const context = await browser.newContext({
       viewport: { width, height }, hasTouch: touch, isMobile: touch,
+      recordVideo: process.env.ARCADE_QA_RECORD ? { dir: resolve(evidence, 'recording'), size: { width: 640, height: 480 } } : undefined,
     });
     const page = await context.newPage();
     await page.addInitScript(() => localStorage.setItem('retroarcade3d_v1', JSON.stringify({ settings: { preset: 'Low', muted: true } })));
@@ -70,12 +71,15 @@ try {
       window.arcadeQA.skipRender = false;
       const finish = count => requestAnimationFrame(() => {
         if (count > 1) return finish(count - 1);
-        window.arcadeQA.skipRender = true;
         ready();
       });
       finish(drawFrames);
     }), frames);
-    await page.screenshot({ path: resolve(evidence, name + '.png'), timeout: 60_000 });
+    try {
+      await page.screenshot({ path: resolve(evidence, name + '.png'), timeout: 60_000 });
+    } finally {
+      await page.evaluate(() => { window.arcadeQA.skipRender = true; });
+    }
   }
 
   async function openSettings(page, name) {
@@ -113,40 +117,197 @@ try {
     const selector = page.locator('[data-skee-target]');
     const roll = page.locator('[data-skee-roll]');
     const trials = [];
-    const aim = async side => {
-      if (!touch) {
-        await selector.press(side === 'left' ? 'Home' : 'End');
-        return;
-      }
-      const { width, height } = await selector.boundingBox();
-      await selector.tap({ position: { x: side === 'left' ? 1 : width - 2, y: height / 2 } });
-    };
-    for (const [index, side] of ['center', 'left', 'right'].entries()) {
-      if (side !== 'center') await aim(side);
+    const deliveries = [
+      ['center', 0, 0, 38, 300], ['left', -65, 0, 55, 400], ['right', 65, 0, 55, 400],
+      ['weak', 0, 0, 0, 0], ['bullseye', 0, 0, 61, 1000], ['wide', 95, 30, 55, 0],
+      ['strong', 0, 0, 100, 0], ['center-repeat', 0, 0, 38, 300], ['wide-repeat', -95, -30, 55, 0],
+      ...Array.from({ length: 6 }, () => ['second-round', 0, 0, 38, 300]),
+    ];
+    let expectedScore = 0;
+    for (const [index, [side, target, release, power, points]] of deliveries.entries()) {
+      await setSlider(selector, target);
+      await setSlider(page.locator('[data-skee-release]'), release);
+      await setSlider(page.locator('[data-skee-power]'), power);
+      const realTime = process.env.ARCADE_QA_RECORD && index < 6;
+      if (realTime) await page.evaluate(() => { window.arcadeQA.skipRender = false; });
       if (touch) await roll.tap();
       else await roll.click();
       await page.waitForFunction(shots => window.arcadeQA.state().game.shotsFired === shots, index + 1);
-      const trial = await page.evaluate(() => {
+      if (realTime) await page.waitForFunction(() => window.arcadeQA.state().game.state === 'aim', null, { timeout: 30_000 });
+      const trial = await page.evaluate(realtime => {
+        window.arcadeQA.skipRender = true;
         const game = window.arcadeQA.poolQa();
         let lipX = null;
-        for (let i = 0; i < 720 && game.qa().state !== 'aim'; i++) {
+        for (let i = 0; i < 960 && !['aim', 'over'].includes(game.qa().state); i++) {
           game.update(1 / 120);
           const [x, , z] = game.qa().player;
           if (lipX === null && z < -3.15) lipX = x;
         }
-        const { lastRelease, lastPocket, score, shotsFired } = game.qa();
-        return { lastRelease, lastPocket, lipX, score, shotsFired };
-      });
+        const { lastRelease, lastPocket, lastResult, score, shotsFired, level, lives } = game.qa();
+        return { lastRelease, lastPocket, lastResult, lipX: realtime ? lastRelease.lipX : lipX, score, shotsFired, level, lives };
+      }, realTime);
+      assert.equal(trial.shotsFired, index + 1);
+      assert.equal(trial.lastPocket?.points ?? 0, points, JSON.stringify({ side, ...trial }));
+      expectedScore += points * (index >= 9 ? 2 : 1);
+      assert.equal(trial.score, expectedScore);
+      if (index === 8) assert.deepEqual([trial.level, trial.lives], [2, 6]);
+      if (index === 14) assert.deepEqual([trial.level, trial.lives], [3, 6]);
       trials.push({ side, ...trial });
     }
     assert.ok(trials[1].lastRelease.velocity[0] < -.45, JSON.stringify(trials));
     assert.ok(trials[2].lastRelease.velocity[0] > .45, JSON.stringify(trials));
     assert.ok(trials[1].lipX < -.4 && trials[2].lipX > .4, JSON.stringify(trials));
-    assert.ok(trials[1].lastPocket.points !== trials[0].lastPocket.points ||
-      trials[2].lastPocket.points !== trials[0].lastPocket.points, JSON.stringify(trials));
     await screenshot(page, `skee-roll-directed-${touch ? 'phone' : 'desktop'}`, 6);
     await exit(page);
     return trials;
+  }
+
+  async function setSlider(slider, value) {
+    await slider.evaluate((input, next) => {
+      input.value = next;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, String(value));
+  }
+
+  async function verifySporeCampaign(page) {
+    await enter(page, 'spore-runner');
+    const runs = [];
+    for (let level = 1; level <= 3; level++) {
+      const run = await page.evaluate(() => {
+        const { poolQa, input } = window.arcadeQA;
+        const game = poolQa();
+        game.camera.updateMatrixWorld();
+        const initial = game.qa();
+        const [width, height] = initial.mazeSize;
+        const map = initial.mapSignature;
+        const routes = [...map].map((tile, cell) => {
+          if (tile === '0') return [];
+          const x = cell % width, y = Math.floor(cell / width);
+          return [
+            [x, y - 1, 'ArrowUp'], [x, y + 1, 'ArrowDown'],
+            [y === 5 ? (x + width - 1) % width : x - 1, y, 'ArrowLeft'],
+            [y === 5 ? (x + 1) % width : x + 1, y, 'ArrowRight'],
+          ].filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < width && ny < height && map[ny * width + nx] === '1')
+            .map(([nx, ny, key]) => ({ cell: ny * width + nx, key }));
+        });
+        function nextInput(board) {
+          const origin = board.cell[1] * width + board.cell[0];
+          const rivals = board.rivals.filter(rival => !rival.eaten).map(rival => rival.cell);
+          const proximity = new Map(rivals.map(cell => [cell, 0]));
+          let edge = rivals;
+          for (let distance = 1; distance < 4; distance++) {
+            const nextEdge = [];
+            for (const cell of edge) for (const option of routes[cell]) {
+              if (proximity.has(option.cell)) continue;
+              proximity.set(option.cell, distance);
+              nextEdge.push(option.cell);
+            }
+            edge = nextEdge;
+          }
+          const queue = [{ cell: origin, cost: 0, first: null }];
+          const distances = new Map([[origin, 0]]);
+          while (queue.length) {
+            queue.sort((a, b) => b.cost - a.cost);
+            const current = queue.pop();
+            if (current.cost !== distances.get(current.cell)) continue;
+            if (current.first && board.pellets.some(pellet => pellet.cell === current.cell)) return current.first;
+            for (const option of routes[current.cell]) {
+              const proximityCost = board.power > .65 ? 0 : [210, 24, 6, 1][proximity.get(option.cell)] ?? 0;
+              const cost = current.cost + 1 + proximityCost;
+              if (cost >= (distances.get(option.cell) ?? Infinity)) continue;
+              distances.set(option.cell, cost);
+              queue.push({ cell: option.cell, cost, first: current.first || option.key });
+            }
+          }
+          return null;
+        }
+        let steps = 0;
+        for (; steps < 1400 && game.qa().state === 'playing'; steps++) {
+          const board = game.qa();
+          const code = nextInput(board);
+          if (!code) break;
+          window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+          window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+          for (let frame = 0; frame < 10; frame++) {
+            game.update(1 / 120);
+            input.endFrame();
+            const next = game.qa();
+            if (next.cell[0] !== board.cell[0] || next.cell[1] !== board.cell[1]) break;
+          }
+        }
+        const end = game.qa();
+        return { level: end.level, course: initial.course, map: initial.mapSignature, startingRivals: initial.rivals,
+          startingPellets: initial.remaining, startingScore: initial.score, remaining: end.remaining,
+          state: end.state, score: end.score, lives: end.lives, steps, corners: initial.boardCorners };
+      });
+      assert.equal(run.state, 'levelcomplete', JSON.stringify(run));
+      assert.equal(run.level, level);
+      assert.equal(run.remaining, 0);
+      assert.ok(run.score - run.startingScore >= run.startingPellets * 10 + level * 250);
+      assert.ok(run.corners.every(([x, y]) => Math.abs(x) < 1 && Math.abs(y) < 1), JSON.stringify(run.corners));
+      if (runs.length) assert.equal(run.startingScore, runs.at(-1).score);
+      runs.push(run);
+      await screenshot(page, `spore-course-${level}-complete`);
+      await page.locator('[data-next-lvl]').click();
+      await page.waitForFunction(next => window.arcadeQA.state().game.level === next, level + 1);
+      await screenshot(page, `spore-course-${level + 1}`);
+    }
+    assert.equal(new Set(runs.map(run => run.map)).size, runs.length);
+    assert.equal(new Set(runs.map(run => JSON.stringify(run.startingRivals))).size, runs.length);
+    await exit(page);
+    return runs;
+  }
+
+  async function verifyResortCamera(page) {
+    await page.evaluate(() => { window.arcadeQA.skipRender = false; });
+    const snapshot = () => page.evaluate(() => {
+      const { lobbyPosition, lobbyLook, cameraPosition, avatarVisible } = window.arcadeQA.state();
+      return { lobbyPosition, lobbyLook, cameraPosition, avatarVisible };
+    });
+    const spawn = await snapshot();
+    assert.ok(spawn.avatarVisible && spawn.lobbyLook.clearDistance > 1);
+    const drag = async (start, end) => {
+      await page.mouse.move(530, start);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.move(530, end, { steps: 8 });
+      await page.mouse.up({ button: 'right' });
+      await page.waitForTimeout(350);
+      return snapshot();
+    };
+    const low = await drag(180, 680);
+    const high = await drag(680, 180);
+    for (const sample of [low, high]) {
+      assert.ok(sample.lobbyLook.pitch >= -.481 && sample.lobbyLook.pitch <= .056, JSON.stringify(sample));
+      assert.ok(sample.cameraPosition[1] >= .9 && sample.cameraPosition[1] <= 3.66, JSON.stringify(sample));
+    }
+    assert.ok(Math.abs(low.lobbyLook.pitch - high.lobbyLook.pitch) > .35);
+    await page.keyboard.press('KeyC');
+    await page.waitForFunction(() => Math.abs(window.arcadeQA.state().lobbyLook.pitch + .18) < .02);
+    await page.keyboard.down('KeyS');
+    await page.waitForFunction(start => window.arcadeQA.state().lobbyPosition[2] > start + .95, spawn.lobbyPosition[2]);
+    await page.keyboard.up('KeyS');
+    const besideSeat = await snapshot();
+    assert.ok(besideSeat.lobbyLook.clearDistance < spawn.lobbyLook.clearDistance - .4, JSON.stringify(besideSeat));
+    await screenshot(page, 'resort-camera-collision');
+    await page.locator('#cam-btn').click();
+    await page.waitForFunction(() => {
+      const { avatarVisible, cameraPosition } = window.arcadeQA.state();
+      return !avatarVisible && Math.abs(cameraPosition[1] - 1.65) < .08;
+    });
+    await page.locator('#cam-btn').click();
+    await enter(page, 'skee-roll-blitz');
+    await exit(page);
+    const returned = await snapshot();
+    assert.ok(returned.cameraPosition.every(Number.isFinite));
+    return { spawn, low, high, besideSeat, returned };
+  }
+
+  async function saveVideo(page, name) {
+    if (!process.env.ARCADE_QA_RECORD) return;
+    const video = page.video();
+    await page.context().close();
+    await video.saveAs(resolve(evidence, name + '.webm'));
+    await video.delete();
   }
 
   async function verifyGallery(page, touch) {
@@ -303,16 +464,39 @@ try {
       const advance = () => page.evaluate(() => {
         const { poolQa, input } = window.arcadeQA;
         const game = poolQa();
-        for (let frame = 0; frame < 155; frame++) {
+        for (let frame = 0; frame < 182; frame++) {
           game.update(.04);
           input.endFrame();
         }
         return game.qa();
       });
       const deliveries = [];
+      const skillShots = [
+        { release: 12, angle: 0, power: 100, kind: 'pocket' },
+        { release: 52, angle: 0, power: 82, kind: 'partial' },
+        { release: -28, angle: 0, power: 90, kind: 'spare' },
+        { release: 92, angle: 14, power: 100, kind: 'gutter' },
+        { release: 0, angle: 0, power: 0, kind: 'weak' },
+        { release: 72, angle: 0, power: 82, kind: 'hook', spin: -2 },
+        { release: 92, angle: 14, power: 100, kind: 'gutter' },
+        { release: 72, angle: 0, power: 82, kind: 'straight', spin: 0 },
+      ];
+      const outcomes = [];
       assert.equal((await state()).mode, 'solo');
       for (let shot = 1; shot <= 21; shot++) {
-        if (mobile) await page.locator('#btn-a').tap();
+        const before = await state();
+        const trial = skillShots[shot - 1] || (before.currentFrame === 9 ? skillShots[before.rollInFrame] : null);
+        const realTime = process.env.ARCADE_QA_RECORD && shot <= 6;
+        if (realTime) await page.evaluate(() => { window.arcadeQA.skipRender = false; });
+        if (trial) {
+          for (const key of ['release', 'angle', 'power']) await setSlider(page.locator(`[data-bowl="${key}"]`), trial[key]);
+          if (trial.kind === 'hook' || trial.kind === 'straight') {
+            const control = page.locator(`[data-act="s${trial.kind === 'hook' ? '-' : '+'}"]`);
+            for (let i = 0; i < 2; i++) await (mobile ? control.tap() : control.click());
+          }
+          const bowl = page.locator('[data-bowl-release]');
+          await (mobile ? bowl.tap() : bowl.click());
+        } else if (mobile) await page.locator('#btn-a').tap();
         else if (shot % 2) {
           await page.keyboard.down('Space');
           await page.waitForTimeout(100);
@@ -331,7 +515,15 @@ try {
           assert.equal((await state()).rolling, true);
           await screenshot(page, mobile ? 'bowling-single-touch-delivery' : 'bowling-single-desktop-delivery');
         }
-        const settled = await advance();
+        if (realTime) {
+          await page.evaluate(() => { window.arcadeQA.skipRender = false; });
+          await page.waitForFunction(() => {
+            const game = window.arcadeQA.state().game;
+            return !game.rolling && game.pinsetterTimer <= 0;
+          }, null, { timeout: 35_000 });
+          await page.evaluate(() => { window.arcadeQA.skipRender = true; });
+        }
+        const settled = realTime ? await state() : await advance();
         if (shot === 1 && !mobile) {
           await page.keyboard.up('Space');
           assert.equal((await advance()).playerDeliveries, 1);
@@ -340,6 +532,27 @@ try {
         assert.equal(settled.opponentDeliveries, 0);
         assert.equal(settled.rolls.length, shot);
         deliveries.push(settled.rolls.at(-1));
+        if (trial) {
+          const result = settled.lastDelivery;
+          assert.equal(result.knocked, deliveries.at(-1));
+          assert.equal(result.standing - result.knocked, result.remaining.length);
+          outcomes.push({ kind: trial.kind, ...result });
+          if (trial.kind === 'pocket') assert.equal(result.knocked, 10);
+          if (trial.kind === 'partial') assert.ok(result.knocked > 0 && result.knocked < 10);
+          if (trial.kind === 'spare') {
+            assert.equal(result.standing, outcomes[1].remaining.length);
+            assert.equal(result.knocked, result.standing);
+          }
+          if (trial.kind === 'gutter' || trial.kind === 'weak') {
+            assert.equal(result.knocked, 0);
+            assert.equal(result.gutter, trial.kind === 'gutter');
+          }
+          if (trial.kind === 'hook' || trial.kind === 'straight') {
+            assert.equal(result.spin, trial.spin);
+            assert.equal(result.standing, 10);
+            if (trial.kind === 'straight') assert.notEqual(result.knocked, outcomes.find(item => item.kind === 'hook').knocked);
+          }
+        }
         if (settled.over) {
           assert.equal(settled.currentFrame, 10);
           let index = 0, score = 0;
@@ -353,14 +566,16 @@ try {
               index += 2;
             }
           }
+          assert.deepEqual(deliveries.slice(index), [10, 4, 6]);
           score += deliveries.slice(index).reduce((total, pins) => total + pins, 0);
           assert.equal(settled.pinfall, score);
           await screenshot(page, mobile ? 'bowling-complete-mobile' : 'bowling-complete-desktop');
-          results.push({ mobile, deliveries, score, frame: settled.currentFrame, playerDeliveries: settled.playerDeliveries });
+          results.push({ mobile, deliveries, outcomes, score, frame: settled.currentFrame, playerDeliveries: settled.playerDeliveries });
           break;
         }
       }
-      await page.close();
+      await saveVideo(page, `bowling-${mobile ? 'phone' : 'desktop'}`);
+      if (!page.isClosed()) await page.close();
     }
     assert.equal(results.length, 2);
     report.gameplay.bowling = results;
@@ -709,12 +924,20 @@ try {
     report.gameplay.galleryPhone = await verifyGallery(phone, true);
     report.gameplay.mazePhone = await verifyMazeTurn(phone, true);
     await phone.close();
+  } else if (process.env.ARCADE_QA_RESORT_CAMERA) {
+    const desktop = await openArcade(1280, 800);
+    report.gameplay.resortCamera = await verifyResortCamera(desktop);
+  } else if (process.env.ARCADE_QA_SPORE_CAMPAIGN) {
+    const phone = await openArcade(390, 844, true);
+    report.gameplay.sporeCampaign = await verifySporeCampaign(phone);
   } else if (skeeAimOnly) {
     const desktop = await openArcade(1280, 800);
     report.gameplay.skeeAimDesktop = await verifySkeeAim(desktop, false);
+    await saveVideo(desktop, 'skee-roll-desktop');
     await desktop.close();
     const phone = await openArcade(390, 844, true);
     report.gameplay.skeeAimPhone = await verifySkeeAim(phone, true);
+    await saveVideo(phone, 'skee-roll-phone');
     await phone.close();
   } else if (avatarOnly) {
     const desktop = await openArcade(1280, 800);
@@ -1445,6 +1668,8 @@ try {
     : process.env.ARCADE_QA_APEX_ONLY ? 'apex-grand-race-report.json'
     : process.env.ARCADE_QA_AVATAR_ONLY ? 'avatar-participation-report.json'
     : process.env.ARCADE_QA_SKEE_AIM_ONLY ? 'skee-aim-report.json'
+    : process.env.ARCADE_QA_SPORE_CAMPAIGN ? 'spore-campaign-report.json'
+    : process.env.ARCADE_QA_RESORT_CAMERA ? 'resort-camera-report.json'
     : process.env.ARCADE_QA_ARCADE_INPUT_ONLY ? 'arcade-input-report.json'
     : process.env.ARCADE_QA_BOWLING_ONLY ? (process.env.ARCADE_QA_BOWLING_REPRO ? 'bowling-hosted-reproduction.json' : 'bowling-input-report.json')
     : process.env.ARCADE_QA_SPORTS_AVATAR_ONLY ? 'sports-participation-report.json'

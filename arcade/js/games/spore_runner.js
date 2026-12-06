@@ -10,6 +10,12 @@ const W = 15, H = 11, TILE = .86;
 const idx = (x, y) => y * W + x;
 const pos = (x, y) => new THREE.Vector3((x - 7) * TILE, .35, (y - 5) * TILE);
 const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const courses = [
+  { name: 'Lantern Garden', loops: .20, sky: 0x302a21, patrols: [[3, 1], [5, 1], [9, 1], [11, 1]] },
+  { name: 'Sapphire Conservatory', loops: .28, sky: 0x17283c, patrols: [[13, 3], [1, 3], [11, 1], [3, 7]] },
+  { name: 'Amethyst Grotto', loops: .13, sky: 0x2c203a, patrols: [[11, 7], [3, 3], [9, 1], [1, 7]] },
+  { name: 'Emerald Labyrinth', loops: .10, sky: 0x162f2b, patrols: [[3, 7], [11, 7], [13, 5], [1, 1]] },
+];
 const neighbors = (map, x, y) => Object.entries(dirs).map(([d, [dx, dy]]) => {
   let nx = x + dx, ny = y + dy;
   if (y === 5 && nx < 0) nx = W - 1;
@@ -32,7 +38,7 @@ function bonusFruit() {
   return root;
 }
 
-function maze(seed) {
+function maze(seed, loopChance) {
   let random = seed >>> 0;
   const rand = () => { random = (1664525 * random + 1013904223) >>> 0; return random / 4294967296; };
   const map = new Uint8Array(W * H), stack = [[7, 5]];
@@ -46,7 +52,7 @@ function maze(seed) {
     map[idx(mx, my)] = map[idx(nx, ny)] = 1; stack.push([nx, ny]);
   }
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    if (map[idx(x, y)] || rand() >= .2) continue;
+    if (map[idx(x, y)] || rand() >= loopChance) continue;
     if ((map[idx(x - 1, y)] && map[idx(x + 1, y)]) || (map[idx(x, y - 1)] && map[idx(x, y + 1)])) map[idx(x, y)] = 1;
   }
   for (const x of [0, W - 1]) map[idx(x, 5)] = 1;
@@ -65,16 +71,23 @@ function nextStep(map, start, target, frightened) {
     return dist > best.dist ? { ...n, dist } : best;
   }, { ...available[0], dist: -1 });
   const queue = [start], seen = new Set([idx(start.x, start.y)]), parent = new Map();
+  let closest = start;
+  let closestDistance = Infinity;
   for (let head = 0; head < queue.length; head++) {
     const node = queue[head];
-    if (node.x === target.x && node.y === target.y) break;
+    const distance = Math.abs(node.x - target.x) + Math.abs(node.y - target.y);
+    if (distance < closestDistance) {
+      closest = node;
+      closestDistance = distance;
+    }
+    if (distance === 0) break;
     for (const n of neighbors(map, node.x, node.y)) {
       const key = idx(n.x, n.y); if (seen.has(key)) continue;
       seen.add(key); parent.set(key, idx(node.x, node.y)); queue.push(n);
     }
   }
-  let key = idx(target.x, target.y), previous = parent.get(key);
-  if (previous === undefined) return available[Math.floor(Math.random() * available.length)];
+  let key = idx(closest.x, closest.y), previous = parent.get(key);
+  if (previous === undefined) return start;
   while (previous !== idx(start.x, start.y) && previous !== undefined) { key = previous; previous = parent.get(key); }
   return { x: key % W, y: Math.floor(key / W) };
 }
@@ -122,15 +135,18 @@ export function createSporeRunner(ctx) {
     const horizontalSafeArea = .92;
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const boardWidth = W * TILE + .9;
-    const boardDepth = H * TILE * Math.sin(cameraElevation) + 1.1;
+    const floorDepth = H * TILE + 1.1;
+    const boardDepth = floorDepth * Math.sin(cameraElevation);
+    const nearEdge = floorDepth / 2 * Math.cos(cameraElevation);
     const distance = Math.max(
       boardWidth / (2 * tanHalfFov * aspect * horizontalSafeArea),
       boardDepth / (2 * tanHalfFov * verticalSafeArea),
-    );
+    ) + nearEdge;
     camera.aspect = aspect;
     camera.position.set(0, Math.sin(cameraElevation) * distance, Math.cos(cameraElevation) * distance);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
   }
   fitBoard();
   const removeResizeListener = ctx.renderer.onResize?.((width, height) => fitBoard(width, height));
@@ -158,6 +174,7 @@ export function createSporeRunner(ctx) {
   const fruit = bonusFruit(); scene.add(fruit); fruit.visible = false;
   let x = 7, y = 9, dirName = 'right', score = 0, lives = 3, level = 1, state = 'ready', time = 0, moveClock = 0, bugClock = 0, power = 0, invuln = 0, chain = 0, disposed = false, generation = 0, fruitNext = 7;
   let queuedTurn = null, lastInput = null, queueUntil = 0, levelStarted = 0, paused = false;
+  let course = courses[0];
 
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:20;font-family:system-ui,sans-serif;background:rgba(4,8,18,.68);backdrop-filter:blur(4px)';
@@ -165,6 +182,7 @@ export function createSporeRunner(ctx) {
   function showLevelComplete(bonusPts, bonusTickets) {
     overlay.innerHTML = `<div style="background:rgba(10,16,34,.96);border:2px solid #ffe448;border-radius:16px;padding:22px 28px;text-align:center;color:#fff;box-shadow:0 0 36px rgba(255,228,72,.35);max-width:380px">
       <div style="font-size:26px;font-weight:900;color:#ffe448;letter-spacing:1.5px">LEVEL ${level} COMPLETE!</div>
+      <div style="margin-top:4px;color:#cbd5e1">${course.name} · Up next ${courses[level % courses.length].name}</div>
       <div style="margin-top:8px;font-size:14px;color:#3ff6ff">ALL PELLETS COLLECTED</div>
       <div style="margin-top:12px;font-size:15px;color:#e2e8f0">Bonus: <b style="color:#59ff9f">+${bonusPts} PTS</b> · <b style="color:#ffe448">+${bonusTickets} TICKETS</b></div>
       <div style="margin-top:6px;font-size:12px;color:#94a3b8">Total Score: ${score}</div>
@@ -197,7 +215,10 @@ export function createSporeRunner(ctx) {
   }
   function build() {
     removeLevel(); generation++; const currentGeneration = generation;
-    map = maze(1984 + level * 307); x = 7; y = 9; dirName = 'right'; power = 0; chain = 0; moveClock = 0; bugClock = 0; invuln = 0;
+    course = courses[(level - 1) % courses.length];
+    scene.background.setHex(course.sky);
+    scene.fog.color.copy(scene.background);
+    map = maze(1984 + level * 307, course.loops); x = 7; y = 9; dirName = 'right'; power = 0; chain = 0; moveClock = 0; bugClock = 0; invuln = 0;
     queuedTurn = null;
     lastInput = null;
     levelStarted = time;
@@ -229,7 +250,7 @@ export function createSporeRunner(ctx) {
     const corners = [[1, 1], [13, 1], [1, 9], [13, 9]];
     const rivals = ['raccoon', 'robot', 'spider', 'bat'];
     for (const [i, asset] of rivals.entries()) {
-      const bx = [3, 5, 9, 11][i], by = 1;
+      const [bx, by] = course.patrols[i];
       const root = new THREE.Group();
       root.position.copy(pos(bx, by)); scene.add(root);
       const bug = { x: bx, y: by, mesh: root, scatter: corners[i], role: i, active: true, eaten: false };
@@ -246,7 +267,7 @@ export function createSporeRunner(ctx) {
     }
     firefly.position.copy(pos(x, y));
     fruit.visible = false; fruitNext = time + 1; fruit.position.copy(pos(7, 5)); fruit.position.y = .28;
-    ctx.hud({ score, hi: Save.hi('spore-runner'), level: `LEVEL ${level} · ${remaining} DOTS`, lives: '♥'.repeat(lives), title: 'SPORE RUNNER' });
+    ctx.hud({ score, hi: Save.hi('spore-runner'), level: `LEVEL ${level} · ${remaining} DOTS`, lives: '♥'.repeat(lives), title: course.name.toUpperCase() });
   }
   function spiritTarget(bug) {
     if (bug.eaten) return { x: 7, y: 5 };
@@ -403,6 +424,10 @@ export function createSporeRunner(ctx) {
       return {
         id: 'spore-runner', score, lives, level, state,
         enemies: beetles.filter(b => b.active && !b.eaten).length,
+        course: course.name,
+        mazeSize: [W, H],
+        pellets: [...pelletSlots].map(([cell, slot]) => ({ cell, power: slot.power })),
+        rivals: beetles.map(bug => ({ cell: idx(bug.x, bug.y), eaten: bug.eaten })),
         remaining, cell: [x, y], direction: dirName, queuedTurn, avatarReady: !!runnerAnimator, fruitVisible: fruit.visible, invuln, shotsFired: 0, bullets: 0,
         player: firefly.position.toArray(), elapsed: time, power,
         mapSignature: [...map].map(cell => cell ? '1' : '0').join(''),

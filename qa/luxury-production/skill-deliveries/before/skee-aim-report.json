@@ -1,0 +1,130 @@
+{
+  "settings": {},
+  "gameplay": {
+    "skeeAimDesktop": [
+      {
+        "side": "center",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.78,
+          "velocity": [
+            0,
+            -8.23
+          ]
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.877782582782827
+        },
+        "lipX": 0,
+        "score": 300,
+        "shotsFired": 1
+      },
+      {
+        "side": "left",
+        "lastRelease": {
+          "from": 0,
+          "target": -0.95,
+          "power": 0.78,
+          "velocity": [
+            -0.93922844621274,
+            -8.176230789662485
+          ]
+        },
+        "lastPocket": {
+          "points": 400,
+          "x": -0.6625608472083736,
+          "z": -4.599151695024898
+        },
+        "lipX": -0.8086439384961339,
+        "score": 700,
+        "shotsFired": 2
+      },
+      {
+        "side": "right",
+        "lastRelease": {
+          "from": 0,
+          "target": 0.95,
+          "power": 0.78,
+          "velocity": [
+            0.93922844621274,
+            -8.176230789662485
+          ]
+        },
+        "lastPocket": {
+          "points": 400,
+          "x": 0.6625608472083735,
+          "z": -4.599151695024898
+        },
+        "lipX": 0.808643938496131,
+        "score": 1100,
+        "shotsFired": 3
+      }
+    ],
+    "skeeAimPhone": [
+      {
+        "side": "center",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.78,
+          "velocity": [
+            0,
+            -8.23
+          ]
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.877869012210006
+        },
+        "lipX": 0,
+        "score": 300,
+        "shotsFired": 1
+      },
+      {
+        "side": "left",
+        "lastRelease": {
+          "from": 0,
+          "target": -0.95,
+          "power": 0.78,
+          "velocity": [
+            -0.93922844621274,
+            -8.176230789662485
+          ]
+        },
+        "lastPocket": {
+          "points": 400,
+          "x": -0.6625602564881007,
+          "z": -4.599146561960217
+        },
+        "lipX": -0.8085711691504422,
+        "score": 700,
+        "shotsFired": 2
+      },
+      {
+        "side": "right",
+        "lastRelease": {
+          "from": 0,
+          "target": 0.95,
+          "power": 0.78,
+          "velocity": [
+            0.93922844621274,
+            -8.176230789662485
+          ]
+        },
+        "lastPocket": {
+          "points": 400,
+          "x": 0.6625602564881007,
+          "z": -4.599146561960217
+        },
+        "lipX": 0.8085711691504422,
+        "score": 1100,
+        "shotsFired": 3
+      }
+    ]
+  },
+  "errors": []
+}

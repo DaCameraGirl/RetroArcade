@@ -54,8 +54,8 @@ export function createSkeeRollBlitz(ctx) {
   const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), pbr('carpet', { color: 0x706481, repeat: 3, roughness: 0.9 }));
   roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -0.3; scene.add(roomFloor);
   const woodMat = pbr('wood', { color: 0xb68c59, repeat: 4, roughness: 0.42 });
-  const deckMat = pbr('wood', { color: 0x76523b, roughness: 0.48 });
-  const railMat = pbr('wood', { color: 0x563b2e, roughness: 0.45 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0x416786, roughness: .48, metalness: .18 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x2a3d51, roughness: .43, metalness: .24 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.72, roughness: 0.3 });
   const holeMat = new THREE.MeshStandardMaterial({ color: 0x211c17, roughness: .91, side: THREE.DoubleSide });
 
@@ -118,7 +118,7 @@ export function createSkeeRollBlitz(ctx) {
   marquee.position.set(0, 2.55, -5.35);
   scene.add(marquee);
   const signMap = canvasTexture(720, 112, (g, w, h) => {
-    g.fillStyle = '#2d2017'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#101b2d'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#ad895b'; g.lineWidth = 4; g.strokeRect(10, 10, w - 20, h - 20);
     g.fillStyle = '#f3d7a9'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = 'bold 55px Georgia'; g.fillText('SKEE-ROLL BLITZ', w / 2, h / 2, w - 45);
@@ -139,7 +139,7 @@ export function createSkeeRollBlitz(ctx) {
     { x: 0.66, z: -4.60, r: 0.28, pts: 400,  col: 0x3ff6ff, hex: '#3ff6ff', label: '400' },
     { x: 0,    z: -3.88, r: 0.34, pts: 300,  col: 0xa855f7, hex: '#c084fc', label: '300' },
     { x: 0,    z: -3.40, r: 0.44, pts: 200,  col: 0x39ff9a, hex: '#39ff9a', label: '200' },
-  ].map(pocket => ({ ...pocket, mouth: Math.max(.171, pocket.r * .68) }));
+  ].map(pocket => ({ ...pocket, mouth: Math.max(pocket.x === 0 ? .218 : .245, pocket.r * .68) }));
   const shape = new THREE.Shape()
     .moveTo(-1.20, 0).lineTo(1.20, 0).lineTo(1.20, boardLen)
     .lineTo(-1.20, boardLen).closePath();
@@ -161,10 +161,11 @@ export function createSkeeRollBlitz(ctx) {
     shield.rotation.y = Math.PI / 2;
     scene.add(shield);
   }
-  const POCKETS = targetPockets.map(rg => {
-    const y = boardYAt(rg.z) + 0.03;
+  const rimRadius = .022;
+  for (const rg of targetPockets) {
+    const y = boardYAt(rg.z);
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(rg.mouth, 0.033, 10, 32),
+      new THREE.TorusGeometry(rg.mouth, rimRadius, 10, 32),
       trimMat
     );
     ring.position.set(rg.x, y, rg.z);
@@ -172,7 +173,7 @@ export function createSkeeRollBlitz(ctx) {
     scene.add(ring);
 
     const cup = new THREE.Group();
-    cup.position.set(rg.x, y - .03, rg.z);
+    cup.position.set(rg.x, y, rg.z);
     cup.rotation.x = -Math.PI / 2 + boardSlope;
     const throat = new THREE.Mesh(new THREE.CylinderGeometry(rg.mouth, rg.mouth * .77, .36, 28, 1, true), holeMat);
     throat.rotation.x = Math.PI / 2;
@@ -189,11 +190,10 @@ export function createSkeeRollBlitz(ctx) {
     lbl.rotation.x = -Math.PI / 2 + boardSlope + 0.35;
     scene.add(lbl);
 
-    return { ...rg, y };
-  });
+  }
 
   // Ball & Aim guide
-  const BALL_R = 0.16;
+  const BALL_R = 0.132;
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(BALL_R, 18, 14),
     new THREE.MeshStandardMaterial({ color: 0xa36d43, roughness: 0.42, metalness: 0.08 })
@@ -238,7 +238,7 @@ export function createSkeeRollBlitz(ctx) {
     <div class="skee-adjust">
       <label>Target <input type="range" min="-95" max="95" value="0" data-skee-target></label>
       <label>Release <input type="range" min="-82" max="82" value="0" data-skee-release></label>
-      <label>Power <input type="range" min="35" max="100" value="78" data-skee-power></label>
+      <label>Power <input type="range" min="0" max="100" value="78" data-skee-power></label>
       <button type="button" data-skee-roll>Roll</button>
     </div>
     <div class="skee-status"><span data-skee-hint></span><span data-skee-score role="status"></span></div>
@@ -257,13 +257,14 @@ export function createSkeeRollBlitz(ctx) {
   const pointerAim = new THREE.Vector2();
   const pointerWorld = new THREE.Vector3();
   const rollAxis = new THREE.Vector3();
-  let aimX = 0, targetX = 0, aimYaw = 0, power = 0.78, charging = false, chargeDir = 1;
-  let returnedAt = -Infinity, lastRelease = null, lastPocket = null;
-  let state = 'aim'; // 'aim' | 'roll' | 'ramp' | 'air' | 'over'
+  const defaultPower = .38;
+  let aimX = 0, targetX = 0, aimYaw = 0, power = defaultPower, charging = false, chargeDir = 1;
+  let returnedAt = -Infinity, lastRelease = null, lastPocket = null, lastResult = null;
+  let state = 'aim';
   let throwArmed = false;
   let bx = 0, by = BALL_R, bz = 3.85, vx = 0, vy = 0, vz = 0;
   let score = 0, round = 1, ballsLeft = 9, shotsFired = 0, paused = false, elapsed = 0, lastHit = '';
-  let shotTimer = 0;
+  let shotTimer = 0, physicsTime = 0;
   let capturedPocket = null, captureTime = 0;
   let camPos = camRestPos.clone(), camLook = camRestLook.clone();
   let roller = null, disposed = false, chargePose = 0;
@@ -349,14 +350,14 @@ export function createSkeeRollBlitz(ctx) {
     aimX = 0;
     targetX = 0;
     aimYaw = 0;
-    power = 0.78;
+    power = defaultPower;
     chargeDir = 1;
     lastHit = '';
     paused = false;
     elapsed = 0;
     returnedAt = -Infinity;
     returnBall.visible = false;
-    lastRelease = lastPocket = null;
+    lastRelease = lastPocket = lastResult = null;
     resetBall();
     ctx.hud({ score, lives: ballsLeft, level: 'ROUND 1 · 9 BALLS' });
   }
@@ -370,7 +371,9 @@ export function createSkeeRollBlitz(ctx) {
     bx = aimX; by = BALL_R; bz = 3.85;
     shotsFired++;
     lastHit = '';
-    const speed = 5.5 + clamp(pwrOverride, 0.35, 1.0) * 3.5;
+    lastPocket = lastResult = null;
+    physicsTime = 0;
+    const speed = 1.65 + clamp(pwrOverride, 0, 1) * 7.48;
     vx = Math.sin(aimYaw) * speed;
     vz = -Math.cos(aimYaw) * speed;
     vy = 0;
@@ -379,15 +382,18 @@ export function createSkeeRollBlitz(ctx) {
     renderBar();
   }
 
-  function awardPocket(pts, col, label) {
+  function settleShot(pocket, reason) {
     returnedAt = elapsed;
-    lastPocket = { points: pts, x: bx, z: bz };
-    const gained = pts * round;
+    const gained = (pocket?.pts ?? 0) * round;
+    lastResult = { reason, gained };
+    if (pocket) lastPocket = { points: pocket.pts, x: pocket.x, z: pocket.z };
     score += gained;
-    lastHit = round > 1 ? `+${gained} (${round}x!)` : label;
-    if (pts >= 1000) ctx.achieve(`${id}:bullseye`);
-    fx.burst(ball.position, col, 18);
-    Audio.sfx(pts >= 400 ? 'cheer' : 'hit');
+    lastHit = pocket ? `+${gained} PTS` : `${reason} · 0 PTS`;
+    if (pocket) {
+      if (pocket.pts >= 1000) ctx.achieve(`${id}:bullseye`);
+      fx.burst(ball.position, pocket.col, 18);
+      Audio.sfx(pocket.pts >= 400 ? 'cheer' : 'hit');
+    }
     ballsLeft--;
     if (ballsLeft <= 0) {
       if (round < 3 && score >= round * 1800) {
@@ -406,6 +412,114 @@ export function createSkeeRollBlitz(ctx) {
     resetBall();
   }
 
+  const physicsStep = 1 / 240;
+  const gravity = 9.81;
+  const boardCos = Math.cos(boardSlope), boardSin = Math.sin(boardSlope);
+
+  function stepShot(dt) {
+    if (state === 'roll' || state === 'ramp') {
+      const rampProgress = clamp((-2.4 - bz) / .75, 0, 1);
+      const slope = 2 * .46 / .75 * rampProgress;
+      const speed = Math.hypot(vx, vz);
+      const deceleration = .42 + gravity * slope / (1 + slope * slope);
+      const drag = Math.max(0, 1 - deceleration * dt / Math.max(speed, .001));
+      vx *= drag;
+      vz *= drag;
+      bx += vx * dt;
+      bz += vz * dt;
+      const t = clamp((-2.4 - bz) / .75, 0, 1);
+      by = BALL_R + t * t * .46;
+      rollAxis.set(vz, 0, -vx).normalize();
+      ball.rotateOnWorldAxis(rollAxis, speed * dt / BALL_R);
+      if (speed < .15) {
+        settleShot(null, t > 0 ? 'Roll fell short on the ramp' : 'Roll fell short');
+        return;
+      }
+      if (t === 1) {
+        state = 'air';
+        lastRelease.lipX = bx;
+        vz /= Math.hypot(1, slope);
+        vy = -vz * slope;
+      } else if (t > 0) {
+        state = 'ramp';
+      }
+    } else {
+      vy -= gravity * dt;
+      bx += vx * dt;
+      by += vy * dt;
+      bz += vz * dt;
+      ball.rotation.x += vz * dt / BALL_R;
+      if (bz < boardZ1 + BALL_R) {
+        bz = boardZ1 + BALL_R;
+        if (vz < 0) vz *= -.42;
+      }
+      if (bz > boardZ0 && vz > 0) {
+        settleShot(null, 'Missed the pockets');
+        return;
+      }
+
+      if (bz <= boardZ0) {
+        const height = (by - boardY0) * boardCos + (bz - boardZ0) * boardSin;
+        const normalVelocity = vy * boardCos + vz * boardSin;
+        const alongBoard = (by - boardY0) * boardSin - (bz - boardZ0) * boardCos;
+        let rimContact = false, openMouth = false;
+        if (height < BALL_R + rimRadius) {
+          for (const pocket of targetPockets) {
+            const dx = bx - pocket.x;
+            const ds = alongBoard - (boardZ0 - pocket.z) / boardCos;
+            const radial = Math.hypot(dx, ds);
+            if (radial > pocket.mouth + BALL_R + rimRadius) continue;
+            const ringOffset = radial - pocket.mouth;
+            const rimDistance = Math.hypot(ringOffset, height);
+            if (radial > .0001 && rimDistance > .0001 && rimDistance < BALL_R + rimRadius) {
+              const nx = dx / radial * ringOffset / rimDistance;
+              const ns = ds / radial * ringOffset / rimDistance;
+              const nh = height / rimDistance;
+              const ny = ns * boardSin + nh * boardCos;
+              const nz = -ns * boardCos + nh * boardSin;
+              const penetration = BALL_R + rimRadius - rimDistance;
+              bx += nx * penetration;
+              by += ny * penetration;
+              bz += nz * penetration;
+              const intoRim = vx * nx + vy * ny + vz * nz;
+              if (intoRim < 0) {
+                vx -= 1.32 * intoRim * nx;
+                vy -= 1.32 * intoRim * ny;
+                vz -= 1.32 * intoRim * nz;
+              }
+              rimContact = true;
+              break;
+            }
+            if (radial > pocket.mouth - BALL_R || normalVelocity >= 0) continue;
+            openMouth = true;
+            if (height <= 0) {
+              state = 'capture';
+              capturedPocket = pocket;
+              captureTime = 0;
+              return;
+            }
+            break;
+          }
+        }
+        if (!rimContact && !openMouth && height < BALL_R && normalVelocity < 0) {
+          const penetration = BALL_R - height;
+          by += penetration * boardCos;
+          bz += penetration * boardSin;
+          const rebound = -normalVelocity * (normalVelocity < -1.1 ? 1.36 : 1);
+          vy += rebound * boardCos;
+          vz += rebound * boardSin;
+          vx *= Math.exp(-1.35 * dt);
+        }
+      }
+    }
+    const sideLimit = 1.2 - BALL_R;
+    if (Math.abs(bx) > sideLimit) {
+      const side = Math.sign(bx);
+      bx = side * sideLimit;
+      if (vx * side > 0) vx *= -.55;
+    }
+  }
+
   function update(dt) {
     if (paused || state === 'over') return;
     dt = Math.min(dt, 0.04);
@@ -421,7 +535,7 @@ export function createSkeeRollBlitz(ctx) {
       const a = Input.axis();
       if (Input.down('run')) aimX = clamp(aimX + a.x * dt * 1.4, -.82, .82);
       else targetX = clamp(targetX + a.x * dt * 1.56, -.95, .95);
-      if (Input.pointer.moved) {
+      if (Input.pointer.moved && document.elementFromPoint(Input.pointer.x, Input.pointer.y)?.id === 'gl') {
         aimRay.setFromCamera(pointerAim.set(Input.pointer.ndcX, Input.pointer.ndcY), camera);
         if (aimRay.ray.intersectPlane(aimPlane, pointerWorld) && Math.abs(pointerWorld.x) <= 1.32 &&
             pointerWorld.y >= .12 && pointerWorld.y <= 2.52) {
@@ -429,7 +543,7 @@ export function createSkeeRollBlitz(ctx) {
         }
       }
       setAimDirection();
-      if (Math.abs(a.y) > 0.1) power = clamp(power + a.y * dt * 0.65, 0.35, 1.0);
+      if (Math.abs(a.y) > 0.1) power = clamp(power + a.y * dt * 0.65, 0, 1);
 
       // Hold-and-release charging OR quick tap to roll
       const fireDown = Input.down('fire') || Input.pointer.down;
@@ -438,7 +552,7 @@ export function createSkeeRollBlitz(ctx) {
       if (charging && fireDown) {
         power += chargeDir * dt * 0.95;
         if (power >= 1.0) { power = 1.0; chargeDir = -1; }
-        if (power <= 0.38) { power = 0.38; chargeDir = 1; }
+        if (power <= 0) { power = 0; chargeDir = 1; }
         renderBar();
       } else if (throwArmed && charging && !fireDown) {
         throwArmed = false;
@@ -458,89 +572,20 @@ export function createSkeeRollBlitz(ctx) {
     } else if (state === 'capture') {
       const pocket = capturedPocket;
       captureTime += dt;
-      const settle = 1 - Math.exp(-dt * 20);
-      bx = THREE.MathUtils.lerp(bx, pocket.x, settle);
-      bz = THREE.MathUtils.lerp(bz, pocket.z, settle);
       by -= dt * (1.4 + captureTime * 3);
       if (captureTime >= .24) {
-        awardPocket(pocket.pts, pocket.col, `+${pocket.pts} PTS!`);
+        settleShot(pocket, 'Pocket entry');
         return;
       }
     } else {
       aimGuide.visible = aimMarker.visible = false;
       shotTimer += dt;
-      if (shotTimer > 5) { awardPocket(100, 0xb08a53, '+100 GUTTER'); return; }
-
-      if (state === 'roll') {
-        bx += vx * dt;
-        bz += vz * dt;
-        vx *= Math.exp(-0.25 * dt);
-        vz *= Math.exp(-0.25 * dt);
-        rollAxis.set(vz, 0, -vx).normalize();
-        ball.rotateOnWorldAxis(rollAxis, Math.hypot(vx, vz) * dt / BALL_R);
-        if (bx < -1.04) { bx = -1.04; vx = Math.abs(vx) * 0.78; Audio.sfx('hit'); }
-        if (bx > 1.04) { bx = 1.04; vx = -Math.abs(vx) * 0.78; Audio.sfx('hit'); }
-        if (bz <= -2.4) state = 'ramp';
-      } else if (state === 'ramp') {
-        bx += vx * dt;
-        bz += vz * dt;
-        vz += 1.3 * dt;
-        const t = clamp((-2.4 - bz) / 0.75, 0, 1);
-        by = BALL_R + t * t * 0.46;
-        rollAxis.set(vz, 0, -vx).normalize();
-        ball.rotateOnWorldAxis(rollAxis, Math.hypot(vx, vz) * dt / BALL_R);
-        if (bx < -1.04) { bx = -1.04; vx = Math.abs(vx) * 0.75; }
-        if (bx > 1.04) { bx = 1.04; vx = -Math.abs(vx) * 0.75; }
-        if (bz <= -3.15) {
-          state = 'air';
-          const spd = Math.abs(vz);
-          vy = spd * 0.52;
-          vz *= 0.62;
-          vx *= 0.7;
-        }
-      } else if (state === 'air') {
-        vy -= 11.8 * dt;
-        bx += vx * dt;
-        by += vy * dt;
-        bz += vz * dt;
-        ball.rotation.x -= Math.abs(vz) * dt / BALL_R;
-
-        if (bx < -1.04) { bx = -1.04; vx = Math.abs(vx) * 0.72; }
-        if (bx > 1.04) { bx = 1.04; vx = -Math.abs(vx) * 0.72; }
-        if (bz < -5.28) { bz = -5.28; vz = Math.abs(vz) * 0.45; }
-
-        // Check scoring pockets first when descending near the board
-        let scored = false;
-        for (const rg of POCKETS) {
-          if (Math.hypot(bx - rg.x, bz - rg.z) < rg.r + 0.06 && by <= rg.y + BALL_R + 0.14 && vy < 2.2) {
-            state = 'capture';
-            capturedPocket = rg;
-            captureTime = 0;
-            scored = true;
-            break;
-          }
-        }
-        if (scored) return;
-
-        // Collide & roll on inclined target board
-        const floorY = bz <= boardZ0 ? boardYAt(bz) + BALL_R : BALL_R;
-        if (by <= floorY) {
-          by = floorY;
-          if (vy < -1.2) {
-            vy = -vy * 0.35;
-          } else {
-            vy = 0;
-            // Slide back down inclined board toward lower pockets if ball didn't reach a hole
-            vz += 4.2 * dt;
-          }
-          vx *= (1 - 1.5 * dt);
-        }
-
-        // Gutter fallback if ball rolls off the bottom of the target board
-        if (bz > -2.85 && vy <= 0.2) {
-          awardPocket(100, 0x39ff9a, '+100 GUTTER');
-          return;
-        }
+      if (shotTimer > 7) { settleShot(null, 'Ball returned'); return; }
+      physicsTime += dt;
+      while (physicsTime >= physicsStep) {
+        physicsTime -= physicsStep;
+        stepShot(physicsStep);
+        if (state === 'aim' || state === 'capture' || state === 'over') break;
       }
     }
 
@@ -570,7 +615,7 @@ export function createSkeeRollBlitz(ctx) {
     restart() { reset(); },
     dispose() { disposed = true; removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() { return { id, score, lives: ballsLeft, level: round, state, shotsFired, shotTimer, bullets: 0, player: [bx, by, bz],
-      cameraAspect: camera.aspect, elapsed, aim: { targetX, releaseX: aimX, yaw: aimYaw, power }, lastRelease, lastPocket }; },
-    qaRoll(pwr = 0.78) { launchBall(pwr); },
+      cameraAspect: camera.aspect, elapsed, aim: { targetX, releaseX: aimX, yaw: aimYaw, power }, lastRelease, lastPocket, lastResult }; },
+    qaRoll(pwr = defaultPower) { launchBall(pwr); },
   };
 }

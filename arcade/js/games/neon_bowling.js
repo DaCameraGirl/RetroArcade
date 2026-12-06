@@ -7,6 +7,10 @@ import { pbr, canvasTexture, disposeTree, loadModel } from '../core/assets.js';
 import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
+const BALL_RADIUS = .21;
+const PIN_RADIUS = .12;
+const PIN_MASS = .24;
+const PHYSICS_STEP = 1 / 180;
 
 const BALL_WEIGHTS = [
   { lb: 8, color: 0x28536a, speedMul: 1.12, mass: 0.72, hookMul: 1.25 },
@@ -17,9 +21,9 @@ const BALL_WEIGHTS = [
 ];
 
 const AI_OPPONENTS = {
-  easy: { name: 'Rookie Riley', skill: 0.45, strikeChance: 0.14, spareChance: 0.38 },
-  medium: { name: 'Pro Vance', skill: 0.72, strikeChance: 0.34, spareChance: 0.65 },
-  hard: { name: 'Champ Sterling', skill: 0.92, strikeChance: 0.58, spareChance: 0.84 },
+  easy: { name: 'Rookie Riley', skill: 0.45 },
+  medium: { name: 'Pro Vance', skill: 0.72 },
+  hard: { name: 'Champ Sterling', skill: 0.92 },
 };
 
 function makeLaneTexture() {
@@ -250,6 +254,7 @@ export function createNeonBowling(ctx) {
   scene.add(ball);
 
   const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffe448 }));
+  aimArrow.rotation.order = 'YXZ';
   aimArrow.rotation.x = -Math.PI / 2;
   scene.add(aimArrow);
 
@@ -285,6 +290,8 @@ export function createNeonBowling(ctx) {
   let charging = false, power = 0.78, powerDir = 1;
   let rolling = false, rollTimer = 0, pinsetterTimer = 0;
   let needsNeutral = false, aiDelay = 0, pinSettle = 0, inPit = false;
+  let gutter = false, releaseSpin = 0, physicsTime = 0;
+  let lastDelivery = null;
   let playerDeliveries = 0, opponentDeliveries = 0;
   let bx = 0, bz = 5.6, vx = 0, vz = 0;
   let pins = [];
@@ -394,7 +401,7 @@ export function createNeonBowling(ctx) {
           const m = pinVisual();
           m.position.set(px, 0.25, pz);
           scene.add(m);
-          pins.push({ mesh: m, x: px, z: pz, vx: 0, vz: 0, tilt: 0, down: false, scored: false });
+          pins.push({ mesh: m, x: px, z: pz, vx: 0, vz: 0, tilt: 0, fallX: 0, fallZ: 0, down: false, scored: false });
         }
       }
       standingBeforeRoll = 10;
@@ -458,7 +465,7 @@ export function createNeonBowling(ctx) {
       : rolling ? `${p.name} · BALL IN PLAY`
       : pinsetterTimer > 0 ? 'BALL RETURN'
       : p.isAI ? `${p.name} · OPPONENT TURN`
-      : `${p.name} · HOLD AND RELEASE TO BOWL`;
+      : `${p.name} · HOLD AND RELEASE OR SELECT BOWL`;
     const modesHtml = [
       ['solo', 'SOLO'],
       ['vs-ai', 'VS AI'],
@@ -496,8 +503,13 @@ export function createNeonBowling(ctx) {
           <button data-act="s-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">◀</button>
           <span style="color:#3ff6ff;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
           <button data-act="s+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">▶</button>
-          <span style="margin-left:6px;color:#ff4fd8">Pwr ${Math.round(power * 100)}%</span>
         </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px">
+        <label>Release <input type="range" data-bowl="release" min="-92" max="92" value="${Math.round(aimX * 100)}"></label>
+        <label>Angle <input type="range" data-bowl="angle" min="-14" max="14" value="${Math.round(aimAngle * 100)}"></label>
+        <label>Power <input type="range" data-bowl="power" min="0" max="100" value="${Math.round(power * 100)}"></label>
+        <button type="button" data-bowl-release ${rolling || over || pinsetterTimer > 0 || p.isAI ? 'disabled' : ''}>Bowl</button>
       </div>
       <div data-bowling-turn style="color:#b8ddf4;font-size:11px;font-weight:700;letter-spacing:.04em">${laneStatus}</div>
       ${mode === 'practice' ? `<div style="font-size:11px;color:#94a3b8">PRACTICE MODE · Frame reset after 2 rolls · Turn: ${p.name}</div>` : rowsHtml}
@@ -506,6 +518,10 @@ export function createNeonBowling(ctx) {
   }
 
   overlay.addEventListener('click', e => {
+    if (e.target.closest('[data-bowl-release]')) {
+      if (!players[activePlayer]?.isAI) launchBall();
+      return;
+    }
     const m = e.target.closest('[data-mode]')?.dataset.mode;
     if (m) {
       mode = m;
@@ -523,10 +539,22 @@ export function createNeonBowling(ctx) {
     renderOverlay();
   });
 
+  overlay.addEventListener('input', e => {
+    if (rolling || paused || over || players[activePlayer]?.isAI) return;
+    const { bowl } = e.target.dataset;
+    const value = Number(e.target.value) / 100;
+    if (bowl === 'release') aimX = value;
+    if (bowl === 'angle') aimAngle = value;
+    if (bowl === 'power') power = value;
+  });
+
   function reset() {
     aimX = 0;
     aimAngle = 0;
     power = 0.82;
+    powerDir = 1;
+    spin = 0;
+    lastDelivery = null;
     over = false;
     paused = false;
     elapsed = 0;
@@ -554,6 +582,8 @@ export function createNeonBowling(ctx) {
     rollTimer = 0;
     pinSettle = 0;
     inPit = false;
+    gutter = false;
+    physicsTime = 0;
     ball.visible = true;
     shotsFired++;
     const bw = BALL_WEIGHTS[weightIdx];
@@ -568,16 +598,19 @@ export function createNeonBowling(ctx) {
     const sp = customSpin ?? spin;
     bx = ax;
     bz = 5.6;
-    const speed = (7.4 + pwr * 3.6) * bw.speedMul;
-    vx = Math.sin(ang) * speed + ax * 0.12;
+    const speed = (2.1 + pwr * 9.9) * bw.speedMul;
+    vx = Math.sin(ang) * speed;
     vz = -Math.cos(ang) * speed;
-    spin = sp;
+    releaseSpin = sp;
+    lastDelivery = { release: ax, angle: ang, power: pwr, spin: sp, standing: standingBeforeRoll };
     Audio.sfx('jump');
     renderOverlay();
   }
 
   function finishRoll() {
     const knockedNow = pins.filter(p => p.down && !p.scored).length;
+    if (lastDelivery && rolling) Object.assign(lastDelivery, { gutter, knocked: knockedNow,
+      remaining: pins.flatMap((pin, index) => pin.down ? [] : [index]) });
     const pl = players[activePlayer];
 
     if (mode === 'practice') {
@@ -697,6 +730,87 @@ export function createNeonBowling(ctx) {
     });
   }
 
+  function strikePin(pin, ix, iz) {
+    pin.vx += ix / PIN_MASS;
+    pin.vz += iz / PIN_MASS;
+    if (pin.down || Math.hypot(pin.vx, pin.vz) < 1.15) return;
+    pin.down = true;
+    const heading = Math.atan2(pin.vx, pin.vz);
+    pin.fallX = Math.cos(heading);
+    pin.fallZ = -Math.sin(heading);
+    fx.burst(pin.mesh.position, 0xffe448, 5);
+    Audio.sfx('hit');
+  }
+
+  function stepLane(dt, weight) {
+    if (!inPit) {
+      const skid = THREE.MathUtils.smoothstep(5.6 - bz, 3.4, 9.5);
+      if (!gutter) vx += releaseSpin * weight.hookMul * skid * .53 * dt;
+      const speed = Math.hypot(vx, vz);
+      const drag = Math.max(0, 1 - (.27 + skid * .12) * dt / Math.max(speed, .001));
+      vx *= drag;
+      vz *= drag;
+      bx += vx * dt;
+      bz += vz * dt;
+      ball.rotation.x += vz * dt / BALL_RADIUS;
+      ball.rotation.z -= vx * dt / BALL_RADIUS;
+      if (!gutter && Math.abs(bx) > 1.12) {
+        gutter = true;
+        bx = Math.sign(bx) * 1.24;
+        vx = 0;
+      }
+      if (!gutter) {
+        for (const pin of pins) {
+          if (pin.scored) continue;
+          const dx = pin.x - bx, dz = pin.z - bz;
+          const distance = Math.hypot(dx, dz);
+          if (distance >= BALL_RADIUS + PIN_RADIUS || distance < .0001) continue;
+          const nx = dx / distance, nz = dz / distance;
+          const closing = (vx - pin.vx) * nx + (vz - pin.vz) * nz;
+          if (closing <= 0) continue;
+          const impulse = 1.42 * closing / (1 / weight.mass + 1 / PIN_MASS);
+          vx -= impulse * nx / weight.mass;
+          vz -= impulse * nz / weight.mass;
+          strikePin(pin, impulse * nx, impulse * nz);
+        }
+      }
+    }
+
+    for (const pin of pins) {
+      if (pin.scored) continue;
+      pin.x += pin.vx * dt;
+      pin.z += pin.vz * dt;
+      const drag = Math.exp(-(pin.down ? 3.4 : 7.3) * dt);
+      pin.vx *= drag;
+      pin.vz *= drag;
+      if (!pin.down) continue;
+      pin.tilt = Math.min(Math.PI / 2, pin.tilt + dt * 6.8);
+    }
+
+    for (let i = 0; i < pins.length; i++) {
+      const a = pins[i];
+      if (a.scored) continue;
+      for (let j = i + 1; j < pins.length; j++) {
+        const b = pins[j];
+        if (b.scored) continue;
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance >= 2 * PIN_RADIUS || distance < .0001) continue;
+        const nx = dx / distance, nz = dz / distance;
+        const overlap = (2 * PIN_RADIUS - distance) * .5;
+        a.x -= nx * overlap;
+        a.z -= nz * overlap;
+        b.x += nx * overlap;
+        b.z += nz * overlap;
+        const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+        if (closing <= 0) continue;
+        const impulse = 1.34 * PIN_MASS * closing / 2;
+        strikePin(a, -impulse * nx, -impulse * nz);
+        strikePin(b, impulse * nx, impulse * nz);
+      }
+    }
+  }
+
   function update(dt) {
     if (paused || over) return;
     dt = Math.min(dt, 0.04);
@@ -723,7 +837,10 @@ export function createNeonBowling(ctx) {
         const prof = AI_OPPONENTS[mode === 'tournament' ? roundDiffs[tourneyRound] : aiDiff];
         const aimSpread = (1 - prof.skill) * 0.48;
         const aiX = (Math.random() - 0.5) * aimSpread;
-        const aiAng = -aiX * 0.06 + (Math.random() - 0.5) * aimSpread * 0.15;
+        const standing = pins.filter(pin => !pin.down);
+        const target = standing[Math.floor((standing.length - 1) / 2)];
+        const aiAng = Math.atan2((target?.x ?? 0) - aiX, 5.6 - (target?.z ?? -5))
+          + (Math.random() - 0.5) * aimSpread * 0.28;
         launchBall(aiX, aiAng, 0.78 + Math.random() * 0.18, (Math.random() - 0.5) * 2);
       }
       fx.update(dt, camera);
@@ -733,8 +850,10 @@ export function createNeonBowling(ctx) {
     if (!rolling) {
       const a = Input.axis();
       aimX = clamp(aimX + a.x * dt * 1.8, -0.92, 0.92);
-      if (Input.pointer.moved) aimX = clamp(Input.pointer.ndcX * 0.95, -0.92, 0.92);
-      aimAngle = clamp(aimX * -0.06, -0.14, 0.14);
+      if (Input.pointer.moved && document.elementFromPoint(
+        Input.pointer.x, Input.pointer.y
+      )?.id === 'gl') aimX = clamp(Input.pointer.ndcX * 0.95, -0.92, 0.92);
+      aimAngle = clamp(aimAngle + a.y * dt * .18, -.14, .14);
       bx = aimX;
 
       const fireDown = Input.down('fire') || Input.pointer.down;
@@ -743,16 +862,19 @@ export function createNeonBowling(ctx) {
         if (!fireDown) needsNeutral = false;
       } else if (freshPress && !charging) charging = true;
       if (charging && fireDown) {
-        power = clamp(power + powerDir * dt * 0.85, 0.42, 1.0);
+        power = clamp(power + powerDir * dt * 0.85, 0, 1.0);
         if (power >= 1.0) powerDir = -1;
-        if (power <= 0.42) powerDir = 1;
+        if (power <= 0) powerDir = 1;
       } else if (charging && !fireDown) {
         launchBall();
       }
       ball.visible = true;
       aimArrow.visible = true;
       aimArrow.position.set(bx, 0.22, 4.85);
-      aimArrow.rotation.y = aimAngle;
+      aimArrow.rotation.y = -aimAngle;
+      if (a.x || Input.pointer.moved) overlay.querySelector('[data-bowl="release"]').value = Math.round(aimX * 100);
+      if (a.y) overlay.querySelector('[data-bowl="angle"]').value = Math.round(aimAngle * 100);
+      if (charging) overlay.querySelector('[data-bowl="power"]').value = Math.round(power * 100);
       spinArc.visible = true;
       spinArc.position.set(bx, 0.03, 5.6);
       camera.position.lerp(baseCamPos, dt * 5);
@@ -763,72 +885,22 @@ export function createNeonBowling(ctx) {
       rollTimer += dt;
 
       const bw = BALL_WEIGHTS[weightIdx];
-      if (!inPit) {
-        // Hook curve from spin
-        vx += spin * 0.42 * bw.hookMul * dt;
-        bx += vx * dt;
-        bz += vz * dt;
-        ball.rotation.x -= dt * Math.abs(vz) * 1.6;
-        ball.rotation.z -= spin * dt * 2.2;
+      physicsTime += dt;
+      while (physicsTime >= PHYSICS_STEP) {
+        stepLane(PHYSICS_STEP, bw);
+        physicsTime -= PHYSICS_STEP;
       }
-
-      // Gutter check
-      if (Math.abs(bx) > 1.12) {
-        bx = Math.sign(bx) * 1.24;
-        vx = 0;
-        spin = 0;
-      }
-
-      // Ball-to-pin collisions
       for (const p of pins) {
-        if (p.down || inPit) continue;
-        const dx = p.x - bx;
-        const dz = p.z - bz;
-        const dist = Math.hypot(dx, dz);
-        if (dist < 0.31) {
-          p.down = true;
-          const nx = dx / (dist || 0.01);
-          const nz = dz / (dist || 0.01);
-          const impulse = (6.5 + Math.abs(vz) * 0.35) * bw.mass;
-          p.vx = nx * impulse + (Math.random() - 0.5) * 1.2;
-          p.vz = nz * impulse;
-          vx *= (1 - 0.14 / bw.mass);
-          fx.burst(p.mesh.position, 0xffe448, 8);
-          Audio.sfx('hit');
-        }
-      }
-
-      // Pin-to-pin chain reaction physics
-      for (let i = 0; i < pins.length; i++) {
-        const p = pins[i];
-        if (!p.down || p.scored) continue;
-        p.x += p.vx * dt;
-        p.z += p.vz * dt;
-        p.vx *= 0.94;
-        p.vz *= 0.94;
-        p.tilt = Math.min(Math.PI / 2, p.tilt + dt * 9.5);
+        if (p.scored) continue;
         p.mesh.position.set(p.x, 0.25 - (p.tilt / (Math.PI / 2)) * 0.15, p.z);
-        p.mesh.rotation.x = p.tilt;
-        p.mesh.rotation.z = p.vx * 0.12;
-        for (let j = 0; j < pins.length; j++) {
-          if (i === j) continue;
-          const o = pins[j];
-          if (o.down) continue;
-          if (Math.hypot(p.x - o.x, p.z - o.z) < 0.28) {
-            o.down = true;
-            o.vx = p.vx * 0.85 + (o.x - p.x) * 4.5;
-            o.vz = p.vz * 0.85 + (o.z - p.z) * 4.5;
-            fx.burst(o.mesh.position, 0x3ff6ff, 5);
-            Audio.sfx('hit');
-          }
-        }
+        p.mesh.rotation.set(p.fallX * p.tilt, 0, p.fallZ * p.tilt);
       }
 
       // Dynamic follow camera
       camera.position.lerp(new THREE.Vector3(bx * 0.35, 1.9, clamp(bz + 3.2, -1.2, 8.2)), dt * 4.5);
       camera.lookAt(0, 0.25, -5.2);
 
-      if (!inPit && (bz < -6.4 || rollTimer > 2.6)) {
+      if (!inPit && (bz < -6.4 || rollTimer > 5.2 || (rollTimer > .5 && Math.hypot(vx, vz) < .32))) {
         inPit = true;
         ball.visible = false;
         renderOverlay();
@@ -836,11 +908,11 @@ export function createNeonBowling(ctx) {
       if (inPit) {
         pinSettle += dt;
         const movingPins = pins.some(p => p.down && !p.scored && Math.hypot(p.vx, p.vz) > .28);
-        if ((pinSettle >= .24 && !movingPins) || pinSettle >= .65) finishRoll();
+        if ((pinSettle >= .3 && !movingPins) || pinSettle >= 1.25) finishRoll();
       }
     }
 
-    ball.position.set(bx, 0.21, bz);
+    ball.position.set(bx, gutter && rolling ? .08 : BALL_RADIUS, bz);
     if (bowler?.hand && bowler.root.visible && pinsetterTimer <= 0) {
       bowler.hand.getWorldPosition(heldBall);
       heldBall.y = Math.max(.21, heldBall.y - .12);
@@ -886,6 +958,7 @@ export function createNeonBowling(ctx) {
         rollInFrame,
         pinsetterTimer,
         rolls: players[0]?.rolls.slice() || [],
+        lastDelivery,
         cameraAspect: camera.aspect,
         bullets: 0,
         player: [bx, 0.21, bz],

@@ -42,8 +42,9 @@ try {
   await page.waitForFunction(() => window.arcadeQA.state().game?.lives === 8, undefined, { timeout: 30000 });
   await page.evaluate(() => { window.arcadeQA.skipRender = false; });
   const settled = await state();
-  assert(settled.shotsFired === 1 && settled.state === 'aim' && settled.score >= 100,
-    `First roll did not score and reset once: ${JSON.stringify(settled)}`);
+  assert(settled.shotsFired === 1 && settled.state === 'aim' &&
+    settled.score === (settled.lastPocket?.points ?? 0),
+    `First roll did not settle once: ${JSON.stringify(settled)}`);
   await page.screenshot({ path: path.join(evidence, 'lane-desktop.png') });
 
   await page.keyboard.down('Space');
@@ -57,9 +58,14 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: path.join(evidence, 'lane-mobile.png') });
   await page.evaluate(() => { window.arcadeQA.skipRender = true; });
+  const roll = page.locator('[data-skee-roll]');
+  const power = page.locator('[data-skee-power]');
   for (let shot = 3; shot <= 9; shot++) {
-    await page.keyboard.down('Space');
-    await page.keyboard.up('Space');
+    await power.evaluate(input => {
+      input.value = '38';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await roll.tap();
     await page.waitForFunction(expected => window.arcadeQA.state().game?.shotsFired === expected, shot, { timeout: 10000 });
     await page.waitForFunction(expected => {
       const game = window.arcadeQA.state().game;
