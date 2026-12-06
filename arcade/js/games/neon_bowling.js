@@ -276,7 +276,7 @@ export function createNeonBowling(ctx) {
   }
   layoutBowlingOverlay();
 
-  let mode = 'vs-ai'; // 'solo' | 'vs-ai' | '2p' | 'tournament' | 'practice'
+  let mode = 'solo'; // 'solo' | 'vs-ai' | '2p' | 'tournament' | 'practice'
   let aiDiff = 'medium';
   let tourneyRound = 0; // 0: QF, 1: SF, 2: Final
   let weightIdx = 2; // 12 lb default
@@ -284,7 +284,8 @@ export function createNeonBowling(ctx) {
   let aimX = 0, aimAngle = 0;
   let charging = false, power = 0.78, powerDir = 1;
   let rolling = false, rollTimer = 0, pinsetterTimer = 0;
-  let throwArmed = false;
+  let needsNeutral = false, aiDelay = 0, pinSettle = 0, inPit = false;
+  let playerDeliveries = 0, opponentDeliveries = 0;
   let bx = 0, bz = 5.6, vx = 0, vz = 0;
   let pins = [];
   let players = [];
@@ -354,7 +355,7 @@ export function createNeonBowling(ctx) {
   }
 
   function setBallColor() {
-    const color = BALL_WEIGHTS[weightIdx].color;
+    const color = players[activePlayer]?.isAI ? 0x266b86 : BALL_WEIGHTS[weightIdx].color;
     ballMat.color.setHex(color);
     ball.traverse(obj => {
       if (obj.isMesh && obj.material?.name === 'Burgundy resin') obj.material.color.setHex(color);
@@ -417,7 +418,9 @@ export function createNeonBowling(ctx) {
     vx = vz = 0;
     charging = false;
     // A new delivery always needs a press that begins after the lane is ready.
-    throwArmed = false;
+    needsNeutral = true;
+    aiDelay = 0;
+    ball.visible = false;
     setBallColor();
   }
 
@@ -451,6 +454,11 @@ export function createNeonBowling(ctx) {
   function renderOverlay() {
     const p = players[activePlayer];
     const bw = BALL_WEIGHTS[weightIdx];
+    const laneStatus = inPit && rolling ? 'PINS SETTLING'
+      : rolling ? `${p.name} · BALL IN PLAY`
+      : pinsetterTimer > 0 ? 'BALL RETURN'
+      : p.isAI ? `${p.name} · OPPONENT TURN`
+      : `${p.name} · HOLD AND RELEASE TO BOWL`;
     const modesHtml = [
       ['solo', 'SOLO'],
       ['vs-ai', 'VS AI'],
@@ -491,6 +499,7 @@ export function createNeonBowling(ctx) {
           <span style="margin-left:6px;color:#ff4fd8">Pwr ${Math.round(power * 100)}%</span>
         </div>
       </div>
+      <div data-bowling-turn style="color:#b8ddf4;font-size:11px;font-weight:700;letter-spacing:.04em">${laneStatus}</div>
       ${mode === 'practice' ? `<div style="font-size:11px;color:#94a3b8">PRACTICE MODE · Frame reset after 2 rolls · Turn: ${p.name}</div>` : rowsHtml}
       ${assetErrors.length ? `<div style="color:#fca5a5">Equipment load error: ${assetErrors.join('; ')}</div>` : ''}
     `;
@@ -522,28 +531,37 @@ export function createNeonBowling(ctx) {
     paused = false;
     elapsed = 0;
     shotsFired = 0;
+    playerDeliveries = 0;
+    opponentDeliveries = 0;
     releasePose = 1;
+    inPit = false;
     approachTime = 0;
     pinsetterTimer = 0;
     sweepBar.position.y = 1.25;
     initPlayers();
     setupPins(true);
     resetBall();
+    needsNeutral = Input.down('fire') || Input.pointer.down;
     renderOverlay();
     ctx.hud({ score: 0, lives: 10, level: mode === 'tournament' ? `R${tourneyRound + 1} · F1/10` : 'FRAME 1/10' });
   }
 
   function launchBall(customAimX, customAngle, customPower, customSpin) {
-    if (rolling || over || pinsetterTimer > 0) return;
+    if (rolling || paused || over || pinsetterTimer > 0) return;
     rolling = true;
-    throwArmed = false;
+    needsNeutral = true;
     charging = false;
     rollTimer = 0;
+    pinSettle = 0;
+    inPit = false;
+    ball.visible = true;
     shotsFired++;
     const bw = BALL_WEIGHTS[weightIdx];
     const ax = customAimX ?? aimX;
     deliveryX = ax;
     deliveryByPlayer = !players[activePlayer]?.isAI;
+    if (deliveryByPlayer) playerDeliveries++;
+    else opponentDeliveries++;
     releasePose = 0;
     const ang = customAngle ?? aimAngle;
     const pwr = customPower ?? power;
@@ -555,6 +573,7 @@ export function createNeonBowling(ctx) {
     vz = -Math.cos(ang) * speed;
     spin = sp;
     Audio.sfx('jump');
+    renderOverlay();
   }
 
   function finishRoll() {
@@ -568,6 +587,7 @@ export function createNeonBowling(ctx) {
         pinsetterTimer = 0.55;
         setupPins(true);
       } else {
+        pinsetterTimer = .36;
         setupPins(false);
       }
       resetBall();
@@ -665,6 +685,7 @@ export function createNeonBowling(ctx) {
       pinsetterTimer = 0.6;
       setupPins(true);
     } else {
+      pinsetterTimer = .36;
       setupPins(false);
     }
     resetBall();
@@ -685,7 +706,10 @@ export function createNeonBowling(ctx) {
     if (pinsetterTimer > 0) {
       pinsetterTimer -= dt;
       sweepBar.position.y = 0.25 + Math.abs(pinsetterTimer - 0.3) * 3.0;
-      if (pinsetterTimer <= 0) sweepBar.position.y = 1.25;
+      if (pinsetterTimer <= 0) {
+        sweepBar.position.y = 1.25;
+        renderOverlay();
+      }
       fx.update(dt, camera);
       return;
     }
@@ -693,9 +717,8 @@ export function createNeonBowling(ctx) {
     const curPlayer = players[activePlayer];
     if (!rolling && curPlayer?.isAI) {
       // AI aims and bowls automatically after a short beat
-      if (rollTimer === 0) rollTimer = 0.01;
-      rollTimer += dt;
-      if (rollTimer > 0.75) {
+      aiDelay += dt;
+      if (aiDelay > 1.15) {
         const roundDiffs = ['easy', 'medium', 'hard'];
         const prof = AI_OPPONENTS[mode === 'tournament' ? roundDiffs[tourneyRound] : aiDiff];
         const aimSpread = (1 - prof.skill) * 0.48;
@@ -716,17 +739,17 @@ export function createNeonBowling(ctx) {
 
       const fireDown = Input.down('fire') || Input.pointer.down;
       const freshPress = Input.pressed('fire') || Input.pointer.clicked;
-      if (freshPress && !charging) {
-        throwArmed = true;
-        charging = true;
-      }
+      if (needsNeutral) {
+        if (!fireDown) needsNeutral = false;
+      } else if (freshPress && !charging) charging = true;
       if (charging && fireDown) {
         power = clamp(power + powerDir * dt * 0.85, 0.42, 1.0);
         if (power >= 1.0) powerDir = -1;
         if (power <= 0.42) powerDir = 1;
-      } else if (charging && throwArmed && !fireDown) {
+      } else if (charging && !fireDown) {
         launchBall();
       }
+      ball.visible = true;
       aimArrow.visible = true;
       aimArrow.position.set(bx, 0.22, 4.85);
       aimArrow.rotation.y = aimAngle;
@@ -740,12 +763,14 @@ export function createNeonBowling(ctx) {
       rollTimer += dt;
 
       const bw = BALL_WEIGHTS[weightIdx];
-      // Hook curve from spin
-      vx += spin * 0.42 * bw.hookMul * dt;
-      bx += vx * dt;
-      bz += vz * dt;
-      ball.rotation.x -= dt * Math.abs(vz) * 1.6;
-      ball.rotation.z -= spin * dt * 2.2;
+      if (!inPit) {
+        // Hook curve from spin
+        vx += spin * 0.42 * bw.hookMul * dt;
+        bx += vx * dt;
+        bz += vz * dt;
+        ball.rotation.x -= dt * Math.abs(vz) * 1.6;
+        ball.rotation.z -= spin * dt * 2.2;
+      }
 
       // Gutter check
       if (Math.abs(bx) > 1.12) {
@@ -756,7 +781,7 @@ export function createNeonBowling(ctx) {
 
       // Ball-to-pin collisions
       for (const p of pins) {
-        if (p.down) continue;
+        if (p.down || inPit) continue;
         const dx = p.x - bx;
         const dz = p.z - bz;
         const dist = Math.hypot(dx, dz);
@@ -803,8 +828,15 @@ export function createNeonBowling(ctx) {
       camera.position.lerp(new THREE.Vector3(bx * 0.35, 1.9, clamp(bz + 3.2, -1.2, 8.2)), dt * 4.5);
       camera.lookAt(0, 0.25, -5.2);
 
-      if (bz < -6.4 || rollTimer > 2.6) {
-        finishRoll();
+      if (!inPit && (bz < -6.4 || rollTimer > 2.6)) {
+        inPit = true;
+        ball.visible = false;
+        renderOverlay();
+      }
+      if (inPit) {
+        pinSettle += dt;
+        const movingPins = pins.some(p => p.down && !p.scored && Math.hypot(p.vx, p.vz) > .28);
+        if ((pinSettle >= .24 && !movingPins) || pinSettle >= .65) finishRoll();
       }
     }
 
@@ -828,7 +860,7 @@ export function createNeonBowling(ctx) {
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update,
     render() {},
-    pause() { paused = true; overlay.style.display = 'none'; },
+    pause() { paused = true; charging = false; needsNeutral = true; overlay.style.display = 'none'; },
     resume() { paused = false; overlay.style.display = 'block'; },
     restart() { reset(); },
     dispose() { avatarDisposed = true; removeResizeListener?.(); overlay.remove(); fx.dispose(); disposeTree(scene); },
@@ -841,6 +873,10 @@ export function createNeonBowling(ctx) {
         level: currentFrame + 1,
         mode,
         shotsFired,
+        playerDeliveries,
+        opponentDeliveries,
+        activePlayer,
+        inPit,
         ballAssetLoaded,
         pinAssetLoaded,
         assetErrors: assetErrors.slice(),

@@ -1,0 +1,50 @@
+{
+  "settings": {},
+  "gameplay": {
+    "bowling": [
+      {
+        "mobile": false,
+        "deliveries": [
+          6,
+          0,
+          10,
+          10,
+          8,
+          0,
+          10,
+          10,
+          10,
+          10,
+          6,
+          0,
+          8,
+          0
+        ],
+        "score": 176,
+        "frame": 10,
+        "playerDeliveries": 14
+      },
+      {
+        "mobile": true,
+        "deliveries": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "score": 300,
+        "frame": 10,
+        "playerDeliveries": 12
+      }
+    ]
+  },
+  "errors": []
+}

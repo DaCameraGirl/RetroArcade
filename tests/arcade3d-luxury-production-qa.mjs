@@ -112,11 +112,104 @@ try {
   const gardenOnly = process.env.ARCADE_QA_GARDEN_ONLY;
   const avatarOnly = process.env.ARCADE_QA_AVATAR_ONLY;
   const sportsAvatarOnly = process.env.ARCADE_QA_SPORTS_AVATAR_ONLY;
+  const bowlingOnly = process.env.ARCADE_QA_BOWLING_ONLY;
   const rhythmOnly = process.env.ARCADE_QA_RHYTHM_ONLY;
   const showroomOnly = process.env.ARCADE_QA_SHOWROOM_ONLY;
   const artSelection = process.env.ARCADE_QA_ART_GAMES?.split(',').map(id => id.trim());
   const artOnly = process.env.ARCADE_QA_ART_ONLY;
-  if (gardenOnly) {
+  if (bowlingOnly && process.env.ARCADE_QA_BOWLING_REPRO) {
+    const desktop = await openArcade(1280, 800);
+    await enter(desktop, 'neon-bowling');
+    const finishDelivery = () => desktop.evaluate(() => {
+      const { poolQa, input } = window.arcadeQA;
+      const game = poolQa();
+      for (let frame = 0; frame < 180; frame++) {
+        game.update(.04);
+        input.endFrame();
+      }
+      return game.qa();
+    });
+    const actions = [];
+    for (let i = 0; i < 2; i++) {
+      const before = await desktop.evaluate(() => window.arcadeQA.state().game.shotsFired);
+      await desktop.keyboard.down('Space');
+      await desktop.waitForTimeout(120);
+      await desktop.keyboard.up('Space');
+      await desktop.waitForFunction(count => window.arcadeQA.state().game.shotsFired === count + 1, before);
+      const result = await finishDelivery();
+      actions.push({ before, released: result.shotsFired, rolls: result.rolls, mode: result.mode });
+      if (result.shotsFired > before + 1) break;
+    }
+    assert.ok(actions.some(action => action.released > action.before + 1), JSON.stringify(actions));
+    report.gameplay.bowlingReproduction = actions;
+    await screenshot(desktop, 'bowling-hosted-extra-release');
+  } else if (bowlingOnly) {
+    const results = [];
+    for (const mobile of [false, true]) {
+      const page = await openArcade(mobile ? 390 : 1280, mobile ? 844 : 800, mobile);
+      await enter(page, 'neon-bowling');
+      const state = () => page.evaluate(() => window.arcadeQA.state().game);
+      const advance = () => page.evaluate(() => {
+        const { poolQa, input } = window.arcadeQA;
+        const game = poolQa();
+        for (let frame = 0; frame < 155; frame++) {
+          game.update(.04);
+          input.endFrame();
+        }
+        return game.qa();
+      });
+      const deliveries = [];
+      assert.equal((await state()).mode, 'solo');
+      for (let shot = 1; shot <= 21; shot++) {
+        if (mobile) await page.locator('#btn-a').tap();
+        else if (shot % 2) {
+          await page.keyboard.down('Space');
+          await page.waitForTimeout(100);
+          await page.keyboard.up('Space');
+        } else {
+          const { x, y, width, height } = await page.locator('#gl').boundingBox();
+          await page.mouse.click(x + width * .52, y + height * .43);
+        }
+        await page.waitForFunction(n => window.arcadeQA.state().game.playerDeliveries === n, shot);
+        if (shot === 1) {
+          await screenshot(page, mobile ? 'bowling-single-touch-delivery' : 'bowling-single-desktop-delivery');
+          if (mobile) await page.locator('#btn-a').tap();
+          else await page.keyboard.down('Space');
+        }
+        const settled = await advance();
+        if (shot === 1 && !mobile) {
+          await page.keyboard.up('Space');
+          assert.equal((await advance()).playerDeliveries, 1);
+        }
+        assert.equal(settled.playerDeliveries, shot);
+        assert.equal(settled.opponentDeliveries, 0);
+        assert.equal(settled.rolls.length, shot);
+        deliveries.push(settled.rolls.at(-1));
+        if (settled.over) {
+          assert.equal(settled.currentFrame, 10);
+          let index = 0, score = 0;
+          for (let frame = 0; frame < 9; frame++) {
+            const [first, second, third] = deliveries.slice(index, index + 3);
+            assert.ok(first >= 0 && first <= 10 && second >= 0 && second <= 10);
+            if (first === 10) { score += first + second + third; index++; }
+            else {
+              assert.ok(first + second <= 10);
+              score += first + second + (first + second === 10 ? third : 0);
+              index += 2;
+            }
+          }
+          score += deliveries.slice(index).reduce((total, pins) => total + pins, 0);
+          assert.equal(settled.pinfall, score);
+          await screenshot(page, mobile ? 'bowling-complete-mobile' : 'bowling-complete-desktop');
+          results.push({ mobile, deliveries, score, frame: settled.currentFrame, playerDeliveries: settled.playerDeliveries });
+          break;
+        }
+      }
+      await page.close();
+    }
+    assert.equal(results.length, 2);
+    report.gameplay.bowling = results;
+  } else if (gardenOnly) {
     const phone = await openArcade(320, 568, true);
     const tap = action => phone.locator(`#doom-ui-root [data-act=${action}]:visible`).tap();
     const gameState = () => phone.evaluate(() => window.arcadeQA.state().game);
@@ -945,6 +1038,7 @@ try {
 } finally {
   const filename = process.env.ARCADE_QA_GARDEN_ONLY ? (fullGardenRun ? 'garden-combat-report.json' : 'garden-campaign-report.json')
     : process.env.ARCADE_QA_AVATAR_ONLY ? 'avatar-participation-report.json'
+    : process.env.ARCADE_QA_BOWLING_ONLY ? (process.env.ARCADE_QA_BOWLING_REPRO ? 'bowling-hosted-reproduction.json' : 'bowling-input-report.json')
     : process.env.ARCADE_QA_SPORTS_AVATAR_ONLY ? 'sports-participation-report.json'
     : process.env.ARCADE_QA_RHYTHM_ONLY ? 'rhythm-report.json'
     : process.env.ARCADE_QA_SHOWROOM_ONLY ? 'showroom-report.json'

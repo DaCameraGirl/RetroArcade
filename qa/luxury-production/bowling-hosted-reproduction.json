@@ -1,0 +1,16 @@
+{
+  "settings": {},
+  "gameplay": {
+    "bowlingReproduction": [
+      {
+        "before": 0,
+        "released": 3,
+        "rolls": [
+          10
+        ],
+        "mode": "vs-ai"
+      }
+    ]
+  },
+  "errors": []
+}
