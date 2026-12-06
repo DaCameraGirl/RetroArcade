@@ -934,27 +934,34 @@ export function createNeonPool(ctx) {
   function placeCue(origin, angle, pullback, human) {
     cueGroup.visible = true;
     cueGroup.position.set(origin.x, R + .03, origin.z);
-    cueGroup.rotation.y = angle;
     cueShaft.position.z = 1.45 + pullback;
     cueButt.position.z = 3.05 + pullback;
     cueTip.position.z = .32 + pullback;
-    if (!human) return;
 
     const dx = Math.sin(angle), dz = Math.cos(angle);
+    const railDistance = extra => Math.min(
+      dx ? (Math.sign(dx) * (TW / 2 + extra) - origin.x) / dx : Infinity,
+      dz ? (Math.sign(dz) * (TD / 2 + extra) - origin.z) / dz : Infinity,
+    );
+    const innerRail = railDistance(0);
+    const elevation = Math.min(.46, Math.atan2(.135, Math.max(.18, innerRail)));
+    cueGroup.rotation.set(-elevation, angle, 0, 'YXZ');
+    if (!human) return;
+
     const handBehind = 2.91 + pullback;
-    const railX = dx ? (Math.sign(dx) * (TW / 2 + .28) - origin.x) / dx : Infinity;
-    const railZ = dz ? (Math.sign(dz) * (TD / 2 + .28) - origin.z) / dz : Infinity;
-    const rail = Math.min(railX, railZ);
-    const stance = Math.max(rail + .17, handBehind - .13);
-    // Long center-table shots may require a mechanical bridge in the
-    // real game. Keep the player outside the rails until they can reach.
-    const rig = participant.pose(origin.x + dx * stance + dz * .28, -1.35, origin.z + dz * stance - dx * .28, angle + Math.PI - .38, .86, stance - handBehind < .95);
+    const outerRail = railDistance(.44);
+    const stance = Math.max(outerRail + .13, handBehind - .07);
+    const rig = participant.pose(origin.x + dx * stance + dz * .28, -1.35, origin.z + dz * stance - dx * .28,
+      angle + Math.PI - .38, .57, stance - handBehind < .95);
     if (!rig) return;
     cueGroup.updateMatrixWorld();
-    const bridgeAt = Math.max(1.7, rail - .49);
-    const bridge = cueGroup.localToWorld(new THREE.Vector3(-.07, -.055, bridgeAt));
+    const bridgeAt = Math.max(1.7, innerRail + .12);
+    const bridge = cueGroup.localToWorld(new THREE.Vector3(-.07, -.03, bridgeAt));
+    bridge.y = Math.max(.315, bridge.y);
+    const bridgeFingers = cueGroup.localToWorld(new THREE.Vector3(0, -.055, bridgeAt - .27));
+    bridgeFingers.y = Math.max(.29, bridgeFingers.y);
     const grip = cueGroup.localToWorld(new THREE.Vector3(0, .045, handBehind));
-    poseAvatarArm(rig.left, bridge, new THREE.Vector3(-dz, -.75, dx), cueGroup.localToWorld(new THREE.Vector3(0, -.08, bridgeAt - .33)));
+    poseAvatarArm(rig.left, bridge, new THREE.Vector3(-dz, .44, dx), bridgeFingers, [.20, .18, .22, .28, .33]);
     poseAvatarArm(rig.right, grip, new THREE.Vector3(dz, .6, -dx), cueGroup.localToWorld(new THREE.Vector3(0, -.1, handBehind - .12)));
   }
 

@@ -1,0 +1,1039 @@
+{
+  "settings": {},
+  "gameplay": {
+    "avatarProfiles": [
+      {
+        "gender": "female",
+        "avatar": {
+          "parts": [
+            "Hand_Left",
+            "Hand_Right",
+            "Shoe_Left",
+            "Shoe_Right",
+            "Sleeve_Left",
+            "Sleeve_Right",
+            "Tailoring_Jacket"
+          ],
+          "hands": [
+            "Hand_Left",
+            "Hand_Right"
+          ],
+          "fittedHair": true,
+          "eyes": [
+            1
+          ],
+          "eyeMeshes": [
+            "GrandEyeLeft",
+            "GrandEyeRight"
+          ],
+          "gaze": [
+            {
+              "rotation": [
+                0.00025197118520736694,
+                -0.010496783070266247,
+                0.023996373638510704,
+                0.9996569156646729
+              ],
+              "attached": [
+                "GrandEyeLeft",
+                "GrandIrisLeft"
+              ]
+            },
+            {
+              "rotation": [
+                0.00025197118520736694,
+                -0.010496783070266247,
+                0.023996373638510704,
+                0.9996569156646729
+              ],
+              "attached": [
+                "GrandEyeRight",
+                "GrandIrisRight"
+              ]
+            }
+          ],
+          "fingers": [
+            true,
+            true
+          ],
+          "neckBlend": true
+        },
+        "cueLocalHands": [
+          [
+            -0.029,
+            0.043,
+            2.316
+          ],
+          [
+            0.019,
+            0.053,
+            3.231
+          ]
+        ],
+        "poolShots": 1,
+        "bowling": {
+          "holdDistance": 0.12,
+          "held": 0,
+          "released": 1
+        },
+        "tennisGripDistances": [
+          0,
+          0
+        ],
+        "skeeRoll": {
+          "score": 300,
+          "shotsFired": 1,
+          "ballsRemaining": 8,
+          "ball": [
+            0,
+            0.132,
+            3.85
+          ]
+        },
+        "skeeRollRound": {
+          "level": 2,
+          "lives": 6,
+          "score": 2700,
+          "shotsFired": 9
+        }
+      },
+      {
+        "gender": "male",
+        "avatar": {
+          "parts": [
+            "Hand_Left",
+            "Hand_Right",
+            "Shoe_Left",
+            "Shoe_Right",
+            "Tailoring_Jacket"
+          ],
+          "hands": [
+            "Hand_Left",
+            "Hand_Right"
+          ],
+          "fittedHair": true,
+          "eyes": [
+            1
+          ],
+          "eyeMeshes": [
+            "GrandEyeLeft",
+            "GrandEyeRight"
+          ],
+          "gaze": [
+            {
+              "rotation": [
+                -0.010496783070266247,
+                -0.00025197118520736694,
+                0.023996373638510704,
+                0.9996569156646729
+              ],
+              "attached": [
+                "GrandEyeLeft",
+                "GrandIrisLeft"
+              ]
+            },
+            {
+              "rotation": [
+                -0.010496783070266247,
+                -0.00025197118520736694,
+                0.023996373638510704,
+                0.9996569156646729
+              ],
+              "attached": [
+                "GrandEyeRight",
+                "GrandIrisRight"
+              ]
+            }
+          ],
+          "fingers": [
+            true,
+            true
+          ],
+          "neckBlend": true
+        },
+        "cueLocalHands": [
+          [
+            -0.07,
+            -0.013,
+            2.221
+          ],
+          [
+            0.004,
+            0.047,
+            3.232
+          ]
+        ],
+        "poolShots": 1,
+        "bowling": {
+          "holdDistance": 0.12,
+          "held": 0,
+          "released": 1
+        },
+        "tennisGripDistances": [
+          0,
+          0
+        ],
+        "skeeRoll": {
+          "score": 300,
+          "shotsFired": 1,
+          "ballsRemaining": 8,
+          "ball": [
+            0,
+            0.132,
+            3.85
+          ]
+        },
+        "skeeRollRound": {
+          "level": 2,
+          "lives": 6,
+          "score": 2700,
+          "shotsFired": 9
+        }
+      }
+    ],
+    "skeeAimDesktop": [
+      {
+        "side": "center",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 300
+        },
+        "lipX": 0,
+        "score": 300,
+        "shotsFired": 1,
+        "level": 1,
+        "lives": 8
+      },
+      {
+        "side": "left",
+        "lastRelease": {
+          "from": 0,
+          "target": -0.65,
+          "power": 0.55,
+          "velocity": [
+            -0.4516421950499126,
+            -5.746278389327349
+          ],
+          "lipX": -0.551377563770662
+        },
+        "lastPocket": {
+          "points": 400,
+          "x": -0.66,
+          "z": -4.6
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 400
+        },
+        "lipX": -0.5528995712448393,
+        "score": 700,
+        "shotsFired": 2,
+        "level": 1,
+        "lives": 7
+      },
+      {
+        "side": "right",
+        "lastRelease": {
+          "from": 0,
+          "target": 0.65,
+          "power": 0.55,
+          "velocity": [
+            0.4516421950499126,
+            -5.746278389327349
+          ],
+          "lipX": 0.551377563770662
+        },
+        "lastPocket": {
+          "points": 400,
+          "x": 0.66,
+          "z": -4.6
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 400
+        },
+        "lipX": 0.5528995712448393,
+        "score": 1100,
+        "shotsFired": 3,
+        "level": 1,
+        "lives": 6
+      },
+      {
+        "side": "weak",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0,
+          "velocity": [
+            0,
+            -1.65
+          ]
+        },
+        "lastPocket": null,
+        "lastResult": {
+          "reason": "Roll fell short",
+          "gained": 0
+        },
+        "lipX": null,
+        "score": 1100,
+        "shotsFired": 4,
+        "level": 1,
+        "lives": 5
+      },
+      {
+        "side": "bullseye",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.61,
+          "velocity": [
+            0,
+            -6.2128
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 1000,
+          "x": 0,
+          "z": -5
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 1000
+        },
+        "lipX": 0,
+        "score": 2100,
+        "shotsFired": 5,
+        "level": 1,
+        "lives": 4
+      },
+      {
+        "side": "wide",
+        "lastRelease": {
+          "from": 0.3,
+          "target": 0.95,
+          "power": 0.55,
+          "velocity": [
+            0.45164219504991254,
+            -5.746278389327349
+          ],
+          "lipX": 0.8513775637706622
+        },
+        "lastPocket": null,
+        "lastResult": {
+          "reason": "Missed the pockets",
+          "gained": 0
+        },
+        "lipX": 0.8528995712448395,
+        "score": 2100,
+        "shotsFired": 6,
+        "level": 1,
+        "lives": 3
+      },
+      {
+        "side": "strong",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 1,
+          "velocity": [
+            0,
+            -9.13
+          ],
+          "lipX": 0
+        },
+        "lastPocket": null,
+        "lastResult": {
+          "reason": "Missed the pockets",
+          "gained": 0
+        },
+        "lipX": 0,
+        "score": 2100,
+        "shotsFired": 7,
+        "level": 1,
+        "lives": 2
+      },
+      {
+        "side": "center-repeat",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 300
+        },
+        "lipX": 0,
+        "score": 2400,
+        "shotsFired": 8,
+        "level": 1,
+        "lives": 1
+      },
+      {
+        "side": "wide-repeat",
+        "lastRelease": {
+          "from": -0.3,
+          "target": -0.95,
+          "power": 0.55,
+          "velocity": [
+            -0.45164219504991254,
+            -5.746278389327349
+          ],
+          "lipX": -0.8513775637706622
+        },
+        "lastPocket": null,
+        "lastResult": {
+          "reason": "Missed the pockets",
+          "gained": 0
+        },
+        "lipX": -0.8513775637706622,
+        "score": 2400,
+        "shotsFired": 9,
+        "level": 2,
+        "lives": 6
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 3000,
+        "shotsFired": 10,
+        "level": 2,
+        "lives": 5
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 3600,
+        "shotsFired": 11,
+        "level": 2,
+        "lives": 4
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 4200,
+        "shotsFired": 12,
+        "level": 2,
+        "lives": 3
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 4800,
+        "shotsFired": 13,
+        "level": 2,
+        "lives": 2
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 5400,
+        "shotsFired": 14,
+        "level": 2,
+        "lives": 1
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 6000,
+        "shotsFired": 15,
+        "level": 3,
+        "lives": 6
+      }
+    ],
+    "skeeAimPhone": [
+      {
+        "side": "center",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 300
+        },
+        "lipX": 0,
+        "score": 300,
+        "shotsFired": 1,
+        "level": 1,
+        "lives": 8
+      },
+      {
+        "side": "left",
+        "lastRelease": {
+          "from": 0,
+          "target": -0.65,
+          "power": 0.55,
+          "velocity": [
+            -0.4516421950499126,
+            -5.746278389327349
+          ],
+          "lipX": -0.551377563770662
+        },
+        "lastPocket": {
+          "points": 400,
+          "x": -0.66,
+          "z": -4.6
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 400
+        },
+        "lipX": -0.5528995712448393,
+        "score": 700,
+        "shotsFired": 2,
+        "level": 1,
+        "lives": 7
+      },
+      {
+        "side": "right",
+        "lastRelease": {
+          "from": 0,
+          "target": 0.65,
+          "power": 0.55,
+          "velocity": [
+            0.4516421950499126,
+            -5.746278389327349
+          ],
+          "lipX": 0.551377563770662
+        },
+        "lastPocket": {
+          "points": 400,
+          "x": 0.66,
+          "z": -4.6
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 400
+        },
+        "lipX": 0.5528995712448393,
+        "score": 1100,
+        "shotsFired": 3,
+        "level": 1,
+        "lives": 6
+      },
+      {
+        "side": "weak",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0,
+          "velocity": [
+            0,
+            -1.65
+          ]
+        },
+        "lastPocket": null,
+        "lastResult": {
+          "reason": "Roll fell short",
+          "gained": 0
+        },
+        "lipX": null,
+        "score": 1100,
+        "shotsFired": 4,
+        "level": 1,
+        "lives": 5
+      },
+      {
+        "side": "bullseye",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.61,
+          "velocity": [
+            0,
+            -6.2128
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 1000,
+          "x": 0,
+          "z": -5
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 1000
+        },
+        "lipX": 0,
+        "score": 2100,
+        "shotsFired": 5,
+        "level": 1,
+        "lives": 4
+      },
+      {
+        "side": "wide",
+        "lastRelease": {
+          "from": 0.3,
+          "target": 0.95,
+          "power": 0.55,
+          "velocity": [
+            0.45164219504991254,
+            -5.746278389327349
+          ],
+          "lipX": 0.8513775637706622
+        },
+        "lastPocket": null,
+        "lastResult": {
+          "reason": "Missed the pockets",
+          "gained": 0
+        },
+        "lipX": 0.8528995712448395,
+        "score": 2100,
+        "shotsFired": 6,
+        "level": 1,
+        "lives": 3
+      },
+      {
+        "side": "strong",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 1,
+          "velocity": [
+            0,
+            -9.13
+          ],
+          "lipX": 0
+        },
+        "lastPocket": null,
+        "lastResult": {
+          "reason": "Missed the pockets",
+          "gained": 0
+        },
+        "lipX": 0,
+        "score": 2100,
+        "shotsFired": 7,
+        "level": 1,
+        "lives": 2
+      },
+      {
+        "side": "center-repeat",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 300
+        },
+        "lipX": 0,
+        "score": 2400,
+        "shotsFired": 8,
+        "level": 1,
+        "lives": 1
+      },
+      {
+        "side": "wide-repeat",
+        "lastRelease": {
+          "from": -0.3,
+          "target": -0.95,
+          "power": 0.55,
+          "velocity": [
+            -0.45164219504991254,
+            -5.746278389327349
+          ],
+          "lipX": -0.8513775637706622
+        },
+        "lastPocket": null,
+        "lastResult": {
+          "reason": "Missed the pockets",
+          "gained": 0
+        },
+        "lipX": -0.8528995712448395,
+        "score": 2400,
+        "shotsFired": 9,
+        "level": 2,
+        "lives": 6
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 3000,
+        "shotsFired": 10,
+        "level": 2,
+        "lives": 5
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 3600,
+        "shotsFired": 11,
+        "level": 2,
+        "lives": 4
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 4200,
+        "shotsFired": 12,
+        "level": 2,
+        "lives": 3
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 4800,
+        "shotsFired": 13,
+        "level": 2,
+        "lives": 2
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 5400,
+        "shotsFired": 14,
+        "level": 2,
+        "lives": 1
+      },
+      {
+        "side": "second-round",
+        "lastRelease": {
+          "from": 0,
+          "target": 0,
+          "power": 0.38,
+          "velocity": [
+            0,
+            -4.4924
+          ],
+          "lipX": 0
+        },
+        "lastPocket": {
+          "points": 300,
+          "x": 0,
+          "z": -3.88
+        },
+        "lastResult": {
+          "reason": "Pocket entry",
+          "gained": 600
+        },
+        "lipX": 0,
+        "score": 6000,
+        "shotsFired": 15,
+        "level": 3,
+        "lives": 6
+      }
+    ],
+    "galleryDesktop": {
+      "shots": 17,
+      "hits": 16,
+      "score": 4600,
+      "wave": 3,
+      "expectedProfile": "lift",
+      "lastShot": {
+        "points": 300,
+        "position": [
+          -2.2545784922149537,
+          1.1141846053664712,
+          -3.1029999998509865
+        ],
+        "gold": false
+      }
+    },
+    "galleryPhone": {
+      "shots": 9,
+      "hits": 8,
+      "score": 1450,
+      "wave": 2,
+      "expectedProfile": "crosser",
+      "lastShot": {
+        "points": 150,
+        "position": [
+          -0.04876284065415608,
+          1.4342030083663848,
+          -3.964682351169364
+        ],
+        "gold": false
+      }
+    },
+    "mazeDesktop": {
+      "first": "up",
+      "next": "right",
+      "before": [
+        7,
+        8
+      ],
+      "resultingCell": [
+        8,
+        7
+      ],
+      "score": 30
+    },
+    "mazePhone": {
+      "first": "up",
+      "next": "right",
+      "before": [
+        7,
+        8
+      ],
+      "resultingCell": [
+        8,
+        7
+      ],
+      "score": 30
+    },
+    "mallet": {
+      "holes": 9,
+      "score": 100,
+      "oneHit": true
+    }
+  },
+  "errors": []
+}

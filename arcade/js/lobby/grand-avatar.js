@@ -100,6 +100,8 @@ function skinPatch(geometry, original, female, part, headIndex = -1) {
   const sourceWeights = oldWeights.array;
   const joints = new Uint16Array(position.count * 4);
   const weights = new Float32Array(position.count * 4);
+  const garment = part.startsWith('Tailoring');
+  const sampleCount = garment ? 8 : 4;
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i) * 1000;
     const y = position.getY(i) * 1000;
@@ -113,14 +115,14 @@ function skinPatch(geometry, original, female, part, headIndex = -1) {
     const nearby = [];
     for (const point of points) {
       const distance = (x - point.x) ** 2 + (y - point.y) ** 2 + (z - point.z) ** 2;
-      if (nearby.length === 4 && nearby[3].distance <= distance) continue;
+      if (nearby.length === sampleCount && nearby[sampleCount - 1].distance <= distance) continue;
       const rank = nearby.findIndex(other => distance < other.distance);
       nearby.splice(rank === -1 ? nearby.length : rank, 0, { point, distance });
-      if (nearby.length > 4) nearby.pop();
+      if (nearby.length > sampleCount) nearby.pop();
     }
     const influences = new Map();
     for (const { point, distance } of nearby) {
-      const factor = 1 / (.05 + distance);
+      const factor = 1 / ((garment ? .24 : .05) + distance);
       for (let k = 0; k < 4; k++) {
         const source = point.i * 4 + k;
         const joint = sourceJoints[source];

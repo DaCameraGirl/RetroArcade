@@ -248,7 +248,7 @@ export function createCosmicPinball(ctx) {
   // Subtle status prompt bar
   const ui = document.createElement('div');
   ui.className = 'game-bottom-bar';
-  ui.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 24px));background:rgba(27,23,20,.93);border:1px solid #b08a53;border-radius:10px;padding:6px 12px;font-family:monospace;font-size:12px;color:#fff3dd;pointer-events:none;z-index:26;text-align:center;white-space:pre-line';
+  ui.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 24px));background:rgba(17,25,42,.95);border:1px solid #6b829a;border-radius:10px;padding:6px 12px;font-family:monospace;font-size:12px;color:#fff3dd;pointer-events:none;z-index:26;text-align:center;white-space:pre-line';
   document.body.appendChild(ui);
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 260);
@@ -260,6 +260,19 @@ export function createCosmicPinball(ctx) {
   let ballSaveTimer = 0;
   let chargeHits = 0;
   let prevAngL = -0.42, prevAngR = 0.42;
+  let recoveredBalls = 0;
+  const surface = document.getElementById('gl');
+  const flipTouches = new Map();
+  const touchListeners = new AbortController();
+  const touchOptions = { signal: touchListeners.signal };
+  surface?.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' || paused || over || inPlunger) return;
+    flipTouches.set(event.pointerId, event.clientX < innerWidth * .5 ? 'left' : 'right');
+    try { surface.setPointerCapture(event.pointerId); } catch {}
+  }, touchOptions);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    surface?.addEventListener(type, event => flipTouches.delete(event.pointerId), touchOptions);
+  }
   let disposed = false, operator = null, displayScore = -1, displayStage = -1, displayBalls = -1;
   loadCustomAvatar(Save.settings.avatar).then(avatar => {
     if (disposed) return;
@@ -299,7 +312,7 @@ export function createCosmicPinball(ctx) {
   function updateBackbox() {
     if (displayScore === score && displayStage === stage && displayBalls === balls.length) return;
     displayScore = score; displayStage = stage; displayBalls = balls.length;
-    scoreFace.fillStyle = '#201913';
+    scoreFace.fillStyle = '#111d31';
     scoreFace.fillRect(0, 0, 576, 192);
     scoreFace.strokeStyle = '#b28c60';
     scoreFace.strokeRect(7, 7, 562, 178);
@@ -320,7 +333,7 @@ export function createCosmicPinball(ctx) {
     plungerArmed = false;
     plungerCharge = 0;
     for (const ball of balls) if (ball !== primary) scene.remove(ball.mesh);
-    Object.assign(primary, { x: 2.06, y: BR, z: 3.05, vx: 0, vz: 0, route: null, routeCooldown: 0 });
+    Object.assign(primary, { x: 2.06, y: BR, z: 3.05, vx: 0, vz: 0, route: null, routeCooldown: 0, search: null });
     primary.mesh.visible = true;
     balls = [primary];
     multiballQueued = false;
@@ -349,6 +362,8 @@ export function createCosmicPinball(ctx) {
     bumperHits = 0;
     chargeHits = 0;
     routeHits = 0;
+    recoveredBalls = 0;
+    flipTouches.clear();
     multiballCount = 0;
     ballSaveTimer = 0;
     over = false;
@@ -589,8 +604,9 @@ export function createCosmicPinball(ctx) {
     const ptrLeft = ptrDown && Input.pointer.ndcX < -0.05;
     const ptrRight = ptrDown && Input.pointer.ndcX >= -0.05;
 
-    const leftUp = a.x < -0.2 || Input.down('fire') || ptrLeft;
-    const rightUp = a.x > 0.2 || Input.down('fire') || ptrRight;
+    const heldSides = [...flipTouches.values()];
+    const leftUp = a.x < -0.2 || Input.down('fire') || heldSides.includes('left') || (!heldSides.length && ptrLeft);
+    const rightUp = a.x > 0.2 || Input.down('fire') || heldSides.includes('right') || (!heldSides.length && ptrRight);
     if (operator) {
       operator.animator.update(dt);
       [leftUp, rightUp].forEach((active, i) => {
@@ -645,14 +661,29 @@ export function createCosmicPinball(ctx) {
     }
 
     if (multiballQueued) beginMultiball();
+    let searchReturn = false;
     balls = balls.filter(ball => {
-      if (ball.route || ball.z <= D / 2 - .15) return true;
+      if (ball.route || (ball.z > 2.35 && (leftUp || rightUp))) ball.search = null;
+      else if (!ball.search || Math.hypot(ball.x - ball.search.x, ball.z - ball.search.z) > (ball.search.kicks ? .7 : .15)) {
+        ball.search = { x: ball.x, z: ball.z, time: 0, kicks: 0 };
+      } else {
+        ball.search.time += dt;
+        if (ball.search.time >= 2.75) {
+          ball.search.time = 0;
+          ball.search.kicks++;
+          ball.vx = (ball.x >= 0 ? -1 : 1) * (.72 + ball.search.kicks * .24);
+          ball.vz = 1.0;
+        }
+      }
+      const stuck = (ball.search?.kicks ?? 0) >= 3;
+      if (!stuck && (ball.route || ball.z <= D / 2 - .15)) return true;
+      if (stuck) { searchReturn = true; recoveredBalls++; }
       if (ball === primary) ball.mesh.visible = false;
       else scene.remove(ball.mesh);
       return false;
     });
     if (!balls.length) {
-      if (ballSaveTimer > 0) Audio.sfx('power');
+      if (searchReturn || ballSaveTimer > 0) Audio.sfx('power');
       else {
         lives--;
         Audio.sfx('die');
@@ -675,15 +706,16 @@ export function createCosmicPinball(ctx) {
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update,
     render() {},
-    pause() { paused = true; ui.style.display = 'none'; },
+    pause() { paused = true; flipTouches.clear(); ui.style.display = 'none'; },
     resume() { paused = false; ui.style.display = 'block'; },
     restart() { reset(); },
-    dispose() { disposed = true; removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { disposed = true; touchListeners.abort(); removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       const ball = balls[0] || primary;
       return { id, score, lives, level: stage, shotsFired, inPlunger, ballSaveTimer, bumperHits,
         chargeHits, chargeGoal: chargeGoal(), flippers: [flipL.rotation.y, flipR.rotation.y],
-        ballsInPlay: balls.length, multiballCount, routeHits, activeRoutes: balls.filter(ball => ball.route).map(ball => ball.route.name),
+        ballsInPlay: balls.length, multiballCount, routeHits, recoveredBalls,
+        activeRoutes: balls.filter(ball => ball.route).map(ball => ball.route.name),
         operatorReady: Boolean(operator), velocity: [ball.vx, ball.vz], bullets: 0,
         player: [ball.x, ball.y, ball.z], elapsed };
     },

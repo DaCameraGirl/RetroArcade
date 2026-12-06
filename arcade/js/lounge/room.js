@@ -105,23 +105,49 @@ function display(station) {
   screen.position.set(0, 1.42, .536);
   return { canvas, texture, screen };
 }
+
+const cabinetProfiles = {
+  fruit: ['#672f3e', 'CHERRY', [[.04, .64], [.37, .73], [.85, .78], [1.22, .77], [1.87, .77], [2.25, .69], [2.50, .49], [2.57, .26]]],
+  egypt: ['#473b43', 'SCARAB', [[.04, .86], [.21, .86], [.77, .65], [1.15, .73], [1.84, .74], [2.23, .61], [2.46, .55]]],
+  ocean: ['#255477', 'SHELL', [[.04, .59], [.43, .61], [.86, .79], [1.27, .88], [1.86, .84], [2.24, .67], [2.45, .41], [2.52, .23]]],
+  wild: ['#2a523b', 'FERN', [[.04, .87], [.36, .83], [.78, .68], [1.25, .76], [1.81, .82], [2.16, .89], [2.40, .73], [2.54, .48]]],
+  cosmic: ['#413b67', 'PLANET', [[.05, .64], [.31, .57], [.80, .67], [1.25, .84], [1.76, .91], [2.14, .83], [2.41, .58], [2.49, .35]]],
+  dragon: ['#622f3b', 'DRAGON', [[.05, .73], [.24, .84], [.76, .72], [1.22, .74], [1.91, .76], [2.21, .83], [2.45, .95]]],
+  diamond: ['#344d60', 'DIAMOND', [[.04, .76], [.48, .70], [.88, .62], [1.13, .78], [1.79, .91], [2.22, .74], [2.45, .48], [2.58, .23]]],
+  neon: ['#483467', 'SEVEN', [[.05, .83], [.23, .83], [.78, .57], [1.17, .72], [1.93, .76], [2.26, .88], [2.40, .88]]],
+  haunt: ['#422d51', 'MOON', [[.04, .74], [.31, .68], [.83, .75], [1.18, .75], [1.85, .75], [2.17, .77], [2.48, .62], [2.69, .30], [2.75, .07]]],
+};
+
+function fasciaEngraving(g, id, width, height) {
+  for (let i = 0; i < 6; i++) {
+    const t = i * 11;
+    g.beginPath();
+    if (id === 'ocean' || id === 'dragon') {
+      g.moveTo(27, height * .25 + t * 2);
+      g.bezierCurveTo(140, -t * .4, 356, height + t, width - 27, height * .42 + t);
+    } else if (id === 'cosmic') {
+      g.ellipse(width / 2, height / 2, 98 + t * 2.1, 36 + t * .9, -.31 + i * .09, 0, Math.PI * 2);
+    } else if (id === 'haunt') {
+      g.moveTo(53 + t, height - 24);
+      g.quadraticCurveTo(46 + t, 52 + t, width / 2, 23 + t);
+      g.quadraticCurveTo(width - 46 - t, 52 + t, width - 53 - t, height - 24);
+    } else if (id === 'wild' || id === 'fruit') {
+      g.moveTo(29 + t, height - 24);
+      g.quadraticCurveTo(width / 2, -47 + t * 2, width - 29 - t, height - 24);
+    } else {
+      g.moveTo(27 + t, height - 26);
+      g.lineTo(id === 'neon' ? width - 145 + t : width / 2, 31 + t);
+      g.lineTo(width - 27 - t, height - 26);
+    }
+    g.stroke();
+  }
+}
+
 function slotCabinet(station) {
   const group = new THREE.Group(); group.name = 'slot:' + station.id;
-  const housings = {
-    fruit: ['#452633', 1.46, .11, 'CHERRY'],
-    egypt: ['#3a3038', 1.47, .042, 'SCARAB'],
-    ocean: ['#1b3b5d', 1.49, .24, 'SHELL'],
-    wild: ['#214334', 1.44, .10, 'FERN'],
-    cosmic: ['#342d56', 1.47, .23, 'PLANET'],
-    dragon: ['#4c2431', 1.47, .055, 'DRAGON'],
-    diamond: ['#293e52', 1.51, .15, 'DIAMOND'],
-    neon: ['#332552', 1.42, .048, 'SEVEN'],
-    haunt: ['#32243e', 1.45, .17, 'MOON'],
-  };
-  const [finish, width, shoulderRadius, motif] = housings[station.id];
+  const [finish, motif, shoulders] = cabinetProfiles[station.id];
   const accent = mat(station.a, .55, .24), edge = mat(station.b, .7, .26);
   const dark = mat(finish, .31, .36), glass = mat('#11172d', .25, .11);
-  const wood = station.id === 'fruit' ? pbr('laminate', { color: 0x9b4b39 }) : dark;
   const shell = (dimensions, at, material, radius) => {
     const mesh = new THREE.Mesh(new RoundedBoxGeometry(...dimensions, 3, radius), material);
     mesh.position.set(...at);
@@ -129,12 +155,25 @@ function slotCabinet(station) {
     group.add(mesh);
     return mesh;
   };
-  shell([width - .08, .96, .89], [0, .51, .015], wood, .061);
-  shell([width, 1.54, .9], [0, 1.67, -.012], dark, shoulderRadius);
-  shell([1.33, .94, .025], [0, 1.42, .467], edge, .012);
+  const outline = new THREE.Shape();
+  const [bottom, baseWidth] = shoulders[0];
+  outline.moveTo(-baseWidth, bottom);
+  outline.lineTo(baseWidth, bottom);
+  for (const [side, points] of [[1, shoulders.slice(1)], [-1, [...shoulders].reverse()]]) {
+    for (const [height, halfWidth] of points) outline.lineTo(halfWidth * side, height);
+  }
+  outline.closePath();
+  const housing = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, {
+    depth: .79, bevelEnabled: true, bevelThickness: .045, bevelSize: .042, bevelSegments: 3,
+  }), dark);
+  housing.name = 'Cabinet housing';
+  housing.position.z = -.42;
+  housing.castShadow = housing.receiveShadow = true;
+  group.add(housing);
+  shell([1.33, .94, .095], [0, 1.42, .447], edge, .026);
   shell([1.27, .89, .06], [0, 1.42, .49], glass, .028);
   shell([1.37, .105, .22], [0, .926, .484], accent, .048);
-  shell([1.47, .088, .97], [0, .075, 0], edge, .037);
+  shell([baseWidth * 2 + .1, .084, .94], [0, .065, 0], edge, .037);
   const fascia = canvasTexture(512, 276, (g, w, h) => {
     const finishShade = g.createLinearGradient(0, 0, w, h);
     finishShade.addColorStop(0, finish);
@@ -144,24 +183,23 @@ function slotCabinet(station) {
     g.strokeStyle = station.b;
     g.lineWidth = 2.6;
     g.strokeRect(12, 12, w - 24, h - 24);
-    for (let i = 0; i < 6; i++) {
-      g.beginPath();
-      g.moveTo(28 + i * 10, h - 27);
-      g.lineTo(w / 2, 27 + i * 10);
-      g.lineTo(w - 28 - i * 10, h - 27);
-      g.globalAlpha = .31;
-      g.stroke();
-    }
+    g.globalAlpha = .36;
+    fasciaEngraving(g, station.id, w, h);
     g.globalAlpha = 1;
     paintSlotSymbol(g, motif, w / 2, h / 2, 112);
   });
   const emblem = new THREE.Mesh(new THREE.PlaneGeometry(1.04, .52),
     new THREE.MeshStandardMaterial({ map: fascia, roughness: .37, metalness: .2 }));
-  emblem.position.set(0, .492, .469);
+  shell([1.10, .58, .076], [0, .492, .434], dark, .026);
+  emblem.position.set(0, .492, .476);
   group.add(emblem);
   for (const sx of [-1, 1]) {
-    box(group, [.075, 2.35, .95], [sx * .72, 1.2, 0], accent);
-    const glow = glowSprite(station.a, .44, .35); glow.position.set(sx * .75, 1.42, .47); group.add(glow);
+    const edgePath = new THREE.CurvePath();
+    for (let i = 1; i < shoulders.length; i++) {
+      const [[y0, x0], [y1, x1]] = shoulders.slice(i - 1, i + 1);
+      edgePath.add(new THREE.LineCurve3(new THREE.Vector3(sx * x0, y0, .424), new THREE.Vector3(sx * x1, y1, .424)));
+    }
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(edgePath, 36, .022, 5, false), accent));
   }
   const marquee = sign(station.title, station.a, 1.35, .33); marquee.position.set(0, 2.25, .48); group.add(marquee);
   const { canvas, texture, screen } = display(station); group.add(screen);

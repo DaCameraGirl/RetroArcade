@@ -98,6 +98,11 @@ function boot() {
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); });
     if (new URLSearchParams(location.search).has('qa')) window.loungeQA = {
       start: () => $('lounge-start').click(),
+      cabinetOutlines: () => Object.fromEntries(room.stations.filter(item => item.kind === 'slot').map(item => {
+        const housing = item.group.getObjectByName('Cabinet housing');
+        const outline = housing?.geometry.parameters.shapes;
+        return [item.station.id, outline?.getPoints().map(({ x, y }) => [x, y]) ?? []];
+      })),
       state: () => ({
         mode, position: player.position.toArray(), look: player.look,
         avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady,

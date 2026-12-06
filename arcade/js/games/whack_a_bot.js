@@ -148,6 +148,7 @@ export function createWhackABot(ctx) {
   const pitMat = new THREE.MeshBasicMaterial({ color: 0x05020a });
 
   let holes = [], round = 1, score = 0, lives = 3, combo = 0, timeLeft = 35, state = 'ready', elapsed = 0, spawnClock = .6, swing = 0, shotsFired = 0, whacks = 0, cursorX = 0, cursorZ = 0, disposed = false;
+  let strike = null, lastSwing = null;
 
   const diffMult = () => Save.settings.difficulty === 'hard' ? 1.35 : Save.settings.difficulty === 'normal' ? .8 : 1.0;
 
@@ -168,6 +169,8 @@ export function createWhackABot(ctx) {
     }
     timeLeft = 35;
     spawnClock = .45;
+    swing = 0;
+    strike = lastSwing = null;
     hud();
     Audio.sfx('levelup');
   }
@@ -195,10 +198,17 @@ export function createWhackABot(ctx) {
   }
 
   function whackAt(wx, wz) {
-    swing = 1; shotsFired++;
-    Audio.sfx('whoosh', { vol: .5 });
-    const target = holes.filter(h => h.active).sort((a, b) => Math.hypot(a.x - wx, a.z - wz) - Math.hypot(b.x - wx, b.z - wz))[0];
-    if (target && Math.hypot(target.x - wx, target.z - wz) < 1.35) {
+    let target, nearest = Infinity;
+    for (const hole of holes) {
+      if (!hole.active || hole.rise < .40) continue;
+      const distance = (hole.x - wx) ** 2 + (hole.z - wz) ** 2;
+      const reach = hole.kind === 'boss' ? .88 : .71;
+      if (distance >= reach ** 2 || distance >= nearest) continue;
+      target = hole;
+      nearest = distance;
+    }
+    lastSwing = target?.kind ?? 'miss';
+    if (target) {
       if (target.kind === 'bomb') {
         target.active = false; target.retract = .19;
         combo = 0; lives--; Audio.sfx('explode');
@@ -249,10 +259,19 @@ export function createWhackABot(ctx) {
         cursorZ = clamp(intersection.z, -3.8, 3.8);
       }
     }
-    mallet.position.set(cursorX, 1.25 - Math.sin(swing * Math.PI) * .85, cursorZ);
+    if (swing <= 0 && (Input.pressed('fire') || Input.pointer.clicked)) {
+      strike = { x: cursorX, z: cursorZ, landed: false };
+      swing = 1;
+      shotsFired++;
+      Audio.sfx('whoosh', { vol: .5 });
+    }
+    mallet.position.set(swing > 0 ? strike.x : cursorX, 1.25 - Math.sin(swing * Math.PI) * .85, swing > 0 ? strike.z : cursorZ);
     mallet.rotation.x = -Math.sin(swing * Math.PI) * .95;
 
-    if (Input.pressed('fire') || Input.pointer.clicked) whackAt(cursorX, cursorZ);
+    if (strike && !strike.landed && swing <= .54) {
+      strike.landed = true;
+      whackAt(strike.x, strike.z);
+    }
 
     if (spawnClock <= 0) {
       const free = holes.filter(h => !h.active && h.retract <= 0);
@@ -289,7 +308,7 @@ export function createWhackABot(ctx) {
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; round = 1; combo = 0; elapsed = 0; shotsFired = whacks = 0; state = 'playing'; buildBoard(); },
     dispose() { disposed = true; fx.dispose(); disposeTree(scene); ringGeo.dispose(); ringMat.dispose(); pitGeo.dispose(); pitMat.dispose(); },
-    qa() { return { id, score, lives, level: round, state, holes: holes.length, activeBots: holes.filter(h => h.active).length,
+    qa() { return { id, score, lives, level: round, state, holes: holes.length, activeBots: holes.filter(h => h.active).length, lastSwing, swingReady: swing <= 0,
       retracting: holes.filter(h => h.retract > 0).length, shotsFired, whacks, bullets: 0, player: [cursorX, 0, cursorZ], elapsed }; },
   };
 }

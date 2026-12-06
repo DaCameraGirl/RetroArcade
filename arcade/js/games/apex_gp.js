@@ -651,25 +651,31 @@ export function createApexGP(ctx) {
       for (const car of cars) car.mesh.visible = false;
       scene.background.setHex(0x162436);
       scene.fog.color.copy(scene.background);
+      ctx.hud({ score: 0, level: 'GARAGE', lives: '' });
+      const portrait = camera.aspect < .95;
+      const shortScreen = innerHeight < 540;
+      const scrollTop = ui.querySelector('[data-apex-options]')?.scrollTop ?? 0;
       const cBtns = CIRCUITS.map((c, i) => `<button data-circ="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${circuitIdx === i ? '#3ff6ff' : '#334155'};background:${circuitIdx === i ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${c.name}</button>`).join('');
       const vBtns = VEHICLES.map((v, i) => `<button data-veh="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${vehicleIdx === i ? '#ffe448' : '#334155'};background:${vehicleIdx === i ? '#713f12' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.name}</button>`).join('');
       const dBtns = Object.entries(DIFFS).map(([k, v]) => `<button data-diff="${k}" style="padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === k ? '#39ff9a' : '#334155'};background:${difficulty === k ? '#065f46' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.label}</button>`).join('');
-      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:${camera.aspect < .95 ? 'end' : 'center'};justify-content:flex-end;padding:12px;pointer-events:auto">
-        <div style="max-width:min(100%, 535px);width:${camera.aspect < .95 ? '100%' : '46vw'};max-height:${camera.aspect < .95 ? '53' : '89'}dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,0.96);border:1px solid #65839c;border-radius:16px;padding:18px 20px">
-          <div style="font-size:22px;font-weight:bold;color:#3ff6ff;margin-bottom:4px">APEX GRAND PRIX · MOTORSPORT PAVILION</div>
-          <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">4 Circuits · 8 Custom Supercars · Cockpit &amp; Chase Cam · W/S Throttle/Brake · A/D Steer · Space Boost · C Cam</div>
+      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:${portrait || shortScreen ? 'end' : 'center'};justify-content:flex-end;padding:12px;pointer-events:auto">
+        <div style="max-width:min(100%, 535px);width:${portrait ? '100%' : '46vw'};max-height:${portrait ? '53dvh' : shortScreen ? 'calc(100dvh - 108px)' : '89dvh'};display:flex;flex-direction:column;overflow:hidden;background:rgba(12,18,34,0.96);border:1px solid #65839c;border-radius:16px">
+          <div data-apex-options style="min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:14px 17px 0">
+          <div style="font-size:${shortScreen ? 17 : 21}px;font-weight:700;color:#d8edf9;margin-bottom:9px">Motorsport pavilion</div>
           <div style="margin-bottom:10px;font-size:12px">Circuit: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cBtns}</div></div>
           <div style="margin-bottom:10px;font-size:12px">Vehicle: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${vBtns}</div>
             <div aria-live="polite" style="margin-top:6px;color:#b9c8d8">${VEHICLES[vehicleIdx].handling}</div>
           </div>
           <div style="margin-bottom:14px;font-size:12px">AI Difficulty: <span style="display:inline-flex;gap:6px;margin-left:6px">${dBtns}</span></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button data-start="race" style="flex:1;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer">SINGLE RACE</button>
-            <button data-start="championship" style="flex:1;padding:10px;border-radius:10px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">CHAMPIONSHIP</button>
-            <button data-start="timetrial" style="flex:1;padding:10px;border-radius:10px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer">TIME TRIAL</button>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;flex-shrink:0;border-top:1px solid #42536c;padding:9px 11px;background:#172338">
+            <button data-start="race" style="flex:1;min-height:44px;padding:5px;border-radius:8px;background:#94cfe3;color:#081829;font-size:11px;font-weight:bold;border:0;cursor:pointer">SINGLE RACE</button>
+            <button data-start="championship" style="flex:1;min-height:44px;padding:5px;border-radius:8px;background:#d0b887;color:#1b1621;font-size:11px;font-weight:bold;border:0;cursor:pointer">CHAMPIONSHIP</button>
+            <button data-start="timetrial" style="flex:1;min-height:44px;padding:5px;border-radius:8px;background:#b6acd7;color:#19142e;font-size:11px;font-weight:bold;border:0;cursor:pointer">TIME TRIAL</button>
           </div>
         </div>
       </div>`;
+      ui.querySelector('[data-apex-options]').scrollTop = scrollTop;
       return;
     }
 
@@ -705,6 +711,12 @@ export function createApexGP(ctx) {
       }
     }
   }
+
+  const removeResizeListener = ctx.renderer.onResize?.((width, height) => {
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    if (state === 'menu') renderUI();
+  });
 
   ui.addEventListener('click', e => {
     const circ = e.target.closest('[data-circ]')?.dataset.circ;
@@ -1055,7 +1067,7 @@ export function createApexGP(ctx) {
       }
       startRace();
     },
-    dispose() { state = 'disposed'; ui.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { state = 'disposed'; removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       const p = cars[0];
       return {

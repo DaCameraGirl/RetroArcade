@@ -1,0 +1,114 @@
+{
+  "settings": {},
+  "gameplay": {
+    "pinball": {
+      "id": "cosmic-pinball",
+      "score": 10700,
+      "lives": 3,
+      "level": 3,
+      "shotsFired": 1,
+      "inPlunger": false,
+      "ballSaveTimer": 4.033333333333186,
+      "bumperHits": 9,
+      "chargeHits": 1,
+      "chargeGoal": 7,
+      "flippers": [
+        -0.4199999999999985,
+        0.4199999999999985
+      ],
+      "ballsInPlay": 3,
+      "multiballCount": 1,
+      "routeHits": 2,
+      "recoveredBalls": 0,
+      "activeRoutes": [],
+      "operatorReady": true,
+      "velocity": [
+        -6.258116040883283,
+        4.282289838972046
+      ],
+      "bullets": 0,
+      "player": [
+        0.6541387289303513,
+        0.15,
+        -1.9030576883957817
+      ],
+      "elapsed": 3.2183333333333244,
+      "attempts": 1,
+      "peaks": [
+        0.5102430324923108,
+        -0.5102430324923108
+      ],
+      "routes": [
+        "COMET RAMP",
+        "ORBIT LOOP"
+      ],
+      "unlocked": {
+        "id": "cosmic-pinball",
+        "score": 3100,
+        "lives": 3,
+        "level": 2,
+        "shotsFired": 1,
+        "inPlunger": false,
+        "ballSaveTimer": 5.366666666666585,
+        "bumperHits": 5,
+        "chargeHits": 0,
+        "chargeGoal": 6,
+        "flippers": [
+          -0.42,
+          0.42
+        ],
+        "ballsInPlay": 3,
+        "multiballCount": 1,
+        "routeHits": 0,
+        "recoveredBalls": 0,
+        "activeRoutes": [],
+        "operatorReady": true,
+        "velocity": [
+          -1.6424310140926295,
+          -8.22286503676448
+        ],
+        "bullets": 0,
+        "player": [
+          0.7507697928985703,
+          0.15,
+          -1.7476730959711873
+        ],
+        "elapsed": 1.8849999999999958
+      }
+    },
+    "pinballTouch": {
+      "id": "cosmic-pinball",
+      "score": 0,
+      "lives": 3,
+      "level": 1,
+      "shotsFired": 1,
+      "inPlunger": false,
+      "ballSaveTimer": 6.799999999999998,
+      "bumperHits": 0,
+      "chargeHits": 0,
+      "chargeGoal": 5,
+      "flippers": [
+        0.34678140996066165,
+        -0.3078598260481641
+      ],
+      "ballsInPlay": 1,
+      "multiballCount": 0,
+      "routeHits": 0,
+      "recoveredBalls": 0,
+      "activeRoutes": [],
+      "operatorReady": true,
+      "velocity": [
+        0.205,
+        -14.585000000000008
+      ],
+      "bullets": 0,
+      "player": [
+        2.100144125000004,
+        0.15,
+        -0.0069989780000015225
+      ],
+      "elapsed": 0.3517000000000007
+    }
+  },
+  "errors": []
+}

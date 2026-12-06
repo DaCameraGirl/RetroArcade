@@ -47,6 +47,7 @@ try {
       recordVideo: process.env.ARCADE_QA_RECORD ? { dir: resolve(evidence, 'recording'), size: { width: 640, height: 480 } } : undefined,
     });
     const page = await context.newPage();
+    page.setDefaultTimeout(30_000);
     await page.addInitScript(() => localStorage.setItem('retroarcade3d_v1', JSON.stringify({ settings: { preset: 'Low', muted: true } })));
     page.on('pageerror', error => report.errors.push(error.message));
     page.on('console', message => {
@@ -448,12 +449,22 @@ try {
     });
     await enter(page, 'whack-a-bot');
     await page.waitForFunction(() => window.arcadeQA.state().game.activeBots > 0);
-    await page.keyboard.press('Space');
+    const aim = async offset => page.evaluate(async x => {
+      const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+      const point = new Vector3(x, 0, 0).project(window.arcadeQA.poolQa().camera);
+      return [innerWidth * (1 + point.x) / 2, innerHeight * (1 - point.y) / 2];
+    }, offset);
+    await page.mouse.click(...await aim(1.03));
+    await page.waitForFunction(() => window.arcadeQA.state().game.lastSwing === 'miss');
+    assert.equal(await page.evaluate(() => window.arcadeQA.state().game.score), 0);
+    await page.waitForFunction(() => window.arcadeQA.state().game.swingReady);
+    await page.mouse.click(...await aim(0));
     await page.waitForFunction(() => window.arcadeQA.state().game.score === 100);
     const impact = await page.evaluate(() => window.arcadeQA.state().game);
     assert.equal(impact.holes, 9);
     assert.equal(impact.whacks, 1);
-    assert.equal(impact.shotsFired, 1);
+    assert.equal(impact.shotsFired, 2);
+    assert.equal(impact.lastSwing, 'std');
     await screenshot(page, 'whack-grand-mallet', 6);
     await page.waitForFunction(() => window.arcadeQA.state().game.retracting === 0);
     await exit(page);
@@ -625,6 +636,24 @@ try {
     }
     assert.equal(results.length, 2);
     report.gameplay.bowling = results;
+  } else if (process.env.ARCADE_QA_APEX_GARAGE_ONLY) {
+    const layouts = [];
+    for (const [width, height] of [[844, 390], [390, 844]]) {
+      const phone = await openArcade(width, height, true);
+      await enter(phone, 'apex-gp');
+      await phone.waitForFunction(() => window.arcadeQA.state().game.previewLoaded);
+      const buttons = await phone.locator('[data-start]').evaluateAll(nodes => nodes.map(button => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { label: button.textContent, x, y, width, height,
+          hits: document.elementFromPoint(x + width / 2, y + height / 2) === button };
+      }));
+      assert.equal(buttons.length, 3);
+      assert.ok(buttons.every(button => button.hits && button.height >= 44 && button.y + button.height < height), JSON.stringify(buttons));
+      await screenshot(phone, `garage-${width}x${height}`);
+      layouts.push({ width, height, buttons });
+      await exit(phone);
+    }
+    report.gameplay.apexGarage = layouts;
   } else if (process.env.ARCADE_QA_APEX_ONLY) {
     const desktop = await openArcade(1280, 820);
     await enter(desktop, 'apex-gp');
@@ -743,6 +772,12 @@ try {
     const phone = await openArcade(844, 390, true);
     await enter(phone, 'apex-gp');
     await phone.waitForFunction(() => window.arcadeQA.state().game.previewLoaded);
+    const startButtons = await phone.locator('[data-start]').evaluateAll(buttons => buttons.map(button => {
+      const { top, bottom, height } = button.getBoundingClientRect();
+      return { top, bottom, height };
+    }));
+    assert.equal(startButtons.length, 3);
+    assert.ok(startButtons.every(({ top, bottom, height }) => top > 96 && bottom < 390 && height >= 44), JSON.stringify(startButtons));
     if (process.env.ARCADE_QA_APEX_ART) await screenshot(phone, 'apex-garage-landscape');
     await phone.locator('[data-start=timetrial]').tap();
     await phone.waitForFunction(() => window.arcadeQA.state().game.state === 'racing');
@@ -1493,6 +1528,37 @@ try {
     assert.ok(pinball.routeHits >= 2);
     await screenshot(phone, 'pinball-routes-and-multiball');
     await exit(phone);
+    const mobilePinball = phone;
+    await enter(mobilePinball, 'cosmic-pinball');
+    await mobilePinball.locator('#btn-a').tap();
+    await mobilePinball.waitForFunction(() => window.arcadeQA.state().game.shotsFired === 1);
+    const touchSession = await mobilePinball.context().newCDPSession(mobilePinball);
+    const left = { x: 98, y: 450, id: 1 }, right = { x: 292, y: 450, id: 2 };
+    const sendTouch = (type, touchPoints) => touchSession.send('Input.dispatchTouchEvent', { type, touchPoints });
+    try {
+      await sendTouch('touchStart', [left]);
+      await mobilePinball.waitForFunction(() => {
+        const [l, r] = window.arcadeQA.state().game.flippers;
+        return l > .18 && r > .28;
+      });
+      await sendTouch('touchEnd', []);
+      await sendTouch('touchStart', [left, right]);
+      await mobilePinball.waitForFunction(() => {
+        const [l, r] = window.arcadeQA.state().game.flippers;
+        return l > .18 && r < -.18;
+      });
+      report.gameplay.pinballTouch = await mobilePinball.evaluate(() => window.arcadeQA.state().game);
+      await screenshot(mobilePinball, 'pinball-two-finger-flippers');
+      await sendTouch('touchEnd', []);
+      await mobilePinball.waitForFunction(() => {
+        const [l, r] = window.arcadeQA.state().game.flippers;
+        return l < -.28 && r > .28;
+      });
+    } finally {
+      await sendTouch('touchEnd', []).catch(() => {});
+      await touchSession.detach();
+    }
+    await exit(mobilePinball);
 
     if (!pinballOnly) {
     await enter(phone, 'rhythm-beatdown');
@@ -1746,6 +1812,7 @@ try {
 } finally {
   const filename = process.env.ARCADE_QA_GARDEN_ONLY ? (fullGardenRun ? 'garden-combat-report.json' : 'garden-campaign-report.json')
     : process.env.ARCADE_QA_APEX_ONLY ? 'apex-grand-race-report.json'
+    : process.env.ARCADE_QA_APEX_GARAGE_ONLY ? 'apex-garage-report.json'
     : process.env.ARCADE_QA_AVATAR_ONLY ? 'avatar-participation-report.json'
     : process.env.ARCADE_QA_SKEE_AIM_ONLY ? 'skee-aim-report.json'
     : process.env.ARCADE_QA_SPORE_CAMPAIGN ? 'spore-campaign-report.json'

@@ -72,19 +72,26 @@ async function capture(page, name) {
       let frames = 5;
       const fill = () => {
         if (--frames) requestAnimationFrame(fill);
-        else { qa.skipRender = true; resolve(); }
+        else resolve();
       };
       requestAnimationFrame(fill);
     });
   });
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      await page.screenshot({ path: path.join(outDir, name + '.png'), timeout: 20_000 });
-      return;
-    } catch (error) {
-      if (attempt === 2) throw error;
-      await page.waitForTimeout(500);
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await page.screenshot({ path: path.join(outDir, name + '.png'), timeout: 20_000 });
+        return;
+      } catch (error) {
+        if (attempt === 2) throw error;
+        await page.waitForTimeout(500);
+      }
     }
+  } finally {
+    await page.evaluate(() => {
+      const qa = window.loungeQA || window.arcadeQA;
+      if (qa) qa.skipRender = true;
+    });
   }
 }
 
@@ -114,6 +121,10 @@ try {
 
   const stations = {};
   const wallet = () => page.evaluate(() => window.loungeQA.state().game);
+  const cabinetOutlines = await page.evaluate(() => window.loungeQA.cabinetOutlines());
+  assert.deepEqual(Object.keys(cabinetOutlines).sort(), [...GRAND_SLOTS, 'fruit', 'neon', 'haunt'].sort());
+  assert.ok(Object.values(cabinetOutlines).every(points => points.length >= 14));
+  assert.equal(new Set(Object.values(cabinetOutlines).map(points => JSON.stringify(points))).size, 9);
   async function takeSeat(id) {
     await page.locator('#lounge-directory-btn').click();
     await page.locator(`[data-lounge-station=${id}]`).click();
@@ -134,7 +145,7 @@ try {
     await page.waitForTimeout(300);
     const st = await page.evaluate(() => window.loungeQA.state());
     assert.equal(st.avatarVisible, true);
-    stations[id] = { seated: true };
+    stations[id] = { seated: true, ...(cabinetOutlines[id] ? { outline: cabinetOutlines[id] } : {}) };
     if (GRAND_SLOTS.includes(id)) {
       await page.locator('.lounge-reel .reel-symbol').first().waitFor();
       await capture(page, `grand-slot-${id}`);

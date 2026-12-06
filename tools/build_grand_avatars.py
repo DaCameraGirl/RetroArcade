@@ -275,7 +275,7 @@ def make_tailoring(hoodie):
         return (side, hit.y + lift, height) if hit else None
 
     hem, neck = (26.8, 41.9) if FEMALE else (25.0, 38.9)
-    def seam(samples, radius, material, lift=.05):
+    def seam(samples, radius, material, lift=.14):
         path = [point for side, z in samples if (point := fitted(side, z, lift))]
         if len(path) > 1:
             garment.tube(path, [radius] * len(path), material, .72)
@@ -306,7 +306,10 @@ def make_tailoring(hoodie):
             t = j / 33
             half = .82 + .22 * t + .77 * t ** 5
             z = hem + .25 + (neck - hem - .51) * t
-            row = [fitted(half * (i / 4 - 1), z, .075) for i in range(9)]
+            # A routed zipper panel needs a small clearance above the knit
+            # torso through deep bends, especially at the waist seam.
+            allowance = .19 + .13 * sin(pi * t) ** 2
+            row = [fitted(half * (i / 4 - 1), z, allowance) for i in range(9)]
             if any(point is None for point in row):
                 continue
             panel.append(row)
