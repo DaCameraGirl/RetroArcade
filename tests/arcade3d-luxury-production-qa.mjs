@@ -302,6 +302,48 @@ try {
     return { spawn, low, high, besideSeat, returned };
   }
 
+  async function verifyTouchCamera(page) {
+    const read = () => page.evaluate(() => {
+      const { lobbyLook, cameraPosition, lobbyPosition, avatarVisible } = window.arcadeQA.state();
+      return { lobbyLook, cameraPosition, lobbyPosition, avatarVisible };
+    });
+    const session = await page.context().newCDPSession(page);
+    const zone = await page.locator('#look-zone').boundingBox();
+    assert.ok(zone);
+    const x = Math.round(zone.x + zone.width * .67);
+    const ys = [.30, .70].map(fraction => Math.round(zone.y + zone.height * fraction));
+    const touch = (type, point) => session.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
+    const samples = [];
+    try {
+      for (const [start, end] of [ys, [...ys].reverse()]) {
+        await touch('touchStart', { x, y: start });
+        await touch('touchMove', { x, y: end });
+        await touch('touchEnd');
+        await page.waitForTimeout(350);
+        samples.push(await read());
+      }
+      assert.ok(Math.abs(samples[0].lobbyLook.pitch - samples[1].lobbyLook.pitch) > .35, JSON.stringify(samples));
+      for (const sample of samples) assert.ok(sample.cameraPosition[1] >= .9 && sample.cameraPosition[1] <= 3.66);
+      const stick = await page.locator('#stick').boundingBox();
+      assert.ok(stick);
+      const original = (await read()).lobbyPosition;
+      await touch('touchStart', { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 });
+      await touch('touchMove', { x: stick.x + stick.width / 2, y: stick.y + stick.height * .15 });
+      await page.waitForFunction(start => window.arcadeQA.state().lobbyPosition[2] < start - .5, original[2]);
+      await touch('touchEnd');
+      await page.locator('#cam-btn').tap();
+      await page.waitForFunction(() => !window.arcadeQA.state().avatarVisible);
+      const firstPerson = await read();
+      assert.ok(Math.abs(firstPerson.cameraPosition[1] - 1.65) < .08);
+      await page.locator('#cam-btn').tap();
+      await screenshot(page, 'resort-camera-touch');
+      return { samples, firstPerson, final: await read() };
+    } finally {
+      await touch('touchEnd').catch(() => {});
+      await session.detach();
+    }
+  }
+
   async function saveVideo(page, name) {
     if (!process.env.ARCADE_QA_RECORD) return;
     const video = page.video();
@@ -777,7 +819,10 @@ try {
       const initial = await gameState();
       assert.equal(initial.level, level);
       assert.equal(initial.state, 'playing');
-      if (level > 1) assert.equal(initial.score, victories.at(-1).score);
+      if (level > 1) {
+        assert.equal(initial.score, victories.at(-1).score);
+        assert.notDeepEqual(initial.layout, victories.at(-1).layout);
+      }
       const result = fullGardenRun ? await phone.evaluate(async mission => {
         const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
         const qa = window.arcadeQA;
@@ -785,13 +830,21 @@ try {
         const point = new Vector3();
         const pointer = qa.input.pointer;
         const rescue = game.qa().mission === 'rescue';
+        const stampede = game.qa().mission === 'stampede';
         const originalRandom = Math.random;
         // Steer ordinary spawns into known lanes while retaining enemy AI,
         // reinforcements, projectile collisions, resources and boss logic.
-        const stableLane = rescue ? .21 : game.qa().mission === 'stampede' ? .67 : .04;
+        const stableLane = rescue ? .21 : stampede ? .67 : .04;
         const rallyLane = Math.floor(stableLane * 5);
         Math.random = () => stableLane;
-        const step = () => { game.update(.05); qa.input.endFrame(); };
+        const openingSeen = game.qaBoard().enemies.map(enemy => enemy.lane);
+        const step = () => {
+          game.update(.05);
+          qa.input.endFrame();
+          if (openingSeen.length >= 5) return;
+          const { spawnedCount } = game.qa();
+          if (spawnedCount === openingSeen.length + 1) openingSeen.push(game.qaBoard().enemies.at(-1).lane);
+        };
         const click = (x, y, z) => {
           point.set(x, y, z).project(game.camera);
           pointer.ndcX = point.x;
@@ -829,13 +882,15 @@ try {
               const protectedLane = rescue && (lane === 1 || lane === 3);
               const urgency = Math.max(0, 6 - foremost) * 3 + threats.length * 2 + (mower ? 0 : 3)
                 + (threats.some(e => e.boss) ? 14 : 0) + (protectedLane ? threats.length ? 12 : 4 : 0)
-                + (lane === rallyLane && foremost > .5 && strength < 4 ? 11 : 0)
+                + (lane === rallyLane && foremost > .5 && strength < 4 ? (stampede ? 30 : 11) : 0)
                 - strength * 7;
               return { lane, foremost, lineup, urgency };
             }).sort((a, b) => b.urgency - a.urgency);
             const income = plants.filter(p => p.seed === 'savage_sun');
             const budget = game.qa().sun;
-            if (income.length < 5 && (income.length < 1 || lanes[0].foremost > 2.5 || lanes[0].lineup.length >= 2)) {
+            const defendedRally = lanes.find(({ lane }) => lane === rallyLane).lineup.length > 0;
+            if (income.length < 5 && (income.length < 1 || (!stampede || defendedRally) &&
+                (lanes[0].foremost > 2.5 || lanes[0].lineup.length >= 2))) {
               const farm = lanes.slice().reverse().find(({ lane }) => open(0, lane) || open(1, lane));
               if (farm && plant('savage_sun', open(0, farm.lane) ? 0 : 1, farm.lane, board)) continue;
             }
@@ -859,7 +914,7 @@ try {
               if (lineup.length < (mission === 30 ? 5 : 3) && plant('cactus', candidate, lane, board)) break;
             }
           }
-          return { ...game.qa(), ...(game.qa().state !== 'complete' ? { board: game.qaBoard() } : {}) };
+          return { ...game.qa(), openingSeen, ...(game.qa().state !== 'complete' ? { board: game.qaBoard() } : {}) };
         } finally {
           Math.random = originalRandom;
         }
@@ -890,7 +945,9 @@ try {
         return game.qa();
       });
       assert.equal(result.state, 'complete', JSON.stringify(result));
-      victories.push({ level, world: result.world, mission: result.mission, score: result.score });
+      if (fullGardenRun) assert.deepEqual(result.openingSeen.slice(0, 5), result.openingLanes);
+      victories.push({ level, world: result.world, mission: result.mission, score: result.score,
+        layout: initial.layout, opening: result.openingSeen });
       if (level === 6) await screenshot(phone, 'garden-takeover-victory');
       if (level === 30) {
         await phone.getByRole('heading', { name: 'CAMPAIGN COMPLETE!' }).waitFor();
@@ -927,6 +984,8 @@ try {
   } else if (process.env.ARCADE_QA_RESORT_CAMERA) {
     const desktop = await openArcade(1280, 800);
     report.gameplay.resortCamera = await verifyResortCamera(desktop);
+    const phone = await openArcade(390, 844, true);
+    report.gameplay.resortTouchCamera = await verifyTouchCamera(phone);
   } else if (process.env.ARCADE_QA_SPORE_CAMPAIGN) {
     const phone = await openArcade(390, 844, true);
     report.gameplay.sporeCampaign = await verifySporeCampaign(phone);
@@ -989,7 +1048,7 @@ try {
         });
         const { avatarArm, loadCustomAvatar, poseAvatarFingers } = await import('/arcade/js/lobby/avatar.js');
         const { root, animator } = await loadCustomAvatar({ gender: currentGender });
-        animator.mixer.setTime(2.55);
+        animator.mixer.setTime(2.25);
         const anatomy = root.getObjectByName('GrandFacialSkin');
         const lids = anatomy ? [anatomy] : ['Left', 'Right'].map(side => root.getObjectByName('GrandBlink' + side));
         const eyes = lids.map(lid => lid?.morphTargetInfluences[lid.morphTargetDictionary.Blink]);
@@ -1012,8 +1071,13 @@ try {
         const neckWeights = anatomy?.geometry.getAttribute('skinWeight');
         const headIndex = anatomy?.skeleton?.bones.indexOf(root.getObjectByName('Head'));
         const neckBlend = neckJoints && neckJoints.array.some((joint, i) => joint !== headIndex && neckWeights.array[i] > .01);
+        animator.mixer.setTime(1.35);
+        const gaze = ['Left', 'Right'].map(side => {
+          const pivot = root.getObjectByName('GrandGaze' + side);
+          return { rotation: pivot?.quaternion.toArray(), attached: pivot?.children.map(node => node.name).sort() };
+        });
         return { parts: [...fitted].sort(), hands: [...hands].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'),
-          eyes, eyeMeshes: eyeMeshes.sort(), fingers, neckBlend };
+          eyes, eyeMeshes: eyeMeshes.sort(), gaze, fingers, neckBlend };
       }, gender);
       const expectedParts = ['Hand_Left', 'Hand_Right', 'Shoe_Left', 'Shoe_Right', 'Tailoring_Jacket'];
       if (gender === 'female') expectedParts.splice(4, 0, 'Sleeve_Left', 'Sleeve_Right');
@@ -1024,6 +1088,9 @@ try {
       assert.ok(avatar.fittedHair);
       assert.ok(avatar.eyes.every(influence => influence > .95), JSON.stringify(avatar.eyes));
       assert.deepEqual(avatar.eyeMeshes, ['GrandEyeLeft', 'GrandEyeRight']);
+      assert.deepEqual(avatar.gaze.map(eye => eye.attached), [['GrandEyeLeft', 'GrandIrisLeft'], ['GrandEyeRight', 'GrandIrisRight']]);
+      assert.deepEqual(avatar.gaze[0].rotation, avatar.gaze[1].rotation);
+      assert.ok(Math.hypot(...avatar.gaze[0].rotation.slice(0, 3)) > .01, `${gender} gaze did not move`);
       const hands = await desktop.evaluate(async () => {
         const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
         const { avatarBone } = await import('/arcade/js/lobby/avatar.js');

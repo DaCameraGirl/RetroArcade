@@ -220,7 +220,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   }
 
   function resetCamera() {
-    targetYaw = facing + Math.PI;
+    targetYaw = yaw + shortestAngle(yaw, facing + Math.PI);
     targetPitch = DEFAULT_PITCH;
     targetDist = DEFAULT_DIST;
   }

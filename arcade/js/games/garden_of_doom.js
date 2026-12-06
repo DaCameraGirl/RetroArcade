@@ -437,7 +437,7 @@ export function createGardenOfDoom(ctx) {
   }
 
   function spawnZombie(forceBoss = false, forceLane = null, reinforcement = false) {
-    const lane = forceLane !== null ? forceLane : Math.floor(Math.random() * LANES);
+    const lane = forceLane ?? lc.openingLanes[spawnedCount] ?? Math.floor(Math.random() * LANES);
     const isBoss = forceBoss || (!reinforcement && !tutorialActive && lc.isBoss && spawnedCount === totalWave - 1);
     let type;
     if (isBoss) {
@@ -717,6 +717,7 @@ export function createGardenOfDoom(ctx) {
     }
 
     if (!tutorialActive && spawnTimer <= 0 && spawnedCount < totalWave) {
+      if (spawnedCount === 0) ui.showWave(`FIRST CONTACT · LANE ${lc.openingLanes[0] + 1}`);
       if (!waveWarned && spawnedCount >= Math.floor(totalWave * .65)) {
         waveWarned = true;
         ui.showWave('⚠️ HUGE ZOMBIE WAVE APPROACHING!');
@@ -987,6 +988,6 @@ export function createGardenOfDoom(ctx) {
       for (const e of enemies) removeOwned(e.mesh);
       enemies = [];
     },
-    qa() { return { id, score, lives, level: currentLevel, world: lc.world.name, mission: lc.missionId, state, tutorialActive, tutStep, enemies: enemies.length, plants: plants.length, unlockedPlants: unlockedPlants().length, obstacles: obstacles.length, sig: `${lc.world.id}:${lc.missionId}:${totalWave}:${sun}:${obstacles.map(o=>o.col+'-'+o.lane+o.kind[0]).join(',')}`, shots: shots.length, shotsFired, bullets: shots.length, sun, mowersLeft: mowers.filter(m => !m.used).length, player: cursor.position.toArray(), elapsed }; },
+    qa() { return { id, score, lives, level: currentLevel, world: lc.world.name, mission: lc.missionId, state, tutorialActive, tutStep, enemies: enemies.length, plants: plants.length, unlockedPlants: unlockedPlants().length, obstacles: obstacles.length, spawnedCount, openingLanes: lc.openingLanes, layout: lc.obstacles.map(({ col, lane, kind }) => [col, lane, kind]), sig: `${lc.world.id}:${lc.missionId}:${totalWave}:${sun}:${obstacles.map(o=>o.col+'-'+o.lane+o.kind[0]).join(',')}`, shots: shots.length, shotsFired, bullets: shots.length, sun, mowersLeft: mowers.filter(m => !m.used).length, player: cursor.position.toArray(), elapsed }; },
   };
 }

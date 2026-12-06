@@ -577,6 +577,7 @@ function fitFaceDetails(detail, skin, head, config) {
       node.material = Array.isArray(node.material) ? node.material.map(tint) : tint(node.material);
     });
     head.add(detail);
+    mountEyes(detail);
     return detail;
   }
   const lipTone = skinTone.clone().multiplyScalar(.57).lerp(new THREE.Color(0x88505a), .32);
@@ -604,18 +605,46 @@ function fitFaceDetails(detail, skin, head, config) {
   return detail;
 }
 
-function playAvatarBlink(animator, detail) {
+function mountEyes(detail) {
+  detail.updateWorldMatrix(true, true);
+  for (const side of ['Left', 'Right']) {
+    const eye = detail.getObjectByName(`GrandEye${side}`);
+    const iris = detail.getObjectByName(`GrandIris${side}`);
+    if (!eye?.isMesh || !iris) continue;
+    eye.geometry.computeBoundingBox();
+    const center = eye.geometry.boundingBox.getCenter(new THREE.Vector3());
+    const pivot = new THREE.Group();
+    pivot.name = `GrandGaze${side}`;
+    pivot.position.copy(detail.worldToLocal(eye.localToWorld(center)));
+    detail.add(pivot);
+    pivot.attach(eye);
+    pivot.attach(iris);
+  }
+}
+
+function playAvatarFace(animator, detail, female) {
   if (!detail) return;
   const tracks = [];
   detail.traverse(node => {
-    if (node.morphTargetDictionary?.Blink === undefined) return;
-    tracks.push(new THREE.NumberKeyframeTrack(
-      node.name + '.morphTargetInfluences[Blink]',
-      [0, 2.47, 2.55, 2.63, 2.75, 5.1], [0, 0, 1, .94, 0, 0],
+    if (node.morphTargetDictionary?.Blink !== undefined) {
+      tracks.push(new THREE.NumberKeyframeTrack(
+        node.name + '.morphTargetInfluences[Blink]',
+        [0, 2.18, 2.25, 2.29, 2.41, 5.93, 6, 6.04, 6.18, 8.6],
+        [0, 0, 1, .96, 0, 0, .89, .83, 0, 0],
+      ));
+    }
+    if (!node.name.startsWith('GrandGaze')) return;
+    const sideAxis = new THREE.Vector3(female ? 0 : 1, female ? 1 : 0, 0);
+    const upAxis = new THREE.Vector3(0, 0, 1);
+    const values = [[0, 0], [0, 0], [.048, -.021], [.048, -.021], [-.030, .014], [-.030, .014], [0, 0], [0, 0]]
+      .flatMap(([yaw, pitch]) => new THREE.Quaternion().setFromAxisAngle(upAxis, yaw)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(sideAxis, pitch)).toArray());
+    tracks.push(new THREE.QuaternionKeyframeTrack(
+      node.name + '.quaternion', [0, .96, 1.07, 2.21, 2.35, 4.58, 4.70, 8.6], values,
     ));
   });
   if (!tracks.length) return;
-  const action = animator.mixer.clipAction(new THREE.AnimationClip('Blink', 5.1, tracks));
+  const action = animator.mixer.clipAction(new THREE.AnimationClip('Face', 8.6, tracks));
   action.time = Math.random() * 2;
   action.play();
 }
@@ -722,7 +751,7 @@ export async function loadCustomAvatar(raw = {}) {
   }
   const animator = new Animator(root);
   animator.play('Idle', { fade: 0 });
-  playAvatarBlink(animator, root);
+  playAvatarFace(animator, root, female);
   animator.update(0.02);
   return { root, animator, cfg };
 }

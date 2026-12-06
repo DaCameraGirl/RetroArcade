@@ -49,6 +49,18 @@ const MISSION_BY_STAGE = [
   'boss',      // lv 10
 ];
 
+const OPENING_LANES = {
+  classic: [2, 2, 1, 3, 0],
+  rescue: [1, 3, 1, 3, 2],
+  stampede: [0, 4, 1, 3, 2],
+  survival: [2, 1, 3, 0, 4],
+  takeover: [0, 2, 4, 1, 3],
+  limited: [1, 1, 3, 3, 2],
+  midnight: [4, 0, 3, 1, 2],
+  mystery: [3, 1, 4, 0, 2],
+  boss: [2, 0, 4, 1, 3],
+};
+
 export function levelConfig(lv) {
   const worldIdx = Math.min(5, Math.floor((lv - 1) / 5));
   const world = WORLDS[worldIdx];
@@ -96,6 +108,7 @@ export function levelConfig(lv) {
     isBoss,
     missionId,
     mission,
+    openingLanes: OPENING_LANES[missionId].map(lane => worldIdx % 2 ? 4 - lane : lane),
     obstacles: obs,
     startSun,
     setupTime: missionId === 'stampede' ? 5 : 8,
