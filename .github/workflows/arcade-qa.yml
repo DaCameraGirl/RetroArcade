@@ -45,12 +45,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [bowling, skee-roll, spore-campaign, garden, garden-combat, avatar, sports, pinball, casino, apex]
+        suite: [bowling, skee-roll, spore-campaign, resort-camera, garden, garden-combat, avatar, sports, pinball, casino, apex]
     env:
       ARCADE_QA_EVIDENCE: qa/ci-focused
       ARCADE_QA_BOWLING_ONLY: ${{ matrix.suite == 'bowling' && '1' || '' }}
       ARCADE_QA_SKEE_AIM_ONLY: ${{ matrix.suite == 'skee-roll' && '1' || '' }}
       ARCADE_QA_SPORE_CAMPAIGN: ${{ matrix.suite == 'spore-campaign' && '1' || '' }}
+      ARCADE_QA_RESORT_CAMERA: ${{ matrix.suite == 'resort-camera' && '1' || '' }}
       ARCADE_QA_GARDEN_ONLY: ${{ startsWith(matrix.suite, 'garden') && '1' || '' }}
       ARCADE_QA_GARDEN_FULL: ${{ matrix.suite == 'garden-combat' && '1' || '' }}
       ARCADE_QA_AVATAR_ONLY: ${{ matrix.suite == 'avatar' && '1' || '' }}

@@ -16,8 +16,8 @@ function createYouBadge() {
   canvas.height = 64;
   const g = canvas.getContext('2d');
   g.clearRect(0, 0, 160, 64);
-  g.fillStyle = 'rgba(35, 28, 22, 0.91)';
-  g.strokeStyle = '#b9956a';
+  g.fillStyle = 'rgba(19, 30, 48, 0.94)';
+  g.strokeStyle = '#9db9d6';
   g.lineWidth = 3;
   g.beginPath();
   g.roundRect(12, 8, 136, 44, 22);
@@ -73,15 +73,18 @@ export function createPlayer(scene, obstacles = [], options = {}) {
 
   const DEFAULT_PITCH = -0.18;
   const DEFAULT_DIST = 3.8;
+  const THIRD_PITCH = [-.48, .055];
+  const FIRST_PITCH = [-1.15, .85];
   let yaw = 0, pitch = DEFAULT_PITCH, targetYaw = 0, targetPitch = DEFAULT_PITCH;
   let camDist = DEFAULT_DIST, targetDist = DEFAULT_DIST;
   let facing = Math.PI, figure = null, animator = null, ready = false, avatarToken = 0, seatArm = null;
-  let initialized = false, clock = 0;
+  let initialized = false, clock = 0, clearDistance = DEFAULT_DIST, previousView;
   const pivot = new THREE.Vector3();
   const desired = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const ray = new THREE.Ray();
   const hitPoint = new THREE.Vector3();
+  const lookPoint = new THREE.Vector3();
 
   const colliderData = obstacles.map(c => {
     c.group.updateMatrixWorld(true);
@@ -91,7 +94,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
     return {
-      box: box.clone().expandByScalar(.08),
+      box: box.clone().expandByScalar(.17),
       cx: center.x,
       cz: center.z,
       hx: options.bounds ? Math.max(.75, size.x * .5 + .32) : size.x * .5 + .27,
@@ -99,17 +102,13 @@ export function createPlayer(scene, obstacles = [], options = {}) {
     };
   });
   const cameraObstacles = colliderData.map(d => d.box);
-  if (!options.bounds) {
-    for (const [x, z, halfX, halfZ, height] of [
-      [3.5, 9.2, 1.6, .5, 1.88],
-      [-3.6, 9.2, .65, .4, 2.2],
-      [6.8, -17, 1.19, 1.7, 1.82],
-    ]) {
-      cameraObstacles.push(new THREE.Box3(
-        new THREE.Vector3(x - halfX, 0, z - halfZ),
-        new THREE.Vector3(x + halfX, height, z + halfZ),
-      ));
-    }
+  for (const [x, z, halfX, halfZ] of extraBoxes) {
+    const height = !options.bounds && x === -3.6 ? 2.2
+      : !options.bounds && (x === 3.5 || x === 6.8) ? 1.9 : 1.05;
+    cameraObstacles.push(new THREE.Box3(
+      new THREE.Vector3(x - halfX + .08, 0, z - halfZ + .08),
+      new THREE.Vector3(x + halfX - .08, height + .17, z + halfZ - .08),
+    ));
   }
 
   function rebuildAvatar(cfg = Save.settings.avatar) {
@@ -245,16 +244,22 @@ export function createPlayer(scene, obstacles = [], options = {}) {
 
   function update(dt) {
     clock += dt;
+    const third = Save.settings.cam === 'third';
+    if (third !== previousView) {
+      initialized = false;
+      previousView = third;
+    }
     if (Input.pressed('camReset')) resetCamera();
     if (Input.look.wheel) targetDist = THREE.MathUtils.clamp(targetDist + Input.look.wheel * 0.38, 2.1, 6.0);
     if (Input.down('zoomIn')) targetDist = THREE.MathUtils.clamp(targetDist - dt * 2.4, 2.1, 6.0);
     if (Input.down('zoomOut')) targetDist = THREE.MathUtils.clamp(targetDist + dt * 2.4, 2.1, 6.0);
 
     targetYaw -= Input.look.dx * .0024 * Save.settings.sens;
-    targetPitch = THREE.MathUtils.clamp(targetPitch - Input.look.dy * .0024 * Save.settings.sens, -1.15, 0.85);
+    const [minPitch, maxPitch] = third ? THIRD_PITCH : FIRST_PITCH;
+    targetPitch = THREE.MathUtils.clamp(targetPitch - Input.look.dy * .0024 * Save.settings.sens, minPitch, maxPitch);
     const lookSmooth = dt > 0 ? 1 - Math.exp(-dt * 20) : 1;
     yaw += (targetYaw - yaw) * lookSmooth;
-    pitch += (targetPitch - pitch) * lookSmooth;
+    pitch = THREE.MathUtils.clamp(pitch + (targetPitch - pitch) * lookSmooth, minPitch, maxPitch);
     camDist += (targetDist - camDist) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 1);
 
     const axes = Input.axis();
@@ -284,64 +289,59 @@ export function createPlayer(scene, obstacles = [], options = {}) {
       animator.update(dt);
     }
 
-    const third = Save.settings.cam === 'third';
     avatar.visible = third;
     playerRing.visible = true;
     youBadge.visible = true;
     playerRing.material.opacity = .50 + Math.sin(clock * 3.5) * .08;
     youBadge.position.y = 2.08 + Math.sin(clock * 2.4) * 0.035;
 
-    pivot.copy(position).add(new THREE.Vector3(0, third ? 1.18 : 1.65, 0));
+    pivot.copy(position);
+    pivot.y += third ? 1.26 : 1.65;
     if (third) {
-      // Negative pitch looks slightly down from above/behind the player
-      desired.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-      desired.multiplyScalar(camDist).add(pivot);
-      direction.copy(desired).sub(pivot);
-      const distance = direction.length();
-      direction.normalize();
+      direction.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       ray.set(pivot, direction);
 
-      let clear = rayBoundsLimit(pivot, direction, distance);
+      let clear = rayBoundsLimit(pivot, direction, camDist);
+      if (direction.y > .001) clear = Math.min(clear, (3.65 - pivot.y) / direction.y);
       if (!options.bounds) {
-        for (let t = .15; t < clear; t += .15) {
-          if (!insideFloor(pivot.x + direction.x * t, pivot.z + direction.z * t, .08)) {
-            clear = t - .13;
+        const samples = Math.max(1, Math.ceil(clear / .1));
+        for (let i = 1; i <= samples; i++) {
+          const t = clear * i / samples;
+          const x = pivot.x + direction.x * t, z = pivot.z + direction.z * t;
+          if (!insideFloor(x - .12, z) || !insideFloor(x + .12, z) ||
+              !insideFloor(x, z - .12) || !insideFloor(x, z + .12)) {
+            clear = Math.max(0, t - .1);
             break;
           }
         }
       }
       for (const box of cameraObstacles) {
-        if (box.containsPoint(pivot)) continue;
-        if (ray.intersectBox(box, hitPoint)) clear = Math.min(clear, pivot.distanceTo(hitPoint) - .24);
+        if (!box.containsPoint(pivot) && ray.intersectBox(box, hitPoint)) {
+          clear = Math.min(clear, pivot.distanceTo(hitPoint) - .08);
+        }
       }
 
-      if (clear < distance) {
-        desired.copy(pivot).addScaledVector(direction, Math.max(0, clear));
-        desired.y += Math.max(0, 1.25 - clear) * .8;
-        camera.position.copy(desired);
-      }
-      desired.y = THREE.MathUtils.clamp(desired.y, 0.35, 3.85);
+      clear = Math.max(0, clear);
+      // Recover along the current clear ray. Interpolating world positions can
+      // cut through a wall behind the player while turning past its corner.
+      clearDistance = initialized ? Math.min(clear, THREE.MathUtils.lerp(clearDistance, clear, 1 - Math.exp(-dt * 7))) : clear;
+      camera.position.copy(pivot).addScaledVector(direction, clearDistance);
+      avatar.visible = clearDistance > .74;
+      lookPoint.copy(pivot).addScaledVector(direction, -1);
+      camera.lookAt(lookPoint);
     } else {
       desired.copy(pivot);
-    }
-
-    if (!initialized) { camera.position.copy(desired); initialized = true; }
-    else camera.position.lerp(desired, 1 - Math.exp(-dt * 14));
-
-    if (third) {
-      const toCam = camera.position.clone().sub(pivot);
-      const dist = toCam.length();
-      avatar.visible = dist > .58;
-      if (dist > .01) camera.lookAt(pivot);
-    } else {
+      if (!initialized) camera.position.copy(desired);
+      else camera.position.lerp(desired, 1 - Math.exp(-dt * 14));
       camera.rotation.order = 'YXZ';
       camera.rotation.set(pitch, yaw, 0);
     }
+    initialized = true;
   }
   update(0);
   return {
     camera, position, avatar, update, rebuildAvatar, resetCamera,
-    get look() { return { yaw, pitch, dist: camDist }; },
+    get look() { return { yaw, pitch, dist: camDist, clearDistance }; },
     teleport(x, z) {
       if (!options.bounds && !walkable(x, z)) return false;
       position.set(x, 0, z); avatar.position.copy(position);
