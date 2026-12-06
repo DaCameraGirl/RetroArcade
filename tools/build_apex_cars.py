@@ -5,6 +5,7 @@ import bmesh
 from mathutils import Vector, Matrix
 
 OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "arcade", "assets", "models"))
+SOURCE_DIR = os.environ.get("ARCADE_APEX_BLEND_SOURCE")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
@@ -47,7 +48,8 @@ def link_obj(obj, parent=None):
     return obj
 
 
-def make_lofted_mesh(name, sections, mat, subsurf=1, mirror_x=False, close_front=True, close_back=True, smooth=True, parent=None):
+def make_lofted_mesh(name, sections, mat, subsurf=1, mirror_x=False, close_front=True,
+                     close_back=True, smooth=True, parent=None, open_profile=False):
     bm = bmesh.new()
     rings = []
     for sec in sections:
@@ -55,7 +57,7 @@ def make_lofted_mesh(name, sections, mat, subsurf=1, mirror_x=False, close_front
     n_pts = len(rings[0])
     for r in range(len(rings) - 1):
         r0, r1 = rings[r], rings[r + 1]
-        for i in range(n_pts):
+        for i in range(n_pts - 1 if open_profile else n_pts):
             ni = (i + 1) % n_pts
             try:
                 bm.faces.new((r0[i], r0[ni], r1[ni], r1[i]))
@@ -287,20 +289,26 @@ def add_cockpit_interior(body_root, mats, seat_y=0.02, seat_z=0.30, dash_y=0.58,
                  mats["alloy"], rot=(0, math.pi / 2, 0), segs=8, parent=body_root)
 
 
-def add_common_rear_aero(body_root, mats, rear_y, wing_cfg, brake_loc, brake_w, nitro_loc, wing_style="gt", diffuser_w=1.34):
+def add_common_rear_aero(body_root, mats, rear_y, wing_cfg, brake_loc, brake_w, nitro_loc,
+                         wing_style="gt", diffuser_w=1.34, tail_shape=None):
     w_span, w_chord, w_z, w_y = wing_cfg
     if wing_style == "ducktail":
         make_airfoil_wing("RearDucktail", w_span * 0.80, w_chord * 0.85, 0.05, 0.02, 0.06,
                           (0, w_y + 0.14, w_z - 0.19), mats["paint"], arch_z=0.02, pitch=-0.28, parent=body_root)
-    if wing_style != "none":
+    if wing_style not in ("none", "ducktail"):
         make_airfoil_wing("RearWing_Main", w_span, w_chord, 0.038, 0.026, 0.045,
                           (0, w_y, w_z), mats["carbon"], arch_z=0.025, pitch=-0.08, parent=body_root)
         make_airfoil_wing("RearWing_Flap", w_span * 0.98, w_chord * 0.46, 0.026, 0.018, 0.045,
                           (0, w_y - w_chord * 0.27, w_z + 0.058), mats["accent"], arch_z=0.02, pitch=-0.25, parent=body_root)
         for side in (-1, 1):
-            # Swan-neck / contoured carbon pylon
-            make_box(f"WingPylon_{side}", (0.030, 0.14, 0.30), (side * 0.28, w_y + 0.06, w_z - 0.14),
-                     mats["carbon"], rot=(-0.30, 0, 0), bevel=0.008, parent=body_root)
+            # Increasing chord at the bonded deck foot distributes the wing load.
+            pylon = []
+            for dz, fore, chord, thickness in ((-.37, .22, .21, .054), (-.26, .18, .16, .039),
+                                               (-.10, .10, .095, .030), (.015, .045, .074, .035)):
+                center = side * (.34 - .04 * (dz + .37) / .385)
+                pylon.append([(center + sx * thickness / 2, w_y + fore + sy * chord / 2, w_z + dz)
+                              for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            make_lofted_mesh(f"WingPylon_{side}", pylon, mats["carbon"], subsurf=1, parent=body_root)
             make_sculpted_endplate(f"WingEndplate_{side}", side, side * (w_span * 0.5 + 0.012),
                                    w_y - 0.04, w_z - 0.01, w_chord, 0.24, mats["paint"], parent=body_root)
 
@@ -332,19 +340,46 @@ def add_common_rear_aero(body_root, mats, rear_y, wing_cfg, brake_loc, brake_w, 
         make_box(f"DiffuserStrake_{index}", (.019, .303, .086),
                  (spacing * ctr, rear_y + .153, .125),
                  mats["carbon"], rot=(-.22, 0, -.12 * spacing), bevel=.006, parent=body_root)
-    for side in (-1, 1):
-        make_box(f"RearLowerValance_{side}", (.13, .24, .10), (side * (ctr + .045), rear_y + .045, .20),
-                 mats["paint"], rot=(0, side * -.14, side * .22), bevel=.039, parent=body_root)
+    if tail_shape is not None:
+        fascia = []
+        for y, width, bottom, top in ((rear_y + .104, ctr * .94, .15, .32),
+                                      (rear_y + .032, ctr * 1.07, .17, .365),
+                                      (rear_y - .018, ctr * 1.04, .18, .344),
+                                      (rear_y - .030, ctr * .97, .188, .321)):
+            fascia.append([(-width, y + .045, bottom + .03), (-width * .9, y, bottom),
+                           (width * .9, y, bottom), (width, y + .045, bottom + .03),
+                           (width * .88, y + .048, top - .035), (width * .69, y, top),
+                           (-width * .69, y, top), (-width * .88, y + .048, top - .035)])
+        make_lofted_mesh("Recessed diffuser fascia", fascia, mats["carbon"], subsurf=1, parent=body_root)
 
     # Brake lights (named BrakeLights so Three.js brightens emissive under braking)
-    make_box("BrakeLights", (brake_w, 0.045, 0.044), brake_loc, mats["brake"], bevel=0.012, parent=body_root)
+    if tail_shape is None:
+        make_box("BrakeLights", (brake_w, 0.045, 0.044), brake_loc, mats["brake"], bevel=0.012, parent=body_root)
+    else:
+        _, lens_y, lens_z = brake_loc
+        lamp = []
+        contour = {
+            "gt_bar": ((.13, 0, .026), (.46, .01, .032), (.68, .055, .029), (.77, .076, .034)),
+            "hyper_blade": ((.21, .005, .020), (.47, -.012, .030), (.63, .02, .040), (.75, .072, .068)),
+            "y_tail": ((.22, -.048, .030), (.55, -.04, .027), (.69, .012, .050), (.81, .083, .032)),
+            "quad_tail": ((.20, .01, .048), (.36, .015, .071), (.62, .01, .067), (.75, .043, .036)),
+        }[tail_shape]
+        for x, height, thickness in contour:
+            inset = .02 + x * x * .085
+            lamp.append([(x, lens_y + inset + dy, lens_z + height + sz * thickness / 2)
+                         for dy, sz in ((0, -1), (.027, -1), (.027, 1), (0, 1))])
+        port = make_lofted_mesh("BrakeLights", lamp, mats["brake"], subsurf=1, parent=body_root)
+        mirror = port.modifiers.new("Paired rear lamps", "MIRROR")
+        mirror.use_axis = (True, False, False)
 
     # Dual exhausts + Nitro afterburner cones
     nx, ny, nz = nitro_loc
+    outlet_length = .16 if tail_shape is None else .116
+    tip_y = ny - outlet_length * .5
     for side in (-1, 1):
-        make_cyl(f"Exhaust_{side}", 0.048, 0.040, 0.16, (side * nx, ny, nz),
+        make_cyl(f"Exhaust_{side}", .048, .04, outlet_length, (side * nx, ny, nz),
                  mats["alloy"], rot=(math.pi / 2, 0, 0), segs=14, parent=body_root)
-        make_cyl(f"ExhaustShadow_{side}", .032, .034, .007, (side * nx, ny - .077, nz),
+        make_cyl(f"ExhaustShadow_{side}", .032, .034, .007, (side * nx, tip_y - .003, nz),
                  mats["dark_metal"], rot=(math.pi / 2, 0, 0), segs=18, parent=body_root)
         bm_f = bmesh.new()
         bmesh.ops.create_cone(bm_f, cap_ends=True, cap_tris=False, segments=12, radius1=0.062, radius2=0.004, depth=0.55)
@@ -354,7 +389,7 @@ def add_common_rear_aero(body_root, mats, rear_y, wing_cfg, brake_loc, brake_w, 
         bm_f.to_mesh(fm)
         bm_f.free()
         fo = bpy.data.objects.new(f"NitroFlame_{side}", fm)
-        fo.location = (side * nx, ny - 0.08, nz)
+        fo.location = (side * nx, tip_y, nz)
         fo.data.materials.append(mats["flame"])
         link_obj(fo, body_root)
 
@@ -371,13 +406,15 @@ def build_formula_car(mats):
         ]
 
     hull_secs = [
-        f1_sec(2.28, 0.08, 0.11, 0.14, 0.21),
-        f1_sec(1.80, 0.17, 0.21, 0.15, 0.34),
-        f1_sec(1.08, 0.26, 0.30, 0.12, 0.50),
+        f1_sec(2.31, .107, .13, .145, .225),
+        f1_sec(2.10, .132, .156, .142, .269),
+        f1_sec(1.65, .181, .205, .13, .332),
+        f1_sec(1.08, .247, .278, .12, .458),
         f1_sec(0.35, 0.29, 0.34, 0.10, 0.56),
         f1_sec(-0.35, 0.27, 0.33, 0.10, 0.62),
-        f1_sec(-1.15, 0.20, 0.26, 0.11, 0.58),
-        f1_sec(-1.90, 0.12, 0.16, 0.14, 0.42),
+        f1_sec(-1.05, .225, .26, .105, .52),
+        f1_sec(-1.57, .142, .18, .126, .395),
+        f1_sec(-1.96, .106, .13, .152, .34),
     ]
     make_lofted_mesh("F1_Monocoque", hull_secs, mats["paint"], subsurf=2, parent=body)
 
@@ -501,8 +538,19 @@ CAR_SPECS = {
     },
 }
 
+# Nose and tail width ratios, hip flare, rear glass length and deck cutoff.
+# Stations are measured in the same chassis coordinates as the wheel mounts.
+BODY_FORMS = {
+    "gt": (.78, .83, .135, .68, -1.53),
+    "hyper": (.66, .80, .16, .52, -1.66),
+    "prototype": (.64, .92, .125, .42, -1.42),
+    "bull": (.57, .89, .14, .57, -1.57),
+    "trident": (.73, .79, .12, .60, -1.60),
+    "stuttgart": (.72, .86, .18, .91, -1.87),
+    "blower": (.89, .91, .09, .32, -1.34),
+}
 
-def eval_car_section(spec, y):
+def eval_car_section(spec, form, y):
     """Evaluate a 10-point half-cross-section (right side X >= 0) at longitudinal position y."""
     yf, yr = spec["y_front"], spec["y_rear"]
     fy, ry = spec["front_y"], spec["rear_y"]
@@ -513,24 +561,31 @@ def eval_car_section(spec, y):
     t = clamp_01((yf - y) / (yf - yr))
 
     # Nose/tail planform taper
-    nose_taper = smoothstep(0.0, 0.14, t)
-    tail_taper = 1.0 - 0.12 * smoothstep(0.86, 1.0, t)
+    nose_width, tail_width, hip, _, deck_cutoff = form
+    nose_taper = smoothstep(0.0, 0.19, t)
+    tail_taper = 1.0 - (1.0 - tail_width) * smoothstep(0.80, 1.0, t)
 
     # Coke-bottle waist & muscular fender haunches
     f_flare = math.exp(-((y - fy) / 0.58) ** 2) * 0.08
-    r_flare = math.exp(-((y - ry) / 0.64) ** 2) * 0.10
+    r_flare = math.exp(-((y - ry) / 0.57) ** 2) * hip
     waist_pinch = math.exp(-((y - 0.0) / 0.78) ** 2) * (hw - ww)
-    outer_w = (hw - waist_pinch + f_flare + r_flare) * (0.62 + 0.38 * nose_taper) * tail_taper
+    outer_w = (hw - waist_pinch + f_flare + r_flare) * (nose_width + (1 - nose_width) * nose_taper) * tail_taper
     outer_w = max(0.32, outer_w)
+    side_duct = spec["intake"] in ("hex_wedge", "hyper_side", "lmdh_pod", "gt_duct")
+    intake_depth = .10 * math.exp(-((y + .53) / .24) ** 2) if side_duct else 0
 
     # Wheel arch cutout (raises bottom-outer edge smoothly over tires)
-    arch_f = max(0.0, 1.0 - ((y - fy) / (wf + 0.13)) ** 2)
-    arch_r = max(0.0, 1.0 - ((y - ry) / (wr + 0.14)) ** 2)
-    arch_lift = max(arch_f * (wf * 1.48), arch_r * (wr * 1.48))
-
-    # Ground clearance & rocker height
     z_floor = 0.11 + 0.05 * (1.0 - nose_taper) + 0.06 * smoothstep(0.90, 1.0, t)
-    z_sill = z_floor + 0.04 + arch_lift
+    rocker = z_floor + .04
+    z_sill = rocker
+    for center, radius in ((fy, wf), (ry, wr)):
+        outside = radius + .063
+        distance = abs(y - center)
+        if distance >= outside:
+            continue
+        lip = radius + math.sqrt(outside * outside - distance * distance)
+        z_sill = max(z_sill, rocker + (lip - rocker) * (1 - smoothstep(outside - .028, outside, distance)))
+    arch_lift = z_sill - rocker
 
     # Sculpted beltline & hood height
     z_belt = spec["belt_z"] - 0.05 * (1.0 - nose_taper) + 0.06 * math.exp(-((y - ry) / 0.70) ** 2)
@@ -540,10 +595,12 @@ def eval_car_section(spec, y):
         z_center_top = spec["hood_z"] * (1.0 - ht ** 1.45) + spec["nose_z"] * (ht ** 1.45)
         # Pontoon / fender crown vs center hood channel
         fender_lip = z_center_top + spec["fender_boost"] * math.exp(-((y - fy) / 0.65) ** 2) * (1.0 - 0.3 * ht)
-        z_sh = max(z_belt * 0.68 + 0.12, fender_lip)
-        z_roof_edge = z_sh - 0.01
+        cowl = 1 - smoothstep(0, .28, ht)
+        shoulder = max(z_belt * .68 + .12, fender_lip)
+        z_sh = shoulder * (1 - cowl) + z_belt * cowl
+        z_roof_edge = (z_sh - .01) * (1 - cowl) + (z_center_top - .045) * cowl
         z_crown = z_center_top
-        w_roof = outer_w * 0.56
+        w_roof = outer_w * .56 * (1 - cowl) + (outer_w - spec["tumble"]) * cowl
         w_sill_in = outer_w * (0.94 if arch_lift < 0.05 else 0.76)
     elif y >= spec["ws_y1"]:
         # Sloping windshield
@@ -565,21 +622,21 @@ def eval_car_section(spec, y):
         w_sill_in = outer_w * 0.96
     else:
         # Fastback / rear engine deck tapering into tail
-        ft = clamp_01((spec["roof_y1"] - y) / max(0.1, spec["roof_y1"] - spec["fastback_end"]))
-        ft_curve = ft ** 1.15
-        z_sh = z_belt + (spec["rear_z"] - z_belt) * ft * 0.55
-        z_crown = spec["roof_z"] + (spec["rear_z"] - spec["roof_z"]) * ft_curve
-        z_roof_edge = z_crown - 0.035 * (1.0 - ft * 0.5)
-        w_roof = spec["roof_w"] * (1.0 - ft) + (outer_w * 0.72) * ft
+        ft = smoothstep(0, max(.1, spec["roof_y1"] - deck_cutoff), spec["roof_y1"] - y)
+        tail_drop = smoothstep(.87, 1.0, t)
+        z_sh = z_belt + (spec["rear_z"] - z_belt) * ft * .55 - tail_drop * .13
+        z_crown = spec["roof_z"] + (spec["rear_z"] - spec["roof_z"]) * ft - tail_drop * .14
+        z_roof_edge = z_crown - .035
+        w_roof = spec["roof_w"] * .94 * (1.0 - ft) + (outer_w * .71) * ft
         w_sill_in = outer_w * (0.95 if arch_lift < 0.05 else 0.75)
 
     # 9-point half-cross-section from bottom-center -> outer -> arch -> shoulder -> roof -> top-center
     return [
-        (0.0, y, z_floor),
-        (w_sill_in * 0.78, y, z_floor),
+        (0.0, y + .12 * smoothstep(.93, 1, t), z_floor),
+        (w_sill_in * .78, y + .10 * smoothstep(.93, 1, t), z_floor),
         (w_sill_in, y, z_sill),
-        (outer_w, y, max(z_sill + 0.05, (z_sill + z_sh) * 0.48)),
-        (outer_w * 0.98, y, z_sh),
+        (outer_w - intake_depth, y, max(z_sill + .026, (z_sill + z_sh) * .5)),
+        (outer_w * .98 - intake_depth * .35, y, max(z_sill + .068, z_sh)),
         (outer_w - spec["tumble"] * 0.45, y, (z_sh + z_roof_edge) * 0.5),
         (w_roof, y, z_roof_edge),
         (w_roof * 0.52, y, (z_roof_edge + z_crown) * 0.5 + 0.012),
@@ -593,6 +650,7 @@ def clamp_01(v):
 
 def build_sculpted_gt_car(style, mats):
     spec = CAR_SPECS[style]
+    form = BODY_FORMS[style]
     body = bpy.data.objects.new("BodyGroup", None)
     link_obj(body)
 
@@ -606,12 +664,32 @@ def build_sculpted_gt_car(style, mats):
     extra_ys = [
         spec["front_y"] + spec["wf"] + 0.14, spec["front_y"], spec["front_y"] - spec["wf"] - 0.14,
         spec["ws_y0"] + 0.04, spec["ws_y0"], spec["ws_y1"], spec["roof_y1"],
-        spec["rear_y"] + spec["wr"] + 0.15, spec["rear_y"], spec["rear_y"] - spec["wr"] - 0.15,
+        spec["rear_y"] + spec["wr"] + .063, spec["rear_y"], spec["rear_y"] - spec["wr"] - .063,
+        spec["front_y"] + spec["wf"] + .063, spec["front_y"] - spec["wf"] - .063,
+        spec["ws_y0"] - .06, spec["ws_y1"] + .055, spec["roof_y1"] - .06,
+        spec["roof_y1"] - form[3], form[4], -.73, -.59, -.46, -.35,
     ]
     ys = sorted(set([round(y, 3) for y in raw_ys + extra_ys if yr <= y <= yf]), reverse=True)
 
-    sections = [eval_car_section(spec, y) for y in ys]
-    shell = make_lofted_mesh(f"BodyShell_{style}", sections, mats["paint"], subsurf=1, mirror_x=True, close_front=True, close_back=True, parent=body)
+    sections = [eval_car_section(spec, form, y) for y in ys]
+    shell = make_lofted_mesh(f"BodyShell_{style}", sections, mats["paint"], subsurf=1,
+                             mirror_x=True, parent=body, open_profile=True)
+    shell.data.materials.append(mats["glass"])
+    shell.data.materials.append(mats["carbon"])
+    side_duct = spec["intake"] in ("hex_wedge", "hyper_side", "lmdh_pod", "gt_duct")
+    section_size = len(sections[0])
+    for face in shell.data.polygons:
+        if len(face.vertices) != 4:
+            continue
+        band = min(index % section_size for index in face.vertices)
+        y = sum(shell.data.vertices[index].co.y for index in face.vertices) * .25
+        windshield = spec["ws_y1"] + .055 <= y <= spec["ws_y0"] - .06 and band in (6, 7)
+        side_window = spec["roof_y1"] - .10 <= y <= spec["ws_y1"] + .16 and band == 5
+        rear_window = spec["roof_y1"] - form[3] <= y <= spec["roof_y1"] - .06 and band in (6, 7)
+        if windshield or side_window or rear_window:
+            face.material_index = 1
+        elif side_duct and -.73 < y < -.35 and band == 3:
+            face.material_index = 2
 
     # Add subtle edge creases on wheel arch lips and beltline for crisp automotive reflections
     # (Done cleanly via recessed dark wheel-well liners + carbon aero trim)
@@ -632,22 +710,6 @@ def build_sculpted_gt_car(style, mats):
         make_box(f"MirrorPod_{side}", (0.15, 0.10, 0.072),
                  (side * (spec["half_w"] + 0.08), spec["ws_y0"] - 0.25, spec["belt_z"] + 0.08),
                  mats["paint"], rot=(0, 0, side * -0.14), bevel=0.022, subsurf=1, parent=body)
-
-    # Flush sculpted windshield, side windows, and rear glass
-    ws_mid_y = (spec["ws_y0"] + spec["ws_y1"]) * 0.5
-    ws_len = math.hypot(spec["ws_y0"] - spec["ws_y1"], spec["roof_z"] - spec["hood_z"])
-    ws_ang = math.atan2(spec["roof_z"] - spec["hood_z"], spec["ws_y0"] - spec["ws_y1"])
-    make_box("WindshieldGlass", (spec["roof_w"] * 1.78, ws_len * 0.96, 0.024),
-             (0, ws_mid_y, (spec["hood_z"] + spec["roof_z"]) * 0.5 + 0.006),
-             mats["glass"], rot=(ws_ang, 0, 0), bevel=0.008, parent=body)
-
-    # Side window glass (sculpted flush panels)
-    for side in (-1, 1):
-        sw_y = (spec["ws_y1"] + spec["roof_y1"]) * 0.5 - 0.05
-        sw_z = (spec["belt_z"] + spec["roof_z"]) * 0.5
-        make_box(f"SideGlass_{side}", (0.022, abs(spec["ws_y1"] - spec["roof_y1"]) * 1.15, (spec["roof_z"] - spec["belt_z"]) * 0.72),
-                 (side * (spec["roof_w"] + 0.13), sw_y, sw_z),
-                 mats["glass"], rot=(0, side * (spec["tumble"] * 1.25), 0), bevel=0.006, parent=body)
 
     # Carbon front splitter & dive-plane canards
     make_box("FrontSplitter", (spec["half_w"] * 1.94, 0.36, 0.032),
@@ -693,12 +755,6 @@ def build_sculpted_gt_car(style, mats):
         for ox in (-0.09, 0.0, 0.09):
             make_cyl(f"Butterfly_{ox}", 0.036, 0.036, 0.04, (ox, 1.33, spec["hood_z"] + 0.05), mats["brake"], rot=(math.pi / 2, 0, 0), segs=12, parent=body)
 
-    if spec["intake"] in ("hex_wedge", "hyper_side", "lmdh_pod", "gt_duct"):
-        for side in (-1, 1):
-            make_box(f"SideIntake_{side}", (0.07, 0.42, 0.22),
-                     (side * (spec["waist_w"] + 0.01), -0.45, 0.44),
-                     mats["carbon"], rot=(0, 0, side * 0.12), bevel=0.012, parent=body)
-
     # Hood extractor vent
     make_box("HoodVent", (0.48, 0.26, 0.035), (0, 1.32, spec["hood_z"] - 0.14), mats["carbon"], rot=(0.24, 0, 0), bevel=0.008, parent=body)
 
@@ -707,10 +763,11 @@ def build_sculpted_gt_car(style, mats):
     brake_w = 1.24 if spec["taillight"] == "gt_bar" else 0.92
     add_common_rear_aero(
         body, mats, yr, spec["wing"],
-        (0, yr + 0.04, spec["rear_z"] * 0.68), brake_w,
-        (0.32, yr + 0.04, 0.22),
+        (0, yr - .033, (spec["rear_z"] - .12) * .74), brake_w,
+        (0.29, yr + .030, .254),
         wing_style=spec["wing_style"],
         diffuser_w=spec["half_w"] * 1.38,
+        tail_shape=spec["taillight"],
     )
 
     # Wheels
@@ -724,7 +781,7 @@ def build_sculpted_gt_car(style, mats):
 def export_car(filename, style, paint_rgb, accent_rgb, caliper_rgb, flame_rgb):
     clear_scene()
     mats = {
-        "paint": make_pbr_mat("CarPaint", paint_rgb, metallic=0.80, roughness=0.16, clearcoat=1.0),
+        "paint": make_pbr_mat("CarPaint", paint_rgb, metallic=.62, roughness=.21, clearcoat=1.0),
         "accent": make_pbr_mat("Accent", accent_rgb, metallic=0.45, roughness=0.24, clearcoat=0.6),
         "carbon": make_pbr_mat("CarbonFiber", (0.04, 0.045, 0.055), metallic=0.18, roughness=0.34),
         "dark_metal": make_pbr_mat("DarkMetal", (0.025, 0.028, 0.035), metallic=0.55, roughness=0.42),
@@ -742,6 +799,12 @@ def export_car(filename, style, paint_rgb, accent_rgb, caliper_rgb, flame_rgb):
         build_formula_car(mats)
     else:
         build_sculpted_gt_car(style, mats)
+
+    if SOURCE_DIR:
+        os.makedirs(SOURCE_DIR, exist_ok=True)
+        bpy.context.preferences.filepaths.save_version = 0
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(SOURCE_DIR, filename.replace(".glb", ".blend"))),
+                                   compress=True)
 
     # Apply modifiers & join static meshes per rig group for clean, fast Three.js rendering
     bpy.ops.object.select_all(action="DESELECT")

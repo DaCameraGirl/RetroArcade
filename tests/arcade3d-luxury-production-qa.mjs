@@ -353,35 +353,39 @@ try {
   }
 
   async function verifyGallery(page, touch) {
-    await page.evaluate(() => {
-      window.arcadeQA.originalRandom = Math.random;
-      Math.random = () => .5;
-    });
     await enter(page, 'target-gallery');
     const { width, height } = page.viewportSize();
     const shot = touch ? (x, y) => page.touchscreen.tap(x, y) : (x, y) => page.mouse.click(x, y);
-    await shot(width * .13, height * .35);
+    const state = () => page.evaluate(() => window.arcadeQA.state().game);
+    await shot(width * .12, height * .19);
     await page.waitForFunction(() => window.arcadeQA.state().game.shotsFired === 1);
     assert.equal(await page.locator('.gallery-shot-status').textContent(), 'Miss');
-    const target = () => page.evaluate(() => window.arcadeQA.state().game.targets[0]?.screen);
-    const count = touch ? 1 : 8;
-    for (let i = 0; i < count; i++) {
+    assert.equal((await state()).score, 0);
+    const goal = touch ? 8 : 16;
+    let hits = 0, attempts = 1, score = 0;
+    while (hits < goal && attempts < goal + 14) {
       await page.waitForFunction(() => !!window.arcadeQA.state().game.targets[0]);
-      const [x, y] = await target();
+      const before = await state();
+      const [x, y] = before.targets[0].screen;
       await shot(width * (1 + x) / 2, height * (1 - y) / 2);
-      await page.waitForFunction(expected => window.arcadeQA.state().game.score >= expected, (i + 1) * 150);
+      await page.waitForFunction(expected => window.arcadeQA.state().game.shotsFired === expected, ++attempts);
+      const result = await state();
+      if (result.lastShot.points > 0) {
+        assert.equal(result.lastShot.points, (result.lastShot.gold ? 400 : 150) * before.level);
+        score += result.lastShot.points;
+        hits++;
+      }
+      assert.equal(result.score, score);
     }
-    const game = await page.evaluate(() => window.arcadeQA.state().game);
-    assert.equal(game.shotsFired, count + 1);
-    assert.equal(game.score, count * 150);
-    assert.equal(game.level, touch ? 1 : 2);
+    assert.equal(hits, goal);
+    const expectedProfile = touch ? 'crosser' : 'lift';
+    await page.waitForFunction(profile => window.arcadeQA.state().game.targets.some(target => target.profile === profile), expectedProfile);
+    const game = await state();
+    assert.equal(game.shotsFired, attempts);
+    assert.equal(game.level, touch ? 2 : 3);
     await screenshot(page, `laser-gallery-${touch ? 'phone' : 'desktop'}`, 6);
     await exit(page);
-    await page.evaluate(() => {
-      Math.random = window.arcadeQA.originalRandom;
-      delete window.arcadeQA.originalRandom;
-    });
-    return { shots: game.shotsFired, score: game.score, wave: game.level, lastShot: game.lastShot };
+    return { shots: game.shotsFired, hits, score: game.score, wave: game.level, expectedProfile, lastShot: game.lastShot };
   }
 
   async function verifyMazeTurn(page, touch) {
@@ -627,6 +631,11 @@ try {
     const vehicleBalance = {};
     for (let selection = 0; selection < 8; selection++) {
       await desktop.locator(`[data-veh="${selection}"]`).click();
+      await desktop.waitForFunction(() => window.arcadeQA.state().game.previewLoaded);
+      if (process.env.ARCADE_QA_APEX_ART) {
+        const vehicle = await desktop.evaluate(() => window.arcadeQA.state().game.vehicle);
+        await screenshot(desktop, `apex-garage-${vehicle}`, 5);
+      }
       const sample = await desktop.evaluate(() => {
         const { poolQa, input } = window.arcadeQA;
         const game = poolQa();
@@ -663,6 +672,7 @@ try {
       return state.state === 'racing' && state.rigLoaded;
     });
     await screenshot(desktop, 'apex-grand-chase');
+    assert.ok(await desktop.evaluate(() => !!window.arcadeQA.poolQa().scene.getObjectByName('Apex start straight facilities')));
     const driveRace = () => desktop.evaluate(() => {
       const { poolQa, input } = window.arcadeQA;
       const game = poolQa();
@@ -713,6 +723,7 @@ try {
       const before = await desktop.evaluate(() => window.arcadeQA.state().game);
       assert.equal(before.circuit, circuit);
       assert.equal(before.champRound, round);
+      if (process.env.ARCADE_QA_APEX_ART) await screenshot(desktop, `apex-circuit-${circuit}`);
       const finish = await driveRace();
       const earned = finish.state.champPoints - points;
       assert.ok([10, 20, 30, 40].includes(earned), JSON.stringify(finish));
@@ -731,6 +742,8 @@ try {
     await desktop.close();
     const phone = await openArcade(844, 390, true);
     await enter(phone, 'apex-gp');
+    await phone.waitForFunction(() => window.arcadeQA.state().game.previewLoaded);
+    if (process.env.ARCADE_QA_APEX_ART) await screenshot(phone, 'apex-garage-landscape');
     await phone.locator('[data-start=timetrial]').tap();
     await phone.waitForFunction(() => window.arcadeQA.state().game.state === 'racing');
     const throttle = await phone.locator('#btn-a').boundingBox();

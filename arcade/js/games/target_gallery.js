@@ -35,6 +35,7 @@ export function createTargetGallery(ctx) {
   const ceramic = new THREE.MeshStandardMaterial({ color: 0xbccedf, roughness: .36, metalness: .20 });
   const blue = new THREE.MeshStandardMaterial({ color: 0x3388bd, emissive: 0x14496e, emissiveIntensity: .56, roughness: .31, metalness: .38 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xf3ba62, emissive: 0x81591a, emissiveIntensity: .48, roughness: .30, metalness: .52 });
+  const violet = new THREE.MeshStandardMaterial({ color: 0x8878bd, emissive: 0x403466, emissiveIntensity: .48, roughness: .30, metalness: .40 });
   const light = new THREE.MeshBasicMaterial({ color: '#ccedff' });
   const lamp = new THREE.MeshBasicMaterial({ color: '#a2bad9' });
   function panel(parent, dimensions, position, material, bevel = .018) {
@@ -112,7 +113,7 @@ export function createTargetGallery(ctx) {
   const targetPos = new THREE.Vector3();
   const hitTargets = [];
   let targets = [], score = 0, level = 1, hitsInWave = 0, timeLeft = 45, shotsFired = 0;
-  let spawnT = 0, paused = false, over = false, elapsed = 0, feedback = 0, lastShot = null;
+  let spawnT = 0, paused = false, over = false, elapsed = 0, feedback = 0, lastShot = null, spawned = 0;
 
   function makeTarget(accent) {
     const model = new THREE.Group();
@@ -132,16 +133,27 @@ export function createTargetGallery(ctx) {
     }
     return model;
   }
-  const samples = [makeTarget(blue), makeTarget(gold)];
+  const samples = [makeTarget(blue), makeTarget(gold), makeTarget(violet)];
+  const waveName = wave => wave === 1 ? 'Rail Sweep' : wave === 2 ? 'Crossing Sweep' : 'Vertical Sweep';
 
   function spawnTarget() {
     const isGold = Math.random() < .22;
-    const mesh = samples[Number(isGold)].clone();
+    const profile = level >= 3 && spawned % 3 === 0 ? 'lift' : level >= 2 && spawned % 2 === 0 ? 'crosser' : 'rail';
+    const mesh = samples[isGold ? 1 : profile === 'lift' ? 2 : 0].clone();
+    const lane = spawned % 3;
+    const origin = (Math.random() - .5) * 1.28;
+    const direction = spawned % 2 === 0 ? 1 : -1;
+    const laneStart = [-1.85, 0, 1.85][lane];
+    const scale = isGold ? .86 : profile === 'lift' ? .91 : 1;
+    mesh.scale.setScalar(scale);
     const target = {
-      mesh, x: (Math.random() - .5) * 6.1, y: .96 + Math.random() * 1.83, z: -3.0 - Math.random() * 2.5,
-      vx: (Math.random() - .5) * (1.85 + Math.min(level, 12) * .43), gold: isGold,
-      life: Math.max(1.9, 4.15 - level * .21), age: .16,
+      mesh, x: profile === 'crosser' ? direction * -2.7 + origin * .25 : laneStart + origin,
+      y: 1.04 + lane * .44 + Math.random() * .30, z: -3.28 - lane * .84,
+      vx: direction * (profile === 'lift' ? .18 : .53 + Math.min(level, 12) * .19 + Math.random() * .37),
+      gold: isGold, profile, phase: spawned * 1.75,
+      life: Math.max(2, 4.32 - level * .21), age: 0,
     };
+    spawned++;
     target.hitMeshes = mesh.children;
     for (const item of target.hitMeshes) item.userData.target = target;
     mesh.position.set(target.x, target.y - .24, target.z);
@@ -154,12 +166,12 @@ export function createTargetGallery(ctx) {
     targets = [];
     reticle.set(0, 0);
     score = 0; level = 1; hitsInWave = 0; timeLeft = 45; shotsFired = 0;
-    spawnT = .1; over = false; paused = false; elapsed = feedback = 0; lastShot = null;
+    spawnT = .1; over = false; paused = false; elapsed = feedback = 0; lastShot = null; spawned = 0;
     trace.visible = false;
     indicator.textContent = 'Aim at a target and fire';
     indicator.dataset.result = '';
     for (let i = 0; i < 4; i++) spawnTarget();
-    ctx.hud({ score, lives: 3, level: 'WAVE 1 · 45s' });
+    ctx.hud({ score, lives: 3, level: 'RAIL SWEEP · 45s' });
   }
 
   function pointWand(dt) {
@@ -183,7 +195,6 @@ export function createTargetGallery(ctx) {
     hitTargets.splice(0, hitTargets.length, ...occluders);
     for (const rail of occluders) rail.updateMatrixWorld(true);
     for (const target of targets) {
-      if (target.age < .18) continue;
       target.mesh.updateMatrixWorld(true);
       hitTargets.push(...target.hitMeshes);
     }
@@ -214,6 +225,8 @@ export function createTargetGallery(ctx) {
       level++;
       hitsInWave = 0;
       timeLeft = Math.min(60, timeLeft + 12);
+      indicator.textContent = `+${points} · ${waveName(level)} · +12s`;
+      spawnT = Math.min(spawnT, .12);
       Audio.sfx('power');
     }
     if (target.gold) ctx.achieve(`${id}:gold`);
@@ -227,7 +240,9 @@ export function createTargetGallery(ctx) {
     timeLeft = Math.max(0, timeLeft - dt);
     if (timeLeft <= 0) { over = true; ctx.gameOver(score); return; }
     const a = Input.axis();
-    if (Input.pointer.moved) reticle.set(clamp(Input.pointer.ndcX, -.98, .98), clamp(Input.pointer.ndcY, -.94, .95));
+    if (Input.pointer.moved && document.elementFromPoint(Input.pointer.x, Input.pointer.y)?.id === 'gl') {
+      reticle.set(clamp(Input.pointer.ndcX, -.98, .98), clamp(Input.pointer.ndcY, -.94, .95));
+    }
     else {
       reticle.x = clamp(reticle.x + a.x * dt * 1.53, -.98, .98);
       reticle.y = clamp(reticle.y + a.y * dt * 1.73, -.94, .95);
@@ -245,13 +260,14 @@ export function createTargetGallery(ctx) {
       if (Math.abs(target.x) >= 3.32) target.vx = -Math.sign(target.x) * Math.abs(target.vx);
       const pop = THREE.MathUtils.smoothstep(target.age, 0, .34);
       const exit = THREE.MathUtils.smoothstep(target.age, target.life - .30, target.life);
-      target.mesh.position.set(target.x, target.y - (1 - pop + exit) * .63, target.z);
-      target.mesh.rotation.z = Math.sin(elapsed * 5 + target.z) * .065;
+      const lift = target.profile === 'lift' ? Math.sin(target.age * 2.8 + target.phase) * .49 : 0;
+      target.mesh.position.set(target.x, target.y + lift - (1 - pop + exit) * .63, target.z);
+      target.mesh.rotation.z = Math.sin(elapsed * 5 + target.phase) * .065;
       return true;
     });
 
     fx.update(dt, camera);
-    ctx.hud({ score, lives: Math.ceil(timeLeft / 15), level: `WAVE ${level} · ${Math.ceil(timeLeft)}s` });
+    ctx.hud({ score, lives: Math.ceil(timeLeft / 15), level: `WAVE ${level} · ${waveName(level)} · ${Math.ceil(timeLeft)}s` });
   }
 
   return {
@@ -272,6 +288,7 @@ export function createTargetGallery(ctx) {
         targets: targets.filter(target => target.age >= .18).map(target => ({
           screen: target.mesh.getWorldPosition(new THREE.Vector3()).project(camera).toArray().slice(0, 2),
           gold: target.gold,
+          profile: target.profile,
         })) };
     },
   };

@@ -139,7 +139,132 @@ function buildGlbCarRig(spec, shadowTex) {
   return rig;
 }
 
-function buildRibbonTrack(samples, trackWidth, curbColor, asphaltTex, checkTex) {
+function buildRaceFacilities(circuit, gantry) {
+  const { id, width, curb, name } = circuit;
+  const colors = {
+    harbor: [0xa9bcc8, 0x273e51, 0x5c7d88],
+    canyon: [0xbd9b80, 0x503735, 0x9f5d43],
+    speedway: [0x8890a2, 0x313047, 0x707caa],
+    alpine: [0xb4bdad, 0x35493d, 0x6a806a],
+  }[id];
+  const concrete = new THREE.MeshStandardMaterial({ color: colors[0], roughness: .77 });
+  const frame = new THREE.MeshStandardMaterial({ color: colors[1], roughness: .59, metalness: .31 });
+  const accent = new THREE.MeshStandardMaterial({ color: colors[2], roughness: .53 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x526c84, roughness: .26, metalness: .28, clearcoat: .7 });
+  const matte = new THREE.MeshStandardMaterial({ color: 0x141c25, roughness: .83 });
+  const light = new THREE.MeshBasicMaterial({ color: 0xeddfc7 });
+  const side = width * .5 + 4.6;
+  const facility = new THREE.Group();
+  facility.name = 'Apex start straight facilities';
+  gantry.add(facility);
+
+  const panel = (material, dimensions, position) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...dimensions), material);
+    mesh.position.set(...position);
+    facility.add(mesh);
+    return mesh;
+  };
+  const lettering = canvasTexture(768, 128, (g, w, h) => {
+    g.fillStyle = '#141e2b'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e9e4d7'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 37px system-ui';
+    g.fillText(name.toUpperCase(), w * .5, h * .48, w - 40);
+    g.fillStyle = '#' + curb.toString(16).padStart(6, '0');
+    g.fillRect(22, h - 22, w - 44, 4);
+  });
+  const circuitSign = new THREE.Mesh(new THREE.PlaneGeometry(width * .75, .62), new THREE.MeshBasicMaterial({ map: lettering }));
+  circuitSign.rotation.y = Math.PI;
+  circuitSign.position.set(0, 4.2, -.193);
+  facility.add(circuitSign);
+
+  const standZ = -2;
+  panel(concrete, [7.6, .32, 21.5], [side + 3.6, .16, standZ]);
+  for (let row = 0; row < 5; row++) {
+    const step = .48 * (row + 1);
+    panel(concrete, [1.35, step, 20.8], [side + .74 + row * 1.36, step / 2 + .31, standZ]);
+  }
+  const seats = new THREE.InstancedMesh(new RoundedBoxGeometry(.38, .23, .5, 2, .045), accent, 130);
+  const people = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.13, .25, 2, 5), concrete, 60);
+  const transform = new THREE.Object3D();
+  let person = 0;
+  for (let row = 0; row < 5; row++) for (let seat = 0; seat < 26; seat++) {
+    const z = standZ - 9.5 + seat * .76;
+    const x = side + .68 + row * 1.36;
+    const y = .92 + row * .48;
+    transform.position.set(x, y, z);
+    transform.updateMatrix();
+    seats.setMatrixAt(row * 26 + seat, transform.matrix);
+    if ((seat * 13 + row * 19) % 7 < 3 && person < 60) {
+      transform.position.set(x - .14, y + .24, z);
+      transform.updateMatrix();
+      people.setMatrixAt(person, transform.matrix);
+      people.setColorAt(person++, new THREE.Color([0x607c9c, 0x9d5f47, 0xc19b71, 0x30343c][(row + seat) % 4]));
+    }
+  }
+  people.count = person;
+  facility.add(seats, people);
+  for (const z of [-12.5, -5.5, 1.5, 8.5]) {
+    panel(frame, [.22, 5.05, .22], [side + 7.1, 2.52, z]);
+    panel(light, [2.25, .053, .095], [side + 3.55, 4.86, z]);
+  }
+  panel(frame, [8.4, .16, 22.0], [side + 3.2, 5, standZ]).rotation.z = .065;
+  panel(glass, [.082, .83, 20.9], [side + .03, .82, standZ]);
+
+  const pitZ = 2.1;
+  panel(concrete, [6.5, 2.91, 20.2], [-side - 3.5, 1.45, pitZ]);
+  panel(frame, [7.0, .24, 20.9], [-side - 3.25, 3.0, pitZ]);
+  panel(glass, [3.9, .87, 18.4], [-side - 3.5, 3.57, pitZ]);
+  panel(frame, [4.3, .15, 19.0], [-side - 3.5, 4.05, pitZ]);
+  for (let bay = 0; bay < 5; bay++) {
+    const z = pitZ - 8 + bay * 4;
+    panel(frame, [.23, 2.22, 3.41], [-side - .20, 1.11, z]);
+    panel(matte, [.07, 1.95, 2.92], [-side - .062, .99, z]);
+    panel(accent, [.1, .23, 2.92], [-side - .04, 2.36, z]);
+    panel(light, [.43, .064, 2.3], [-side + .61, 2.71, z]);
+  }
+}
+
+function buildCircuitHorizon(circuit) {
+  const group = new THREE.Group();
+  group.name = 'Apex circuit horizon';
+  const alignment = new THREE.Object3D();
+  const form = {
+    harbor: { geometry: () => new THREE.BoxGeometry(), color: 0x678196, spread: [8, 13, 10], base: [5, 3, 5] },
+    canyon: { geometry: () => new THREE.DodecahedronGeometry(.72, 0), color: 0xa17252, spread: [14, 14, 11], base: [10, 4, 7] },
+    speedway: { geometry: () => new THREE.BoxGeometry(), color: 0x485275, spread: [7, 16, 6], base: [3, 6, 3] },
+    alpine: { geometry: () => new THREE.ConeGeometry(.68, 1.4, 7), color: 0x365a47, spread: [3, 9, 3], base: [4, 6, 4] },
+  }[circuit.id];
+  const material = new THREE.MeshStandardMaterial({ color: form.color, roughness: .92, flatShading: true });
+  if (circuit.id === 'harbor' || circuit.id === 'speedway') {
+    material.map = canvasTexture(128, 192, (g, w, h) => {
+      g.fillStyle = '#a7b1b9'; g.fillRect(0, 0, w, h);
+      for (let row = 0; row < 12; row++) for (let column = 0; column < 7; column++) {
+        const illuminated = circuit.id === 'speedway' && (row * 13 + column * 7) % 9 === 0;
+        g.fillStyle = illuminated ? '#f3deaf' : '#465161';
+        g.fillRect(6 + column * 18, 10 + row * 14, 10, 7);
+      }
+      g.fillStyle = '#757e89'; g.fillRect(0, h - 14, w, 2);
+    });
+  }
+  const instances = new THREE.InstancedMesh(form.geometry(), material, 36);
+  const tint = new THREE.Color();
+  for (let i = 0; i < instances.count; i++) {
+    const angle = i * 2.399963;
+    const radius = 66 + (i * 11 % 25);
+    const scale = form.base.map((base, axis) => base + ((i * (13 + axis * 6)) % 17) / 16 * form.spread[axis]);
+    const height = scale[1] * (circuit.id === 'alpine' ? .65 : .42);
+    alignment.position.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+    alignment.rotation.y = angle;
+    alignment.scale.set(...scale);
+    alignment.updateMatrix();
+    instances.setMatrixAt(i, alignment.matrix);
+    instances.setColorAt(i, tint.setScalar(.58 + ((i * 9) % 13) * .029));
+  }
+  group.add(instances);
+  return group;
+}
+
+function buildRibbonTrack(samples, trackWidth, curbColor, asphaltTex, checkTex, circuit) {
   const group = new THREE.Group();
   const n = samples.length - 1;
 
@@ -294,6 +419,7 @@ function buildRibbonTrack(samples, trackWidth, curbColor, asphaltTex, checkTex) 
     gantry.add(pod);
   }
   group.add(gantry);
+  buildRaceFacilities(circuit, gantry);
 
   return group;
 }
@@ -362,6 +488,22 @@ export function createApexGP(ctx) {
   const asphaltTex = makeAsphaltTexture();
   const checkTex = makeCheckeredTexture();
   const shadowTex = makeShadowTexture();
+  const garage = new THREE.Group();
+  const turntable = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.85, 2.96, .19, 56),
+    new THREE.MeshStandardMaterial({ color: 0x233241, metalness: .42, roughness: .39 }),
+  );
+  turntable.position.y = -.096;
+  const rim = new THREE.Mesh(
+    new THREE.RingGeometry(2.72, 2.78, 64),
+    new THREE.MeshBasicMaterial({ color: 0xa9bfce, side: THREE.DoubleSide }),
+  );
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.y = .006;
+  garage.add(turntable, rim);
+  scene.add(garage);
+  const previewRigs = new Map();
+  let previewRig;
 
   const ui = document.createElement('div');
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:26;font-family:system-ui,sans-serif;color:#fff';
@@ -397,12 +539,13 @@ export function createApexGP(ctx) {
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.04;
     trackGroup.add(ground);
+    trackGroup.add(buildCircuitHorizon(c));
 
     const vecs = c.pts.map(([x, z]) => new THREE.Vector3(x, 0, z));
     spline = new THREE.CatmullRomCurve3(vecs, true, 'catmullrom', 0.45);
     samples = spline.getSpacedPoints(220);
 
-    trackGroup.add(buildRibbonTrack(samples, trackWidth, c.curb, asphaltTex, checkTex));
+    trackGroup.add(buildRibbonTrack(samples, trackWidth, c.curb, asphaltTex, checkTex, c));
   }
 
   function closestTrackSample(x, z) {
@@ -419,6 +562,10 @@ export function createApexGP(ctx) {
   function startRace(instant = false) {
     paused = false;
     ui.style.display = 'block';
+    garage.visible = false;
+    trackGroup.visible = true;
+    camera.fov = 62;
+    camera.updateProjectionMatrix();
     buildTrack();
     for (const c of cars) scene.remove(c.rig.group);
     cockpitGroup.visible = false;
@@ -488,11 +635,27 @@ export function createApexGP(ctx) {
       return;
     }
     if (state === 'menu') {
+      const spec = VEHICLES[vehicleIdx];
+      if (!previewRigs.has(spec.id)) {
+        const rig = buildGlbCarRig(spec, shadowTex);
+        rig.group.name = 'Apex garage ' + spec.id;
+        rig.group.rotation.y = -.52;
+        previewRigs.set(spec.id, rig);
+        garage.add(rig.group);
+      }
+      previewRig = previewRigs.get(spec.id);
+      for (const rig of previewRigs.values()) rig.group.visible = rig === previewRig;
+      garage.visible = true;
+      trackGroup.visible = false;
+      cockpitGroup.visible = false;
+      for (const car of cars) car.mesh.visible = false;
+      scene.background.setHex(0x162436);
+      scene.fog.color.copy(scene.background);
       const cBtns = CIRCUITS.map((c, i) => `<button data-circ="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${circuitIdx === i ? '#3ff6ff' : '#334155'};background:${circuitIdx === i ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${c.name}</button>`).join('');
       const vBtns = VEHICLES.map((v, i) => `<button data-veh="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${vehicleIdx === i ? '#ffe448' : '#334155'};background:${vehicleIdx === i ? '#713f12' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.name}</button>`).join('');
       const dBtns = Object.entries(DIFFS).map(([k, v]) => `<button data-diff="${k}" style="padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === k ? '#39ff9a' : '#334155'};background:${difficulty === k ? '#065f46' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.label}</button>`).join('');
-      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,8,18,0.82);pointer-events:auto">
-        <div style="max-width:580px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,0.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px">
+      ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:${camera.aspect < .95 ? 'end' : 'center'};justify-content:flex-end;padding:12px;pointer-events:auto">
+        <div style="max-width:min(100%, 535px);width:${camera.aspect < .95 ? '100%' : '46vw'};max-height:${camera.aspect < .95 ? '53' : '89'}dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,0.96);border:1px solid #65839c;border-radius:16px;padding:18px 20px">
           <div style="font-size:22px;font-weight:bold;color:#3ff6ff;margin-bottom:4px">APEX GRAND PRIX · MOTORSPORT PAVILION</div>
           <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">4 Circuits · 8 Custom Supercars · Cockpit &amp; Chase Cam · W/S Throttle/Brake · A/D Steer · Space Boost · C Cam</div>
           <div style="margin-bottom:10px;font-size:12px">Circuit: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cBtns}</div></div>
@@ -631,6 +794,17 @@ export function createApexGP(ctx) {
   function update(dt) {
     if (paused) return;
     dt = Math.min(dt, 0.04);
+
+    if (state === 'menu') {
+      camera.aspect = innerWidth / innerHeight;
+      const portrait = camera.aspect < .95;
+      camera.fov = portrait ? 53 : 42;
+      camera.updateProjectionMatrix();
+      camera.position.set(5.95, 3.65, portrait ? 8.9 : 6.85);
+      camera.lookAt(portrait ? 0 : 1.25 * camera.aspect, portrait ? -2.35 : .3, portrait ? 0 : -1.05 * camera.aspect);
+      if (previewRig && !Save.settings.reducedMotion) previewRig.group.rotation.y += dt * .34;
+      return;
+    }
 
     if (state === 'boarding') {
       boardingTime += dt;
@@ -892,6 +1066,7 @@ export function createApexGP(ctx) {
         mode,
         circuit: CIRCUITS[circuitIdx].id,
         vehicle: VEHICLES[vehicleIdx].id,
+        previewLoaded: state === 'menu' && !!previewRig?.bodyGroup,
         camMode,
         state, rigLoaded: !!p?.rig.bodyGroup, boardingAvatar: !!driverAvatar,
         speed: p?.speed ?? 0, steering: p?.steer ?? 0,
