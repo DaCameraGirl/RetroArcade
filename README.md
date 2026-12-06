@@ -1,6 +1,6 @@
-# 🕹️ RetroArcade
+# RetroArcade Grand
 
-> **3D arcade development:** The `arcade-3d` branch contains the 30-cabinet RetroArcade 3D resort at [`arcade/`](arcade/). See [`ARCADE_3D_HANDOFF.md`](ARCADE_3D_HANDOFF.md) for implementation and QA evidence. The production casino on `main` is unchanged.
+The Grand entrance opens into the [3D arcade and sports pavilion](arcade/) or the [walkable casino](arcade/lounge.html). Review development is on `feat/luxury-arcade-production` and [PR #7](https://github.com/DaCameraGirl/RetroArcade/pull/7). See the [production handoff](ARCADE_3D_HANDOFF.md) for gameplay evidence and review status.
 
 <div align="center">
 
@@ -8,13 +8,19 @@
 ![CSS](https://img.shields.io/badge/CSS-30.5%25-1572B6?style=for-the-badge&logo=css&logoColor=white)
 ![HTML](https://img.shields.io/badge/HTML-4.9%25-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 
-**Retro casino arcade floor with honest playable rooms and cabinet/table rebuilds in progress**
+**A 30-cabinet arcade, sports pavilion, and casino with virtual credits**
 
 </div>
 
 ---
 
-## Playable Casino Floor
+## Grand casino
+
+The casino directory opens nine slots, Video Poker, Five-Card Draw, Blackjack, Sic Bo, and Roulette. Slots and tables share a practice-credit balance stored in the browser. The Arcade doorway and navigation button return to the 3D arcade.
+
+## Classic catalog
+
+The original browser games are available at [Classic games](classic.html).
 
 | Area | Games |
 |---|---|
@@ -30,14 +36,17 @@ Klondike, Tri-Peaks, FreeCell, and Pyramid use card-table rules inside the full-
 
 ## 🚀 Play Now
 
-**Live demo:** https://dacameragirl.github.io/RetroArcade/
+The [public site](https://dacameragirl.github.io/RetroArcade/) serves the approved `main` branch.
 
-Or clone and open locally:
+To run the Grand review branch locally, serve the repository over HTTP.
 ```bash
 git clone https://github.com/DaCameraGirl/RetroArcade.git
 cd RetroArcade
-# then open index.html in your browser
+git switch feat/luxury-arcade-production
+python -m http.server 8000
 ```
+
+Open [the local Grand entrance](http://localhost:8000).
 
 ---
 

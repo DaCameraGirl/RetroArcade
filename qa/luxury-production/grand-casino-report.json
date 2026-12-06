@@ -54,8 +54,16 @@
     "poker": {
       "seated": true
     },
+    "draw": {
+      "seated": true,
+      "ante": 10
+    },
     "blackjack": {
       "seated": true
+    },
+    "sicbo": {
+      "seated": true,
+      "netCredits": 750
     },
     "roulette": {
       "seated": true
@@ -63,6 +71,7 @@
   },
   "pendingSpinRecoveredOnce": true,
   "arcadeCasinoRoundTrip": true,
+  "mobileHudReachable": true,
   "mobileTouchSpin": true,
   "errors": []
 }

@@ -301,7 +301,11 @@ export const LoungeGames = {
     pendingBonus = earned?.type ?? null;
     render(); meters();
   },
-  leave() { if (busy) return false; active = null; $('#lounge-game-content').replaceChildren(); return true; },
+  leave() {
+    const content = $('#lounge-game-content');
+    if (busy || content.querySelector('iframe')?.contentDocument?.querySelector('.sic-die.rolling')) return false;
+    active = null; content.replaceChildren(); return true;
+  },
   syncCredits(credits) {
     if (!Number.isFinite(credits)) return;
     bank.credits = Math.min(MAX_CREDITS, Math.max(0, Math.floor(credits)));

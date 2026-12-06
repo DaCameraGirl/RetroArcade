@@ -87,91 +87,12 @@ function feltMaterial(station) {
     g.font = 'bold 26px Georgia, serif';
     g.fillStyle = '#ffe599';
     g.textAlign = 'center';
-    g.fillText(station.id === 'blackjack' ? 'BLACKJACK PAYS 3 TO 2' : station.id === 'poker' ? 'ROYAL FLUSH BONUS 50x' : 'VIP ROULETTE', w / 2, h * 0.84);
+    const labels = { blackjack: 'BLACKJACK PAYS 3 TO 2', poker: 'ROYAL FLUSH BONUS 50x', draw: 'FIVE-CARD DRAW', sicbo: 'THREE DICE', roulette: 'ROULETTE' };
+    g.fillText(labels[station.id], w / 2, h * 0.84);
   });
   return new THREE.MeshStandardMaterial({ map: tex, roughness: .76 });
 }
 
-function buildChristmasTree(x, z, scale = 1.0) {
-  const tree = new THREE.Group();
-  tree.position.set(x, 0, z);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.25 * scale, 0.7 * scale, 10), mat('#4a2810', 0.05, 0.9));
-  trunk.position.y = 0.35 * scale;
-  tree.add(trunk);
-  const foliageMat = new THREE.MeshStandardMaterial({ color: 0x0f5132, roughness: 0.82 });
-  const tiers = [
-    [1.35, 1.35, 1.15],
-    [1.08, 1.15, 1.95],
-    [0.82, 0.95, 2.65],
-    [0.54, 0.78, 3.25],
-  ];
-  for (const [r, h, py] of tiers) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(r * scale, h * scale, 12), foliageMat);
-    cone.position.y = py * scale;
-    tree.add(cone);
-  }
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.24 * scale, 0), new THREE.MeshBasicMaterial({ color: 0xffe448, toneMapped: false }));
-  star.position.y = 3.82 * scale;
-  tree.add(star);
-  const starGlow = glowSprite('#ffe448', 1.4 * scale, 0.35);
-  starGlow.position.y = 3.82 * scale;
-  tree.add(starGlow);
-
-  const orbCols = [0xef4444, 0xffe448, 0x3ff6ff, 0xff4fd8];
-  const bulbs = [];
-  for (let i = 0; i < 20; i++) {
-    const t = (i / 20);
-    const a = i * 2.15;
-    const h = (0.75 + t * 2.6) * scale;
-    const rad = (1.28 * (1 - t * 0.75)) * scale;
-    const c = orbCols[i % orbCols.length];
-    const orb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.068 * scale, 8, 8),
-      new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.2 })
-    );
-    orb.position.set(Math.cos(a) * rad, h, Math.sin(a) * rad);
-    tree.add(orb);
-    bulbs.push(orb);
-  }
-  // Wrapped gift boxes under the tree
-  const giftCols = ['#dc2626', '#2563eb', '#eab308', '#16a34a', '#d946ef'];
-  for (let g = 0; g < 5; g++) {
-    const ga = (g / 5) * Math.PI * 2 + 0.4;
-    const gr = (0.8 + (g % 2) * 0.25) * scale;
-    const gw = (0.36 + (g % 3) * 0.08) * scale;
-    const gh = (0.28 + (g % 2) * 0.12) * scale;
-    const boxM = box(tree, [gw, gh, gw], [Math.cos(ga) * gr, gh * 0.5, Math.sin(ga) * gr], mat(giftCols[g], 0.2, 0.35));
-    boxM.rotation.y = ga;
-    const rib = box(tree, [gw * 1.03, gh * 1.03, gw * 0.16], [Math.cos(ga) * gr, gh * 0.5, Math.sin(ga) * gr], mat('#ffe448', 0.7, 0.2));
-    rib.rotation.y = ga;
-  }
-  tree.userData.bulbs = bulbs;
-  tree.userData.star = star;
-  return tree;
-}
-
-function buildWreath(x, y, z, ry = 0, scale = 1.0) {
-  const w = new THREE.Group();
-  w.position.set(x, y, z);
-  w.rotation.y = ry;
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.42 * scale, 0.11 * scale, 10, 20),
-    new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 })
-  );
-  w.add(ring);
-  const bow = box(w, [0.24 * scale, 0.16 * scale, 0.12 * scale], [0, -0.4 * scale, 0.08 * scale], mat('#dc2626', 0.15, 0.4));
-  bow.rotation.z = 0.08;
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const b = new THREE.Mesh(
-      new THREE.SphereGeometry(0.045 * scale, 8, 6),
-      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffe448 : 0xef4444, toneMapped: false })
-    );
-    b.position.set(Math.cos(a) * 0.42 * scale, Math.sin(a) * 0.42 * scale, 0.09 * scale);
-    w.add(b);
-  }
-  return w;
-}
 function display(station) {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 320;
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
@@ -328,7 +249,7 @@ function makePlayingCardMesh(rank, suit, isRed) {
 
 function tableStation(station) {
   const group = new THREE.Group(); group.name = 'table:' + station.id;
-  const dark = mat('#191018', .25, .28), rail = mat('#926331', .6, .31), felt = feltMaterial(station);
+  const dark = mat('#191b24', .25, .28), rail = mat('#667486', .72, .29), felt = feltMaterial(station);
   const table = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, .2, 40), rail); table.scale.z = .64; table.position.y = .89; group.add(table);
   const top = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, .025, 40), felt); top.scale.z = .64; top.position.y = 1.02; group.add(top);
   box(group, [.55, .8, .55], [0, .43, 0], dark);
@@ -347,6 +268,22 @@ function tableStation(station) {
       tile.position.set(Math.sin(a) * .36, 0, Math.cos(a) * .36); tile.rotation.y = a; wheel.add(tile);
     }
     ball = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 8), mat('#f6f0d6', .2, .1)); ball.position.set(.5, .08, 0); wheel.add(ball);
+  } else if (station.id === 'sicbo') {
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(.52, .48, .06, 36), dark);
+    tray.position.set(0, 1.06, -.05); group.add(tray);
+    const ivory = mat('#f4eddf', .15, .26), pip = mat('#21253a');
+    for (const [index, pips] of [[-1, [[0, 0]]], [0, [[-1, -1], [0, 0], [1, 1]]], [1, [[-1, -1], [-1, 1], [1, -1], [1, 1]]]]) {
+      const die = new THREE.Group();
+      die.position.set(index * .25, 1.18, -.05); die.rotation.y = index * .27;
+      box(die, [.19, .19, .19], [0, 0, 0], ivory);
+      for (const [x, z] of pips) {
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(.014, 12), pip);
+        dot.rotation.x = -Math.PI / 2;
+        dot.position.set(x * .043, .096, z * .043);
+        die.add(dot);
+      }
+      group.add(die);
+    }
   } else {
     const hand = [['A', '♠', false], ['K', '♥', true], ['Q', '♦', true], ['J', '♣', false], ['10', '♠', false]];
     for (let i = 0; i < hand.length; i++) {
@@ -424,11 +361,11 @@ export function createLoungeRoom() {
   const marble = marbleMaterial();
   const royalCarpet = carpetMaterial();
   const goldTrim = mat('#cabda8', .88, .22);
-  const mahogany = pbr('brushed', { color: 0x394052, repeat: 3, metal: true });
+  const brushedMetal = pbr('brushed', { color: 0x394052, repeat: 3, metal: true });
 
   // Main Luxury Casino Atrium (x = -11..11, z = -12..12)
   box(scene, [22, .18, 24], [0, -.09, 0], marble);
-  // Plush Burgundy & Gold Carpet Runners
+  // Sapphire carpet runners
   box(scene, [3.2, .02, 19], [0, .012, .5], royalCarpet);
   box(scene, [10.5, .02, 3.2], [-5.2, .012, 0], royalCarpet);
   const wall = pbr('plaster', { repeat: 4, color: 0x45506d });
@@ -442,12 +379,15 @@ export function createLoungeRoom() {
   box(scene, [.34, 3.9, .22], [-11, 1.95, -3.0], goldTrim);
   box(scene, [.34, 3.9, .22], [-11, 1.95, 3.0], goldTrim);
   box(scene, [.34, .22, 6.2], [-11, 3.9, 0], goldTrim);
-  box(scene, [22, .15, 24], [0, 5.48, 0], mat('#1f1220'));
+  const ceiling = mat('#171b25', .35, .53);
+  const soffit = mat('#232a39', .44, .47);
+  box(scene, [22, .15, 24], [0, 5.48, 0], ceiling);
 
-  // Coffered Ceiling Gold Cove Strips
-  for (let z = -9; z <= 9; z += 4.5) {
-    for (const x of [-5.5, 0, 5.5]) {
-      box(scene, [3.6, .06, .08], [x, 5.36, z], neon(z % 9 ? '#d4a84f' : '#ffcf70'));
+  const cove = neon('#ead5b3');
+  for (const boundary of [-11, -6.75, -2.25, 2.25, 6.75, 11]) {
+    box(scene, [21.5, .24, .38], [0, 5.33, boundary], soffit);
+    for (const x of [-6.8, 0, 6.8]) {
+      box(scene, [4.15, .045, .055], [x, 5.19, boundary], cove);
     }
   }
   // 3 Tiered Crystal & Gold Chandeliers
@@ -466,8 +406,8 @@ export function createLoungeRoom() {
     }
   }
 
-  // Grand VIP Marble & Mahogany Bar Counter (z = -10.2)
-  box(scene, [6.4, 1.12, 1.25], [0, .56, -10.2], mahogany);
+  // Black marble bar
+  box(scene, [6.4, 1.12, 1.25], [0, .56, -10.2], brushedMetal);
   box(scene, [6.6, .1, 1.4], [0, 1.14, -10.2], marble);
   box(scene, [6.5, .06, .06], [0, .24, -9.45], goldTrim);
   box(scene, [5.8, 1.8, .25], [0, 2.3, -11.6], goldTrim);
@@ -485,24 +425,31 @@ export function createLoungeRoom() {
   box(scene, [.26, 5.4, 18], [-21, 2.7, 0], wall);
   const chSlots = buildChandelier(-16, 4.85, 0, 0.95); scene.add(chSlots);
   const slotsSign = sign('GRAND SLOT LOUNGE', '#c7baff', 4.6, .75); slotsSign.position.set(-10.8, 4.35, 0); slotsSign.rotation.y = Math.PI / 2; scene.add(slotsSign);
-  const tablesSign = sign('CARD & TABLE SALON', '#c7ece7', 4.4, .68); tablesSign.position.set(10.8, 4.15, 0); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
+  const tablesSign = sign('CARD & TABLE SALON', '#c7ece7', 4.4, .68); tablesSign.position.set(10.8, 4.15, 3.8); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
+  const pokerSign = sign('POKER SALON', '#d1c6f5', 3.9, .68); pokerSign.position.set(10.8, 4.15, -6.3); pokerSign.rotation.y = -Math.PI / 2; scene.add(pokerSign);
 
-  // Festive Christmas Trees, Wreaths & Velvet Rope Garlands
-  const holidayTrees = [
-    buildChristmasTree(-8.4, -8.8, 1.15),
-    buildChristmasTree(8.6, -9.4, 1.05),
-    buildChristmasTree(-19.2, -7.2, 0.95),
-  ];
-  for (const t of holidayTrees) scene.add(t);
-
-  for (const [wx, wy, wz, ry] of [
-    [-10.82, 3.2, -3.1, Math.PI / 2],
-    [-10.82, 3.2, 3.1, Math.PI / 2],
-    [0, 3.4, -11.75, 0],
-    [-2.4, 2.5, 11.75, Math.PI],
-    [2.4, 2.5, 11.75, Math.PI],
+  const sconce = mat('#978aac', .78, .28);
+  const inset = mat('#21283c', .26, .55);
+  for (const [x, z, angle, accent] of [
+    [-10.82, -3.35, Math.PI / 2, '#ae9af4'],
+    [-10.82, 3.35, Math.PI / 2, '#ae9af4'],
+    [-4.8, -11.81, 0, '#57b9a3'],
+    [4.8, -11.81, 0, '#67bddc'],
+    [-2.4, 11.81, Math.PI, '#acacf3'],
+    [2.4, 11.81, Math.PI, '#acacf3'],
   ]) {
-    scene.add(buildWreath(wx, wy, wz, ry, 1.1));
+    const fixture = new THREE.Group();
+    fixture.position.set(x, 2.75, z);
+    fixture.rotation.y = angle;
+    box(fixture, [.56, 2.5, .11], [0, 0, 0], inset);
+    box(fixture, [.33, 1.95, .09], [0, 0, .095], sconce);
+    for (const n of [-1, 0, 1]) {
+      box(fixture, [.028, 1.57 - Math.abs(n) * .48, .032], [n * .083, 0, .16], neon(accent));
+    }
+    const halo = glowSprite(accent, 1.1, .24);
+    halo.position.z = .21;
+    fixture.add(halo);
+    scene.add(fixture);
   }
 
   // Velvet Rope Stanchions framing the High-Limit Table Gallery
@@ -511,22 +458,11 @@ export function createLoungeRoom() {
     post.position.set(3.2, .46, rz); scene.add(post);
   }
   for (const rz of [-5.0, 0, 5.0]) {
-    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 5.0, 8), mat('#b91c1c', 0.1, 0.7));
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 5.0, 8), mat('#47537a', 0.1, 0.7));
     rope.rotation.x = Math.PI / 2;
     rope.position.set(3.2, 0.76, rz);
     scene.add(rope);
   }
-
-  // Gentle indoor holiday snow/gold sparkles
-  const snowPts = [];
-  for (let i = 0; i < 140; i++) {
-    snowPts.push((Math.random() - 0.5) * 28 - 4, 0.4 + Math.random() * 4.8, (Math.random() - 0.5) * 20);
-  }
-  const snowGeo = new THREE.BufferGeometry();
-  snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(snowPts, 3));
-  const snowMat = new THREE.PointsMaterial({ color: 0xfff8dc, size: 0.08, transparent: true, opacity: 0.75 });
-  const snow = new THREE.Points(snowGeo, snowMat);
-  scene.add(snow);
 
   const slots = {
     fruit: [-7.7, -5.6, Math.PI / 2], neon: [-7.7, 5.6, Math.PI / 2], haunt: [-6.4, -9.0, 0],
@@ -542,7 +478,7 @@ export function createLoungeRoom() {
       item.group.position.set(x, 0, z);
       item.group.rotation.y = rotation;
     } else {
-      item.group.position.set(6.8, 0, -5.2 + tableIndex++ * 5.2);
+      item.group.position.set(6.8, 0, -8.4 + tableIndex++ * 4.2);
       item.group.rotation.y = -Math.PI / 2;
     }
     scene.add(item.group); return item;
@@ -577,22 +513,6 @@ export function createLoungeRoom() {
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       for (const n of npcs) n.update(dt);
-      chandelier.rotation.y = time * .18;
-      ch2.rotation.y = -time * .15;
-      ch3.rotation.y = time * .15;
-      chSlots.rotation.y = time * .2;
-      for (const t of holidayTrees) {
-        t.userData.star.rotation.y = time * 1.4;
-        t.userData.bulbs.forEach((b, idx) => {
-          b.material.emissiveIntensity = 0.55 + 0.55 * Math.sin(time * 3.5 + idx);
-        });
-      }
-      const posArr = snowGeo.attributes.position.array;
-      for (let i = 1; i < posArr.length; i += 3) {
-        posArr[i] -= dt * 0.45;
-        if (posArr[i] < 0.2) posArr[i] = 5.1;
-      }
-      snowGeo.attributes.position.needsUpdate = true;
       const tick = Math.floor(time * 12);
       for (const item of stations) {
         if (item.kind === 'slot' && tick !== lastPaint && (!item.painted || item.displayState?.spinning || item.paintedState !== item.displayState)) {

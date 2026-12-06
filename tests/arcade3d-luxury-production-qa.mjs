@@ -988,6 +988,14 @@ try {
     const rally = await arcade.evaluate(() => {
       const { poolQa, input } = window.arcadeQA;
       const game = poolQa();
+      document.querySelector('[data-menu="1"]').click();
+      const random = Math.random;
+      try {
+        Math.random = () => .5;
+        document.querySelector('[data-mode=practice]').click();
+      } finally {
+        Math.random = random;
+      }
       const initial = game.qa();
       input.tap('fire');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));

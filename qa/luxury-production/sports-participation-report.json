@@ -32,7 +32,7 @@
         0.58,
         4.12
       ],
-      "elapsed": 1.8865000000000052,
+      "elapsed": 1.8367000000000058,
       "trace": [
         {
           "bounces": 0,
@@ -120,11 +120,11 @@
       "shotsFired": 8,
       "bullets": 0,
       "player": [
-        -0.6600599999999947,
+        -0.6778799999999976,
         0.05,
         4.4
       ],
-      "elapsed": 20.237699999999958
+      "elapsed": 20.748599999999897
     },
     "airHockey": {
       "id": "neon-air-hockey",
@@ -136,15 +136,15 @@
       "level": 1,
       "p1Goals": 0,
       "p2Goals": 0,
-      "puckSpeed": 7.389916562103753,
+      "puckSpeed": 7.39495656238546,
       "shotsFired": 2,
       "bullets": 0,
       "player": [
         0,
         0,
-        1.8624
+        0.8832
       ],
-      "elapsed": 0.6155000000000074
+      "elapsed": 0.17600000000000005
     },
     "golf": {
       "drive": {

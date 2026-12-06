@@ -1,6 +1,6 @@
 .lounge-page{background:#130816}
 .lounge-back{text-decoration:none;font-size:17px}
-#lounge-hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+#lounge-hud{position:fixed;inset:0;z-index:16;pointer-events:none}
 #lounge-hud .pill{pointer-events:auto}
 .lounge-prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:10px 18px;border:2px solid #f8ce78;background:#12091de8;color:#fff5d0;font-family:Pixel,monospace;font-size:12px;white-space:nowrap;box-shadow:0 0 24px #d29c53}
 #lounge-play{position:fixed;inset:0;z-index:25;background:linear-gradient(90deg,#08050bdc,#160b1ccf);display:flex;flex-direction:column;overflow:auto}

@@ -38,7 +38,8 @@ const CRTShader = {
 };
 
 export function createRenderer(canvas, initialPreset = 'Medium') {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+  const preserveDrawingBuffer = new URLSearchParams(location.search).has('qa');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer });
   const gl = renderer.getContext();
   const gpuInfo = gl.getExtension('WEBGL_debug_renderer_info');
   const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');

@@ -22,7 +22,7 @@ const MIME = {
 };
 
 const GRAND_SLOTS = ['egypt', 'ocean', 'wild', 'cosmic', 'dragon', 'diamond'];
-const STATIONS = [...GRAND_SLOTS, 'fruit', 'neon', 'haunt', 'poker', 'blackjack', 'roulette'];
+const STATIONS = [...GRAND_SLOTS, 'fruit', 'neon', 'haunt', 'poker', 'draw', 'blackjack', 'sicbo', 'roulette'];
 
 const root = process.cwd();
 const server = http.createServer(async (req, res) => {
@@ -94,11 +94,13 @@ try {
   await capture(page, 'grand-arcade-showroom');
   await page.locator('#menu-btn').click();
   await page.locator('[data-a=casino]').click();
-  await page.waitForURL('**/arcade/lounge.html?qa=1');
+  await page.waitForURL(/\/arcade\/lounge(?:\.html)?\?qa=1$/);
   await page.waitForFunction(() => !!window.loungeQA && !document.querySelector('#lounge-start').disabled, undefined, { timeout: 30000 });
   await page.locator('#lounge-start').click();
-  await page.waitForFunction(() => window.loungeQA.state().mode === 'walk', undefined, { timeout: 10000 });
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => {
+    const state = window.loungeQA.state();
+    return state.mode === 'walk' && state.modelReady;
+  }, undefined, { timeout: 30_000 });
   await capture(page, 'grand-casino-atrium');
 
   const stations = {};
@@ -137,6 +139,30 @@ try {
       assert.equal((await wallet()).bank.credits, final.bank.credits);
       stations[id] = { ...stations[id], wager: before.bet, jackpot: debit.bank.jackpot, bonus: placed.bonus, bonusCredits: final.lastWin };
     }
+    if (id === 'sicbo') {
+      const table = page.frameLocator('iframe');
+      const roll = table.locator('#sicRoll');
+      await roll.waitFor();
+      await roll.evaluate(() => { Math.random = () => 0; });
+      await table.locator('[data-sic-bet=any-triple]').click();
+      const before = (await wallet()).bank.credits;
+      await roll.click();
+      await table.getByText(/Any triple pays/).waitFor();
+      await page.waitForFunction(credits => window.loungeQA.state().game.bank.credits === credits, before + 750);
+      assert.equal((await wallet()).bank.credits, before + 750);
+      stations[id].netCredits = 750;
+      await capture(page, 'grand-casino-sicbo');
+    }
+    if (id === 'draw') {
+      const table = page.frameLocator('iframe');
+      const before = (await wallet()).bank.credits;
+      await table.locator('#drawMain').click();
+      await table.locator('.draw-your-cards [data-card-index]').first().waitFor();
+      const ante = before - (await wallet()).bank.credits;
+      assert.ok(ante > 0);
+      stations[id].ante = ante;
+      await capture(page, 'grand-casino-five-card-draw');
+    }
     await page.locator('#lounge-leave').click();
     await page.waitForFunction(() => window.loungeQA.state().mode === 'walk', undefined, { timeout: 8000 });
   }
@@ -169,6 +195,13 @@ try {
   } catch (error) {
     throw new Error(await phone.locator('#lounge-status').textContent(), { cause: error });
   }
+  for (const id of ['lounge-directory-btn', 'lounge-avatar-btn', 'lounge-cam-btn']) {
+    const reachable = await phone.locator('#' + id).evaluate(button => {
+      const { right, top, height } = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(right - 3, top + height / 2));
+    });
+    assert.equal(reachable, true, `The touch look zone covered ${id}`);
+  }
   await phone.locator('#lounge-directory-btn').tap();
   await phone.locator('[data-lounge-station=ocean]').tap();
   await phone.locator('[data-a=spin]').tap();
@@ -176,7 +209,7 @@ try {
   await capture(phone, 'grand-slot-mobile');
   await phone.close();
 
-  const report = { stations, pendingSpinRecoveredOnce: true, arcadeCasinoRoundTrip: true, mobileTouchSpin: true, errors };
+  const report = { stations, pendingSpinRecoveredOnce: true, arcadeCasinoRoundTrip: true, mobileHudReachable: true, mobileTouchSpin: true, errors };
   await fs.writeFile(path.join(outDir, 'grand-casino-report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   assert.deepEqual(errors, []);

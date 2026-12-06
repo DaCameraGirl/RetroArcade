@@ -55,7 +55,8 @@ function boot() {
     const directory = $('lounge-directory');
     $('lounge-directory-stations').innerHTML = [
       ['Slot lounge', room.stations.filter(item => item.kind === 'slot')],
-      ['Card and table salon', room.stations.filter(item => item.kind !== 'slot')],
+      ['Poker', room.stations.filter(item => ['poker', 'draw'].includes(item.kind))],
+      ['Card and table salon', room.stations.filter(item => ['blackjack', 'sicbo', 'roulette'].includes(item.kind))],
     ].map(([label, stations]) => `<section><h3>${label}</h3><div class="lounge-directory-grid">${stations.map(({ station }) =>
       `<button class="pill btn" data-lounge-station="${station.id}">${station.title}</button>`).join('')}</div></section>`).join('');
     $('lounge-directory-btn').addEventListener('click', () => {
