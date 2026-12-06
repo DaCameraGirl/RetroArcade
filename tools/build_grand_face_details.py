@@ -1,4 +1,4 @@
-"""Build original eyelid and mouth surfaces for the two RetroArcade rigs.
+"""Build original eyes, eyelids and mouth surfaces for the RetroArcade rigs.
 
 Run with Blender --background --python tools/build_grand_face_details.py.
 Dimensions are calibrated against the retained GLB bind meshes, in their
@@ -89,10 +89,65 @@ def eye_lids(profile, female):
         surface("LeftEyelid" if side < 0 else "RightEyelid", vertices, quads, female)
 
 
+def almond_eyes(profile, female):
+    columns, rows = 35, 11
+    for side, label in ((-1, "Left"), (1, "Right")):
+        vertices, faces, texcoords = [], [], []
+        for i in range(columns):
+            t = 2 * i / (columns - 1) - 1
+            edge = max(0, 1 - t * t) ** .68
+            dx = t * profile["eye_width"]
+            for j in range(rows):
+                v = j / (rows - 1)
+                height = edge * (-.120 + .280 * v)
+                depth = profile["eye_front"] + (.124 if female else .054) * edge
+                depth -= .138 * t * t + .057 * abs(v - .5) ** 1.4
+                vertices.append((side * profile["eye_side"] + dx, depth,
+                                 profile["eye_height"] + height + dx * side * .065))
+                texcoords.append((.5 + dx * .91, .5 + height * .91))
+                if i and j:
+                    here = i * rows + j
+                    faces.append((here - rows - 1, here - 1, here, here - rows))
+        eye = surface("GrandEye" + label, vertices, faces, female)
+        uv = eye.data.uv_layers.new(name="Iris")
+        for loop in eye.data.loops:
+            uv.uv[loop.index].vector = texcoords[loop.vertex_index]
+
+
+def blink_lids(profile, female):
+    columns, rows = 29, 6
+    for side, label in ((-1, "Left"), (1, "Right")):
+        vertices, closed, faces = [], [], []
+        for i in range(columns):
+            t = 2 * i / (columns - 1) - 1
+            shape = max(0, 1 - t * t) ** .63
+            dx = t * profile["eye_width"]
+            base = profile["eye_height"] + dx * side * .065
+            x = side * profile["eye_side"] + dx
+            edge = profile["eye_front"] + (.167 if female else .098) - .163 * t * t
+            for j in range(rows):
+                v = j / (rows - 1)
+                y = edge - .095 * sin(pi * v) * shape
+                upper = base + .174 * shape
+                vertices.append((x, y - .234 * shape, upper - .031 * v * shape))
+                closed.append((x, y + .104 * sin(pi * v) * shape,
+                               upper - .310 * v * shape))
+                if i and j:
+                    here = i * rows + j
+                    faces.append((here - rows - 1, here - 1, here, here - rows))
+        lid = surface("GrandBlink" + label, vertices, faces, female)
+        lid.shape_key_add(name="Basis")
+        key = lid.shape_key_add(name="Blink")
+        for vertex, point in zip(key.data, closed):
+            vertex.co = bind_point(female, *point)
+
+
 for gender, profile in FACES.items():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     lips(profile, gender == "female")
     eye_lids(profile, gender == "female")
+    almond_eyes(profile, gender == "female")
+    blink_lids(profile, gender == "female")
     bpy.ops.export_scene.gltf(
         filepath=str(OUTPUT / f"grand_face_{gender}.glb"),
         export_format="GLB",

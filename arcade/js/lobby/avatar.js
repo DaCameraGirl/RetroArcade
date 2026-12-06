@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { model, Animator, canvasTexture, disposeTree } from '../core/assets.js';
+import { fitGrandAvatar, trimGrandAvatar } from './grand-avatar.js';
 
 export const AVATAR_OPTIONS = {
   genders: ['female', 'male'],
@@ -261,7 +262,7 @@ function attachHairAndHeadGear(head, cfg, k) {
   head.add(acc);
 }
 
-function attachBodyAccessories(root, cfg) {
+function attachBodyAccessories(root, cfg, tailored) {
   const neck = root.getObjectByName('Neck') || root.getObjectByName('Spine2') || root.getObjectByName('Torso');
   const hips = root.getObjectByName('Hips');
   const torso = root.getObjectByName('Spine2') || root.getObjectByName('Spine1') || neck;
@@ -281,7 +282,7 @@ function attachBodyAccessories(root, cfg) {
     }
   }
 
-  if (torso && (cfg.outfit === 'hoodie' || cfg.outfit === 'jacket' || cfg.outfit === 'cyber')) {
+  if (torso && (cfg.outfit === 'hoodie' || (cfg.outfit === 'jacket' && !tailored) || cfg.outfit === 'cyber')) {
     const scaleNorm = torso.getWorldScale(new THREE.Vector3()).y || 1;
     const k = 1 / scaleNorm;
     if (cfg.outfit === 'hoodie') {
@@ -544,12 +545,40 @@ function fitFaceDetails(detail, skin, head, config) {
   const upperLip = new THREE.MeshStandardMaterial({ color: lipTone, roughness: .67, side: THREE.DoubleSide });
   const lowerLip = upperLip.clone();
   lowerLip.color.lerp(skinTone, .10);
+  const iris = canvasTexture(128, 128, (g, w, h) => {
+    const sclera = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 50);
+    sclera.addColorStop(0, '#eeebe5');
+    sclera.addColorStop(1, '#b7a19a');
+    g.fillStyle = sclera;
+    g.fillRect(0, 0, w, h);
+    paintIris(g, w / 2, h / 2, 13, config.eyeColor);
+  });
+  iris.flipY = false;
+  const eyeMaterial = new THREE.MeshStandardMaterial({ map: iris, roughness: .31, side: THREE.DoubleSide });
   detail.traverse(node => {
     if (!node.isMesh) return;
     node.material = node.name.includes('UpperLip') ? upperLip
-      : node.name.includes('LowerLip') ? lowerLip : eyelidMaterial;
+      : node.name.includes('LowerLip') ? lowerLip
+      : node.name.startsWith('GrandEye') ? eyeMaterial : eyelidMaterial;
   });
   head.add(detail);
+  return detail;
+}
+
+function playAvatarBlink(animator, detail) {
+  if (!detail) return;
+  const tracks = [];
+  detail.traverse(node => {
+    if (node.morphTargetDictionary?.Blink === undefined) return;
+    tracks.push(new THREE.NumberKeyframeTrack(
+      node.name + '.morphTargetInfluences[Blink]',
+      [0, 2.47, 2.55, 2.63, 2.75, 5.1], [0, 0, 1, .94, 0, 0],
+    ));
+  });
+  if (!tracks.length) return;
+  const action = animator.mixer.clipAction(new THREE.AnimationClip('Blink', 5.1, tracks));
+  action.time = Math.random() * 2;
+  action.play();
 }
 
 export async function loadCustomAvatar(raw = {}) {
@@ -570,15 +599,20 @@ export async function loadCustomAvatar(raw = {}) {
   const assetName = cfg.gender === 'male'
     ? (cfg.outfit === 'longsleeve' || cfg.outfit === 'hoodie' || cfg.outfit === 'jacket' ? 'avatar_male_long' : 'avatar_male')
     : 'avatar';
+  const body = assetName === 'avatar' ? 'female' : assetName.slice('avatar_'.length);
 
-  const [root, faceDetails] = await Promise.all([
-    model(assetName, { height: 1.7 }),
+  const [root, faceDetails, grandParts] = await Promise.all([
+    model('grand_body_' + body, { height: 1.7 }).catch(() => model(assetName, { height: 1.7 })),
     model(`grand_face_${cfg.gender}`).catch(() => null),
+    model(`grand_avatar_${cfg.gender}`).catch(() => null),
   ]);
-  let skinMesh;
+  const meshes = {};
+  const originalMeshes = new Map();
+  const female = cfg.gender === 'female';
 
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
+    if (o.isSkinnedMesh) originalMeshes.set(o, o.geometry);
     o.geometry = smoothAvatarGeometry(o.geometry);
     o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
     const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -587,7 +621,7 @@ export async function loadCustomAvatar(raw = {}) {
       m.roughness = Math.max(0.42, m.roughness ?? 0.6);
       const n = (m.name || '').toLowerCase();
       if (n === 'skin') {
-        skinMesh = o;
+        meshes.skin = o;
         if (!skinGeometry.has(o.geometry)) {
           const shaped = o.geometry.clone();
           shapeSkin(shaped, false);
@@ -600,32 +634,48 @@ export async function loadCustomAvatar(raw = {}) {
         m.roughness = .65;
       }
       else if (n === 'hair') { m.color.set(cfg.hairColor); m.roughness = .66; }
-      else if (n === 'eyes') finishMaleEyes(o, m, cfg.eyeColor, cfg.shoesColor);
+      else if (n === 'eyes') {
+        meshes.shoes = o;
+        finishMaleEyes(o, m, cfg.eyeColor, cfg.shoesColor);
+      }
       else if (n === 'shirt') {
+        meshes.shirt = o;
         m.color.set(cfg.clothingColor);
         m.roughness = .89;
         if (cfg.outfit === 'cyber') { m.emissive?.set(cfg.clothingColor); m.emissiveIntensity = 0.28; }
       }
       else if (n === 'pants') { m.color.set(cfg.pantsColor); m.roughness = .86; }
       else if (n === 'shoes') m.color.set(cfg.shoesColor);
-      else if (cfg.gender === 'female' && m.map) {
-        skinMesh = o;
+      else if (female && m.map) {
+        meshes.skin = o;
         finishFemaleFace(o, m, cfg);
       }
     }
   });
 
   const head = root.getObjectByName('Head');
+  let face;
+  let fitted = false;
   if (head) {
-    fitFaceDetails(faceDetails, skinMesh, head, cfg);
+    face = fitFaceDetails(faceDetails, meshes.skin, head, cfg);
+    fitted = fitGrandAvatar(grandParts, meshes, head, cfg);
+    if (fitted) {
+      const hasEyes = !!face?.getObjectByName('GrandEyeLeft');
+      for (const [mesh, source] of originalMeshes) trimGrandAvatar(mesh, female, source, hasEyes);
+    } else {
+      face?.traverse(node => { if (node.name.startsWith('GrandEye')) node.visible = false; });
+    }
     const scaleNorm = head.getWorldScale(new THREE.Vector3()).y || 1;
     const k = 1 / scaleNorm;
-    attachHairAndHeadGear(head, cfg, k);
+    const hairStyle = fitted && ['short', 'long', 'ponytail', 'afro'].includes(cfg.hairStyle)
+      ? 'default' : cfg.hairStyle;
+    attachHairAndHeadGear(head, { ...cfg, hairStyle }, k);
   }
-  attachBodyAccessories(root, cfg);
+  attachBodyAccessories(root, cfg, fitted);
 
   const animator = new Animator(root);
   animator.play('Idle', { fade: 0 });
+  playAvatarBlink(animator, face);
   animator.update(0.02);
   return { root, animator, cfg };
 }

@@ -155,7 +155,7 @@ export const UI = {
     this.show(`<h2>CHOOSE MY AVATAR</h2>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;justify-content:center">
         <div style="display:flex;flex-direction:column;align-items:center">
-          <canvas id="av-preview" width="210" height="270" style="border-radius:12px;background:radial-gradient(#514132,#241c16);border:1px solid #ad865d;cursor:grab;touch-action:none"></canvas>
+          <canvas id="av-preview" width="210" height="270"></canvas>
           <small class="muted" style="margin-top:4px">Drag to rotate</small>
           <div class="seg" id="av-view-seg" style="margin-top:6px">
             <button class="on" data-view="body" aria-pressed="true">FULL BODY</button>
@@ -202,6 +202,7 @@ export const UI = {
           faceCenter.y += .065;
         }
         cv.dataset.avatar = res.cfg.gender;
+        cv.dataset.outfit = res.cfg.outfit;
         previewAnim?.play(previewPose, { fade: 0.1, speed: previewPose === 'Running' ? 1.15 : 1 });
       }).catch(() => {});
     };
@@ -210,8 +211,9 @@ export const UI = {
         previewRen = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
         previewRen.setSize(210, 270, false);
         previewScene = new THREE.Scene();
-        previewScene.add(new THREE.HemisphereLight(0xfaf0df, 0x736253, 2.0));
-        const key = new THREE.DirectionalLight(0xffe6cd, 1.5); key.position.set(2, 4, 3); previewScene.add(key);
+        previewScene.add(new THREE.HemisphereLight(0xf6f8ff, 0x878494, 1.65));
+        const key = new THREE.DirectionalLight(0xfff0e7, 1.7); key.position.set(2, 4, 3); previewScene.add(key);
+        const rim = new THREE.DirectionalLight(0xbdd5ff, .85); rim.position.set(-2, 3, -3); previewScene.add(rim);
         const cam = new THREE.PerspectiveCamera(36, 210 / 270, .1, 20);
         cam.position.set(0, 0.92, 3.35); cam.lookAt(0, .85, 0);
         previewGroup = new THREE.Group(); previewScene.add(previewGroup);

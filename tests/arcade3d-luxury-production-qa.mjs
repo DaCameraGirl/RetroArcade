@@ -517,14 +517,31 @@ try {
     report.gameplay.garden.reloaded = true;
   } else if (avatarOnly) {
     const desktop = await openArcade(1280, 800);
+    const phone = await openArcade(390, 844, true);
     const profiles = [];
     for (const gender of ['female', 'male']) {
       await desktop.locator('#avatar-btn').click();
-      await desktop.locator('[data-view=face]').click();
       await desktop.locator(`[data-av=gender] [data-v=${gender}]`).click();
-      await desktop.waitForFunction(value => document.querySelector('#av-preview').dataset.avatar === value, gender);
-      await desktop.waitForTimeout(350);
+      await desktop.locator('[data-av=outfit] [data-v=jacket]').click();
+      await desktop.locator(`#av-preview[data-avatar=${gender}][data-outfit=jacket]`).waitFor();
+      await desktop.locator('#av-pose-seg [data-pose=Walking]').click();
+      await desktop.waitForTimeout(450);
+      await desktop.locator('#av-preview').screenshot({ path: resolve(evidence, `avatar-${gender}-walking.png`) });
+      await desktop.locator('#av-pose-seg [data-pose=Idle]').click();
+      await desktop.locator('[data-view=face]').click();
+      await desktop.waitForTimeout(300);
       await desktop.locator('#av-preview').screenshot({ path: resolve(evidence, `avatar-${gender}-anatomy.png`) });
+
+      await phone.locator('#menu-btn').tap();
+      await phone.locator('[data-a=avatar]').tap();
+      await phone.locator(`[data-av=gender] [data-v=${gender}]`).tap();
+      await phone.locator(`#av-preview[data-avatar=${gender}]`).waitFor();
+      await phone.locator('[data-view=body]').tap();
+      await phone.locator('#av-preview').scrollIntoViewIfNeeded();
+      await phone.screenshot({ path: resolve(evidence, `avatar-${gender}-phone.png`) });
+      await phone.locator('[data-a=save-play]').tap();
+      await phone.waitForFunction(() => window.arcadeQA.state().modelReady && window.arcadeQA.state().mode === 'lobby');
+
       await desktop.locator('#modal-box [data-a=save-play]').click();
       await enter(desktop, 'neon-pool');
       await desktop.locator('[data-m=practice]').click();
@@ -534,6 +551,28 @@ try {
         return figure?.visible && !!figure.getObjectByName('Grand face details');
       };
       await desktop.waitForFunction(participant);
+      const avatar = await desktop.evaluate(async currentGender => {
+        const figure = window.arcadeQA.poolQa().scene.getObjectByName('Billiards participant');
+        const fitted = new Set();
+        figure.traverse(node => {
+          if (node.userData.avatarPart && node.isSkinnedMesh && node.geometry.getAttribute('skinWeight')) {
+            fitted.add(node.userData.avatarPart);
+          }
+        });
+        const { loadCustomAvatar } = await import('/arcade/js/lobby/avatar.js');
+        const { root, animator } = await loadCustomAvatar({ gender: currentGender });
+        animator.mixer.setTime(2.55);
+        const eyes = ['Left', 'Right'].map(side => {
+          const lid = root.getObjectByName('GrandBlink' + side);
+          return lid?.morphTargetInfluences[lid.morphTargetDictionary.Blink];
+        });
+        return { parts: [...fitted].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'), eyes };
+      }, gender);
+      const expectedParts = ['Hand_Left', 'Hand_Right', 'Shoe_Left', 'Shoe_Right', 'Tailoring'];
+      if (gender === 'female') expectedParts.splice(4, 0, 'Sleeve_Left', 'Sleeve_Right');
+      assert.deepEqual(avatar.parts, expectedParts);
+      assert.ok(avatar.fittedHair);
+      assert.ok(avatar.eyes.every(influence => influence > .95), JSON.stringify(avatar.eyes));
       const hands = await desktop.evaluate(async () => {
         const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
         const { avatarBone } = await import('/arcade/js/lobby/avatar.js');
@@ -547,7 +586,7 @@ try {
       });
       assert.ok(hands.every(([x, y]) => Math.hypot(x, y) < .25), JSON.stringify(hands));
       assert.ok(hands[0][2] < hands[1][2], JSON.stringify(hands));
-      await screenshot(desktop, `pool-${gender}-cue-stance`);
+      await screenshot(desktop, `pool-${gender}-cue-stance`, 8);
       await desktop.keyboard.press('Space');
       await desktop.waitForFunction(() => window.arcadeQA.state().game.shotsFired === 1);
       await exit(desktop);
@@ -626,10 +665,11 @@ try {
       });
       assert.deepEqual(round, { level: 2, lives: 6, score: 2700, shotsFired: 9 });
       await exit(desktop);
-      profiles.push({ gender, cueLocalHands: hands, poolShots: 1, bowling: delivery, tennisGripDistances: gripDistance, skeeRoll, skeeRollRound: round });
+      profiles.push({ gender, avatar, cueLocalHands: hands, poolShots: 1, bowling: delivery, tennisGripDistances: gripDistance, skeeRoll, skeeRollRound: round });
     }
     report.gameplay.avatarProfiles = profiles;
     await desktop.close();
+    await phone.close();
   } else if (rhythmOnly) {
     async function holdAtFirstBeat(page) {
       await page.waitForFunction(async () => {

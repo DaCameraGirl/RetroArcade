@@ -4,7 +4,10 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 
 | Model files | Current use |
 | --- | --- |
-| `avatar.glb` | Third person lobby visitor |
+| `avatar.glb` | Source rig and fallback for the female visitor, CC0 Quaternius/GLB_FACTORY |
+| `grand_body_female.glb`, `grand_body_male.glb`, `grand_body_male_long.glb` | Grand visitors and participants. Blender sculpt and topology refinement from the three bundled CC0 Quaternius source rigs, with their skinning and animation clips. Rebuild with [sculpt_grand_avatar_bases.py](../tools/sculpt_grand_avatar_bases.py). |
+| `grand_avatar_female.glb`, `grand_avatar_male.glb` | Original Blender hair, articulated hand surfaces, sneakers and garment trim. Rebuild with [build_grand_avatars.py](../tools/build_grand_avatars.py). |
+| `grand_face_female.glb`, `grand_face_male.glb` | Original Blender lip and eyelid surfaces with paired blink shapes. Rebuild with [build_grand_face_details.py](../tools/build_grand_face_details.py). |
 | `ship_a.glb`, `ship_b.glb`, `speeder.glb` | Rock Drift and Swarm Strike ships, the Rock Drift saucer and Orbit Siege craft |
 | `raccoon_static.glb` | Critter Crossing player; Blender baked from the original Quaternius CC0 raccoon with armature removed |
 | `raccoon.glb` | Original animated Quaternius raccoon retained as the documented source |
@@ -19,7 +22,7 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 | `stool.glb`, `plant.glb` | Lobby seating and greenery; [Kenney bar stool](https://poly.pizza/m/2do92chR2k) and [Quaternius plant](https://poly.pizza/m/RptHDDjUGW), both CC0 |
 | `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles; `cat.glb` is also the source for the Girder rescue kitten |
 | `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `mushnub.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
-| `avatar_male.glb`, `avatar_male_long.glb` | Rigged male human visitors (11 skeletal animations, tintable `Shirt`/`Pants`/`Skin`/`Hair`/`Eyes` materials); CC0 Quaternius/GLB_FACTORY |
+| `avatar_male.glb`, `avatar_male_long.glb` | Male source rigs and fallback outfits, CC0 Quaternius/GLB_FACTORY |
 | `gator.glb`, `lionfish.glb`, `monster.glb`, `scorpion.glb` | Procedural rigged creature models exported from `GLB_FACTORY` (animated in-engine via `Animator` node rigs); used in Garden of Doom, Critter Crossing, Burrow Blaster, Swarm Strike |
 | `emperor_scorpion.glb` | Rigged scorpion (`Attack`, `Idle`, `Walk` skeletal clips); used in Garden of Doom and Garden Wyrm |
 

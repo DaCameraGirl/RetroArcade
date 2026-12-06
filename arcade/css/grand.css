@@ -69,27 +69,17 @@
   font-weight: 650;
   letter-spacing: .025em;
 }
-.grand-page #modal-box:has(#av-preview) {
-  background: linear-gradient(146deg, #162236, #0e1523);
-  border-color: #8299bc;
-  color: #eff5ff;
-  font: 1rem 'Segoe UI', system-ui, sans-serif;
-}
-.grand-page #modal-box:has(#av-preview) h2 {
-  color: #eaf3ff;
+.grand-page #modal-box h2 {
   font-family: Georgia, serif;
   font-size: clamp(1.35rem, 4vw, 2.25rem);
   font-weight: 400;
-  text-shadow: none;
 }
-.grand-page #modal-box:has(#av-preview) .seg button {
-  border-color: #485e7c;
-  background: #223550;
-  color: #e9f1fa;
-}
-.grand-page #modal-box:has(#av-preview) .seg button.on {
-  background: #bfd7f0;
-  color: #12253b;
+.grand-page #av-preview {
+  border: 1px solid #617c9e;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 45% 33%, #35465c, #131c2c 80%);
+  cursor: grab;
+  touch-action: none;
 }
 @media (max-width: 620px) {
   .grand-hero, .grand-boot {
