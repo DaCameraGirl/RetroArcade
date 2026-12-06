@@ -67,7 +67,7 @@ export const GAMES = [
   { id: 'turbo-drift-gp', title: 'TURBO DRIFT GP', tag: 'Synthwave hover-kart racing', a: '#ff3fb4', b: '#ffb43f', ticketRate: 460, music: 'g-drift',
     controls: 'Steer: A/D or Left/Right. Boost: Space or W.',
     ctrl: { kb: 'A/D Steer · W/Space: Boost', mouse: 'N/A (Keyboard or Touch)', touch: 'Virtual Stick · A: Boost' } },
-  { id: 'rhythm-beatdown', title: 'RHYTHM BEATDOWN', tag: 'Hit the 3D neon synth lanes', a: '#39ff9a', b: '#ff4fd8', ticketRate: 420, music: 'g-rhythm',
+  { id: 'rhythm-beatdown', title: 'RHYTHM BEATDOWN', tag: 'Play the four-lane theater stage', a: '#39ff9a', b: '#ff4fd8', ticketRate: 420, music: 'g-rhythm',
     controls: 'Hit Lanes 1-4: A, S, D, F or Arrow Keys.',
     ctrl: { kb: 'A / S / D / F (or Left/Down/Up/Right)', mouse: 'Use lane keys', touch: 'Tap the four lane pads as notes reach the rings' } },
   { id: 'target-gallery', title: 'LASER TARGET GALLERY', tag: 'Pop-up mechs & mirror trick shots', a: '#3ff6ff', b: '#ff4a3f', ticketRate: 420, music: 'g-gallery',

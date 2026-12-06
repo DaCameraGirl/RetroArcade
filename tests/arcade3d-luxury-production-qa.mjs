@@ -145,19 +145,24 @@ try {
       const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
       const qa = window.arcadeQA;
       const { camera } = qa.poolQa();
+      camera.updateMatrixWorld(true);
       const receivers = [-2.18, 2.18].map(x => new Vector3(x, 0, 2.2).project(camera))
         .map(point => ({ x: (point.x + 1) * innerWidth / 2, y: (1 - point.y) * innerHeight / 2 }));
-      return { ...qa.state().game, receivers };
+      const receiverBottom = (1 - new Vector3(0, 0, 2.58).project(camera).y) * innerHeight / 2;
+      const padsTop = document.querySelector('.rhythm-pads').getBoundingClientRect().top;
+      return { ...qa.state().game, receivers, receiverBottom, padsTop };
     });
     assert.equal(mobile.shotsFired, 1);
     assert.ok(mobile.combo === 1 && mobile.score >= 115, JSON.stringify(mobile));
     assert.ok(mobile.receivers.every(p => p.x > 4 && p.x < 316 && p.y > 64 && p.y < 520), JSON.stringify(mobile.receivers));
+    assert.ok(mobile.receiverBottom < mobile.padsTop - 4, JSON.stringify(mobile));
     await screenshot(phone, 'rhythm-synced-chart');
     await phone.evaluate(() => window.arcadeQA.restoreRhythmClock());
     await phone.close();
 
     const desktop = await openArcade(1120, 720);
     await enter(desktop, 'rhythm-beatdown');
+    await desktop.waitForFunction(() => !!window.arcadeQA.poolQa().scene.getObjectByName('Rhythm performer'));
     await desktop.getByRole('button', { name: 'Play lane 1' }).focus();
     await holdAtFirstBeat(desktop);
     await desktop.keyboard.press('Space');
@@ -165,6 +170,14 @@ try {
     assert.equal(keyboard.shotsFired, 1);
     assert.ok(keyboard.combo === 1 && keyboard.score >= 115, JSON.stringify(keyboard));
     await desktop.evaluate(() => window.arcadeQA.restoreRhythmClock());
+    const desktopFrame = await desktop.evaluate(async () => {
+      const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+      const { scene, camera } = window.arcadeQA.poolQa();
+      camera.updateMatrixWorld(true);
+      const y = new Vector3(0, 0, 2.58).project(camera).y;
+      return { receiverBottom: (1 - y) * innerHeight / 2, performer: !!scene.getObjectByName('Rhythm performer') };
+    });
+    assert.ok(desktopFrame.receiverBottom < 650, JSON.stringify(desktopFrame));
     const progression = await desktop.evaluate(async () => {
       const { Audio } = await import('/arcade/js/core/audio.js');
       const game = window.arcadeQA.poolQa();
@@ -188,7 +201,7 @@ try {
     });
     assert.ok(progression.level >= 3 && progression.combo >= 65 && progression.lives === 5, JSON.stringify(progression));
     await screenshot(desktop, 'rhythm-stage-three');
-    report.gameplay.rhythm = { mobile, keyboard, progression };
+    report.gameplay.rhythm = { mobile, keyboard, desktopFrame, progression };
     await desktop.close();
   } else if (showroomOnly) {
     const desktop = await openArcade(1120, 720);

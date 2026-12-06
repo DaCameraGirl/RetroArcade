@@ -179,6 +179,16 @@ table.board td:last-child { text-align:right; color:var(--yellow); }
 #toasts { position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:35; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; }
 .toast { font-family:'Pixel',monospace; font-size:11px; padding:12px 16px; background:rgba(20,5,40,.92); border:2px solid var(--yellow); box-shadow:0 0 18px rgba(255,226,63,.5); animation: toastIn .35s ease-out, toastOut .5s ease-in 3.2s forwards; text-align:center; }
 .toast small { display:block; font-family:'Term',monospace; font-size:17px; color:#ddc; margin-top:4px; }
+body:has(.rhythm-pads--desktop:not([hidden])) #toasts {
+  left:auto;
+  right:16px;
+  transform:none;
+}
+body:has(.rhythm-pads:not([hidden])) .toast {
+  background:#261d17ed;
+  border:1px solid #c69a64;
+  box-shadow:0 5px 15px #0007;
+}
 @keyframes toastIn { from { transform:translateY(-20px); opacity:0 } }
 @keyframes toastOut { to { transform:translateY(-12px); opacity:0 } }
 
