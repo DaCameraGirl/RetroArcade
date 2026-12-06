@@ -41,14 +41,14 @@ const PATTERNS = [
 export function createOrbitSiege(ctx) {
   const id = 'orbit-siege';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#050814');
-  scene.fog = new THREE.Fog('#050814', 18, 44);
-  scene.add(new THREE.HemisphereLight(0x98bcff, 0x1a1638, 2.1));
+  scene.background = new THREE.Color('#10151e');
+  scene.fog = new THREE.Fog('#10151e', 18, 44);
+  scene.add(new THREE.HemisphereLight(0xe5eaff, 0x4b4853, 1.6));
   const moon = new THREE.DirectionalLight(0xc5e8ff, 2.2); moon.position.set(-6, 10, 4); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(53, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 15.8); camera.lookAt(0, .3, 0);
 
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(18, .25, 16), pbr('rock', { repeat: 5, color: 0x3b4466 }));
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(18, .25, 16), pbr('rock', { repeat: 6, color: 0x77757a, roughness: .92 }));
   ground.position.y = -.2; scene.add(ground);
   const horizonBar = new THREE.Mesh(new THREE.BoxGeometry(15, .05, .08), new THREE.MeshBasicMaterial({ color: 0x3fffd2, toneMapped: false }));
   horizonBar.position.set(0, -.05, 6.4); scene.add(horizonBar);

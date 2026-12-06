@@ -3,7 +3,7 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
-import { model, disposeTree } from '../core/assets.js';
+import { canvasTexture, model, disposeTree } from '../core/assets.js';
 
 export function createRockDrift(ctx) {
   const id = 'rock-drift';
@@ -19,12 +19,25 @@ export function createRockDrift(ctx) {
   for (let i = 0; i < stars.length; i += 3) { stars[i] = Math.random() * 44 - 22; stars[i + 1] = Math.random() * 14 - 7; stars[i + 2] = Math.random() * 44 - 22; }
   const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(stars, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xbde0ff, size: .065 })));
-  for (const [x, z, c] of [[-5, -5, '#7a5cff'], [6, 3, '#ffb43f'], [0, -7, '#ff48b0']]) {
-    const neb = glowSprite(c, 14, .2); neb.position.set(x, -4, z); scene.add(neb);
-  }
-  const gasGiant = new THREE.Mesh(new THREE.SphereGeometry(3.8, 24, 16), new THREE.MeshStandardMaterial({ color: 0x5c3e9e, roughness: .85 }));
-  gasGiant.position.set(-8.5, 4.5, -24); scene.add(gasGiant);
-  const boundMat = new THREE.MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: .35 });
+  const gasBands = canvasTexture(512, 256, (g, width, height) => {
+    const tones = ['#b39a84', '#927769', '#c1ac91', '#7a6159', '#afa08e'];
+    for (let row = 0; row < height; row++) {
+      g.fillStyle = tones[Math.floor(row / 12 + Math.sin(row / 14)) % tones.length];
+      g.fillRect(0, row, width, 1);
+    }
+    for (let n = 0; n < 200; n++) {
+      const y = n * 53 % height;
+      g.fillStyle = n % 2 ? '#fae2bc18' : '#4433381c';
+      g.fillRect(n * 137 % width, y, 105, 2);
+    }
+  });
+  const gasGiant = new THREE.Mesh(new THREE.SphereGeometry(4.3, 48, 36),
+    new THREE.MeshStandardMaterial({ map: gasBands, roughness: .89 }));
+  gasGiant.position.set(-8.3, -.7, -15.4); scene.add(gasGiant);
+  const rings = new THREE.Mesh(new THREE.RingGeometry(4.65, 6.1, 65),
+    new THREE.MeshStandardMaterial({ color: 0xc0a890, side: THREE.DoubleSide, transparent: true, opacity: .44, roughness: .96 }));
+  rings.rotation.x = Math.PI / 2.7; rings.rotation.z = .24; gasGiant.add(rings);
+  const boundMat = new THREE.MeshStandardMaterial({ color: 0x748b98, transparent: true, opacity: .42, roughness: .64 });
   const framePts = [[-6.9, -6.9], [6.9, -6.9], [6.9, 6.9], [-6.9, 6.9], [-6.9, -6.9]];
   for (let i = 0; i < 4; i++) {
     const [x1, z1] = framePts[i], [x2, z2] = framePts[i + 1];

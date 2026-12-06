@@ -11,7 +11,7 @@ function buildInsectAlien(tier) {
   const g = new THREE.Group();
   const colors = [0x3ff6ff, 0xff5a9f, 0xffe23f][tier];
   const accent = [0xffe23f, 0x70f9ff, 0xff4a6a][tier];
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: colors, emissive: colors, emissiveIntensity: .38, metalness: .35, roughness: .22, clearcoat: .8 });
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: colors, emissive: colors, emissiveIntensity: .12, metalness: .55, roughness: .34, clearcoat: .31 });
   const wingMat = new THREE.MeshPhysicalMaterial({ color: accent, emissive: accent, emissiveIntensity: .42, metalness: .2, roughness: .25 });
   g.userData.bodyMat = bodyMat;
   const core = new THREE.Mesh(new THREE.OctahedronGeometry(tier === 0 ? .28 : .22, 1), bodyMat);
@@ -34,10 +34,10 @@ function buildInsectAlien(tier) {
 
 export function createSwarmStrike(ctx) {
   const id = 'swarm-strike';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#090318');
-  scene.fog = new THREE.Fog('#090318', 22, 52);
-  scene.add(new THREE.HemisphereLight(0xb2b8ff, 0x1a0b38, 2.2));
-  const sun = new THREE.DirectionalLight(0xffd4ff, 2.1); sun.position.set(-6, 10, 5); scene.add(sun);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#151922');
+  scene.fog = new THREE.Fog('#151922', 22, 52);
+  scene.add(new THREE.HemisphereLight(0xd9e0e8, 0x4c4548, 1.64));
+  const sun = new THREE.DirectionalLight(0xffe1c2, 1.85); sun.position.set(-6, 10, 5); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(53, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.8, 15.8); camera.lookAt(0, .2, 0);
 
@@ -71,7 +71,7 @@ export function createSwarmStrike(ctx) {
 
   const boltGeo = new THREE.BoxGeometry(.09, .09, .42), boltMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
   const enemyBoltMat = new THREE.MeshBasicMaterial({ color: 0xff627a, toneMapped: false });
-  const beamGeo = new THREE.ConeGeometry(.85, 3.2, 24), beamMat = new THREE.MeshBasicMaterial({ color: 0x62f7ff, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide });
+  const beamGeo = new THREE.ConeGeometry(.85, 3.2, 24), beamMat = new THREE.MeshBasicMaterial({ color: 0xb3d6e4, transparent: true, opacity: .18, depthWrite: false, side: THREE.DoubleSide });
 
   let drones = [], shots = [], enemyShots = [], waveToken = 0, lionAnims = [];
   let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, fireCooldown = 0, enemyCooldown = 1.2, formationX = 0, invulnerable = 0, shotsFired = 0, diveTimer = 2.6, twin = false, captured = false;

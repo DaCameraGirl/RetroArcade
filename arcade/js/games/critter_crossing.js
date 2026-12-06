@@ -43,8 +43,8 @@ function buildFrog(scale = 1) {
 
 export function createCritterCrossing(ctx) {
   const id = 'critter-crossing';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#091832'); scene.fog = new THREE.Fog('#091832', 16, 38);
-  scene.add(new THREE.HemisphereLight(0x9ac8ff, 0x173c5f, 2.2));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#29383e'); scene.fog = new THREE.Fog('#29383e', 16, 38);
+  scene.add(new THREE.HemisphereLight(0xd6dfdf, 0x475651, 1.62));
   const moon = new THREE.DirectionalLight(0xd2e7ff, 1.9); moon.position.set(-5, 10, 4); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 10.6, 14.5); camera.lookAt(0, 0, 0);
@@ -53,7 +53,7 @@ export function createCritterCrossing(ctx) {
   const roadMat = pbr('asphalt', { repeat: 3, color: 0x627494 });
   const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x0e5ca8, emissive: 0x052852, emissiveIntensity: .45, metalness: .35, roughness: .14, clearcoat: 1 });
   const woodMat = pbr('wood', { repeat: 2, color: 0xa67c56 });
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(15.2, .24, 15.2), pbr('grass', { repeat: 5, color: 0x4ca25e }));
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(15.2, .24, 15.2), pbr('grass', { repeat: 6, color: 0x637b59, roughness: .95 }));
   ground.position.y = -.18; scene.add(ground);
   const road = new THREE.Mesh(new THREE.BoxGeometry(14.6, .04, 5.2), roadMat); road.position.set(0, -.04, 2.35); scene.add(road);
   const river = new THREE.Mesh(new THREE.BoxGeometry(14.6, .08, 4.9), waterMat); river.position.set(0, -.05, -3.15); scene.add(river);
@@ -131,7 +131,7 @@ export function createCritterCrossing(ctx) {
   }
   for (let i = 0; i < 5; i++) {
     const x = -5.6 + i * 2.8, mesh = new THREE.Group(); mesh.position.set(x, .07, -5.85); scene.add(mesh);
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .06, 18), new THREE.MeshStandardMaterial({ color: 0x38d86b, emissive: 0x105528, emissiveIntensity: .6 }));
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .06, 18), new THREE.MeshStandardMaterial({ color: 0x628d60, emissive: 0x243820, emissiveIntensity: .18, roughness: .74 }));
     mesh.add(pad);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.56, .06, 10, 20), new THREE.MeshBasicMaterial({ color: 0x80ffbc, toneMapped: false }));
     ring.rotation.x = Math.PI / 2; ring.position.y = .04; mesh.add(ring);

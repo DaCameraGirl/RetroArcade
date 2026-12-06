@@ -62,9 +62,9 @@ function makeSandTexture() {
 export function createRoyalGreensGolf(ctx) {
   const id = 'royal-greens-golf';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#6ec6ff');
+  scene.background = new THREE.Color('#a2b6c1');
   scene.fog = new THREE.Fog('#8bd4ff', 36, 95);
-  scene.add(new THREE.HemisphereLight(0xeef8ff, 0x2d5a27, 1.8));
+  scene.add(new THREE.HemisphereLight(0xf5f1df, 0x596547, 1.65));
   const sun = new THREE.DirectionalLight(0xfff5d6, 2.0);
   sun.position.set(14, 26, 12);
   scene.add(sun);
@@ -183,10 +183,10 @@ export function createRoyalGreensGolf(ctx) {
       courseGroup.add(fw);
     } else if (mode === 'mini') {
       curHole = { name: 'Royal Mini Golf', par: 3, tee: [0, 14], cup: [0, -14], dogleg: 0, bunkers: [], water: [], trees: [] };
-      const lane = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.1, 32), new THREE.MeshStandardMaterial({ color: 0x22a34a, roughness: 0.8 }));
+      const lane = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.1, 32), new THREE.MeshStandardMaterial({ color: 0x5b7756, roughness: .91 }));
       lane.position.y = -0.04;
       courseGroup.add(lane);
-      const borderMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, emissive: 0x2e1065, roughness: 0.4 });
+      const borderMat = new THREE.MeshStandardMaterial({ color: 0x9e957a, metalness: .52, roughness: .48 });
       for (const [bx, bz, bw, bd] of [[-2.7, 0, 0.3, 32], [2.7, 0, 0.3, 32], [0, -16.1, 5.7, 0.3], [0, 16.1, 5.7, 0.3], [-1.1, 2, 1.8, 0.4], [1.1, -5, 1.8, 0.4]]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.45, bd), borderMat);
         w.position.set(bx, 0.22, bz);

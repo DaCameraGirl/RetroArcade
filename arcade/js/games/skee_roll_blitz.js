@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
@@ -55,7 +56,7 @@ export function createSkeeRollBlitz(ctx) {
   const deckMat = pbr('wood', { color: 0x76523b, roughness: 0.48 });
   const railMat = pbr('wood', { color: 0x563b2e, roughness: 0.45 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.72, roughness: 0.3 });
-  const holeMat = new THREE.MeshBasicMaterial({ color: 0x04020a });
+  const holeMat = new THREE.MeshStandardMaterial({ color: 0x211c17, roughness: .91, side: THREE.DoubleSide });
 
   // Main wooden alley floor (z = -2.4 to +4.6)
   const lane = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 7.0), woodMat);
@@ -73,40 +74,35 @@ export function createSkeeRollBlitz(ctx) {
   }
 
   // Curved launch ramp (z = -2.4 to -3.15, smoothly curves up from y=0 to y=0.46)
-  const rampSegs = 8;
-  for (let i = 0; i < rampSegs; i++) {
-    const t0 = i / rampSegs;
-    const t1 = (i + 1) / rampSegs;
-    const z0 = -2.4 - t0 * 0.75;
-    const z1 = -2.4 - t1 * 0.75;
-    const y0 = t0 * t0 * 0.46;
-    const y1 = t1 * t1 * 0.46;
-    const dz = z0 - z1;
-    const dy = y1 - y0;
-    const len = Math.hypot(dz, dy);
-    const seg = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, len + 0.02), woodMat);
-    seg.position.set(0, (y0 + y1) * 0.5 - 0.04, (z0 + z1) * 0.5);
-    seg.rotation.x = Math.atan2(dy, dz);
-    scene.add(seg);
+  const rampGeometry = new THREE.PlaneGeometry(2.4, 1, 1, 32);
+  const rampVertices = rampGeometry.getAttribute('position');
+  for (let i = 0; i < rampVertices.count; i++) {
+    const travel = rampVertices.getY(i) + .5;
+    rampVertices.setXYZ(i, rampVertices.getX(i), travel * travel * .46, -2.4 - travel * .75);
   }
+  rampGeometry.computeVertexNormals();
+  scene.add(new THREE.Mesh(rampGeometry, woodMat));
 
   // Inclined target board (z = -3.15 to -5.35, y rises from 0.25 to 1.78)
   const boardZ0 = -3.15, boardZ1 = -5.35;
   const boardY0 = 0.24, boardY1 = 1.78;
   const boardSlope = Math.atan2(boardY1 - boardY0, boardZ0 - boardZ1); // ~35 deg
   const boardLen = Math.hypot(boardZ0 - boardZ1, boardY1 - boardY0);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, boardLen), deckMat);
-  deck.position.set(0, (boardY0 + boardY1) * 0.5 - 0.06, (boardZ0 + boardZ1) * 0.5);
-  deck.rotation.x = boardSlope;
-  scene.add(deck);
-
   // Backboard hood & acrylic side shields
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(2.72, 2.2, 0.16), railMat);
   backWall.position.set(0, 1.5, -5.42);
   scene.add(backWall);
-  const marquee = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.42, 0.22), trimMat);
+  const marquee = new THREE.Mesh(new RoundedBoxGeometry(2.72, .42, .22, 3, .065), trimMat);
   marquee.position.set(0, 2.55, -5.35);
   scene.add(marquee);
+  const signMap = canvasTexture(720, 112, (g, w, h) => {
+    g.fillStyle = '#2d2017'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#ad895b'; g.lineWidth = 4; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#f3d7a9'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 55px Georgia'; g.fillText('SKEE-ROLL BLITZ', w / 2, h / 2, w - 45);
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.57, .37), new THREE.MeshBasicMaterial({ map: signMap }));
+  sign.position.set(0, 2.55, -5.229); scene.add(sign);
 
   const boardYAt = z => {
     const t = clamp((boardZ0 - z) / (boardZ0 - boardZ1), 0, 1);
@@ -114,27 +110,54 @@ export function createSkeeRollBlitz(ctx) {
   };
 
   // Scoring pockets placed directly on the inclined target board
-  const POCKETS = [
+  const targetPockets = [
     { x: 0,    z: -5.00, r: 0.26, pts: 1000, col: 0xffe448, hex: '#ffe448', label: '1000' },
     { x: 0,    z: -4.42, r: 0.30, pts: 500,  col: 0xff4fd8, hex: '#ff4fd8', label: '500' },
     { x: -0.66,z: -4.60, r: 0.28, pts: 400,  col: 0x3ff6ff, hex: '#3ff6ff', label: '400' },
     { x: 0.66, z: -4.60, r: 0.28, pts: 400,  col: 0x3ff6ff, hex: '#3ff6ff', label: '400' },
     { x: 0,    z: -3.88, r: 0.34, pts: 300,  col: 0xa855f7, hex: '#c084fc', label: '300' },
     { x: 0,    z: -3.40, r: 0.44, pts: 200,  col: 0x39ff9a, hex: '#39ff9a', label: '200' },
-  ].map(rg => {
+  ].map(pocket => ({ ...pocket, mouth: Math.max(.171, pocket.r * .68) }));
+  const shape = new THREE.Shape()
+    .moveTo(-1.20, 0).lineTo(1.20, 0).lineTo(1.20, boardLen)
+    .lineTo(-1.20, boardLen).closePath();
+  for (const pocket of targetPockets) {
+    const cutout = new THREE.Path();
+    cutout.absarc(pocket.x, (boardZ0 - pocket.z) / Math.cos(boardSlope), pocket.mouth, 0, Math.PI * 2, true);
+    shape.holes.push(cutout);
+  }
+  const deck = new THREE.Mesh(new THREE.ShapeGeometry(shape, 32), deckMat);
+  deck.position.set(0, boardY0, boardZ0);
+  deck.rotation.x = -Math.PI / 2 + boardSlope;
+  scene.add(deck);
+  const shieldMaterial = new THREE.MeshPhysicalMaterial({ color: 0xe3ece8, transparent: true, opacity: .23,
+    depthWrite: false, roughness: .16, side: THREE.DoubleSide });
+  const shieldShape = new THREE.Shape().moveTo(0, 0).lineTo(0, .46).lineTo(2.39, 2.1).lineTo(2.39, 1.4).closePath();
+  for (const side of [-1, 1]) {
+    const shield = new THREE.Mesh(new THREE.ShapeGeometry(shieldShape), shieldMaterial);
+    shield.position.set(side * 1.29, .21, -3.1);
+    shield.rotation.y = Math.PI / 2;
+    scene.add(shield);
+  }
+  const POCKETS = targetPockets.map(rg => {
     const y = boardYAt(rg.z) + 0.03;
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(rg.r, 0.045, 10, 24),
+      new THREE.TorusGeometry(rg.mouth, 0.033, 10, 32),
       trimMat
     );
     ring.position.set(rg.x, y, rg.z);
     ring.rotation.x = -Math.PI / 2 + boardSlope;
     scene.add(ring);
 
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(rg.r * 0.9, 20), holeMat);
-    hole.position.set(rg.x, y - 0.01, rg.z);
-    hole.rotation.x = -Math.PI / 2 + boardSlope;
-    scene.add(hole);
+    const cup = new THREE.Group();
+    cup.position.set(rg.x, y - .03, rg.z);
+    cup.rotation.x = -Math.PI / 2 + boardSlope;
+    const throat = new THREE.Mesh(new THREE.CylinderGeometry(rg.mouth, rg.mouth * .77, .36, 28, 1, true), holeMat);
+    throat.rotation.x = Math.PI / 2;
+    throat.position.z = -.18; cup.add(throat);
+    const bottom = new THREE.Mesh(new THREE.CircleGeometry(rg.mouth * .8, 28), holeMat);
+    bottom.position.z = -.36; cup.add(bottom);
+    scene.add(cup);
 
     const lbl = new THREE.Mesh(
       new THREE.PlaneGeometry(0.46, 0.23),
@@ -182,6 +205,7 @@ export function createSkeeRollBlitz(ctx) {
   let bx = 0, by = BALL_R, bz = 3.85, vx = 0, vy = 0, vz = 0;
   let score = 0, round = 1, ballsLeft = 9, shotsFired = 0, paused = false, elapsed = 0, lastHit = '';
   let shotTimer = 0;
+  let capturedPocket = null, captureTime = 0;
   let camPos = camRestPos.clone(), camLook = camRestLook.clone();
 
   function renderBar() {
@@ -207,6 +231,7 @@ export function createSkeeRollBlitz(ctx) {
     bz = 3.85;
     vx = vy = vz = 0;
     shotTimer = 0;
+    capturedPocket = null;
     renderBar();
   }
 
@@ -300,6 +325,17 @@ export function createSkeeRollBlitz(ctx) {
       aimGuide.visible = true;
       aimGuide.position.set(bx, 0, bz);
       aimGuide.rotation.y = aimYaw;
+    } else if (state === 'capture') {
+      const pocket = capturedPocket;
+      captureTime += dt;
+      const settle = 1 - Math.exp(-dt * 20);
+      bx = THREE.MathUtils.lerp(bx, pocket.x, settle);
+      bz = THREE.MathUtils.lerp(bz, pocket.z, settle);
+      by -= dt * (1.4 + captureTime * 3);
+      if (captureTime >= .24) {
+        awardPocket(pocket.pts, pocket.col, `+${pocket.pts} PTS!`);
+        return;
+      }
     } else {
       aimGuide.visible = false;
       shotTimer += dt;
@@ -345,7 +381,9 @@ export function createSkeeRollBlitz(ctx) {
         let scored = false;
         for (const rg of POCKETS) {
           if (Math.hypot(bx - rg.x, bz - rg.z) < rg.r + 0.06 && by <= rg.y + BALL_R + 0.14 && vy < 2.2) {
-            awardPocket(rg.pts, rg.col, `+${rg.pts} PTS!`);
+            state = 'capture';
+            capturedPocket = rg;
+            captureTime = 0;
             scored = true;
             break;
           }

@@ -8,8 +8,8 @@ import { model, pbr, disposeTree } from '../core/assets.js';
 const clamp = THREE.MathUtils.clamp;
 export function createSkyShield(ctx) {
   const id = 'sky-shield';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#061124'); scene.fog = new THREE.Fog('#061124', 20, 45);
-  scene.add(new THREE.HemisphereLight(0x78b2e8, 0x101838, 2.2));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#273642'); scene.fog = new THREE.Fog('#273642', 20, 45);
+  scene.add(new THREE.HemisphereLight(0xcbd8de, 0x51595b, 1.68));
   const light = new THREE.DirectionalLight(0xffcba8, 1.7); light.position.set(-7, 9, 4); scene.add(light);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 11.8, 16.5); camera.lookAt(0, 0, -.8);
@@ -32,16 +32,22 @@ export function createSkyShield(ctx) {
   reticle.add(glowSprite('#62f7ff', .75, .45));
 
   const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x2c4268, metalness: .5, roughness: .28, emissive: 0x0a2248, emissiveIntensity: .7 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x646e74, metalness: .46, roughness: .42, emissive: 0x171b1d, emissiveIntensity: .13 });
   const domeMat = new THREE.MeshPhysicalMaterial({ color: 0x52c8ff, transparent: true, opacity: .22, roughness: .1, metalness: .1 });
   const windowMat = new THREE.MeshBasicMaterial({ color: 0xffd082, toneMapped: false });
+  const roofMat = pbr('brushed', { color: 0xa6aaa4, metal: true, roughness: .52 });
   const cities = [], windowPositions = [];
   for (let c = 0; c < 6; c++) {
     const group = new THREE.Group(), x = -5.8 + c * 2.32;
     for (let b = 0; b < 3; b++) {
       const h = .65 + (b === 1 ? .6 : .15) + ((c * 7 + b * 11) % 5) * .15;
       const tower = new THREE.Mesh(buildingGeo, glassMat); tower.scale.set(.36, h, .39); tower.position.set((b - 1) * .45, h / 2, 0); group.add(tower);
-      for (let row = 0; row < Math.floor(h * 5); row++) windowPositions.push([c, x + (b - 1) * .45, h * .16 + row * .18, 5.498]);
+      const roof = new THREE.Mesh(buildingGeo, roofMat);
+      roof.scale.set(.42, .048, .45); roof.position.set((b - 1) * .45, h, 0);
+      group.add(roof);
+      for (let row = 0; row < Math.floor(h * 5); row++) for (const column of [-.09, .09]) {
+        windowPositions.push([c, x + (b - 1) * .45 + column, .145 + row * .18, 5.498]);
+      }
     }
     const dome = new THREE.Mesh(new THREE.SphereGeometry(.85, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
     dome.scale.y = .72; group.add(dome);

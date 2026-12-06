@@ -3,15 +3,15 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
-import { model, disposeTree, Animator } from '../core/assets.js';
+import { model, disposeTree, Animator, pbr } from '../core/assets.js';
 
 const cubePos = (row, col) => new THREE.Vector3((col - row / 2) * 1.48, 2.8 - row * .72, -4.4 + row * 1.45);
 
 export function createPyramidPogo(ctx) {
   const id = 'pyramid-pogo';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0a0822'); scene.fog = new THREE.Fog('#0a0822', 20, 48);
-  scene.add(new THREE.HemisphereLight(0xb2c8ff, 0x261248, 2.3));
-  const sun = new THREE.DirectionalLight(0xffe0ff, 2); sun.position.set(-5, 10, 8); scene.add(sun);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#4e5658'); scene.fog = new THREE.Fog('#4e5658', 20, 48);
+  scene.add(new THREE.HemisphereLight(0xffe6b8, 0x625748, 1.83));
+  const sun = new THREE.DirectionalLight(0xffedce, 1.96); sun.position.set(-5, 10, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 6.4, 11.4); camera.lookAt(0, .5, .2);
 
@@ -37,7 +37,7 @@ export function createPyramidPogo(ctx) {
 
   const cubeGeo = new THREE.BoxGeometry(1.22, .68, 1.22);
   const padGeo = new THREE.BoxGeometry(1.06, .08, 1.06);
-  const baseMat = new THREE.MeshStandardMaterial({ color: 0x332878, metalness: .3, roughness: .35 });
+  const baseMat = pbr('rock', { color: 0x9c7754, repeat: 1, roughness: .91 });
   const orbGeo = new THREE.SphereGeometry(.28, 14, 10);
   const coilyMat = new THREE.MeshPhysicalMaterial({ color: 0xc638ff, emissive: 0x52088a, emissiveIntensity: .6, roughness: .22, clearcoat: .9 });
   const redOrbMat = new THREE.MeshPhysicalMaterial({ color: 0xff4a6a, emissive: 0x800c24, emissiveIntensity: .6, roughness: .22, clearcoat: .9 });
@@ -72,7 +72,7 @@ export function createPyramidPogo(ctx) {
     for (let row = 0; row < 7; row++) for (let col = 0; col <= row; col++) {
       const grp = new THREE.Group(); grp.position.copy(cubePos(row, col));
       grp.add(new THREE.Mesh(cubeGeo, baseMat));
-      const pad = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ color: 0x3fe1ff, emissive: 0x0b5882, emissiveIntensity: .55, roughness: .25 }));
+      const pad = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ color: 0x80a89c, emissive: 0x3d5750, emissiveIntensity: .16, roughness: .63 }));
       pad.position.y = .35; grp.add(pad);
       scene.add(grp);
       cubes.push({ mesh: grp, pad, row, col, hits: 0, targetHits });

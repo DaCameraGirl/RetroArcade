@@ -105,8 +105,34 @@ try {
     await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
   }
 
-  if (process.env.ARCADE_QA_CONTROLS_ONLY) {
+  const pinballOnly = process.env.ARCADE_QA_PINBALL_ONLY;
+  const artOnly = process.env.ARCADE_QA_ART_ONLY;
+  if (artOnly) {
+    const desktop = await openArcade(1120, 720);
+    const catalog = resolve(evidence, 'catalog');
+    await mkdir(catalog, { recursive: true });
+    const cabinets = await desktop.evaluate(async () => (await import('/arcade/js/data.js')).GAMES.map(game => game.id));
+    assert.equal(cabinets.length, 30);
+    await screenshot(desktop, 'showroom-materials');
+    const entrances = {
+      'neon-pong': ['[data-m=bot]'],
+      'garden-of-doom': ['[data-act=start-camp]', '[data-act=begin-mission]'],
+      'apex-gp': ['[data-start=timetrial]'],
+    };
+    report.presentations = [];
+    for (const id of cabinets) {
+      await enter(desktop, id);
+      for (const control of entrances[id] ?? []) await desktop.locator(control).click();
+      if (id === 'apex-gp') await desktop.waitForFunction(() => window.arcadeQA.state().game.rigLoaded);
+      if (id === 'spore-runner') await desktop.waitForFunction(() => window.arcadeQA.state().game.avatarReady);
+      await screenshot(desktop, `catalog/${id}`);
+      report.presentations.push({ cabinet: id, path: `catalog/${id}.png` });
+      await exit(desktop);
+    }
+    await desktop.close();
+  } else if (process.env.ARCADE_QA_CONTROLS_ONLY || pinballOnly) {
     const phone = await openArcade(390, 844, true);
+    if (!pinballOnly) {
     await enter(phone, 'spore-runner');
     await phone.waitForFunction(() => window.arcadeQA.state().game.avatarReady);
     const traveled = await phone.evaluate(() => {
@@ -147,12 +173,15 @@ try {
     await screenshot(phone, 'bowling-avatar-delivery');
     report.gameplay.animatedBowler = deliveries;
     await exit(phone);
+    }
 
     await enter(phone, 'cosmic-pinball');
+    await phone.waitForFunction(() => window.arcadeQA.state().game.operatorReady);
     const pinball = await phone.evaluate(() => {
       const { poolQa, input } = window.arcadeQA;
       const game = poolQa();
       const peaks = [0, 0];
+      const routes = new Set();
       let attempts = 0;
       let held = 0;
       for (let i = 0; i < 5100; i++) {
@@ -176,15 +205,31 @@ try {
         peaks[0] = Math.max(peaks[0], flippers[0]);
         peaks[1] = Math.min(peaks[1], flippers[1]);
       }
+      const unlocked = game.qa();
+      input.press('fire');
+      for (let i = 0; i < 160; i++) {
+        game.update(1 / 120);
+        input.endFrame();
+        if (i === 18) input.release('fire');
+        const { flippers, activeRoutes } = game.qa();
+        peaks[0] = Math.max(peaks[0], flippers[0]);
+        peaks[1] = Math.min(peaks[1], flippers[1]);
+        activeRoutes.forEach(route => routes.add(route));
+      }
       input.clear();
-      return { ...game.qa(), attempts, peaks };
+      return { ...game.qa(), attempts, peaks, routes: [...routes], unlocked };
     });
     report.gameplay.pinball = pinball;
     assert.ok(pinball.level > 1 && pinball.bumperHits >= 5, JSON.stringify(pinball));
     assert.ok(pinball.shotsFired > 0 && pinball.score > 2000);
-    await screenshot(phone, 'pinball-stage-two');
+    assert.equal(pinball.unlocked.ballsInPlay, 3);
+    assert.ok(pinball.peaks[0] > .25 && pinball.peaks[1] < -.25);
+    assert.ok(pinball.routes.includes('COMET RAMP') && pinball.routes.includes('ORBIT LOOP'));
+    assert.ok(pinball.routeHits >= 2);
+    await screenshot(phone, 'pinball-routes-and-multiball');
     await exit(phone);
 
+    if (!pinballOnly) {
     await enter(phone, 'rhythm-beatdown');
     await phone.waitForFunction(() => {
       const game = window.arcadeQA.state().game;
@@ -196,6 +241,7 @@ try {
     assert.ok(pulse.combo === 1 && pulse.score >= 115, JSON.stringify(pulse));
     await screenshot(phone, 'rhythm-synced-chart');
     report.gameplay.rhythmSync = pulse;
+    }
     await phone.close();
   } else {
   if (!process.env.ARCADE_QA_TABLES_ONLY) {
@@ -363,7 +409,9 @@ try {
   report.failure = String(error);
   throw error;
 } finally {
-  const filename = process.env.ARCADE_QA_CONTROLS_ONLY ? 'controls-report.json'
+  const filename = process.env.ARCADE_QA_ART_ONLY ? 'catalog-report.json'
+    : process.env.ARCADE_QA_PINBALL_ONLY ? 'pinball-report.json'
+    : process.env.ARCADE_QA_CONTROLS_ONLY ? 'controls-report.json'
     : process.env.ARCADE_QA_TABLES_ONLY ? 'tables-report.json' : 'report.json';
   await writeFile(resolve(evidence, filename), JSON.stringify(report, null, 2) + '\n');
   await browser?.close();

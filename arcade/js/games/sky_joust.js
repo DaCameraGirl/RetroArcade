@@ -10,7 +10,7 @@ const clamp = THREE.MathUtils.clamp;
 // Armored knight riding a large articulated feathered bird.
 function buildKnightRider(birdColor, armorColor, plumeColor) {
   const g = new THREE.Group();
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: birdColor, roughness: .35, clearcoat: .5 });
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: birdColor, roughness: .62, clearcoat: .16 });
   const featherMat = new THREE.MeshStandardMaterial({ color: birdColor, roughness: .45 });
   const armorMat = new THREE.MeshStandardMaterial({ color: armorColor, metalness: .78, roughness: .24 });
   const plumeMat = new THREE.MeshStandardMaterial({ color: plumeColor, emissive: plumeColor, emissiveIntensity: .25 });
@@ -109,8 +109,8 @@ function buildCastleTower(x, y, z, scale = 1) {
 
 export function createSkyJoust(ctx) {
   const id = 'sky-joust';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#191438'); scene.fog = new THREE.Fog('#251848', 16, 46);
-  scene.add(new THREE.HemisphereLight(0xffd2b8, 0x261438, 2.3));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#464956'); scene.fog = new THREE.Fog('#55555e', 16, 46);
+  scene.add(new THREE.HemisphereLight(0xe6d7c9, 0x574e50, 1.9));
   const sun = new THREE.DirectionalLight(0xffcb8c, 2.2); sun.position.set(-6, 12, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 4.5, 15.6); camera.lookAt(0, 1.5, 0);

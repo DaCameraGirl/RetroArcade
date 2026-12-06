@@ -10,14 +10,14 @@ const STRATA = ['#e09648', '#bf6a2c', '#924220', '#5e221a'];
 
 export function createBurrowBlaster(ctx) {
   const id = 'burrow-blaster';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#13223b'); scene.fog = new THREE.Fog('#13223b', 20, 46);
-  scene.add(new THREE.HemisphereLight(0xffeed4, 0x26140c, 2.4));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#595c54'); scene.fog = new THREE.Fog('#595c54', 20, 46);
+  scene.add(new THREE.HemisphereLight(0xffe9c6, 0x64503e, 1.9));
   const sun = new THREE.DirectionalLight(0xffe6c8, 2.1); sun.position.set(-4, 10, 9); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 14.8); camera.lookAt(0, 0, .2);
 
   // Underground cavern backdrop, textured bedrock, mineral crystals, and grassy surface strip
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.6, .22, 12.6), pbr('soil', { repeat: 4, color: 0x3b2419 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.6, .22, 12.6), pbr('soil', { repeat: 5, color: 0x855f45, roughness: .97 }));
   floor.position.set(0, -.12, -.3); scene.add(floor);
   const rockWallMat = pbr('rock', { repeat: 3, color: 0x524858 });
   for (const sx of [-7.1, 7.1]) {
@@ -99,7 +99,7 @@ export function createBurrowBlaster(ctx) {
     for (let i = 0; i < Math.min(spawns.length, 4 + level); i++) {
       const [ex, ez] = spawns[i % spawns.length], dragon = i % 2 === 1;
       const mesh = new THREE.Group(); mesh.position.set(ex, .38, ez); scene.add(mesh);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(.34, 14, 10), new THREE.MeshPhysicalMaterial({ color: dragon ? 0x35d86a : 0xff5248, emissive: dragon ? 0x0b4a20 : 0x621010, emissiveIntensity: .4, roughness: .25 }));
+      const body = new THREE.Mesh(new THREE.SphereGeometry(.34, 14, 10), new THREE.MeshPhysicalMaterial({ color: dragon ? 0x35d86a : 0xff5248, emissive: dragon ? 0x0b4a20 : 0x621010, emissiveIntensity: .1, roughness: .51 }));
       mesh.add(body);
       const item = { mesh, body, dragon, inflate: 0, vx: (i % 2 ? 1 : -1) * 1.6, vz: 0, ghostTimer: 6 + i * 2, ghosting: false, anim: null };
       enemies.push(item);

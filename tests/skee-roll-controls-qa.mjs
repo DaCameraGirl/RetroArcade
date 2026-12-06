@@ -20,7 +20,7 @@ const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 const state = () => page.evaluate(() => window.arcadeQA.state().game);
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
-const evidence = path.join(root, 'qa', 'gameplay-evidence', 'skee-roll-controls');
+const evidence = process.env.ARCADE_SKEE_EVIDENCE || path.join(root, 'qa', 'gameplay-evidence', 'skee-roll-controls');
 await fs.mkdir(evidence, { recursive: true });
 
 try {

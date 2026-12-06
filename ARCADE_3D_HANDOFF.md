@@ -1,5 +1,12 @@
 # RetroArcade 3D implementation status
 
+## Luxury production review for PR #7
+
+- **Gameplay verified.** Focused browser runs covered Pool cue locking and release, Bowling single deliveries and frame scoring, Skee-Roll pocket scoring and round progression, Pinball flippers and earned multiball, Garden mission 1 completion to mission 2, Apex boarding and camera modes, Ping Pong exchanges, Shuffleboard frame advancement, Rhythm timing, Spore Runner touch movement, and the Neon Nights gameplay gate. Portrait and landscape settings checks are recorded with the gameplay evidence in `qa/luxury-production/`.
+- **Art direction.** The showroom and game spaces use the provided reference pack with their existing cabinet art. The review includes saved cabinet captures, Pinball's illuminated mechanical playfield, Apex's existing sculpted Blender cars, and the visible avatars in Bowling, Pinball, Tennis, and Spore Runner. Spore Runner is the existing cabinet corresponding to the runner request.
+- **Owner review still open.** The selected human avatar still uses the existing rig and revised facial shading. A fully sculpted photoreal head and body and physical avatar operation in every cabinet are unfinished. Focused Garden evidence covers its first mission transition. Full runs of each campaign, human facial realism against the references, and hands-on device review remain unverified.
+- **Delivery.** The production branch and PR #7 head track the same commits. Approval builds use the separate Netlify review site. GitHub Pages production continues to use `main`.
+
 ## 2026-12-03 Mobile release candidate
 
 - **Base:** `main` at merged PR #3 (`52d548d`); the bowling and Spore Runner gameplay repairs are preserved.

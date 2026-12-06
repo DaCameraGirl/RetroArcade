@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Fx } from '../core/fx.js';
-import { canvasTexture, disposeTree } from '../core/assets.js';
+import { canvasTexture, disposeTree, pbr } from '../core/assets.js';
+
+import { Save } from '../core/save.js';
+import { loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const POINTS = ['0', '15', '30', '40'];
@@ -12,7 +15,7 @@ function tennisCourtTexture() {
     g.fillStyle = '#144234';
     g.fillRect(0, 0, w, h);
     // Blue inner court
-    g.fillStyle = '#1a56b8';
+    g.fillStyle = '#326f99';
     g.fillRect(w * 0.14, h * 0.08, w * 0.72, h * 0.84);
     g.strokeStyle = '#ffffff';
     g.lineWidth = 8;
@@ -30,42 +33,57 @@ function tennisCourtTexture() {
   });
 }
 
-function buildTennisPlayer(shirtColor, visorColor) {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.85, 10), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55 }));
-  body.position.y = 0.9;
-  g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.5 }));
-  head.position.y = 1.52;
-  g.add(head);
-  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), new THREE.MeshStandardMaterial({ color: visorColor }));
-  visor.position.y = 1.62;
-  g.add(visor);
-  for (const sx of [-0.12, 0.12]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-    leg.position.set(sx, 0.28, 0);
-    g.add(leg);
+function buildTennisPlayer(config, racketColor, isDisposed) {
+  const player = new THREE.Group();
+  const racket = new THREE.Group();
+  racket.position.set(.38, 1.0, -.21);
+  player.add(racket);
+  player.userData.arm = racket;
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.027, .031, .29, 12),
+    new THREE.MeshStandardMaterial({ color: 0x3b3730, roughness: .86 }));
+  grip.rotation.x = Math.PI / 2; grip.position.z = -.12; racket.add(grip);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.018, .023, .24, 12),
+    new THREE.MeshStandardMaterial({ color: racketColor, metalness: .55, roughness: .36 }));
+  shaft.rotation.x = Math.PI / 2; shaft.position.z = -.34; racket.add(shaft);
+  const hoop = new THREE.Mesh(new THREE.TorusGeometry(.196, .019, 10, 36), shaft.material);
+  hoop.scale.y = 1.20; hoop.rotation.x = Math.PI / 2; hoop.position.z = -.65; racket.add(hoop);
+  const lines = [];
+  for (let i = -5; i <= 5; i++) {
+    const t = i / 6;
+    const edge = Math.sqrt(1 - t * t);
+    lines.push(t * .18, 0, -.65 - edge * .216, t * .18, 0, -.65 + edge * .216,
+      -edge * .18, 0, -.65 + t * .216, edge * .18, 0, -.65 + t * .216);
   }
-  const armGroup = new THREE.Group();
-  armGroup.position.set(0.32, 1.15, 0);
-  g.add(armGroup);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-  handle.rotation.x = Math.PI / 2;
-  handle.position.set(0, 0, -0.22);
-  armGroup.add(handle);
-  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 8, 18), new THREE.MeshStandardMaterial({ color: visorColor, metalness: 0.5 }));
-  frame.position.set(0, 0, -0.58);
-  armGroup.add(frame);
-  g.userData.arm = armGroup;
-  return g;
+  const strings = new THREE.BufferGeometry();
+  strings.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+  racket.add(new THREE.LineSegments(strings, new THREE.LineBasicMaterial({ color: 0xe1ceb2 })));
+  loadCustomAvatar(config).then(avatar => {
+    if (isDisposed()) return;
+    avatar.root.rotation.y = Math.PI;
+    player.add(avatar.root);
+    player.userData.figure = avatar;
+    player.userData.grip = avatar.root.getObjectByName('RightHand');
+  }).catch(error => console.warn('Tennis player unavailable', error));
+  return player;
+}
+
+const gripPosition = new THREE.Vector3();
+function updateAthlete(player, dt, running, swing) {
+  const { figure, grip, arm } = player.userData;
+  if (figure) {
+    figure.animator.play(swing > 0 ? 'Punch' : running ? 'Running' : 'Idle', { fade: .09, once: swing > 0 });
+    figure.animator.update(dt);
+    if (grip) arm.position.copy(player.worldToLocal(grip.getWorldPosition(gripPosition)));
+  }
+  arm.rotation.x = -Math.sin(swing * Math.PI) * 1.4;
 }
 
 export function createGrandSlamTennis(ctx) {
   const id = 'grand-slam-tennis';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#0b1628');
-  scene.fog = new THREE.Fog('#0b1628', 24, 65);
-  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x162436, 1.9));
+  scene.background = new THREE.Color('#5b6971');
+  scene.fog = new THREE.Fog('#5b6971', 24, 65);
+  scene.add(new THREE.HemisphereLight(0xf8f1df, 0x56594e, 1.8));
   const sun = new THREE.DirectionalLight(0xfffbeb, 2.1);
   sun.position.set(8, 18, 10);
   scene.add(sun);
@@ -90,7 +108,7 @@ export function createGrandSlamTennis(ctx) {
     const stand = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.2, 26), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
     stand.position.set(sx * 9.5, 1.1, 0);
     scene.add(stand);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 26), new THREE.MeshBasicMaterial({ color: sx < 0 ? 0x39ff9a : 0xffe448 }));
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 26), pbr('brushed', { color: 0xa8a499, metal: true, roughness: .46 }));
     rail.position.set(sx * 8.2, 2.25, 0);
     scene.add(rail);
   }
@@ -110,8 +128,9 @@ export function createGrandSlamTennis(ctx) {
   scene.add(netTape);
 
   // Players
-  const playerMesh = buildTennisPlayer(0x2563eb, 0x39ff9a);
-  const aiMesh = buildTennisPlayer(0xe11d48, 0xffe448);
+  let disposed = false;
+  const playerMesh = buildTennisPlayer(Save.settings.avatar, 0x315e78, () => disposed);
+  const aiMesh = buildTennisPlayer({ gender: 'male', clothingColor: '#a9473b', shoesColor: '#f4f4f6' }, 0x8e483b, () => disposed);
   aiMesh.rotation.y = Math.PI;
   scene.add(playerMesh);
   scene.add(aiMesh);
@@ -337,7 +356,7 @@ export function createGrandSlamTennis(ctx) {
     pause() {},
     resume() {},
     restart() { startSession(); updateHud(); },
-    dispose() { ui.remove(); disposeTree(scene); },
+    dispose() { disposed = true; ui.remove(); disposeTree(scene); },
     qaAwardPoint: awardPoint,
     qa: () => ({ id, score, level: pSets + aSets + 1, pSets, aSets, pGames, aGames, setScores: setScores.map(set => [...set]), pPts, aPts, tiePoints, server, shotsFired, rally, mode, difficulty, matchComplete, matchWon }),
     update(dt) {
@@ -348,14 +367,16 @@ export function createGrandSlamTennis(ctx) {
           if (el) el.style.opacity = '0';
         }
       }
-      if (pSwing > 0) { pSwing = Math.max(0, pSwing - dt * 5); playerMesh.userData.arm.rotation.x = -Math.sin(pSwing * Math.PI) * 1.4; }
-      if (aSwing > 0) { aSwing = Math.max(0, aSwing - dt * 5); aiMesh.userData.arm.rotation.x = -Math.sin(aSwing * Math.PI) * 1.4; }
+      pSwing = Math.max(0, pSwing - dt * 5);
+      aSwing = Math.max(0, aSwing - dt * 5);
       if (netPulse > 0) { netPulse = Math.max(0, netPulse - dt * 4); net.scale.z = 1 + Math.sin(netPulse * 12) * 0.5; }
 
       // Player movement
       const ax = Input.axis();
       pPos.x = clamp(pPos.x + ax.x * dt * 7.2, -5.2, 5.2);
       pPos.z = clamp(pPos.z + ax.y * dt * 6.0, 1.4, 11.2);
+      updateAthlete(playerMesh, dt, playerMesh.position.distanceToSquared(pPos) > .001, pSwing);
+      updateAthlete(aiMesh, dt, aiMesh.position.distanceToSquared(aPos) > .001, aSwing);
       playerMesh.position.copy(pPos);
 
       const swingPressed = Input.pressed('fire') || Input.pointer.down;

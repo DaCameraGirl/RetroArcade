@@ -38,7 +38,7 @@ function saveProgress(p) {
 function buildBirdMesh(type) {
   const g = new THREE.Group();
   const r = type.radius * 1.25;
-  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshPhysicalMaterial({ color: type.color, roughness: .26, clearcoat: .75 }));
+  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshPhysicalMaterial({ color: type.color, roughness: .58, clearcoat: .12 }));
   g.add(body);
   const belly = new THREE.Mesh(new THREE.SphereGeometry(r * .75, 12, 8), new THREE.MeshStandardMaterial({ color: 0xf6eedc, roughness: .5 }));
   belly.position.set(.05, -r * .25, 0); g.add(belly);
@@ -215,7 +215,7 @@ function levelBlueprint(lv) {
 
 export function createFeatherFury(ctx) {
   const id = 'feather-fury';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#2c6cb0'); scene.fog = new THREE.Fog('#2c6cb0', 22, 52);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#7f9aa7'); scene.fog = new THREE.Fog('#7f9aa7', 22, 52);
   scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x264422, 2.4));
   const sun = new THREE.DirectionalLight(0xfff0c4, 2.2); sun.position.set(-6, 11, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 80);
@@ -244,7 +244,7 @@ export function createFeatherFury(ctx) {
     crown.position.set(tx, 1.65, tz); scene.add(crown);
   }
 
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(20, .8, 6), pbr('grass', { repeat: 5, color: 0x4bc054 }));
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(20, .8, 6), pbr('grass', { repeat: 6, color: 0x718b54, roughness: .91 }));
   ground.position.set(0, -.4, 0); scene.add(ground);
   const dirt = new THREE.Mesh(new THREE.BoxGeometry(20, 1.4, 6.1), pbr('soil', { repeat: 4, color: 0x6b4628 }));
   dirt.position.set(0, -1.4, 0); scene.add(dirt);
@@ -338,7 +338,7 @@ export function createFeatherFury(ctx) {
     if (readyBird) { scene.remove(readyBird.mesh); readyBird = null; }
 
     const bp = levelBlueprint(currentLevel);
-    const skyColors = ['#2c6cb0', '#8b3e5a', '#1a1842'];
+    const skyColors = ['#7f9aa7', '#ad8575', '#394652'];
     const sc = skyColors[Math.floor((currentLevel - 1) / 10) % 3];
     scene.background.set(sc); scene.fog.color.set(sc);
     const woodMat = pbr('wood', { color: 0xc48248 });
