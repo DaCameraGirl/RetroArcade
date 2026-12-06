@@ -489,6 +489,32 @@ export function buildWorldScenery(group, worldIdx, w) {
   }
   group.add(edging);
 
+  // Short groundcover behind the fence keeps the playable lawn unobstructed.
+  const blade = new THREE.BufferGeometry();
+  blade.setAttribute('position', new THREE.Float32BufferAttribute([
+    -.115, 0, 0, .115, 0, 0, .089, .23, -.10,
+    -.115, 0, 0, .089, .23, -.10, -.07, .23, -.10,
+    -.07, .23, -.10, .089, .23, -.10, 0, .41, -.28,
+  ], 3));
+  blade.computeVertexNormals();
+  const groundcovers = [0x568244, 0x38484a, 0x958343, 0x4a8757, 0x6c527a, 0x65754a];
+  const foliage = new THREE.InstancedMesh(blade,
+    new THREE.MeshStandardMaterial({ color: groundcovers[worldIdx], roughness: .86, side: THREE.DoubleSide }), 120);
+  const leaf = new THREE.Object3D();
+  const leafTint = new THREE.Color();
+  for (let i = 0; i < foliage.count; i++) {
+    const patch = Math.floor(i / 6);
+    const yaw = (i * 2.399963) % (2 * Math.PI);
+    leaf.position.set(-5.8 + patch * .63 + .14 * Math.cos(yaw), -.01, -3.76 - (patch % 3) * .12 + .11 * Math.sin(yaw));
+    leaf.rotation.set(.13 * Math.sin(i), yaw, .12 * Math.cos(i));
+    const height = .59 + (i * 9 % 13) * .035;
+    leaf.scale.set(.68 + (i % 5) * .07, height, height);
+    leaf.updateMatrix();
+    foliage.setMatrixAt(i, leaf.matrix);
+    foliage.setColorAt(i, leafTint.setScalar(.76 + ((i * 5) % 13) / 45));
+  }
+  group.add(foliage);
+
   // Detailed player cottage / world HQ on the left
   const wallColor = [0xa86e42, 0x454858, 0xa83232, 0x3b5842, 0x5c2478, 0x3a383a][worldIdx];
   const roofColor = [0xc83e3e, 0x222536, 0x6b2020, 0x24402b, 0xff4fd8, 0x5a2428][worldIdx];

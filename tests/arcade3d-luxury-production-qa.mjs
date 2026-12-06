@@ -234,6 +234,29 @@ try {
     return { ...route, resultingCell: finished.cell, score: finished.score };
   }
 
+  async function verifyMallet(page) {
+    await page.evaluate(() => {
+      window.arcadeQA.originalRandom = Math.random;
+      Math.random = () => .55;
+    });
+    await enter(page, 'whack-a-bot');
+    await page.waitForFunction(() => window.arcadeQA.state().game.activeBots > 0);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => window.arcadeQA.state().game.score === 100);
+    const impact = await page.evaluate(() => window.arcadeQA.state().game);
+    assert.equal(impact.holes, 9);
+    assert.equal(impact.whacks, 1);
+    assert.equal(impact.shotsFired, 1);
+    await screenshot(page, 'whack-grand-mallet', 6);
+    await page.waitForFunction(() => window.arcadeQA.state().game.retracting === 0);
+    await exit(page);
+    await page.evaluate(() => {
+      Math.random = window.arcadeQA.originalRandom;
+      delete window.arcadeQA.originalRandom;
+    });
+    return { holes: impact.holes, score: impact.score, oneHit: impact.whacks === 1 };
+  }
+
   const pinballOnly = process.env.ARCADE_QA_PINBALL_ONLY;
   const gardenOnly = process.env.ARCADE_QA_GARDEN_ONLY;
   const avatarOnly = process.env.ARCADE_QA_AVATAR_ONLY;
@@ -647,6 +670,7 @@ try {
     const desktop = await openArcade(1280, 800);
     report.gameplay.galleryDesktop = await verifyGallery(desktop, false);
     report.gameplay.mazeDesktop = await verifyMazeTurn(desktop, false);
+    report.gameplay.mallet = await verifyMallet(desktop);
     await desktop.close();
     const phone = await openArcade(390, 844, true);
     report.gameplay.galleryPhone = await verifyGallery(phone, true);
@@ -698,25 +722,27 @@ try {
       const avatar = await desktop.evaluate(async currentGender => {
         const figure = window.arcadeQA.poolQa().scene.getObjectByName('Billiards participant');
         const fitted = new Set();
+        const hands = new Set();
         figure.traverse(node => {
           if (node.userData.avatarPart && node.isSkinnedMesh && node.geometry.getAttribute('skinWeight')) {
             fitted.add(node.userData.avatarPart);
+            if (node.userData.anatomy) hands.add(node.userData.avatarPart);
           }
         });
         const { loadCustomAvatar } = await import('/arcade/js/lobby/avatar.js');
         const { root, animator } = await loadCustomAvatar({ gender: currentGender });
         animator.mixer.setTime(2.55);
-        const eyes = ['Left', 'Right'].map(side => {
-          const lid = root.getObjectByName('GrandBlink' + side);
-          return lid?.morphTargetInfluences[lid.morphTargetDictionary.Blink];
-        });
+        const anatomy = root.getObjectByName('GrandFacialSkin');
+        const lids = anatomy ? [anatomy] : ['Left', 'Right'].map(side => root.getObjectByName('GrandBlink' + side));
+        const eyes = lids.map(lid => lid?.morphTargetInfluences[lid.morphTargetDictionary.Blink]);
         const eyeMeshes = [];
         root.traverse(node => { if (node.isMesh && node.visible && node.name.startsWith('GrandEye')) eyeMeshes.push(node.name); });
-        return { parts: [...fitted].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'), eyes, eyeMeshes: eyeMeshes.sort() };
+        return { parts: [...fitted].sort(), hands: [...hands].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'), eyes, eyeMeshes: eyeMeshes.sort() };
       }, gender);
       const expectedParts = ['Hand_Left', 'Hand_Right', 'Shoe_Left', 'Shoe_Right', 'Tailoring'];
       if (gender === 'female') expectedParts.splice(4, 0, 'Sleeve_Left', 'Sleeve_Right');
       assert.deepEqual(avatar.parts, expectedParts);
+      assert.deepEqual(avatar.hands, ['Hand_Left', 'Hand_Right']);
       assert.ok(avatar.fittedHair);
       assert.ok(avatar.eyes.every(influence => influence > .95), JSON.stringify(avatar.eyes));
       assert.deepEqual(avatar.eyeMeshes, ['GrandEyeLeft', 'GrandEyeRight']);
@@ -734,6 +760,25 @@ try {
       assert.ok(hands.every(([x, y]) => Math.hypot(x, y) < .25), JSON.stringify(hands));
       assert.ok(hands[0][2] < hands[1][2], JSON.stringify(hands));
       await screenshot(desktop, `pool-${gender}-cue-stance`, 8);
+      await desktop.evaluate(async () => {
+        const { Vector3, PerspectiveCamera, WebGLRenderer } = await import('/arcade/vendor/three/build/three.module.js');
+        const game = window.arcadeQA.poolQa();
+        const figure = game.scene.getObjectByName('Billiards participant');
+        const head = figure.getObjectByName('Head').getWorldPosition(new Vector3());
+        const canvas = document.createElement('canvas');
+        canvas.id = 'qa-equipment-closeup';
+        canvas.style.cssText = 'position:fixed;inset:0;z-index:100;pointer-events:none';
+        document.body.append(canvas);
+        const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+        renderer.setSize(900, 600);
+        const camera = new PerspectiveCamera(34, 1.5, .05, 20);
+        camera.position.copy(head).add(new Vector3(1.14, .36, -1.48));
+        camera.lookAt(head.clone().add(new Vector3(.03, -.24, -.25)));
+        renderer.render(game.scene, camera);
+        renderer.dispose();
+      });
+      await desktop.locator('#qa-equipment-closeup').screenshot({ path: resolve(evidence, `pool-${gender}-equipment-closeup.png`) });
+      await desktop.locator('#qa-equipment-closeup').evaluate(canvas => canvas.remove());
       await desktop.keyboard.press('Space');
       await desktop.waitForFunction(() => window.arcadeQA.state().game.shotsFired === 1);
       await exit(desktop);
@@ -821,6 +866,7 @@ try {
     report.gameplay.galleryPhone = await verifyGallery(phone, true);
     report.gameplay.mazeDesktop = await verifyMazeTurn(desktop, false);
     report.gameplay.mazePhone = await verifyMazeTurn(phone, true);
+    report.gameplay.mallet = await verifyMallet(desktop);
     await desktop.close();
     await phone.close();
   } else if (rhythmOnly) {

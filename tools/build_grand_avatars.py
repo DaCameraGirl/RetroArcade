@@ -107,7 +107,7 @@ def curve(points, count=12):
 
 
 def make_hair(style):
-    head = (3.44, 3.94, 4.28, -.46, 48.36) if FEMALE else (2.63, 3.36, 3.58, -.77, 45.19)
+    head = (3.54, 4.03, 4.28, -.46, 48.36) if FEMALE else (2.71, 3.45, 3.58, -.77, 45.19)
     rx, ry, rz, depth, height = head
     bulk = {"Short": -.10, "Default": .11, "Long": .15, "Ponytail": .05, "Afro": .63}[style]
 
@@ -127,6 +127,8 @@ def make_hair(style):
 
     hair = Surface()
     hair.rings([[scalp(a, j / 21) for a in angles(80)] for j in range(22)], caps=False)
+    hair.faces.append(tuple(range(80))[::-1])
+    hair.indices.append(0)
 
     if style == "Afro":
         for i in range(122):
@@ -138,12 +140,14 @@ def make_hair(style):
     else:
         # Swept, tapered locks laid over the scalp. Their phase shifts from
         # root to tip to form a part and carry highlights along the hair.
-        for i, a in enumerate(angles(52)):
+        for i, a in enumerate(angles(67)):
             sweep = (.35 + .12 * sin(a * 3)) if FEMALE else (.56 + .11 * sin(a * 2))
             end = .89 + .10 * sin(i * 2.399963)
-            path = [scalp(a + sweep * max(0, 1 - t / end) ** 1.35, t, .026)
+            curve_offset = .011 * cos(i * 1.611)
+            path = [scalp(a + sweep * max(0, 1 - t / end) ** 1.35 + curve_offset * sin(t * pi * 2), t, .023)
                     for t in [.04 + (end - .04) * j / 17 for j in range(18)]]
-            radii = [.025 + (.095 if style == "Short" else .148) * sin(pi * j / 17) ** .78 for j in range(18)]
+            width = (.071 if style == "Short" else .118) * (1 + .27 * sin(i * 2.399963))
+            radii = [.021 + width * sin(pi * j / 17) ** .78 for j in range(18)]
             hair.tube(path, radii, 1 + i % 3, .46, sides=6)
 
         if style == "Long" or (style == "Default" and FEMALE):

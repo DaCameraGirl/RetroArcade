@@ -304,12 +304,37 @@ def add_common_rear_aero(body_root, mats, rear_y, wing_cfg, brake_loc, brake_w, 
             make_sculpted_endplate(f"WingEndplate_{side}", side, side * (w_span * 0.5 + 0.012),
                                    w_y - 0.04, w_z - 0.01, w_chord, 0.24, mats["paint"], parent=body_root)
 
-    # Sculpted Venturi rear diffuser
-    make_box("DiffuserBase", (diffuser_w, 0.34, 0.04), (0, rear_y + 0.16, 0.095),
-             mats["carbon"], rot=(-0.20, 0, 0), bevel=0.01, parent=body_root)
-    for fx in (-0.48, -0.24, 0.0, 0.24, 0.48):
-        make_box(f"DiffFin_{fx}", (0.020, 0.32, 0.115), (fx, rear_y + 0.10, 0.115),
-                 mats["carbon"], bevel=0.004, parent=body_root)
+    # Expanding diffuser with a raised trailing edge and recessed strakes.
+    ctr = diffuser_w * 0.5
+    ramp = [(rear_y + 0.41, 0.67, 0.082), (rear_y + 0.25, 0.80, 0.090),
+            (rear_y + 0.095, 0.92, 0.13), (rear_y, 1.0, 0.176)]
+    vertices = []
+    faces = []
+    for section, (y, taper, z) in enumerate(ramp):
+        for sx, sz in ((-1, 0), (1, 0), (1, 1), (-1, 1)):
+            vertices.append((sx * ctr * taper, y, z + sz * .028))
+        if section:
+            base = section * 4
+            for i in range(4):
+                j = (i + 1) % 4
+                faces.append((base - 4 + i, base - 4 + j, base + j, base + i))
+    faces.extend(((0, 3, 2, 1), (12, 13, 14, 15)))
+    ramp_mesh = bpy.data.meshes.new("Rear diffuser")
+    ramp_mesh.from_pydata(vertices, [], faces)
+    ramp_mesh.update()
+    ramp_panel = bpy.data.objects.new("Rear diffuser", ramp_mesh)
+    bpy.context.collection.objects.link(ramp_panel)
+    ramp_panel.parent = body_root
+    ramp_mesh.materials.append(mats["carbon"])
+    for surface in ramp_mesh.polygons:
+        surface.use_smooth = True
+    for index, spacing in enumerate((-0.80, -0.4, 0.0, 0.4, 0.8)):
+        make_box(f"DiffuserStrake_{index}", (.019, .303, .086),
+                 (spacing * ctr, rear_y + .153, .125),
+                 mats["carbon"], rot=(-.22, 0, -.12 * spacing), bevel=.006, parent=body_root)
+    for side in (-1, 1):
+        make_box(f"RearLowerValance_{side}", (.13, .24, .10), (side * (ctr + .045), rear_y + .045, .20),
+                 mats["paint"], rot=(0, side * -.14, side * .22), bevel=.039, parent=body_root)
 
     # Brake lights (named BrakeLights so Three.js brightens emissive under braking)
     make_box("BrakeLights", (brake_w, 0.045, 0.044), brake_loc, mats["brake"], bevel=0.012, parent=body_root)
@@ -319,6 +344,8 @@ def add_common_rear_aero(body_root, mats, rear_y, wing_cfg, brake_loc, brake_w, 
     for side in (-1, 1):
         make_cyl(f"Exhaust_{side}", 0.048, 0.040, 0.16, (side * nx, ny, nz),
                  mats["alloy"], rot=(math.pi / 2, 0, 0), segs=14, parent=body_root)
+        make_cyl(f"ExhaustShadow_{side}", .032, .034, .007, (side * nx, ny - .077, nz),
+                 mats["dark_metal"], rot=(math.pi / 2, 0, 0), segs=18, parent=body_root)
         bm_f = bmesh.new()
         bmesh.ops.create_cone(bm_f, cap_ends=True, cap_tris=False, segments=12, radius1=0.062, radius2=0.004, depth=0.55)
         bmesh.ops.rotate(bm_f, matrix=Matrix.Rotation(-math.pi / 2, 3, "X"), verts=bm_f.verts)

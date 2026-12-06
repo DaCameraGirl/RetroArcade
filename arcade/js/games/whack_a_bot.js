@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
-import { Fx, glowSprite } from '../core/fx.js';
+import { Fx } from '../core/fx.js';
 import { model, pbr, canvasTexture, disposeTree, Animator } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -62,10 +63,14 @@ function buildBotVisual(kind) {
   const badge = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.15, r * 1.15), new THREE.MeshBasicMaterial({ map: makeAiBadgeTex(kind) }));
   badge.position.set(0, r * .7, r * .92); g.add(badge);
   const head = new THREE.Group(); head.position.y = r * 1.65; g.add(head);
-  head.add(new THREE.Mesh(new THREE.BoxGeometry(r * 1.2, r * .9, r * 1.0), bodyMat));
+  head.add(new THREE.Mesh(new RoundedBoxGeometry(r * 1.24, r * .91, r * 1.03, 3, r * .13), bodyMat));
+  const bezel = new THREE.Mesh(new RoundedBoxGeometry(r * 1.10, r * .44, r * .12, 2, r * .048),
+    new THREE.MeshStandardMaterial({ color: '#1e2a3a', roughness: .30, metalness: .54 }));
+  bezel.position.set(0, r * .05, r * .50);
+  head.add(bezel);
   for (const sx of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xffe448 : 0xffffff }));
-    eye.position.set(sx * r * .3, r * .05, r * .48); head.add(eye);
+    eye.position.set(sx * r * .31, r * .05, r * .58); head.add(eye);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(r * .22, r * .75, r * .22), bodyMat);
     arm.position.set(sx * r * 1.05, r * .75, 0); arm.rotation.z = sx * .45; g.add(arm);
   }
@@ -89,10 +94,31 @@ export function createWhackABot(ctx) {
   const key = new THREE.DirectionalLight(0xffeee0, 1.9); key.position.set(-5, 11, 7); scene.add(key);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 9.8, 10.6); camera.lookAt(0, .2, 0);
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const playfield = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const intersection = new THREE.Vector3();
 
-  // Neon arcade Whack-A-Bot table cabinet surface
-  const table = new THREE.Mesh(new THREE.BoxGeometry(9.2, .45, 9.2), pbr('wood', { repeat: 3, color: 0x76553a, roughness: .6 }));
+  const cabinetMat = pbr('wood', { repeat: 3, color: 0x53627d, roughness: .52 });
+  const table = new THREE.Mesh(new RoundedBoxGeometry(9.2, .45, 9.2, 4, .16), cabinetMat);
   table.position.y = -.24; scene.add(table);
+  const enclosure = new THREE.Mesh(new RoundedBoxGeometry(8.98, .92, 8.92, 4, .28),
+    new THREE.MeshStandardMaterial({ color: '#243044', roughness: .40, metalness: .48 }));
+  enclosure.position.y = -.64;
+  scene.add(enclosure);
+  const frontArt = canvasTexture(760, 170, (g, w, h) => {
+    g.fillStyle = '#17273d'; g.fillRect(0, 0, w, h);
+    for (let x = 12; x < w; x += 12) for (let y = 12; y < h; y += 12) {
+      g.fillStyle = x % 3 ? '#304761' : '#264057'; g.fillRect(x, y, 4, 4);
+    }
+    g.strokeStyle = '#809bb2'; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#d6e5f2'; g.font = 'bold 55px Georgia'; g.textAlign = 'center';
+    g.fillText('Whack-A-Bot', w / 2, 103);
+  });
+  const fascia = new THREE.Mesh(new THREE.PlaneGeometry(5.22, .62),
+    new THREE.MeshBasicMaterial({ map: frontArt }));
+  fascia.position.set(0, -.62, 4.475);
+  scene.add(fascia);
   for (const [bx, bz, w, d, c] of [[0, -4.6, 9.4, .22, 0xff4fd8], [0, 4.6, 9.4, .22, 0x3ff6ff], [-4.6, 0, .22, 9.4, 0xff4fd8], [4.6, 0, .22, 9.4, 0x3ff6ff]]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(w, .32, d), new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(new THREE.Color(0x7f786e), .8), metalness: .56, roughness: .42 }));
     rail.position.set(bx, .12, bz); scene.add(rail);
@@ -103,11 +129,18 @@ export function createWhackABot(ctx) {
 
   // Mechanical mallet cursor
   const mallet = new THREE.Group(); mallet.position.set(0, 1.4, 0); scene.add(mallet);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 1.4, 10), new THREE.MeshStandardMaterial({ color: 0xffe048, metalness: .6, roughness: .25 }));
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.07, .096, 1.4, 16), pbr('wood', { color: 0x8d6b55, roughness: .46 }));
   handle.rotation.x = Math.PI / 2; handle.position.z = .7; mallet.add(handle);
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .85, 14), new THREE.MeshPhysicalMaterial({ color: 0xff3fb4, emissive: 0x620842, emissiveIntensity: .5, metalness: .55, roughness: .2, clearcoat: 1 }));
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .74, 26),
+    new THREE.MeshPhysicalMaterial({ color: 0x3e526d, metalness: .56, roughness: .26, clearcoat: .4 }));
   head.rotation.z = Math.PI / 2; mallet.add(head);
-  mallet.add(glowSprite('#ff4fd8', 1.2, .35));
+  for (const sign of [-1, 1]) {
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(.363, .397, .075, 26),
+      new THREE.MeshStandardMaterial({ color: '#222d40', roughness: .86 }));
+    tip.rotation.z = sign * Math.PI / 2;
+    tip.position.x = sign * .387;
+    mallet.add(tip);
+  }
 
   const ringGeo = new THREE.TorusGeometry(.68, .08, 8, 22);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
@@ -123,6 +156,7 @@ export function createWhackABot(ctx) {
   }
 
   function buildBoard() {
+    for (const hole of holes) for (const bot of hole.holder.children) disposeTree(bot);
     while (boardGroup.children.length) boardGroup.remove(boardGroup.children[0]);
     holes = [];
     const cfg = BOARD_CONFIGS[(round - 1) % BOARD_CONFIGS.length];
@@ -130,7 +164,7 @@ export function createWhackABot(ctx) {
       const pit = new THREE.Mesh(pitGeo, pitMat); pit.position.set(x, .01, z); boardGroup.add(pit);
       const rim = new THREE.Mesh(ringGeo, ringMat); rim.rotation.x = Math.PI / 2; rim.position.set(x, .04, z); boardGroup.add(rim);
       const holder = new THREE.Group(); holder.position.set(x, -.8, z); holder.visible = false; boardGroup.add(holder);
-      holes.push({ x, z, holder, active: false, kind: 'std', hp: 1, timer: 0, rise: 0 });
+      holes.push({ x, z, holder, active: false, kind: 'std', hp: 1, timer: 0, rise: 0, retract: 0 });
     }
     timeLeft = 35;
     spawnClock = .45;
@@ -139,7 +173,11 @@ export function createWhackABot(ctx) {
   }
 
   function popBot(hole) {
-    while (hole.holder.children.length) hole.holder.remove(hole.holder.children[0]);
+    while (hole.holder.children.length) {
+      const previous = hole.holder.children[0];
+      hole.holder.remove(previous);
+      disposeTree(previous);
+    }
     const isBoss = round % 3 === 0 && !holes.some(h => h.active && h.kind === 'boss') && Math.random() < .25;
     const isBonus = round % 4 === 0;
     const r = Math.random();
@@ -162,7 +200,7 @@ export function createWhackABot(ctx) {
     const target = holes.filter(h => h.active).sort((a, b) => Math.hypot(a.x - wx, a.z - wz) - Math.hypot(b.x - wx, b.z - wz))[0];
     if (target && Math.hypot(target.x - wx, target.z - wz) < 1.35) {
       if (target.kind === 'bomb') {
-        target.active = false; target.holder.visible = false;
+        target.active = false; target.retract = .19;
         combo = 0; lives--; Audio.sfx('explode');
         fx.explosion(new THREE.Vector3(target.x, .5, target.z), 0xff3b52, 1.0);
         hud();
@@ -175,7 +213,7 @@ export function createWhackABot(ctx) {
         Audio.sfx('brick'); fx.burst(new THREE.Vector3(target.x, .7, target.z), 0xc84bff, 10);
         return;
       }
-      target.active = false; target.holder.visible = false;
+      target.active = false; target.retract = .19;
       combo++;
       const mult = Math.min(5, 1 + Math.floor(combo / 3));
       const pts = (target.kind === 'gold' ? 350 : target.kind === 'boss' ? 600 : 100) * mult;
@@ -204,8 +242,12 @@ export function createWhackABot(ctx) {
       cursorX = clamp(cursorX + a.x * dt * 8.5, -3.8, 3.8);
       cursorZ = clamp(cursorZ - a.y * dt * 8.5, -3.8, 3.8);
     } else if (Input.pointer.moved || Input.pointer.down) {
-      cursorX = clamp(Input.pointer.ndcX * 4.5, -3.8, 3.8);
-      cursorZ = clamp(-Input.pointer.ndcY * 4.5, -3.8, 3.8);
+      camera.updateMatrixWorld();
+      ray.setFromCamera(pointer.set(Input.pointer.ndcX, Input.pointer.ndcY), camera);
+      if (ray.ray.intersectPlane(playfield, intersection)) {
+        cursorX = clamp(intersection.x, -3.8, 3.8);
+        cursorZ = clamp(intersection.z, -3.8, 3.8);
+      }
     }
     mallet.position.set(cursorX, 1.25 - Math.sin(swing * Math.PI) * .85, cursorZ);
     mallet.rotation.x = -Math.sin(swing * Math.PI) * .95;
@@ -213,19 +255,25 @@ export function createWhackABot(ctx) {
     if (Input.pressed('fire') || Input.pointer.clicked) whackAt(cursorX, cursorZ);
 
     if (spawnClock <= 0) {
-      const free = holes.filter(h => !h.active);
+      const free = holes.filter(h => !h.active && h.retract <= 0);
       if (free.length) popBot(free[Math.floor(Math.random() * free.length)]);
       spawnClock = Math.max(.28, (.95 - round * .08) / diffMult());
     }
 
     for (const h of holes) {
+      if (h.retract > 0) {
+        h.retract = Math.max(0, h.retract - dt);
+        h.holder.position.y = -.82 + h.retract / .19 * 1.14;
+        h.holder.visible = h.retract > 0;
+        continue;
+      }
       if (!h.active) continue;
       h.rise = Math.min(1, h.rise + dt * 7);
       h.holder.position.y = -.8 + h.rise * .85;
       h.holder.rotation.y = Math.sin(elapsed * 5 + h.x) * .25;
       h.holder.children[0]?.userData?.updateBot?.(elapsed + h.x);
       h.timer -= dt;
-      if (h.timer <= 0) { h.active = false; h.holder.visible = false; }
+      if (h.timer <= 0) { h.active = false; h.retract = .19; }
     }
 
     if (timeLeft <= 0) {
@@ -241,6 +289,7 @@ export function createWhackABot(ctx) {
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; round = 1; combo = 0; elapsed = 0; shotsFired = whacks = 0; state = 'playing'; buildBoard(); },
     dispose() { disposed = true; fx.dispose(); disposeTree(scene); ringGeo.dispose(); ringMat.dispose(); pitGeo.dispose(); pitMat.dispose(); },
-    qa() { return { id, score, lives, level: round, state, holes: holes.length, activeBots: holes.filter(h => h.active).length, shotsFired, whacks, bullets: 0, player: [cursorX, 0, cursorZ], elapsed }; },
+    qa() { return { id, score, lives, level: round, state, holes: holes.length, activeBots: holes.filter(h => h.active).length,
+      retracting: holes.filter(h => h.retract > 0).length, shotsFired, whacks, bullets: 0, player: [cursorX, 0, cursorZ], elapsed }; },
   };
 }

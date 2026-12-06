@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
@@ -110,11 +111,11 @@ export function createNeonPool(ctx) {
   // Billiards Room Environment
   const roomFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(34, 34),
-    pbr('carpet', { color: 0xa0abc5, repeat: 3, roughness: .74 })
+    pbr('wood', { color: 0x696778, repeat: 6, roughness: .58 })
   );
   roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -1.35; scene.add(roomFloor);
 
-  const wallMat = pbr('plaster', { color: 0x7a9392, repeat: 2, roughness: 0.83 });
+  const wallMat = pbr('plaster', { color: 0x486376, repeat: 2, roughness: 0.83 });
   const wainscotMat = pbr('brushed', { color: 0x263b41, repeat: 2, roughness: .48, metal: true });
   for (const [wx, wz, ww, wd, ry] of [
     [0, -10.5, 24, .3, 0], [-11, 0, .3, 22, 0], [11, 0, .3, 22, 0],
@@ -141,6 +142,33 @@ export function createNeonPool(ctx) {
   for (let i = 0; i < 4; i++) {
     const spare = new THREE.Mesh(new THREE.CylinderGeometry(.02, .04, 2.6, 8), pbr('wood', { color: 0xc89050 }));
     spare.position.set(-5.8 + i * .35, .6, -10.18); scene.add(spare);
+  }
+  const clubRug = new THREE.Mesh(new THREE.PlaneGeometry(7.68, 11.24),
+    pbr('carpet', { color: 0x454e6b, repeat: 2, roughness: .89 }));
+  clubRug.rotation.x = -Math.PI / 2;
+  clubRug.position.y = -1.343;
+  scene.add(clubRug);
+  const leather = new THREE.MeshStandardMaterial({ color: '#2d455e', roughness: .77 });
+  const metalTrim = new THREE.MeshStandardMaterial({ color: '#809bb3', roughness: .32, metalness: .75 });
+  const signFace = canvasTexture(640, 146, (g, w, h) => {
+    g.fillStyle = '#172638'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#829eb7'; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14);
+    g.font = '600 54px Georgia'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    g.fillStyle = '#e4e9ec'; g.fillText('Grand Billiards', w / 2, h / 2);
+  });
+  const inscription = new THREE.Mesh(new THREE.PlaneGeometry(3.61, .78), new THREE.MeshBasicMaterial({ map: signFace }));
+  inscription.position.set(0, 2.8, -10.172);
+  scene.add(inscription);
+  for (const side of [-1, 1]) {
+    const seat = new THREE.Mesh(new RoundedBoxGeometry(3.18, .34, 1.13, 3, .15), leather);
+    seat.position.set(side * 6.97, -.39, -9.44);
+    const back = new THREE.Mesh(new RoundedBoxGeometry(3.18, .71, .27, 3, .13), leather);
+    back.position.set(side * 6.97, .019, -9.94);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3, .62, .92), wainscotMat);
+    base.position.set(side * 6.97, -.95, -9.44);
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(3.15, .055, 1.13), metalTrim);
+    tread.position.set(side * 6.97, -.60, -9.44);
+    scene.add(seat, back, base, tread);
   }
 
   // Table cabinet apron & sculpted legs
@@ -896,7 +924,7 @@ export function createNeonPool(ctx) {
       camTargetPos.set(bx, 1.85, bz);
       camTargetLook.set(cue.mesh.position.x - Math.sin(aimAngle) * 2.2, 0.1, cue.mesh.position.z - Math.cos(aimAngle) * 2.2);
     } else {
-      camTargetPos.set(5.25, 9.75, 9.8);
+      camTargetPos.set(5.05, camera.aspect < .79 ? 9.9 : 7.7, 10.6);
       camTargetLook.set(0, -.3, .55);
     }
     camera.position.lerp(camTargetPos, 1 - Math.exp(-dt * 8));

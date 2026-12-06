@@ -231,6 +231,43 @@ function buildRibbonTrack(samples, trackWidth, curbColor, asphaltTex, checkTex) 
     group.add(beacon);
   }
 
+  // The runoff remains visible between the curb and the raceway barrier.
+  const barrierMat = new THREE.MeshStandardMaterial({ color: 0x80929e, metalness: .68, roughness: .36 });
+  const serviceMat = new THREE.MeshStandardMaterial({ color: 0x344252, metalness: .33, roughness: .48 });
+  const spacing = 4;
+  const barrierCount = Math.floor(n / spacing) * 2;
+  const beams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .20, .13), barrierMat, barrierCount * 2);
+  const braces = new THREE.InstancedMesh(new THREE.BoxGeometry(.11, .92, .15), serviceMat, barrierCount);
+  const marker = new THREE.Object3D();
+  let barrier = 0;
+  const verge = (i, side) => {
+    const p = samples[i], q = samples[(i + 1) % n];
+    const span = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+    const gap = side * (trackWidth * .5 + 3.5);
+    return [p.x - (q.z - p.z) / span * gap, p.z + (q.x - p.x) / span * gap];
+  };
+  for (const side of [-1, 1]) {
+    for (let i = 0; i + spacing <= n; i += spacing) {
+      const [x, z] = verge(i, side);
+      const [nx, nz] = verge((i + spacing) % n, side);
+      const span = Math.hypot(nx - x, nz - z);
+      marker.rotation.y = Math.atan2(z - nz, nx - x);
+      marker.scale.set(span + .10, 1, 1);
+      for (const [row, height] of [.41, .72].entries()) {
+        marker.position.set((x + nx) * .5, height, (z + nz) * .5);
+        marker.updateMatrix();
+        beams.setMatrixAt(barrier * 2 + row, marker.matrix);
+      }
+      marker.position.set(x, .46, z);
+      marker.scale.set(1, 1, 1);
+      marker.updateMatrix();
+      braces.setMatrixAt(barrier++, marker.matrix);
+    }
+  }
+  beams.instanceMatrix.needsUpdate = true;
+  braces.instanceMatrix.needsUpdate = true;
+  group.add(beams, braces);
+
   // Start / Finish Gantry with checkered banner & start lights
   const sp = samples[0], sn = samples[1];
   const sAng = Math.atan2(sn.x - sp.x, sn.z - sp.z);

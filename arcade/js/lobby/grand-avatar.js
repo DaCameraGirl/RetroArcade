@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 const cutMeshes = new WeakMap();
 const cutFallbackMeshes = new WeakMap();
+const cutAnatomicalMeshes = new WeakMap();
 const weightedMeshes = new WeakMap();
 
 function bindCoordinate(position, i, female) {
@@ -11,24 +12,26 @@ function bindCoordinate(position, i, female) {
   };
 }
 
-function isReplaced(position, uv, i, female, material, hasEyes) {
+function isReplaced(position, uv, i, female, material, hasEyes, anatomy) {
   const { side, height } = bindCoordinate(position, i, female);
   if (female) {
     const swatch = Math.floor(uv.getY(i) * 32);
     return swatch === 13 || swatch === 30
+      || (anatomy && swatch === 1 && height > 44.09 && Math.abs(side) < 6)
       || (hasEyes && (swatch === 9 || (swatch === 8 && height < 49.17)))
       || (swatch === 1 && Math.abs(side) > 17.38 && height > 37);
   }
   const brow = height > 44.88 && height < 45.24 && position.getY(i) < -.00185 && Math.abs(side) < 1.87;
-  return (material === 'Hair' && !brow) || (material === 'Eyes' && (hasEyes || height < 2.1))
+  return (material === 'Hair' && (anatomy || !brow)) || (material === 'Eyes' && (hasEyes || height < 2.1))
+    || (anatomy && material === 'Skin' && height > 41.02 && Math.abs(side) < 6)
     || (material === 'Skin' && Math.abs(side) > 19.92 && height > 35);
 }
 
 // Keep the original neck, wrists, ankles and their skinning. Remove the
 // individual triangles covered by the new fitted components.
-export function trimGrandAvatar(mesh, female, source, hasEyes) {
+export function trimGrandAvatar(mesh, female, source, hasEyes, anatomy) {
   const original = mesh.geometry;
-  const cache = hasEyes ? cutMeshes : cutFallbackMeshes;
+  const cache = anatomy ? cutAnatomicalMeshes : hasEyes ? cutMeshes : cutFallbackMeshes;
   if (cache.has(original)) {
     mesh.geometry = cache.get(original);
     return;
@@ -42,7 +45,7 @@ export function trimGrandAvatar(mesh, female, source, hasEyes) {
     const a = ids ? ids.getX(i) : i;
     const b = ids ? ids.getX(i + 1) : i + 1;
     const c = ids ? ids.getX(i + 2) : i + 2;
-    const hidden = [a, b, c].filter(j => isReplaced(position, uv, j, female, mesh.material.name, hasEyes));
+    const hidden = [a, b, c].filter(j => isReplaced(position, uv, j, female, mesh.material.name, hasEyes, anatomy));
     if (hidden.length < 2) index.push(a, b, c);
   }
   if (index.length === count) {
@@ -146,11 +149,12 @@ function garmentMaterial(material, cfg) {
     ClothBody: () => color(cfg.clothingColor),
   };
   const fitted = material.clone();
-  fitted.color.copy(shades[material.name]());
+  const shade = shades[material.name.replace(/\.\d{3}$/, '')];
+  if (shade) fitted.color.copy(shade());
   return fitted;
 }
 
-export function fitGrandAvatar(parts, meshes, head, cfg) {
+export function fitGrandAvatar(parts, meshes, head, cfg, anatomyHands) {
   if (!parts || !meshes.skin || !head) return false;
   const { skin, shoes = skin, shirt = skin } = meshes;
   const female = cfg.gender === 'female';
@@ -174,12 +178,15 @@ export function fitGrandAvatar(parts, meshes, head, cfg) {
     attachments.push(['Sleeve_Left', skin], ['Sleeve_Right', skin]);
   }
   for (const [name, source] of attachments) {
-    parts.getObjectByName(name)?.traverse(node => {
+    const anatomical = anatomyHands?.getObjectByName(name);
+    const component = anatomical || parts.getObjectByName(name);
+    component?.traverse(node => {
       if (!node.isMesh) return;
       const geo = skinPatch(node.geometry, source.geometry, female, name);
       const fitted = new THREE.SkinnedMesh(geo, garmentMaterial(node.material, cfg));
       fitted.name = node.name;
       fitted.userData.avatarPart = name;
+      fitted.userData.anatomy = !!anatomical;
       fitted.frustumCulled = false;
       fitted.castShadow = fitted.receiveShadow = true;
       fitted.position.copy(source.position);

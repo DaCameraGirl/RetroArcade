@@ -540,6 +540,23 @@ function fitFaceDetails(detail, skin, head, config) {
   detail.applyMatrix4(transform);
   detail.name = 'Grand face details';
   const skinTone = new THREE.Color(config.skinColor);
+  if (detail.getObjectByName('GrandFacialSkin')) {
+    const irisTone = new THREE.Color(config.eyeColor);
+    detail.traverse(node => {
+      if (!node.isMesh) return;
+      const tint = source => {
+        const material = source.clone();
+        if (source.name.startsWith('GrandDermis')) material.color.copy(skinTone);
+        if (source.name.startsWith('GrandIris')) material.color.copy(irisTone);
+        if (source.name.startsWith('GrandLimbus')) material.color.copy(irisTone).multiplyScalar(.39);
+        if (source.name.startsWith('Brow hair')) material.color.set(config.hairColor).multiplyScalar(.74);
+        return material;
+      };
+      node.material = Array.isArray(node.material) ? node.material.map(tint) : tint(node.material);
+    });
+    head.add(detail);
+    return detail;
+  }
   const lipTone = skinTone.clone().multiplyScalar(.57).lerp(new THREE.Color(0x88505a), .32);
   const eyelidMaterial = new THREE.MeshStandardMaterial({ color: skinTone, roughness: .65, side: THREE.DoubleSide });
   const upperLip = new THREE.MeshStandardMaterial({ color: lipTone, roughness: .67, side: THREE.DoubleSide });
@@ -601,10 +618,11 @@ export async function loadCustomAvatar(raw = {}) {
     : 'avatar';
   const body = assetName === 'avatar' ? 'female' : assetName.slice('avatar_'.length);
 
-  const [root, faceDetails, grandParts] = await Promise.all([
+  const [root, faceDetails, grandParts, hands] = await Promise.all([
     model('grand_body_' + body, { height: 1.7 }).catch(() => model(assetName, { height: 1.7 })),
-    model(`grand_face_${cfg.gender}`).catch(() => null),
+    model(`grand_anatomical_head_${cfg.gender}`).catch(() => model(`grand_face_${cfg.gender}`).catch(() => null)),
     model(`grand_avatar_${cfg.gender}`).catch(() => null),
+    model(`grand_anatomical_hands_${cfg.gender}`).catch(() => null),
   ]);
   const meshes = {};
   const originalMeshes = new Map();
@@ -658,12 +676,14 @@ export async function loadCustomAvatar(raw = {}) {
   let fitted = false;
   if (head) {
     face = fitFaceDetails(faceDetails, meshes.skin, head, cfg);
-    fitted = fitGrandAvatar(grandParts, meshes, head, cfg);
+    fitted = fitGrandAvatar(grandParts, meshes, head, cfg, hands);
     if (fitted) {
       const hasEyes = !!face?.getObjectByName('GrandEyeLeft');
-      for (const [mesh, source] of originalMeshes) trimGrandAvatar(mesh, female, source, hasEyes);
+      const anatomy = !!face?.getObjectByName('GrandFacialSkin');
+      for (const [mesh, source] of originalMeshes) trimGrandAvatar(mesh, female, source, hasEyes, anatomy);
     } else {
-      face?.traverse(node => { if (node.name.startsWith('GrandEye')) node.visible = false; });
+      if (face?.getObjectByName('GrandFacialSkin')) face.visible = false;
+      else face?.traverse(node => { if (node.name.startsWith('GrandEye')) node.visible = false; });
     }
     const scaleNorm = head.getWorldScale(new THREE.Vector3()).y || 1;
     const k = 1 / scaleNorm;

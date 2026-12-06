@@ -67,20 +67,44 @@ function makePaddle(faceCol, backCol, rimCol) {
   const g = new THREE.Group();
   const pivot = new THREE.Group();
   g.add(pivot);
-  const faceMat = new THREE.MeshStandardMaterial({ color: faceCol, roughness: .72 });
-  const backMat = new THREE.MeshStandardMaterial({ color: backCol, roughness: .42 });
-  const rimMat = new THREE.MeshBasicMaterial({ color: rimCol, toneMapped: false });
+  const dots = canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#dadada'; ctx.fillRect(0, 0, w, h);
+    for (let y = 1; y < h; y += 5) for (let x = 1; x < w; x += 5) {
+      ctx.fillStyle = '#979797'; ctx.fillRect(x + (y % 2 ? 2 : 0), y, 1.5, 1.5);
+    }
+  });
+  const faceMat = new THREE.MeshStandardMaterial({ color: faceCol, map: dots, roughness: .86 });
+  const backMat = new THREE.MeshStandardMaterial({ color: backCol, map: dots, roughness: .84 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimCol, roughness: .48, metalness: .12 });
 
-  const blade = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .048, 28), faceMat);
-  blade.rotation.x = Math.PI / 2; pivot.add(blade);
-  const backDisk = new THREE.Mesh(new THREE.CylinderGeometry(.365, .365, .022, 28), backMat);
-  backDisk.rotation.x = Math.PI / 2; backDisk.position.z = -.022; pivot.add(backDisk);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.38, .024, 10, 28), rimMat);
-  pivot.add(ring);
+  const silhouette = new THREE.Shape();
+  silhouette.moveTo(-.077, -.329);
+  silhouette.bezierCurveTo(-.11, -.26, -.21, -.25, -.266, -.15);
+  silhouette.bezierCurveTo(-.405, .11, -.291, .365, 0, .384);
+  silhouette.bezierCurveTo(.291, .365, .405, .11, .266, -.15);
+  silhouette.bezierCurveTo(.21, -.25, .11, -.26, .077, -.329);
+  silhouette.closePath();
+  const laminate = new THREE.Mesh(new THREE.ExtrudeGeometry(silhouette, {
+    depth: .027, bevelEnabled: true, bevelSegments: 2, bevelSize: .006, bevelThickness: .004, curveSegments: 17,
+  }), rimMat);
+  laminate.position.z = -.014;
+  const rubber = new THREE.ShapeGeometry(silhouette, 17);
+  const uv = rubber.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + .5, uv.getY(i) + .5);
+  const blade = new THREE.Mesh(rubber, faceMat);
+  blade.position.z = .018;
+  const backDisk = new THREE.Mesh(rubber, backMat);
+  backDisk.rotation.y = Math.PI;
+  backDisk.position.z = -.018;
+  pivot.add(laminate, blade, backDisk);
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(.092, .068, .12, 14), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: .5 }));
   collar.position.y = -.35; pivot.add(collar);
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(.054, .086, .44, 14), pbr('wood', { color: 0xb97840, roughness: .42 }));
   handle.position.y = -.55; pivot.add(handle);
+  const inlay = new THREE.Mesh(new THREE.BoxGeometry(.029, .313, .01),
+    new THREE.MeshStandardMaterial({ color: 0x516679, roughness: .49 }));
+  inlay.position.set(0, -.56, .066);
+  pivot.add(inlay);
   const buttCap = new THREE.Mesh(new THREE.CylinderGeometry(.088, .088, .035, 14), rimMat);
   buttCap.position.y = -.77; pivot.add(buttCap);
   g.userData = { pivot, faceMat, backMat, rimMat };
@@ -128,12 +152,21 @@ export function createNeonPong(ctx) {
     bar.position.set(bx, -1.08, bz); scene.add(bar);
   }
 
-  const pillarMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
+  const pillarMat = new THREE.MeshBasicMaterial({ color: 0x91b3cc, toneMapped: false });
   for (const [px, pz] of [[-6.5, -7], [6.5, -7], [-6.5, 5], [6.5, 5]]) {
     const pil = new THREE.Mesh(new THREE.BoxGeometry(.25, 6, .25), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
     pil.position.set(px, 1.4, pz); scene.add(pil);
     const strip = new THREE.Mesh(new THREE.BoxGeometry(.08, 5.6, .28), pillarMat);
     strip.position.set(px, 1.4, pz); scene.add(strip);
+  }
+  const wallPanel = new THREE.MeshStandardMaterial({ color: 0x243a55, metalness: .23, roughness: .62 });
+  const seam = new THREE.MeshStandardMaterial({ color: 0x637e96, metalness: .68, roughness: .38 });
+  for (let i = -3; i <= 3; i++) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.47, 3.2, .17), wallPanel);
+    panel.position.set(i * 1.55, .52, -7.18);
+    const joint = new THREE.Mesh(new THREE.BoxGeometry(.028, 3.22, .035), seam);
+    joint.position.set(i * 1.55 + .74, .52, -7.08);
+    scene.add(panel, joint);
   }
 
   // Table + textured championship surface + mesh net with clamp posts
@@ -151,6 +184,11 @@ export function createNeonPong(ctx) {
   for (const sx of [-TW / 2 - .12, TW / 2 + .12]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, NET_H + .14, 10), legMat);
     post.position.set(sx, NET_H / 2 + .02, 0); scene.add(post);
+    const clampFoot = new THREE.Mesh(new THREE.BoxGeometry(.20, .08, .23), legMat);
+    clampFoot.position.set(sx, -.037, 0);
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(.038, .038, .06, 12), seam);
+    screw.position.set(sx, -.097, 0);
+    scene.add(clampFoot, screw);
   }
   const netTop = new THREE.Mesh(new THREE.BoxGeometry(TW + .26, .038, .035), borderMat);
   netTop.position.set(0, NET_H + .01, 0); scene.add(netTop);
