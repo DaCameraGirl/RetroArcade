@@ -24,6 +24,8 @@ let resetTouchControls = () => {};
 window.addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   if (e.code !== 'Escape' && e.target?.closest?.('#modal')) return;
+  if (document.getElementById('doom-ui-root') &&
+      (e.code === 'Tab' || (e.code === 'Space' || e.code === 'Enter') && e.target?.closest?.('#doom-ui-root button'))) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
   if (!held.has(e.code)) edge.add(e.code);
   held.add(e.code);

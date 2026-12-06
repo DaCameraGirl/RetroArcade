@@ -98,6 +98,7 @@ export function levelConfig(lv) {
     mission,
     obstacles: obs,
     startSun,
+    setupTime: missionId === 'stampede' ? 5 : 8,
     waveCount,
     spawnInterval,
   };

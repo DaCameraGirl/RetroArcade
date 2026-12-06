@@ -15,6 +15,14 @@ export const AVATAR_OPTIONS = {
   jewelry: ['none', 'chain', 'earrings', 'watch', 'star'],
 };
 
+export function avatarBone(root, ...names) {
+  for (const name of names) {
+    const bone = root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
+    if (bone) return bone;
+  }
+  return null;
+}
+
 function attachHairAndHeadGear(head, cfg, k) {
   const hr = 0.11 * k;
   const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.58, metalness: 0.05 });
@@ -225,10 +233,7 @@ function attachBodyAccessories(root, cfg) {
     }
   }
 
-  const lHand = root.getObjectByName('LeftHand')
-    || root.getObjectByName('MiddleHand.L')
-    || root.getObjectByName('LeftForeArm')
-    || root.getObjectByName('LowerArm.L');
+  const lHand = avatarBone(root, 'LeftHand', 'MiddleHand.L', 'LeftForeArm', 'LowerArm.L');
   if (lHand && cfg.jewelry === 'watch') {
     const scaleNorm = lHand.getWorldScale(new THREE.Vector3()).y || 1;
     const k = 1 / scaleNorm;
@@ -289,6 +294,50 @@ function smoothAvatarGeometry(original) {
 
 const eyeUvGeometry = new WeakMap();
 const femaleEyeGeometry = new WeakMap();
+const skinGeometry = new WeakMap();
+let femaleRoughnessMap;
+
+// The source meshes use different up/front axes. These landmarks are in
+// their bind poses so both original skeletons and outfit variants still fit.
+const faceLandmarks = {
+  female: { chin: 44.8, mouth: 45.54, nose: 47.03, cheek: 47.65, eye: 48.61, front: 1.9, jaw: 1.9 },
+  male: { chin: 41.4, mouth: 42.79, nose: 43.55, cheek: 43.85, eye: 44.67, front: 1.7, jaw: 1.5 },
+};
+
+function shapeSkin(geometry, female) {
+  const location = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
+  const color = new Float32Array(location.count * 3).fill(1);
+  const face = faceLandmarks[female ? 'female' : 'male'];
+  const falloff = (distance, width) => Math.exp(-Math.pow(distance / width, 2));
+  for (let i = 0; i < location.count; i++) {
+    const x = location.getX(i) * 1000;
+    const y = location.getY(i) * 1000;
+    const height = location.getZ(i) * 1000;
+    const lateral = female ? y : x;
+    const side = Math.abs(lateral);
+    const front = female ? x : -y;
+    if (female && (uv.getY(i) < .025 || uv.getY(i) > .065)) continue;
+    const forward = THREE.MathUtils.smoothstep(front, face.front - .35, face.front + .35);
+    if (height < face.chin - .5 || forward === 0) continue;
+
+    const nose = falloff(side, .55) * falloff(height - face.nose, .8);
+    const cheek = falloff(side - 1.25, .62) * falloff(height - face.cheek, .65);
+    const socket = falloff(side - 1.1, .67) * falloff(height - face.eye, .34);
+    const lip = forward * falloff(side, .70) * falloff(height - face.mouth, .26);
+    const underlip = falloff(side, .56) * falloff(height - face.mouth + .28, .19);
+    const chin = falloff(side, .82) * falloff(height - face.chin, .52);
+    const jaw = falloff(side - face.jaw, .72) * falloff(height - face.chin - .65, 1.05);
+    const depth = front + forward * (-.17 * nose + .10 * cheek - .08 * socket + .065 * chin);
+    const width = lateral * (1 + (female ? .035 : -.038) * jaw);
+    location.setXYZ(i, (female ? depth : width) / 1000, (female ? width : -depth) / 1000, height / 1000);
+
+    color[i * 3] = 1 - .14 * lip - .09 * underlip - .10 * socket;
+    color[i * 3 + 1] = 1 - .38 * lip - .12 * underlip - .15 * socket - .10 * cheek;
+    color[i * 3 + 2] = 1 - .29 * lip - .09 * underlip - .09 * socket - .065 * cheek;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
+}
 
 function paintIris(g, x, y, radius, color) {
   const iris = g.createRadialGradient(x, y, radius * .22, x, y, radius);
@@ -297,6 +346,17 @@ function paintIris(g, x, y, radius, color) {
   iris.addColorStop(1, '#292725');
   g.fillStyle = iris;
   g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.fill();
+  g.lineWidth = radius * .035;
+  for (let i = 0; i < 112; i++) {
+    const angle = i * Math.PI / 56;
+    const inner = radius * (.45 + .10 * Math.sin(i * 2.31));
+    const outer = radius * (.79 + .08 * Math.cos(i * 3.17));
+    g.strokeStyle = i % 3 ? 'rgba(16,13,10,.18)' : 'rgba(239,220,193,.23)';
+    g.beginPath();
+    g.moveTo(x + Math.cos(angle) * inner, y + Math.sin(angle) * inner);
+    g.lineTo(x + Math.cos(angle + .028) * outer, y + Math.sin(angle + .028) * outer);
+    g.stroke();
+  }
   g.fillStyle = '#101014';
   g.beginPath(); g.arc(x, y, radius * .42, 0, Math.PI * 2); g.fill();
 }
@@ -306,6 +366,7 @@ function finishFemaleFace(mesh, material, cfg) {
   let geometry = femaleEyeGeometry.get(original);
   if (!geometry) {
     geometry = original.clone();
+    shapeSkin(geometry, true);
     const position = geometry.getAttribute('position');
     const uv = geometry.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) {
@@ -339,7 +400,22 @@ function finishFemaleFace(mesh, material, cfg) {
   map.flipY = false;
   material.map = map;
   material.color.set(0xffffff);
-  material.roughness = .82;
+  material.vertexColors = true;
+  femaleRoughnessMap ||= canvasTexture(512, 256, (g, width, height) => {
+    g.fillStyle = '#a8a8a8';
+    g.fillRect(0, 0, width, height);
+    for (const [row, gray] of [[1, 157], [13, 124], [18, 226], [25, 219], [30, 174]]) {
+      g.fillStyle = `rgb(${gray},${gray},${gray})`;
+      g.fillRect(0, row * 8, width / 2, 8);
+    }
+    g.fillStyle = '#666666';
+    g.fillRect(width / 2, 0, width, height);
+  });
+  femaleRoughnessMap.colorSpace = THREE.NoColorSpace;
+  femaleRoughnessMap.flipY = false;
+  femaleRoughnessMap.userData.shared = true;
+  material.roughnessMap = femaleRoughnessMap;
+  material.roughness = 1;
 }
 
 function finishMaleEyes(mesh, material, eyeColor, shoesColor) {
@@ -375,7 +451,7 @@ function finishMaleEyes(mesh, material, eyeColor, shoesColor) {
   });
   material.color.set(0xffffff);
   material.metalness = 0;
-  material.roughness = .52;
+  material.roughness = .42;
 }
 
 export async function loadCustomAvatar(raw = {}) {
@@ -409,17 +485,25 @@ export async function loadCustomAvatar(raw = {}) {
       m.roughness = Math.max(0.42, m.roughness ?? 0.6);
       const n = (m.name || '').toLowerCase();
       if (n === 'skin') {
+        if (!skinGeometry.has(o.geometry)) {
+          const shaped = o.geometry.clone();
+          shapeSkin(shaped, false);
+          skinGeometry.set(o.geometry, shaped);
+        }
+        o.geometry = skinGeometry.get(o.geometry);
+        m.vertexColors = true;
         m.color.set(cfg.skinColor);
         m.metalness = 0;
-        m.roughness = .79;
+        m.roughness = .65;
       }
-      else if (n === 'hair') m.color.set(cfg.hairColor);
+      else if (n === 'hair') { m.color.set(cfg.hairColor); m.roughness = .66; }
       else if (n === 'eyes') finishMaleEyes(o, m, cfg.eyeColor, cfg.shoesColor);
       else if (n === 'shirt') {
         m.color.set(cfg.clothingColor);
+        m.roughness = .89;
         if (cfg.outfit === 'cyber') { m.emissive?.set(cfg.clothingColor); m.emissiveIntensity = 0.28; }
       }
-      else if (n === 'pants') m.color.set(cfg.pantsColor);
+      else if (n === 'pants') { m.color.set(cfg.pantsColor); m.roughness = .86; }
       else if (n === 'shoes') m.color.set(cfg.shoesColor);
       else if (cfg.gender === 'female' && m.map) {
         finishFemaleFace(o, m, cfg);

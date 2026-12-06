@@ -32,6 +32,7 @@ await new Promise((ready, reject) => {
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const executablePath = process.env.ARCADE_CHROME || await access(chrome).then(() => chrome, () => undefined);
 const report = { settings: {}, gameplay: {}, errors: [] };
+const fullGardenRun = process.env.ARCADE_QA_GARDEN_FULL;
 let browser;
 try {
   browser = await chromium.launch({
@@ -106,11 +107,331 @@ try {
   }
 
   const pinballOnly = process.env.ARCADE_QA_PINBALL_ONLY;
+  const gardenOnly = process.env.ARCADE_QA_GARDEN_ONLY;
+  const avatarOnly = process.env.ARCADE_QA_AVATAR_ONLY;
   const rhythmOnly = process.env.ARCADE_QA_RHYTHM_ONLY;
   const showroomOnly = process.env.ARCADE_QA_SHOWROOM_ONLY;
   const artSelection = process.env.ARCADE_QA_ART_GAMES?.split(',').map(id => id.trim());
   const artOnly = process.env.ARCADE_QA_ART_ONLY;
-  if (rhythmOnly) {
+  if (gardenOnly) {
+    const phone = await openArcade(320, 568, true);
+    const tap = action => phone.locator(`#doom-ui-root [data-act=${action}]:visible`).tap();
+    const gameState = () => phone.evaluate(() => window.arcadeQA.state().game);
+    await enter(phone, 'garden-of-doom');
+    await tap('open-map');
+    assert.equal(await phone.locator('.doom-modal [data-lv]:enabled').count(), 1);
+    await tap('close-modal');
+    await tap('start-camp');
+    await tap('open-map');
+    await tap('close-modal');
+    assert.equal((await gameState()).state, 'mission-intro');
+    await tap('begin-mission');
+    await tap('map');
+    assert.equal((await gameState()).state, 'paused');
+    await tap('close-modal');
+    assert.equal((await gameState()).state, 'playing');
+    async function checkBoard() {
+      const obstructed = await phone.evaluate(async () => {
+        const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+        const { camera } = window.arcadeQA.poolQa();
+        const blocked = [];
+        for (let lane = 0; lane < 5; lane++) for (let col = 0; col < 9; col++) {
+          const point = new Vector3(-4.6 + col * 1.24, .03, -2.48 + lane * 1.24).project(camera);
+          const x = (point.x + 1) * innerWidth / 2, y = (1 - point.y) * innerHeight / 2;
+          const target = document.elementFromPoint(x, y);
+          if (target?.id !== 'gl') blocked.push({ col, lane, x: Math.round(x), y: Math.round(y), target: target?.id || target?.className });
+        }
+        return blocked;
+      });
+      assert.deepEqual(obstructed, []);
+    }
+    await checkBoard();
+    await phone.locator('[data-card="1"]').tap();
+    const tapBoard = async (col, lane) => {
+      const [x, y] = await phone.evaluate(async ([c, r]) => {
+        const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+        const game = window.arcadeQA.poolQa();
+        const point = new Vector3(-4.6 + c * 1.24, .03, -2.48 + r * 1.24).project(game.camera);
+        const x = (point.x + 1) * innerWidth / 2;
+        const y = (1 - point.y) * innerHeight / 2;
+        if (document.elementFromPoint(x, y)?.id !== 'gl') throw new Error(`Tile ${c},${r} obstructed at ${x},${y}`);
+        return [x, y];
+      }, [col, lane]);
+      await phone.touchscreen.tap(x, y);
+    };
+    await tapBoard(2, 4);
+    await phone.waitForFunction(() => window.arcadeQA.state().game.plants === 1);
+    await phone.waitForFunction(() => document.querySelector('[data-card="1"] .doom-card-cd').style.height === '0%', null, { timeout: 10_000 });
+    assert.equal((await gameState()).plants, 1);
+    await screenshot(phone, 'garden-campaign-portrait');
+    await phone.setViewportSize({ width: 568, height: 320 });
+    await phone.waitForFunction(() => window.arcadeQA.poolQa().camera.aspect > 1);
+    await checkBoard();
+    await tapBoard(2, 0);
+    await phone.waitForFunction(() => window.arcadeQA.state().game.plants === 2);
+    await screenshot(phone, 'garden-campaign-landscape');
+
+    // Advance the regular mission flow with settled-wave fixtures. Takeover
+    // still requires real projectiles to clear its remaining objective.
+    const victories = [];
+    report.gameplay.garden = { victories, settledWaveFixtures: !fullGardenRun, touch: ['portrait', 'landscape'] };
+    for (let level = 1; level <= 30; level++) {
+      const initial = await gameState();
+      assert.equal(initial.level, level);
+      assert.equal(initial.state, 'playing');
+      if (level > 1) assert.equal(initial.score, victories.at(-1).score);
+      const result = fullGardenRun ? await phone.evaluate(async mission => {
+        const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+        const qa = window.arcadeQA;
+        const game = qa.poolQa();
+        const point = new Vector3();
+        const pointer = qa.input.pointer;
+        const rescue = game.qa().mission === 'rescue';
+        const originalRandom = Math.random;
+        // Steer ordinary spawns into known lanes while retaining enemy AI,
+        // reinforcements, projectile collisions, resources and boss logic.
+        const stableLane = rescue ? .21 : game.qa().mission === 'stampede' ? .67 : .04;
+        const rallyLane = Math.floor(stableLane * 5);
+        Math.random = () => stableLane;
+        const step = () => { game.update(.05); qa.input.endFrame(); };
+        const click = (x, y, z) => {
+          point.set(x, y, z).project(game.camera);
+          pointer.ndcX = point.x;
+          pointer.ndcY = point.y;
+          pointer.clicked = true;
+          step();
+        };
+        const tile = (col, lane) => click(-4.6 + col * 1.24, .035, -2.48 + lane * 1.24);
+        const plant = (id, col, lane, board) => {
+          const card = board.seeds.findIndex(item => item.id === id && item.ready && item.cost <= game.qa().sun);
+          if (card < 0) return false;
+          document.querySelector(`#doom-ui-root [data-card="${card}"]`).click();
+          tile(col, lane);
+          return true;
+        };
+        try {
+          for (let tick = 0; tick < 6_800 && game.qa().state === 'playing'; tick++) {
+            step();
+            if (tick % 8) continue;
+            for (let collected = 0; collected < 12; collected++) {
+              const { orbs } = game.qaBoard();
+              if (!orbs.length) break;
+              click(...orbs[0]);
+              if (game.qaBoard().orbs.length >= orbs.length) break;
+            }
+            if (game.qa().state !== 'playing') break;
+            const board = game.qaBoard();
+            const { enemies, blocked, plants, defended } = board;
+            const open = (col, lane) => ![...plants, ...blocked].some(cell => cell.col === col && cell.lane === lane);
+            const lanes = defended.map((mower, lane) => {
+              const threats = enemies.filter(e => e.lane === lane).sort((a, b) => a.x - b.x);
+              const lineup = plants.filter(p => p.lane === lane && p.seed !== 'savage_sun');
+              const foremost = threats[0]?.x ?? 7;
+              const strength = lineup.reduce((sum, p) => sum + p.tier, 0);
+              const protectedLane = rescue && (lane === 1 || lane === 3);
+              const urgency = Math.max(0, 6 - foremost) * 3 + threats.length * 2 + (mower ? 0 : 3)
+                + (threats.some(e => e.boss) ? 14 : 0) + (protectedLane ? threats.length ? 12 : 4 : 0)
+                + (lane === rallyLane && foremost > .5 && strength < 4 ? 11 : 0)
+                - strength * 7;
+              return { lane, foremost, lineup, urgency };
+            }).sort((a, b) => b.urgency - a.urgency);
+            const income = plants.filter(p => p.seed === 'savage_sun');
+            const budget = game.qa().sun;
+            if (income.length < 5 && (income.length < 1 || lanes[0].foremost > 2.5 || lanes[0].lineup.length >= 2)) {
+              const farm = lanes.slice().reverse().find(({ lane }) => open(0, lane) || open(1, lane));
+              if (farm && plant('savage_sun', open(0, farm.lane) ? 0 : 1, farm.lane, board)) continue;
+            }
+            if (tick > 360 && enemies.some(e => e.x < -.5) && enemies.length >= 7 && budget >= 250) {
+              document.querySelector('#doom-ui-root [data-act=special]').click();
+            }
+            for (const { lane, foremost, lineup } of lanes) {
+              if (mission === 30 && lane !== rallyLane && !enemies.some(e => e.lane === lane)) continue;
+              const columns = mission === 30 ? [1, 2, 3, 0, 4, 5, 6, 7] : [1, 2, 3, 0, 4];
+              const candidate = columns.find(col => open(col, lane) && -4.6 + col * 1.24 < foremost - .6);
+              const crowd = enemies.filter(e => e.lane === lane && e.x < 5.7).length;
+              const fireTile = [4, 5, 6, 7, 8].find(col => open(col, lane));
+              if (crowd >= 7 && fireTile !== undefined && foremost < -2 && plant('jalapeno', fireTile, lane, board)) break;
+              if (candidate === undefined) continue;
+              if (!lineup.length && plant('cactus', candidate, lane, board)) break;
+              if (crowd >= 5 && !lineup.some(p => p.seed === 'pumpkin') && plant('pumpkin', candidate, lane, board)) break;
+              const upgrade = lineup.find(p => p.seed === 'cactus' && p.tier < 3 && budget >= p.tier * 75
+                && -4.6 + p.col * 1.24 < foremost - .2);
+              if (upgrade) { tile(upgrade.col, lane); break; }
+              if (lineup.length >= 1 && foremost > -1 && !lineup.some(p => p.seed === 'frost') && plant('frost', candidate, lane, board)) break;
+              if (lineup.length < (mission === 30 ? 5 : 3) && plant('cactus', candidate, lane, board)) break;
+            }
+          }
+          return { ...game.qa(), ...(game.qa().state !== 'complete' ? { board: game.qaBoard() } : {}) };
+        } finally {
+          Math.random = originalRandom;
+        }
+      }, level) : await phone.evaluate(() => {
+        const qa = window.arcadeQA;
+        const game = qa.poolQa();
+        game.qaCompleteWave();
+        game.update(.05);
+        if (game.qa().mission !== 'takeover') return game.qa();
+        if (game.qa().state !== 'playing') throw new Error('Takeover cleared with outposts standing');
+        const step = () => { game.update(.05); qa.input.endFrame(); };
+        const act = key => { qa.input.tap(key); step(); };
+        // Buy one cactus behind each occupied lane. Gather sun from the
+        // first seed when the starting supply cannot fund the whole row.
+        for (let i = 0; i < 9; i++) act('left');
+        for (let i = 0; i < 5; i++) act('up');
+        act('fire');
+        for (let i = 0; i < 950; i++) step();
+        act('alt');
+        act('right');
+        for (let lane = 0; lane < 5; lane++) {
+          const plants = game.qa().plants;
+          act('fire');
+          if (game.qa().plants === plants) act('fire');
+          for (let i = 0; i < 260 && game.qa().state === 'playing'; i++) step();
+          act('down');
+        }
+        return game.qa();
+      });
+      assert.equal(result.state, 'complete', JSON.stringify(result));
+      victories.push({ level, world: result.world, mission: result.mission, score: result.score });
+      if (level === 6) await screenshot(phone, 'garden-takeover-victory');
+      if (level === 30) {
+        await phone.getByRole('heading', { name: 'CAMPAIGN COMPLETE!' }).waitFor();
+        await tap('open-map');
+        assert.equal(await phone.locator('.doom-modal [data-lv]:enabled').count(), 30);
+        await screenshot(phone, 'garden-campaign-map-complete');
+        await tap('close-modal');
+        await phone.getByRole('heading', { name: 'CAMPAIGN COMPLETE!' }).waitFor();
+      } else {
+        await tap('next-mission');
+        await tap('begin-mission');
+      }
+    }
+    const save = await phone.evaluate(() => JSON.parse(localStorage.getItem('retroarcade3d_doom_v2')));
+    assert.equal(save.unlocked, 30);
+    assert.equal(Object.keys(save.stars).length, 30);
+    await phone.reload();
+    await phone.locator('#boot-start:not([disabled])').evaluate(button => { window.arcadeQA.skipRender = true; button.click(); });
+    await phone.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
+    await enter(phone, 'garden-of-doom');
+    await phone.getByRole('button', { name: /REPLAY FINALE/ }).waitFor();
+    report.gameplay.garden.savedStars = save.stars;
+    report.gameplay.garden.reloaded = true;
+  } else if (avatarOnly) {
+    const desktop = await openArcade(1280, 800);
+    const profiles = [];
+    for (const gender of ['female', 'male']) {
+      await desktop.locator('#avatar-btn').click();
+      await desktop.locator('[data-view=face]').click();
+      await desktop.locator(`[data-av=gender] [data-v=${gender}]`).click();
+      await desktop.waitForFunction(value => document.querySelector('#av-preview').dataset.avatar === value, gender);
+      await desktop.waitForTimeout(350);
+      await desktop.locator('#av-preview').screenshot({ path: resolve(evidence, `avatar-${gender}-anatomy.png`) });
+      await desktop.locator('#modal-box [data-a=save-play]').click();
+      await enter(desktop, 'neon-pool');
+      await desktop.locator('[data-m=practice]').click();
+      const participant = () => {
+        const game = window.arcadeQA.poolQa();
+        const figure = game.scene.getObjectByName('Billiards participant');
+        return figure?.visible;
+      };
+      await desktop.waitForFunction(participant);
+      const hands = await desktop.evaluate(async () => {
+        const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+        const { avatarBone } = await import('/arcade/js/lobby/avatar.js');
+        const game = window.arcadeQA.poolQa();
+        const figure = game.scene.getObjectByName('Billiards participant');
+        const cue = game.scene.getObjectByName('Pool cue');
+        return [['LeftHand', 'Palm.L'], ['RightHand', 'Palm.R']].map(names => {
+          const hand = avatarBone(figure, ...names);
+          return cue.worldToLocal(hand.getWorldPosition(new Vector3())).toArray().map(value => Number(value.toFixed(3)));
+        });
+      });
+      assert.ok(hands.every(([x, y]) => Math.hypot(x, y) < .25), JSON.stringify(hands));
+      assert.ok(hands[0][2] < hands[1][2], JSON.stringify(hands));
+      await screenshot(desktop, `pool-${gender}-cue-stance`);
+      await desktop.keyboard.press('Space');
+      await desktop.waitForFunction(() => window.arcadeQA.state().game.shotsFired === 1);
+      await exit(desktop);
+      await enter(desktop, 'neon-bowling');
+      await desktop.waitForFunction(() => !!window.arcadeQA.poolQa().scene.getObjectByName('Bowling participant'));
+      const delivery = await desktop.evaluate(async () => {
+        const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+        const { avatarBone } = await import('/arcade/js/lobby/avatar.js');
+        const { poolQa, input } = window.arcadeQA;
+        const game = poolQa();
+        const hand = avatarBone(game.scene.getObjectByName('Bowling participant'), 'RightHand', 'MiddleHand.R');
+        const ball = game.scene.getObjectByName('Bowling ball');
+        input.press('fire');
+        for (let i = 0; i < 20; i++) { game.update(.016); input.endFrame(); }
+        const holdDistance = ball.getWorldPosition(new Vector3()).distanceTo(hand.getWorldPosition(new Vector3()));
+        const held = game.qa().shotsFired;
+        input.release('fire');
+        for (let i = 0; i < 8; i++) { game.update(.016); input.endFrame(); }
+        return { holdDistance, held, released: game.qa().shotsFired };
+      });
+      assert.ok(delivery.holdDistance <= .23, JSON.stringify(delivery));
+      assert.equal(delivery.held, 0);
+      assert.equal(delivery.released, 1);
+      await screenshot(desktop, `bowling-${gender}-delivery`);
+      await exit(desktop);
+      await enter(desktop, 'grand-slam-tennis');
+      const gripDistance = await desktop.evaluate(async () => {
+        const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+        return new Promise((resolve, reject) => {
+          const deadline = performance.now() + 6000;
+          const locate = () => {
+            const players = window.arcadeQA.poolQa().scene.children.filter(object => object.userData.figure);
+            if (players.length < 2 && performance.now() < deadline) return requestAnimationFrame(locate);
+            if (players.length < 2) return reject(new Error('Tennis avatars did not load'));
+            resolve(players.map(({ userData: { grip, arm } }) =>
+              grip.getWorldPosition(new Vector3()).distanceTo(arm.getWorldPosition(new Vector3()))));
+          };
+          requestAnimationFrame(locate);
+        });
+      });
+      assert.ok(gripDistance.every(distance => distance < .2), JSON.stringify(gripDistance));
+      await exit(desktop);
+      await enter(desktop, 'skee-roll-blitz');
+      await desktop.waitForFunction(() => !!window.arcadeQA.poolQa().scene.getObjectByName('Skee-Roll participant'));
+      const capture = async (afterRoll = false) => desktop.evaluate(rolled => {
+        const { poolQa, input } = window.arcadeQA;
+        const game = poolQa();
+        if (!rolled) input.tap('fire');
+        for (let i = 0; i < (rolled ? 700 : 9); i++) {
+          game.update(1 / 120);
+          input.endFrame();
+          if (rolled && game.qa().score > 0) break;
+        }
+        const { score, shotsFired, lives, player } = game.qa();
+        return { score, shotsFired, ballsRemaining: lives, ball: player };
+      }, afterRoll);
+      assert.equal((await capture()).shotsFired, 1);
+      await screenshot(desktop, `skee-roll-${gender}-delivery`);
+      const skeeRoll = await capture(true);
+      assert.equal(skeeRoll.shotsFired, 1);
+      assert.equal(skeeRoll.ballsRemaining, 8);
+      assert.equal(skeeRoll.score, 300);
+      const round = await desktop.evaluate(() => {
+        const { poolQa, input } = window.arcadeQA;
+        const game = poolQa();
+        for (let roll = 1; roll < 9; roll++) {
+          const before = game.qa().score;
+          input.tap('fire');
+          for (let frame = 0; frame < 700 && game.qa().score === before; frame++) {
+            game.update(1 / 120);
+            input.endFrame();
+          }
+        }
+        const { level, lives, score, shotsFired } = game.qa();
+        return { level, lives, score, shotsFired };
+      });
+      assert.deepEqual(round, { level: 2, lives: 6, score: 2700, shotsFired: 9 });
+      await exit(desktop);
+      profiles.push({ gender, cueLocalHands: hands, poolShots: 1, bowling: delivery, tennisGripDistances: gripDistance, skeeRoll, skeeRollRound: round });
+    }
+    report.gameplay.avatarProfiles = profiles;
+    await desktop.close();
+  } else if (rhythmOnly) {
     async function holdAtFirstBeat(page) {
       await page.waitForFunction(async () => {
         const { Audio } = await import('/arcade/js/core/audio.js');
@@ -557,7 +878,9 @@ try {
   report.failure = String(error);
   throw error;
 } finally {
-  const filename = process.env.ARCADE_QA_RHYTHM_ONLY ? 'rhythm-report.json'
+  const filename = process.env.ARCADE_QA_GARDEN_ONLY ? (fullGardenRun ? 'garden-combat-report.json' : 'garden-campaign-report.json')
+    : process.env.ARCADE_QA_AVATAR_ONLY ? 'avatar-participation-report.json'
+    : process.env.ARCADE_QA_RHYTHM_ONLY ? 'rhythm-report.json'
     : process.env.ARCADE_QA_SHOWROOM_ONLY ? 'showroom-report.json'
     : process.env.ARCADE_QA_ART_ONLY ? (process.env.ARCADE_QA_ART_GAMES ? 'catalog-followup-report.json' : 'catalog-report.json')
     : process.env.ARCADE_QA_PINBALL_ONLY ? 'pinball-report.json'

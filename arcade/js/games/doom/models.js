@@ -473,6 +473,21 @@ export function buildWorldScenery(group, worldIdx, w) {
   rail.position.set(.2, .54, -3.38); group.add(rail);
   const curb = new THREE.Mesh(new THREE.BoxGeometry(11.4, .08, .22), pbr('rock', { repeat: 4, color: 0x707480 }));
   curb.position.set(.35, .02, -3.18); group.add(curb);
+  const edgingColors = [0xaaa38a, 0x666373, 0xad8c63, 0x657065, 0x806785, 0x796d5c];
+  const edging = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(.55, .16, .34),
+    pbr('rock', { color: edgingColors[worldIdx], roughness: .88 }),
+    21,
+  );
+  const stone = new THREE.Object3D();
+  for (let i = 0; i < edging.count; i++) {
+    stone.position.set(-5.15 + i * .56, -.035, 3.27);
+    stone.rotation.set(Math.sin(i * 1.4) * .05, Math.cos(i * 2.1) * .035, 0);
+    stone.updateMatrix();
+    edging.setMatrixAt(i, stone.matrix);
+    edging.setColorAt(i, new THREE.Color().setScalar(.76 + (i * 13 % 11) / 48));
+  }
+  group.add(edging);
 
   // Detailed player cottage / world HQ on the left
   const wallColor = [0xa86e42, 0x454858, 0xa83232, 0x3b5842, 0x5c2478, 0x3a383a][worldIdx];

@@ -5,6 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -40,8 +41,8 @@ export function createSkeeRollBlitz(ctx) {
       camRestPos.set(0, 18, 2.0);
       camRestLook.set(0, 0.7, -0.3);
     } else {
-      camRestPos.set(0, 4.8, 8.0);
-      camRestLook.set(0, 0.8, -2.0);
+      camRestPos.set(2.25, 5.45, 9.5);
+      camRestLook.set(0, .55, -.75);
     }
     camera.position.copy(camRestPos);
     camera.lookAt(camRestLook);
@@ -57,6 +58,27 @@ export function createSkeeRollBlitz(ctx) {
   const railMat = pbr('wood', { color: 0x563b2e, roughness: 0.45 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.72, roughness: 0.3 });
   const holeMat = new THREE.MeshStandardMaterial({ color: 0x211c17, roughness: .91, side: THREE.DoubleSide });
+
+  const plaster = pbr('plaster', { color: 0xb3a18b, repeat: 3, roughness: .9 });
+  for (const [x, z, width, rotation] of [[0, -9.7, 16, 0], [-7.9, -.4, 18.5, Math.PI / 2], [7.9, -.4, 18.5, Math.PI / 2]]) {
+    const wall = new THREE.Group();
+    wall.position.set(x, -.3, z);
+    wall.rotation.y = rotation;
+    for (const [height, y, depth, material] of [[4.7, 3.6, .12, plaster], [1.3, .65, .18, railMat], [.045, 1.32, .23, trimMat]]) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+      panel.position.y = y;
+      wall.add(panel);
+    }
+    scene.add(wall);
+  }
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xffd7a1, emissive: 0xf1aa60, emissiveIntensity: .6, roughness: .36, side: THREE.DoubleSide });
+  for (const x of [-4.6, 4.6]) {
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(.54, .88, .09), railMat);
+    plate.position.set(x, 2.6, -9.57);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.2, .13, .44, 16, 1, true), lampMat);
+    lamp.position.set(x, 2.67, -9.39);
+    scene.add(plate, lamp);
+  }
 
   // Main wooden alley floor (z = -2.4 to +4.6)
   const lane = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 7.0), woodMat);
@@ -207,6 +229,39 @@ export function createSkeeRollBlitz(ctx) {
   let shotTimer = 0;
   let capturedPocket = null, captureTime = 0;
   let camPos = camRestPos.clone(), camLook = camRestLook.clone();
+  let roller = null, disposed = false, chargePose = 0;
+  const handPosition = new THREE.Vector3();
+  loadCustomAvatar(Save.settings.avatar).then(avatar => {
+    if (disposed) { disposeTree(avatar.root); return; }
+    const { root, animator } = avatar;
+    root.name = 'Skee-Roll participant';
+    root.position.set(-.32, -.3, 4.85);
+    root.rotation.y = Math.PI;
+    root.scale.setScalar(.9);
+    const arm = avatarBone(root, 'RightArm', 'UpperArm.R');
+    const hand = avatarBone(root, 'RightHand', 'MiddleHand.R');
+    roller = { root, animator, arm, hand, rest: arm?.quaternion.clone() };
+    scene.add(root);
+  }).catch(error => console.warn('Skee-Roll participant unavailable', error));
+
+  function updateRoller(dt) {
+    if (!roller?.hand) return;
+    const inStance = state === 'aim';
+    chargePose = THREE.MathUtils.damp(chargePose, charging ? 1 : 0, 9, dt);
+    const followThrough = Math.sin(clamp(shotTimer / .48, 0, 1) * Math.PI);
+    roller.root.position.x = THREE.MathUtils.damp(roller.root.position.x, aimX - .32, 14, dt);
+    roller.root.position.z = 4.85 - followThrough * .16;
+    roller.root.rotation.y = Math.PI - aimYaw;
+    roller.animator.update(dt);
+    roller.arm?.quaternion.copy(roller.rest);
+    roller.arm?.rotateX(inStance ? -.64 * chargePose : -1.07 * followThrough);
+    roller.hand.getWorldPosition(handPosition);
+    handPosition.y = Math.max(BALL_R, handPosition.y - BALL_R * .65);
+    if (inStance) ball.position.copy(handPosition);
+    else if (state === 'roll' && shotTimer < .12) {
+      ball.position.lerp(handPosition, 1 - THREE.MathUtils.smoothstep(shotTimer, 0, .12));
+    }
+  }
 
   function renderBar() {
     const pct = Math.round(power * 100);
@@ -225,6 +280,7 @@ export function createSkeeRollBlitz(ctx) {
   function resetBall() {
     state = 'aim';
     charging = false;
+    chargePose = 0;
     throwArmed = false;
     bx = aimX;
     by = BALL_R;
@@ -413,6 +469,7 @@ export function createSkeeRollBlitz(ctx) {
     }
 
     ball.position.set(bx, by, bz);
+    updateRoller(dt);
 
     // Smoothly follow the ball on launch, then return to resting stance
     camPos.lerp(camRestPos, 1 - Math.exp(-dt * 6));
@@ -435,7 +492,7 @@ export function createSkeeRollBlitz(ctx) {
     pause() { paused = true; ui.style.display = 'none'; },
     resume() { paused = false; ui.style.display = 'block'; },
     restart() { reset(); },
-    dispose() { removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { disposed = true; removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() { return { id, score, lives: ballsLeft, level: round, state, shotsFired, shotTimer, bullets: 0, player: [bx, by, bz], cameraAspect: camera.aspect, elapsed }; },
     qaRoll(pwr = 0.78) { launchBall(pwr); },
   };

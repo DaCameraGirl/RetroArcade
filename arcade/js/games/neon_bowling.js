@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree, loadModel } from '../core/assets.js';
-import { loadCustomAvatar } from '../lobby/avatar.js';
+import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -244,6 +244,7 @@ export function createNeonBowling(ctx) {
   pinGeo.translate(0, -0.24, 0);
   const ballMat = new THREE.MeshPhysicalMaterial({ color: BALL_WEIGHTS[2].color, metalness: 0.38, roughness: 0.16, clearcoat: 1 });
   const ball = new THREE.Group();
+  ball.name = 'Bowling ball';
   const ballFallback = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), ballMat);
   ball.add(ballFallback);
   scene.add(ball);
@@ -296,10 +297,12 @@ export function createNeonBowling(ctx) {
   let pinAsset = null, ballAssetLoaded = false, pinAssetLoaded = false;
   let avatarDisposed = false, bowler = null, releasePose = 1, approachTime = 0;
   let deliveryX = 0, deliveryByPlayer = false;
+  const heldBall = new THREE.Vector3();
   loadCustomAvatar(Save.settings.avatar).then(avatar => {
     if (avatarDisposed) return;
-    const arm = avatar.root.getObjectByName('RightArm');
-    bowler = { ...avatar, arm, armRest: arm?.quaternion.clone() };
+    const arm = avatarBone(avatar.root, 'RightArm', 'UpperArm.R');
+    const hand = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
+    bowler = { ...avatar, arm, hand, armRest: arm?.quaternion.clone() };
     avatar.root.name = 'Bowling participant';
     avatar.root.rotation.y = Math.PI;
     avatar.root.position.set(.64, 0, 6.5);
@@ -806,6 +809,14 @@ export function createNeonBowling(ctx) {
     }
 
     ball.position.set(bx, 0.21, bz);
+    if (bowler?.hand && bowler.root.visible && pinsetterTimer <= 0) {
+      bowler.hand.getWorldPosition(heldBall);
+      heldBall.y = Math.max(.21, heldBall.y - .12);
+      if (!rolling) ball.position.copy(heldBall);
+      else if (deliveryByPlayer && releasePose < .17) {
+        ball.position.lerp(heldBall, 1 - THREE.MathUtils.smoothstep(releasePose, 0, .17));
+      }
+    }
     fx.update(dt, camera);
   }
 

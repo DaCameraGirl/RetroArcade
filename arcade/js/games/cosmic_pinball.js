@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { loadCustomAvatar } from '../lobby/avatar.js';
+import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -267,7 +267,7 @@ export function createCosmicPinball(ctx) {
     avatar.root.position.set(0, -1.15, 4.72);
     avatar.root.rotation.y = Math.PI;
     avatar.root.scale.setScalar(.86);
-    const arms = ['LeftArm', 'RightArm'].map(name => avatar.root.getObjectByName(name));
+    const arms = [avatarBone(avatar.root, 'LeftArm', 'UpperArm.L'), avatarBone(avatar.root, 'RightArm', 'UpperArm.R')];
     operator = { ...avatar, arms, rest: arms.map(arm => arm?.quaternion.clone()) };
     scene.add(avatar.root);
   }).catch(error => console.warn('Pinball operator unavailable', error));

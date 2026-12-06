@@ -28,9 +28,31 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:mobile
+      - name: Verify Garden campaign navigation and touch layout
+        run: node tests/arcade3d-luxury-production-qa.mjs
+        env:
+          ARCADE_QA_GARDEN_ONLY: '1'
+      - name: Play all 30 Garden combat scenarios
+        run: node tests/arcade3d-luxury-production-qa.mjs
+        env:
+          ARCADE_QA_GARDEN_ONLY: '1'
+          ARCADE_QA_GARDEN_FULL: '1'
+      - name: Verify both avatar rigs in Pool, Bowling, Tennis, and Skee-Roll
+        run: node tests/arcade3d-luxury-production-qa.mjs
+        env:
+          ARCADE_QA_AVATAR_ONLY: '1'
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: arcade-qa-evidence
-          path: qa/mobile-evidence/
+          path: |
+            qa/mobile-evidence/
+            qa/luxury-production/garden-campaign-*
+            qa/luxury-production/garden-combat-report.json
+            qa/luxury-production/garden-takeover-victory.png
+            qa/luxury-production/avatar-*-anatomy.png
+            qa/luxury-production/avatar-participation-report.json
+            qa/luxury-production/pool-*-cue-stance.png
+            qa/luxury-production/bowling-*-delivery.png
+            qa/luxury-production/skee-roll-*-delivery.png
           if-no-files-found: ignore

@@ -5,7 +5,7 @@ import { Fx } from '../core/fx.js';
 import { canvasTexture, disposeTree, pbr } from '../core/assets.js';
 
 import { Save } from '../core/save.js';
-import { loadCustomAvatar } from '../lobby/avatar.js';
+import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const POINTS = ['0', '15', '30', '40'];
@@ -62,7 +62,7 @@ function buildTennisPlayer(config, racketColor, isDisposed) {
     avatar.root.rotation.y = Math.PI;
     player.add(avatar.root);
     player.userData.figure = avatar;
-    player.userData.grip = avatar.root.getObjectByName('RightHand');
+    player.userData.grip = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
   }).catch(error => console.warn('Tennis player unavailable', error));
   return player;
 }
