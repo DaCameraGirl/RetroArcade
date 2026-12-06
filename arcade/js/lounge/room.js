@@ -3,6 +3,7 @@ import { STATIONS } from './data.js';
 import { paintSlotSymbol } from './symbols.js';
 import { pbr, canvasTexture, model, Animator } from '../core/assets.js';
 import { glowSprite } from '../core/fx.js';
+import { createRouletteWheel, pocketColor } from './roulette.js';
 
 const mat = (color, metalness = .1, roughness = .4) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
 const neon = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
@@ -257,17 +258,46 @@ function tableStation(station) {
   for (const [x, z] of [[-.72, .75], [0, .91], [.72, .75]]) {
     box(group, [.41, .08, .35], [x, .53, z], rail); box(group, [.1, .5, .1], [x, .27, z], dark);
   }
-  let wheel = null, ball = null;
+  let roulette = null;
   if (station.id === 'roulette') {
-    wheel = new THREE.Group(); wheel.position.set(0, 1.09, -.09); group.add(wheel);
-    const outer = new THREE.Mesh(new THREE.TorusGeometry(.52, .08, 12, 40), rail); outer.rotation.x = Math.PI / 2; wheel.add(outer);
-    const turret = new THREE.Mesh(new THREE.ConeGeometry(.12, .22, 12), mat('#e3ba59', .85, .2)); turret.position.y = .11; wheel.add(turret);
-    for (let i = 0; i < 24; i++) {
-      const a = i * Math.PI * 2 / 24;
-      const tile = new THREE.Mesh(new THREE.BoxGeometry(.16, .025, .15), mat(i === 0 ? '#1b9e4b' : i % 2 ? '#c43139' : '#1a1b1d'));
-      tile.position.set(Math.sin(a) * .36, 0, Math.cos(a) * .36); tile.rotation.y = a; wheel.add(tile);
-    }
-    ball = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 8), mat('#f6f0d6', .2, .1)); ball.position.set(.5, .08, 0); wheel.add(ball);
+    roulette = createRouletteWheel();
+    roulette.group.position.set(-.53, 1.04, -.02);
+    roulette.apply();
+    group.add(roulette.group);
+    const layout = canvasTexture(768, 384, (ctx, width, height) => {
+      ctx.fillStyle = '#184e42';
+      ctx.fillRect(0, 0, width, height);
+      ctx.font = '650 27px Georgia';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tile = (x, y, w, h, color, label) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#d3bd93';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+        ctx.fillStyle = '#fff5df';
+        ctx.fillText(label, x + w / 2, y + h / 2);
+      };
+      tile(0, 0, 50, 228, '#1f6351', '0');
+      for (let i = 0; i < 36; i++) {
+        tile(50 + Math.floor(i / 3) * 54, (2 - i % 3) * 76, 54, 76,
+          pocketColor(i + 1) === 'red' ? '#87314a' : '#1b2835', i + 1);
+      }
+      for (let i = 0; i < 3; i++) {
+        tile(698, i * 76, 70, 76, '#235447', '2:1');
+        tile(50 + i * 216, 228, 216, 78, '#235447', `${i * 12 + 1}–${i * 12 + 12}`);
+      }
+      for (const [i, label] of ['1–18', 'EVEN', 'RED', 'BLACK', 'ODD', '19–36'].entries()) {
+        tile(50 + i * 108, 306, 108, 78, '#235447', label);
+      }
+    });
+    const baize = new THREE.Mesh(new THREE.PlaneGeometry(1, .53),
+      new THREE.MeshStandardMaterial({ map: layout, roughness: .93 }));
+    baize.rotation.x = -Math.PI / 2;
+    baize.position.set(.49, 1.037, -.01);
+    baize.receiveShadow = true;
+    group.add(baize);
   } else if (station.id === 'sicbo') {
     const tray = new THREE.Mesh(new THREE.CylinderGeometry(.52, .48, .06, 36), dark);
     tray.position.set(0, 1.06, -.05); group.add(tray);
@@ -313,7 +343,7 @@ function tableStation(station) {
     flute.position.set(0.92, 1.10, 0.12);
     group.add(flute);
   }
-  return { group, station, kind: station.kind, wheel, ball };
+  return { group, station, kind: station.kind, roulette };
 }
 
 const SHORT_GLYPH = {
@@ -526,7 +556,6 @@ export function createLoungeRoom() {
           item.leverBall.position.set(.84, 1.38 + Math.cos(item.leverArm.rotation.x) * .36, .18 + Math.sin(item.leverArm.rotation.x) * .36);
           if (item.group.userData.planet) item.group.userData.planet.rotation.y = time * .38;
         }
-        if (item.wheel) { item.wheel.rotation.y = time * .52; item.ball.position.set(Math.cos(time * 2.5) * .5, .08, Math.sin(time * 2.5) * .5); }
       }
       lastPaint = tick;
     },

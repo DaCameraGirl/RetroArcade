@@ -43,6 +43,7 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 const base = process.env.ARCADE_PREVIEW || `http://127.0.0.1:${port}`;
 const outDir = path.resolve(process.env.ARCADE_QA_EVIDENCE || 'qa/luxury-production');
+const rouletteOnly = process.env.ARCADE_QA_ROULETTE_ONLY;
 await fs.mkdir(outDir, { recursive: true });
 
 const chromePath = process.env.ARCADE_CHROME || (process.platform === 'win32' && existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
@@ -54,6 +55,12 @@ const init = () => {
   }
 };
 await page.addInitScript(init);
+async function startRoom(page, selector) {
+  await page.locator(selector + ':not([disabled])').evaluate(button => {
+    (window.loungeQA || window.arcadeQA).skipRender = true;
+    button.click();
+  }, null, { timeout: 60_000 });
+}
 async function capture(page, name) {
   await page.evaluate(() => {
     const qa = window.loungeQA || window.arcadeQA;
@@ -89,14 +96,14 @@ try {
   await page.getByRole('link', { name: 'Enter the arcade' }).waitFor();
   await capture(page, 'grand-entrance-desktop');
   await page.goto(`${base}/arcade/?qa=1`, { waitUntil: 'domcontentloaded' });
-  await page.locator('#boot-start:not([disabled])').click();
+  await startRoom(page, '#boot-start');
   await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');
   await capture(page, 'grand-arcade-showroom');
   await page.locator('#menu-btn').click();
   await page.locator('[data-a=casino]').click();
   await page.waitForURL(/\/arcade\/lounge(?:\.html)?\?qa=1$/);
   await page.waitForFunction(() => !!window.loungeQA && !document.querySelector('#lounge-start').disabled, undefined, { timeout: 30000 });
-  await page.locator('#lounge-start').click();
+  await startRoom(page, '#lounge-start');
   await page.waitForFunction(() => {
     const state = window.loungeQA.state();
     return state.mode === 'walk' && state.modelReady;
@@ -110,8 +117,16 @@ try {
     await page.locator(`[data-lounge-station=${id}]`).click();
     await page.waitForFunction(station => window.loungeQA.state().game.active === station, id);
   }
+  async function assertRoulettePocket(page, number) {
+    await page.locator(`#lounge-status-line[data-pocket="${number}"]`).waitFor();
+    const wheel = await page.evaluate(() => window.loungeQA.state().game.roulette.wheel);
+    const { POCKETS } = await page.evaluate(() => import('/arcade/js/lounge/roulette.js').then(({ POCKETS }) => ({ POCKETS })));
+    const index = Math.round((wheel.angle - wheel.rotor) * POCKETS.length / (2 * Math.PI));
+    assert.equal(POCKETS[(index % POCKETS.length + POCKETS.length) % POCKETS.length], number);
+    assert.ok(wheel.radius < .4, 'The ball should settle inside the pocket ring.');
+  }
   await page.evaluate(() => { Math.random = () => .001; });
-  for (const id of STATIONS) {
+  for (const id of rouletteOnly ? ['roulette'] : STATIONS) {
     await takeSeat(id);
     await page.waitForFunction(() => window.loungeQA.state().mode === 'seated', undefined, { timeout: 8000 });
     await page.waitForTimeout(300);
@@ -163,23 +178,58 @@ try {
       stations[id].ante = ante;
       await capture(page, 'grand-casino-five-card-draw');
     }
+    if (id === 'roulette') {
+      assert.equal(await page.locator('.roulette-cell').count(), 49);
+      await page.locator('canvas[aria-label*="roulette wheel"]').waitFor();
+      await page.evaluate(() => { Math.random = () => 8.5 / 37; });
+      const before = (await wallet()).bank.credits;
+      await page.locator('[data-a=denom-5]').click();
+      for (const choice of ['17', 'black', 'c2', 'red']) await page.locator(`[data-a=chip-${choice}]`).click();
+      assert.equal((await wallet()).bank.credits, before);
+      await page.locator('[data-a=spin-roulette]').click();
+      await page.evaluate(() => window.loungeQA.click('spin-roulette'));
+      assert.equal((await wallet()).bank.credits, before - 20);
+      await assertRoulettePocket(page, 17);
+      assert.deepEqual(await page.locator('.roulette-cell.winning').evaluateAll(nodes =>
+        nodes.map(node => node.dataset.a).sort()), ['chip-17', 'chip-black', 'chip-c2']);
+      assert.equal((await wallet()).bank.credits, before - 20 + 5 * (36 + 2 + 3));
+      stations[id].settled = { pocket: 17, wagered: 20, returned: 205 };
+      await capture(page, 'grand-casino-roulette-desktop');
+    }
     await page.locator('#lounge-leave').click();
     await page.waitForFunction(() => window.loungeQA.state().mode === 'walk', undefined, { timeout: 8000 });
   }
 
-  await takeSeat('diamond');
-  const preReload = await wallet();
-  await page.locator('[data-a=spin]').click();
-  const inFlight = await wallet();
-  assert.ok(inFlight.bank.pendingSpin);
+  if (!rouletteOnly) {
+    await takeSeat('diamond');
+    const preReload = await wallet();
+    await page.locator('[data-a=spin]').click();
+    const inFlight = await wallet();
+    assert.ok(inFlight.bank.pendingSpin);
+    await page.reload();
+    await startRoom(page, '#lounge-start');
+    const recovered = await wallet();
+    assert.equal(recovered.bank.pendingSpin, null);
+    assert.equal(recovered.bank.credits, preReload.bank.credits - preReload.bet + preReload.bet * 30 + inFlight.bank.jackpot);
+    await page.reload();
+    await startRoom(page, '#lounge-start');
+    assert.equal((await wallet()).bank.credits, recovered.bank.credits);
+  }
+  await takeSeat('roulette');
+  await page.evaluate(() => { Math.random = () => 0; });
+  await page.locator('[data-a=denom-5]').click();
+  await page.locator('[data-a=chip-0]').click();
+  await page.locator('[data-a=chip-black]').click();
+  const beforeRouletteReload = (await wallet()).bank.credits;
+  await page.locator('[data-a=spin-roulette]').click();
+  assert.ok((await wallet()).bank.pendingRoulette);
   await page.reload();
-  await page.locator('#lounge-start:not([disabled])').click();
-  const recovered = await wallet();
-  assert.equal(recovered.bank.pendingSpin, null);
-  assert.equal(recovered.bank.credits, preReload.bank.credits - preReload.bet + preReload.bet * 30 + inFlight.bank.jackpot);
+  await startRoom(page, '#lounge-start');
+  assert.equal((await wallet()).bank.credits, beforeRouletteReload - 10 + 180);
+  assert.equal((await wallet()).bank.pendingRoulette, null);
   await page.reload();
-  await page.locator('#lounge-start:not([disabled])').click();
-  assert.equal((await wallet()).bank.credits, recovered.bank.credits);
+  await startRoom(page, '#lounge-start');
+  assert.equal((await wallet()).bank.credits, beforeRouletteReload - 10 + 180);
   await page.locator('#lounge-hud .lounge-back').click();
   await page.waitForURL('**/arcade/?qa=1');
   await page.close();
@@ -190,7 +240,11 @@ try {
   await phone.goto(base, { waitUntil: 'domcontentloaded' });
   await capture(phone, 'grand-entrance-mobile');
   await phone.getByRole('link', { name: 'Enter the casino' }).tap();
+  await phone.waitForURL(/\/arcade\/lounge(?:\.html)?\/?$/);
+  await phone.goto(`${phone.url()}?qa=1`);
   try {
+    await phone.waitForFunction(() => !!window.loungeQA);
+    await phone.evaluate(() => { window.loungeQA.skipRender = true; });
     await phone.locator('#lounge-start:not([disabled])').tap({ timeout: 60_000 });
   } catch (error) {
     throw new Error(await phone.locator('#lounge-status').textContent(), { cause: error });
@@ -202,14 +256,31 @@ try {
     });
     assert.equal(reachable, true, `The touch look zone covered ${id}`);
   }
+  if (!rouletteOnly) {
+    await phone.locator('#lounge-directory-btn').tap();
+    await phone.locator('[data-lounge-station=ocean]').tap();
+    await phone.locator('[data-a=spin]').tap();
+    await phone.waitForFunction(() => !document.querySelector('.lounge-reel-row.spinning'));
+    await capture(phone, 'grand-slot-mobile');
+    await phone.locator('#lounge-leave').tap();
+  }
   await phone.locator('#lounge-directory-btn').tap();
-  await phone.locator('[data-lounge-station=ocean]').tap();
-  await phone.locator('[data-a=spin]').tap();
-  await phone.waitForFunction(() => !document.querySelector('.lounge-reel-row.spinning'));
-  await capture(phone, 'grand-slot-mobile');
+  await phone.locator('[data-lounge-station=roulette]').tap();
+  await phone.evaluate(() => { Math.random = () => 0; });
+  const phoneBefore = await phone.evaluate(() => window.loungeQA.state().game.bank.credits);
+  await phone.locator('[data-a=denom-5]').tap();
+  await phone.locator('[data-a=chip-0]').tap();
+  await phone.locator('[data-a=spin-roulette]').tap();
+  await assertRoulettePocket(phone, 0);
+  const phoneRound = await phone.evaluate(() => window.loungeQA.state().game);
+  assert.equal(phoneRound.bank.credits, phoneBefore + 175);
+  await phone.locator('.roulette-wheel-slot').scrollIntoViewIfNeeded();
+  await capture(phone, 'grand-casino-roulette-phone');
   await phone.close();
 
-  const report = { stations, pendingSpinRecoveredOnce: true, arcadeCasinoRoundTrip: true, mobileHudReachable: true, mobileTouchSpin: true, errors };
+  const report = { stations, pendingSpinRecoveredOnce: !rouletteOnly, arcadeCasinoRoundTrip: true, mobileHudReachable: true,
+    mobileTouchSpin: !rouletteOnly, rouletteReloadRecoveredOnce: true,
+    roulettePhone: { pocket: 0, return: phoneRound.lastWin, credits: phoneRound.bank.credits }, errors };
   await fs.writeFile(path.join(outDir, 'grand-casino-report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   assert.deepEqual(errors, []);

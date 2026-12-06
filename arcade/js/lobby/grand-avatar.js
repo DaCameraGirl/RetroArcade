@@ -16,7 +16,7 @@ function isReplaced(position, uv, i, female, material, hasEyes) {
   if (female) {
     const swatch = Math.floor(uv.getY(i) * 32);
     return swatch === 13 || swatch === 30
-      || (hasEyes && swatch === 8 && height > 48.18 && height < 49.06)
+      || (hasEyes && (swatch === 9 || (swatch === 8 && height < 49.17)))
       || (swatch === 1 && Math.abs(side) > 17.38 && height > 37);
   }
   const brow = height > 44.88 && height < 45.24 && position.getY(i) < -.00185 && Math.abs(side) < 1.87;

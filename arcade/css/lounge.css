@@ -45,16 +45,33 @@ button:disabled{opacity:.5;cursor:default}
 .lounge-bonus h2{font:24px Pixel,monospace;color:#ffe58d}
 .lounge-bonus-choices{display:flex;justify-content:center;gap:22px}
 .lounge-bonus-choices button{font-size:55px;width:130px;height:130px}
-.lounge-roulette{width:min(1100px,100%);display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
-.roulette-orbit{width:min(470px,75vw);aspect-ratio:1;position:relative;border-radius:50%;background:radial-gradient(circle,#5c3c21 0 22%,#191419 23% 55%,#8d6231 56% 61%,#241b20 62% 68%,#b68545 69%);border:12px solid #5b351d;box-shadow:0 0 0 8px #d2a351,0 20px 50px #000;display:grid;place-items:center;animation:roulette-spin 5s linear infinite}
-.roulette-wheel-face{width:62%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#a32835 0 15deg,#161d1a 15deg 30deg);border:16px solid #bb8b4c;display:grid;place-items:center;box-shadow:inset 0 0 18px #000}
-.roulette-wheel-face span{background:#276448;padding:16px;border-radius:50%;font:35px Pixel,monospace}
-.roulette-ball{position:absolute;left:50%;top:5%;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 0 12px #fff}
-.rolling .roulette-orbit{animation-duration:.5s}
-@keyframes roulette-spin{to{transform:rotate(360deg)}}
-.roulette-console{background:#141120e8;padding:26px;border:3px solid #b88a46;font-size:23px;line-height:1.35}
-.roulette-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.roulette-choices [data-a=choice-red]{background:#8d1e2d}.roulette-choices [data-a=choice-black]{background:#111}
+#lounge-play:has(.lounge-roulette){background:linear-gradient(135deg,#141f2bf0,#0e1524ed)}
+#lounge-play:has(.lounge-roulette) header{background:#111a2a;border-color:#627895}
+#lounge-game-content:has(.lounge-roulette){height:auto;min-height:fit-content}
+.lounge-roulette{width:min(1310px,100%);display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,1.5fr);gap:20px;align-items:center;font:1rem system-ui,sans-serif;color:#edf4ff}
+.roulette-view,.roulette-console{min-width:0}
+.roulette-wheel-slot{background:radial-gradient(ellipse,#2b414b 1%,#142734 58%,#121d2b 85%);border-radius:12px;border:1px solid #546b83}
+.roulette-wheel-slot canvas{display:block;width:100%;height:auto}
+.roulette-view #lounge-status-line{min-height:2.6em;text-align:center;color:#cdddf1;font-weight:650}
+.roulette-console{background:#152033;padding:clamp(12px,2vw,22px);border:1px solid #617998;border-radius:12px;font-size:.94rem}
+.roulette-guide{margin:0 0 14px;font-weight:700}
+.roulette-guide span,.roulette-pays{font-size:.86rem;color:#c4d4e7;font-weight:450}
+.roulette-layout-scroll{width:100%;overflow:auto;padding-bottom:4px}
+.roulette-layout{display:grid;grid-template-columns:repeat(14,minmax(42px,1fr));grid-template-rows:repeat(5,48px);min-width:max(100%,588px);background:#245947;gap:1px}
+.roulette-console .roulette-cell{position:relative;min-width:0;padding:0;border:1px solid #748f88;box-shadow:none;background:#194236;color:#f8fbff;font:650 .96rem system-ui,sans-serif}
+.roulette-console .roulette-cell.black{background:#18222c}
+.roulette-console .roulette-cell.red{background:#8d263d}
+.roulette-console .roulette-cell.zero{grid-area:1/1/4/2;background:#1b5e4a}
+.roulette-console .roulette-cell.winning{outline:2px solid #f9dfa0;outline-offset:-3px;color:#fff8de}
+.roulette-console .roulette-cell[disabled]{opacity:1}
+.roulette-chip{position:absolute;bottom:1px;right:1px;min-width:22px;box-sizing:border-box;border:2px dashed #dce7f5;border-radius:15px;background:#3b5283;color:#fff;font:700 .65rem system-ui,sans-serif;padding:2px}
+.roulette-wagers{display:flex;justify-content:space-between;gap:12px;margin:14px 0 10px;color:#c4d4e7}
+.roulette-wagers b{color:#f3f7ff;margin-left:4px}
+.roulette-denominations{display:flex;gap:7px;flex-wrap:wrap}
+.roulette-denominations button,.roulette-actions button{border:1px solid #829ab9;background:#223451;color:#fff;border-radius:7px;font:650 .9rem system-ui,sans-serif;min-height:44px;padding:8px 11px}
+.roulette-denominations button[aria-pressed="true"],.roulette-actions [data-a=spin-roulette]{background:#cae0f5;color:#0c2642;border-color:#e1edfa}
+.roulette-actions{margin-top:12px}
+.roulette-pays{margin:14px 0 0;line-height:1.4}
 .lounge-table-wrap{width:min(1250px,100%);height:min(78vh,820px);background:#100919;border:3px solid #cb9d55;box-shadow:0 0 30px #d6a1576c;display:flex;flex-direction:column}
 .lounge-table-wrap iframe{border:0;width:100%;flex:1;background:#100919}
 .lounge-table-wrap p{margin:3px;text-align:center;font-size:15px;color:#e5ca8d}
@@ -64,12 +81,14 @@ button:disabled{opacity:.5;cursor:default}
 @keyframes lounge-float{to{transform:translateY(-24px)}}
 @media(max-width:800px){
   #lounge-play header{gap:12px;flex-wrap:wrap}.lounge-head-actions{gap:8px;font-size:14px}
-  .lounge-slot,.lounge-roulette{display:flex;flex-direction:column;min-height:0}
+  .lounge-slot{display:flex;flex-direction:column;min-height:0}
   .slot-scene{width:100%;min-height:310px;padding:25px 14px}
   .lounge-reel{height:85px}.lounge-slot-marquee{margin-bottom:18px}
   .lounge-slot-readout{margin-top:20px}
   .lounge-control-panel{width:100%}
-  .roulette-choices{grid-template-columns:repeat(2,1fr)}
+  .lounge-roulette{grid-template-columns:minmax(0,1fr);gap:8px}
+  .roulette-wheel-slot{width:min(100%,310px);margin-inline:auto}
+  .roulette-view #lounge-status-line{min-height:auto;margin:9px 0 3px}
   .lounge-table-wrap{height:75vh}
   .lounge-page .hint{display:none}
 }

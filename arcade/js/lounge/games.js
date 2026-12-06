@@ -1,6 +1,8 @@
 import { Audio } from '../core/audio.js';
 import { STATIONS } from './data.js';
 import { slotSymbolUrl } from './symbols.js';
+import { POCKETS, DOZENS, COLUMNS, EVEN_MONEY, SPIN_MS, pocketColor, rouletteReturn,
+  rouletteMotion, validRouletteBet, focusRoulette } from './roulette.js';
 
 const KEY = 'retroarcade3d_lounge_v1';
 const MAX_CREDITS = 1000000000;
@@ -28,6 +30,7 @@ function loadBank() {
         jackpot: Number.isFinite(saved.jackpot)
           ? Math.min(MAX_CREDITS, Math.max(5000, Math.floor(saved.jackpot))) : 5000,
         pendingSpin: saved.pendingSpin ?? null,
+        pendingRoulette: saved.pendingRoulette ?? null,
         earnedBonuses: Object.fromEntries(STATIONS.flatMap(({ id }) => {
           const value = saved.earnedBonuses?.[id];
           return value && Object.hasOwn(bonusThemes, value.type) && BETS.includes(value.wager) ? [[id, value]] : [];
@@ -35,7 +38,7 @@ function loadBank() {
       };
     }
   } catch {}
-  return { credits: 2000, jackpot: 5000, pendingSpin: null, earnedBonuses: {} };
+  return { credits: 2000, jackpot: 5000, pendingSpin: null, pendingRoulette: null, earnedBonuses: {} };
 }
 const bank = loadBank();
 function save() {
@@ -239,34 +242,163 @@ function spin() {
   timer = setTimeout(() => { clearInterval(curtain); settle(s, reels, wager); }, stopAt.at(-1) + 100);
 }
 
-const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-let lastRoulette = { num: 0, color: 'green' };
-function rouletteView() {
-  const numColor = lastRoulette.num === 0 ? '#276448' : RED.has(lastRoulette.num) ? '#a32835' : '#161d1a';
-  $('#lounge-game-content').innerHTML = `<section class="lounge-roulette">
-    <div class="roulette-orbit"><div class="roulette-wheel-face"><span style="background:${numColor}">${lastRoulette.num}</span></div><i class="roulette-ball"></i></div>
-    <div class="roulette-console"><p>Choose a wager. Straight number pays 35×; red/black and odd/even pay 1×. Zero wins only a zero wager.</p>
-      <div class="roulette-choices">${['red', 'black', 'odd', 'even', 'zero', '7', '17', '21'].map(x => button('choice-' + x, x.toUpperCase(), busy)).join('')}</div>
-      <p>BET <b>${fmt(bet)}</b> · CREDITS <b>${fmt(bank.credits)}</b> · VIRTUAL JACKPOT <b>${fmt(bank.jackpot)}</b></p>
-      <div class="lounge-buttons">${button('bet-down', 'BET −', busy)}${button('bet-up', 'BET +', busy)}</div>
-      <p id="lounge-status-line">${lastResult || 'Place a fictional-credit wager.'}</p>
-      ${bank.credits < 5 ? button('refill', 'REFILL FREE CREDITS') : ''}
-    </div></section>`;
+let lastRoulette = null;
+let rouletteCanvas, roulettePreview, wheelPose;
+const rouletteChips = [];
+const rouletteWager = bets => bets.reduce((total, [, chips]) => total + chips, 0);
+
+function settleRoulette() {
+  const pending = bank.pendingRoulette;
+  if (!pending) return null;
+  const balance = bank.credits;
+  const paid = credit(pending.bets.reduce((total, [choice, chips]) => {
+    return total + chips * rouletteReturn(choice, pending.number);
+  }, 0));
+  bank.pendingRoulette = null;
+  if (!save()) {
+    bank.credits = balance;
+    bank.pendingRoulette = pending;
+    return null;
+  }
+  return { number: pending.number, paid, bets: pending.bets };
 }
-function roulette(choice) {
-  if (busy || bank.credits < bet) return;
-  busy = true; lastWinAmount = 0; bank.credits -= bet; bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + 1); save(); meters(); Audio.sfx('start');
-  const panel = $('.lounge-roulette'); panel?.classList.add('rolling'); status('Wheel spinning...');
-  timer = setTimeout(() => {
-    const number = Math.floor(Math.random() * 37), red = RED.has(number);
-    lastRoulette = { num: number, color: number === 0 ? 'green' : red ? 'red' : 'black' };
-    const win = choice === 'zero' ? number === 0 : choice === 'red' ? number !== 0 && red : choice === 'black' ? number !== 0 && !red : choice === 'odd' ? number % 2 === 1 : choice === 'even' ? number !== 0 && number % 2 === 0 : Number(choice) === number;
-    const paid = win ? bet * (choice === 'zero' || Number.isFinite(Number(choice)) ? 36 : 2) : 0;
-    lastWinAmount = credit(paid); save(); meters(); busy = false;
-    lastResult = `Ball landed on ${number} ${number === 0 ? 'GREEN' : red ? 'RED' : 'BLACK'} · ${lastWinAmount ? 'PAID ' + fmt(lastWinAmount) : 'NO WIN'}`;
-    rouletteView(); if (lastWinAmount) celebrate('ROULETTE · +' + fmt(lastWinAmount) + ' CREDITS!');
-    else Audio.sfx('tick');
-  }, 1900);
+
+function recoverRoulette() {
+  const pending = bank.pendingRoulette;
+  if (!pending) return;
+  const valid = POCKETS.includes(pending.number) && Array.isArray(pending.bets) && pending.bets.length
+    && pending.bets.every(pair => Array.isArray(pair) && pair.length === 2 && validRouletteBet(pair[0])
+      && Number.isSafeInteger(pair[1]) && pair[1] > 0)
+    && rouletteWager(pending.bets) <= MAX_CREDITS;
+  if (valid) {
+    lastRoulette = settleRoulette();
+    wheelPose = rouletteMotion({ number: pending.number, rotor: 0, ball: 0, started: 0 }, SPIN_MS);
+  } else {
+    bank.pendingRoulette = null;
+    save();
+  }
+}
+recoverRoulette();
+
+function rouletteResult(result) {
+  return `Ball landed on ${result.number} ${pocketColor(result.number).toUpperCase()} · ${result.paid ? 'RETURN ' + fmt(result.paid) + ' CREDITS' : 'NO WIN'}`;
+}
+
+function rouletteView() {
+  const focus = document.activeElement?.dataset.a;
+  const awaiting = !!bank.pendingRoulette;
+  const total = rouletteWager(rouletteChips);
+  const settled = !busy && !awaiting && !total ? lastRoulette : null;
+  const chipBets = new Map(settled?.bets || rouletteChips);
+  const locked = busy || awaiting;
+  const layoutScroll = $('.roulette-layout-scroll')?.scrollLeft || 0;
+  const cell = (id, label, classes = '', style = '') => {
+    const staked = chipBets.get(id);
+    const winning = settled && (String(settled.number) === id || (settled.bets.some(([choice]) => choice === id) && rouletteReturn(id, settled.number)));
+    const name = /^\d+$/.test(id) ? `${label} ${pocketColor(Number(id))}` : label;
+    return `<button class="roulette-cell ${classes} ${winning ? 'winning' : ''}" style="${style}" data-a="chip-${id}"
+      aria-label="${name}${staked ? ', ' + fmt(staked) + ' credits placed' : ''}" ${locked ? 'disabled' : ''}>
+      ${label}${staked ? `<span class="roulette-chip" aria-hidden="true">${fmt(staked)}</span>` : ''}</button>`;
+  };
+  $('#lounge-game-content').innerHTML = `<section class="lounge-roulette">
+    <div class="roulette-view">
+      <div class="roulette-wheel-slot"></div>
+      <p id="lounge-status-line" data-pocket="${settled?.number ?? ''}" role="status">${lastResult || (settled ? rouletteResult(settled) : 'Select a chip value and place your bets.')}</p>
+    </div>
+    <div class="roulette-console">
+      <p class="roulette-guide">Single-zero roulette · Practice credits<br><span>Choose a chip, then tap a betting area. Press Spin to place all chips.</span></p>
+      <div class="roulette-layout-scroll" role="group" aria-label="Roulette betting layout" tabindex="0"><div class="roulette-layout">
+        ${cell('0', '0', 'green zero')}
+        ${Array.from({ length: 36 }, (_, i) => {
+          const n = i + 1;
+          return cell(String(n), n, pocketColor(n), `grid-area:${3 - i % 3}/${2 + Math.floor(i / 3)}`);
+        }).join('')}
+        ${COLUMNS.map(([id, name], i) => cell(id, '2:1', 'column', `grid-area:${3 - i}/14`).replace('aria-label="2:1', `aria-label="${name}, pays 2 to 1`)).join('')}
+        ${DOZENS.map(([id, name], i) => cell(id, name, 'dozen', `grid-area:4/${2 + i * 4}/5/span 4`)).join('')}
+        ${EVEN_MONEY.map(([id, name], i) => cell(id, name, id, `grid-area:5/${2 + i * 2}/6/span 2`)).join('')}
+      </div></div>
+      <div class="roulette-wagers"><span>Balance <b>${fmt(bank.credits)}</b></span><span>On layout <b>${fmt(total)}</b></span></div>
+      <div class="roulette-denominations" role="group" aria-label="Chip value">
+        ${BETS.map(amount => `<button data-a="denom-${amount}" aria-pressed="${bet === amount}" ${locked ? 'disabled' : ''}>${amount}</button>`).join('')}
+      </div>
+      <div class="lounge-buttons roulette-actions">
+        ${button('clear-chips', 'Clear', locked || !total)}
+        ${awaiting && !busy ? button('retry-roulette', 'Settle round') : button('spin-roulette', busy ? 'Spinning…' : 'Spin', locked || !total)}
+        ${bank.credits < 5 && !locked ? button('refill', 'Free credits') : ''}
+      </div>
+      <p class="roulette-pays">Single number 35:1 · Dozens and columns 2:1 · Outside even-money bets 1:1. Winning chips are returned with their payout. Zero wins on a straight zero bet.</p>
+    </div></section>`;
+  $('.roulette-layout-scroll').scrollLeft = layoutScroll;
+  if (!rouletteCanvas) {
+    rouletteCanvas = document.createElement('canvas');
+    rouletteCanvas.setAttribute('role', 'img');
+    rouletteCanvas.setAttribute('aria-label', 'Three-dimensional single-zero roulette wheel');
+    roulettePreview = focusRoulette(active.roulette, rouletteCanvas);
+  }
+  if (roulettePreview) {
+    $('.roulette-wheel-slot').append(rouletteCanvas);
+    roulettePreview.draw();
+  }
+  if (focus) $('button[data-a="' + focus + '"]')?.focus({ preventScroll: true });
+}
+
+function addRouletteChip(choice) {
+  if (busy || bank.pendingRoulette || !validRouletteBet(choice)) return;
+  if (rouletteWager(rouletteChips) + bet > bank.credits) {
+    status('Choose a smaller chip or clear the layout.');
+    return;
+  }
+  const placed = rouletteChips.find(pair => pair[0] === choice);
+  if (placed) placed[1] += bet;
+  else rouletteChips.push([choice, bet]);
+  lastResult = '';
+  Audio.sfx('select');
+  rouletteView();
+}
+
+function finishRoulette() {
+  busy = false;
+  const result = settleRoulette();
+  if (result) {
+    rouletteChips.length = 0;
+    lastRoulette = result;
+    lastWinAmount = result.paid;
+    lastResult = rouletteResult(result);
+    Audio.sfx(lastWinAmount ? 'cheer' : 'tick');
+  } else {
+    lastResult = 'The round is recorded. Select Settle round to retry saving the payout.';
+  }
+  meters();
+  rouletteView();
+}
+
+function spinRoulette() {
+  const total = rouletteWager(rouletteChips);
+  if (busy || bank.pendingRoulette || !total || total > bank.credits) return;
+  const number = pick(POCKETS);
+  bank.credits -= total;
+  bank.pendingRoulette = { number, bets: rouletteChips.map(pair => [...pair]) };
+  if (!save()) {
+    bank.credits += total;
+    bank.pendingRoulette = null;
+    status('Credits could not be saved. The wager was returned.');
+    return;
+  }
+  busy = true;
+  lastResult = 'No more bets · Wheel spinning';
+  lastWinAmount = 0;
+  meters();
+  rouletteView();
+  Audio.sfx('start');
+  const spin = { number, started: performance.now(), rotor: wheelPose?.rotor || 0, ball: wheelPose?.angle || 0 };
+  const animate = now => {
+    wheelPose = rouletteMotion(spin, now);
+    active.roulette.apply(wheelPose);
+    roulettePreview?.draw();
+    if (now < spin.started + SPIN_MS) requestAnimationFrame(animate);
+    else finishRoulette();
+  };
+  requestAnimationFrame(animate);
 }
 function chooseBonus(index) {
   const earned = bank.earnedBonuses[active.station.id];
@@ -299,11 +431,17 @@ export const LoungeGames = {
     active = item; lastResult = ''; bet = item.station.bet || 25; lastWinAmount = 0;
     const earned = bank.earnedBonuses[item.station.id];
     pendingBonus = earned?.type ?? null;
+    if (item.roulette) item.roulette.apply(wheelPose);
     render(); meters();
   },
   leave() {
     const content = $('#lounge-game-content');
     if (busy || content.querySelector('iframe')?.contentDocument?.querySelector('.sic-die.rolling')) return false;
+    if (active?.roulette) {
+      roulettePreview?.dispose();
+      roulettePreview = rouletteCanvas = null;
+      rouletteChips.length = 0;
+    }
     active = null; content.replaceChildren(); return true;
   },
   syncCredits(credits) {
@@ -316,10 +454,20 @@ export const LoungeGames = {
     if (action === 'bet-down' && !busy) { bet = BETS[Math.max(0, BETS.indexOf(bet) - 1)]; Audio.sfx('select'); render(); }
     else if (action === 'bet-up' && !busy) { bet = BETS[Math.min(BETS.length - 1, BETS.indexOf(bet) + 1)]; Audio.sfx('select'); render(); }
     else if (action === 'spin') spin();
-    else if (action.startsWith('choice-')) roulette(action.slice(7));
+    else if (active.kind === 'roulette' && action.startsWith('chip-')) addRouletteChip(action.slice(5));
+    else if (active.kind === 'roulette' && action === 'spin-roulette') spinRoulette();
+    else if (active.kind === 'roulette' && action === 'retry-roulette' && !busy && bank.pendingRoulette) finishRoulette();
+    else if (active.kind === 'roulette' && action === 'clear-chips' && !busy && !bank.pendingRoulette) {
+      rouletteChips.length = 0; lastResult = ''; rouletteView();
+    }
+    else if (active.kind === 'roulette' && action.startsWith('denom-') && !busy && !bank.pendingRoulette) {
+      const amount = Number(action.slice(6));
+      if (BETS.includes(amount)) { bet = amount; rouletteView(); }
+    }
     else if (action.startsWith('bonus-') && pendingBonus) chooseBonus(Number(action.slice(6)));
     else if (action === 'refill') refill();
   },
   meters,
-  qa() { return { active: active?.station.id || null, busy, bet, bank: { ...bank }, reels: active?.displayState?.reels || null, bonus: pendingBonus, lastWin: lastWinAmount, lastResult }; },
+  qa() { return { active: active?.station.id || null, busy, bet, bank: { ...bank }, reels: active?.displayState?.reels || null, bonus: pendingBonus, lastWin: lastWinAmount, lastResult,
+    roulette: active?.roulette ? { outcome: lastRoulette?.number, wheel: wheelPose, stake: rouletteWager(rouletteChips) } : null }; },
 };

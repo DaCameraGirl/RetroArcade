@@ -566,13 +566,16 @@ try {
           const lid = root.getObjectByName('GrandBlink' + side);
           return lid?.morphTargetInfluences[lid.morphTargetDictionary.Blink];
         });
-        return { parts: [...fitted].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'), eyes };
+        const eyeMeshes = [];
+        root.traverse(node => { if (node.isMesh && node.visible && node.name.startsWith('GrandEye')) eyeMeshes.push(node.name); });
+        return { parts: [...fitted].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'), eyes, eyeMeshes: eyeMeshes.sort() };
       }, gender);
       const expectedParts = ['Hand_Left', 'Hand_Right', 'Shoe_Left', 'Shoe_Right', 'Tailoring'];
       if (gender === 'female') expectedParts.splice(4, 0, 'Sleeve_Left', 'Sleeve_Right');
       assert.deepEqual(avatar.parts, expectedParts);
       assert.ok(avatar.fittedHair);
       assert.ok(avatar.eyes.every(influence => influence > .95), JSON.stringify(avatar.eyes));
+      assert.deepEqual(avatar.eyeMeshes, ['GrandEyeLeft', 'GrandEyeRight']);
       const hands = await desktop.evaluate(async () => {
         const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
         const { avatarBone } = await import('/arcade/js/lobby/avatar.js');
