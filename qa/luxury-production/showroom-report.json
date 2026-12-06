@@ -28,6 +28,11 @@
       "clientHeight": 298
     }
   },
-  "gameplay": {},
+  "gameplay": {
+    "avatarPreviews": [
+      "female",
+      "male"
+    ]
+  },
   "errors": []
 }

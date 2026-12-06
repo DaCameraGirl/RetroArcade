@@ -3,7 +3,7 @@ import { Input, isTouch } from '../core/input.js';
 import { Audio, TRACKS } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
-import { disposeTree } from '../core/assets.js';
+import { disposeTree, pbr } from '../core/assets.js';
 
 export function createRhythmBeatdown(ctx) {
   const id = 'rhythm-beatdown';
@@ -19,7 +19,7 @@ export function createRhythmBeatdown(ctx) {
 
   const LANES = [-1.8, -.6, .6, 1.8];
   const COLS = [0x72afbc, 0xd68b89, 0xe8bd72, 0x8cb684];
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(5.2, .16, 12), new THREE.MeshStandardMaterial({ color: 0x38312f, roughness: .57 }));
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(5.2, .16, 12), pbr('wood', { color: 0x635444, repeat: 3, roughness: .63 }));
   deck.position.set(0, -.08, -2.5); scene.add(deck);
   const stripMat = new THREE.MeshStandardMaterial({ color: 0x806c5e, metalness: .45, roughness: .55 });
   for (const x of [-2.48, -1.2, 0, 1.2, 2.48]) {
@@ -39,10 +39,13 @@ export function createRhythmBeatdown(ctx) {
   const chart = [0, 2, 1, 3, 2, 0, 3, 1, 0, 1, 2, 3, 1, 3, 2, 0];
   const track = 'g-rhythm';
   const quarter = 60 / TRACKS.find(song => song.id === track).bpm;
+  const stageLength = quarter * 32;
   const travelTime = 4 * quarter;
   const hitWindow = .14;
   let notes = [], score = 0, lives = 5, combo = 0, shotsFired = 0, beat = 0, nextBeat = 0;
-  let paused = false, over = false, elapsed = 0, feedback = '', audioOrigin = null;
+  let paused = false, over = false, elapsed = 0, feedback = '', feedbackUntil = 0, audioOrigin = null;
+  const strikes = [-Infinity, -Infinity, -Infinity, -Infinity];
+  const stageAt = time => 1 + Math.floor(time / stageLength);
 
   const pads = document.createElement('div');
   pads.className = 'rhythm-pads';
@@ -53,8 +56,15 @@ export function createRhythmBeatdown(ctx) {
     pad.style.setProperty('--lane', '#' + COLS[lane].toString(16).padStart(6, '0'));
     pad.setAttribute('aria-label', `Play lane ${lane + 1}`);
     pad.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
       e.preventDefault();
       triggerLane(lane);
+    });
+    pad.addEventListener('keydown', e => {
+      if (e.code !== 'Space' && e.code !== 'Enter') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) triggerLane(lane);
     });
     pad.addEventListener('click', e => { if (e.detail === 0) triggerLane(lane); });
     pads.append(pad);
@@ -71,9 +81,10 @@ export function createRhythmBeatdown(ctx) {
 
   const keyLanes = { KeyA: 0, ArrowLeft: 0, KeyS: 1, ArrowDown: 1, KeyD: 2, ArrowUp: 2, KeyF: 3, ArrowRight: 3 };
   const onKey = e => {
-    if (!e.repeat && e.code in keyLanes && !e.target?.closest?.('button, input, textarea, select')) {
-      triggerLane(keyLanes[e.code]);
-    }
+    if (paused || over || e.repeat || !(e.code in keyLanes)) return;
+    if (e.target?.closest?.('button, input, textarea, select') && !pads.contains(e.target)) return;
+    e.preventDefault();
+    triggerLane(keyLanes[e.code]);
   };
   window.addEventListener('keydown', onKey);
 
@@ -82,12 +93,22 @@ export function createRhythmBeatdown(ctx) {
     shotsFired++;
     receptors[lane].scale.setScalar(1.35);
     const now = songTime() ?? elapsed;
-    const hit = notes.find(n => n.lane === lane && Math.abs(n.time - now) <= hitWindow);
+    strikes[lane] = now;
+    feedbackUntil = now + .55;
+    let hit = null;
+    let timingError = hitWindow;
+    for (const note of notes) {
+      const error = Math.abs(note.time - now);
+      if (note.lane === lane && error <= timingError) {
+        hit = note;
+        timingError = error;
+      }
+    }
     if (hit) {
       scene.remove(hit.mesh);
       notes.splice(notes.indexOf(hit), 1);
       combo++;
-      const perfect = Math.abs(hit.time - now) <= .065;
+      const perfect = timingError <= .065;
       feedback = perfect ? 'PERFECT' : 'GOOD';
       score += (perfect ? 150 : 100) + Math.min(200, combo * 15);
       if (combo >= 15) ctx.achieve(`${id}:combo`);
@@ -105,7 +126,9 @@ export function createRhythmBeatdown(ctx) {
     notes = [];
     score = 0; lives = 5; combo = 0; shotsFired = 0; beat = 0; nextBeat = 5 * quarter;
     audioOrigin = null;
-    over = false; paused = false; elapsed = 0; feedback = '';
+    over = false; paused = false; elapsed = 0; feedback = ''; feedbackUntil = 0;
+    strikes.fill(-Infinity);
+    for (const pad of pads.children) pad.classList.remove('is-struck');
     pads.hidden = false;
     ctx.hud({ score, lives, level: 'COMBO x0' });
   }
@@ -114,17 +137,20 @@ export function createRhythmBeatdown(ctx) {
     if (paused || over) return;
     elapsed = songTime() ?? elapsed + dt;
 
-    const stage = 1 + Math.floor(elapsed / 16);
-    const portrait = innerWidth < innerHeight;
+    const stage = stageAt(elapsed);
     const aspect = innerWidth / innerHeight;
     if (fittedAspect !== aspect) {
       fittedAspect = aspect;
       camera.aspect = aspect;
-      camera.position.set(0, portrait ? 7.8 : 4.4, portrait ? 10.6 : 5.2);
+      const narrowFit = Math.max(1, .9 / aspect);
+      camera.position.set(0, 4.4 + (narrowFit - 1) * 3.75, 5.2 + (narrowFit - 1) * 6.2);
       camera.lookAt(0, 0, -2);
       camera.updateProjectionMatrix();
     }
     receptors.forEach(r => r.scale.setScalar(THREE.MathUtils.damp(r.scale.x, 1, 12, dt)));
+    for (const [lane, pad] of Array.from(pads.children).entries()) {
+      pad.classList.toggle('is-struck', elapsed - strikes[lane] < .16);
+    }
     if (Input.pressed('fire')) {
       const a = Input.axis();
       const lane = a.x < -.3 ? 0 : a.x > .3 ? 3 : (a.y > .3 ? 2 : 1);
@@ -136,7 +162,8 @@ export function createRhythmBeatdown(ctx) {
       const m = new THREE.Mesh(noteGeometry, noteMaterials[lane]);
       m.position.set(LANES[lane], .08, -8.5); scene.add(m);
       notes.push({ mesh: m, lane, time: nextBeat });
-      const subdivision = stage >= 3 ? 2 : stage === 2 ? 4 : Infinity;
+      const noteStage = stageAt(nextBeat);
+      const subdivision = noteStage >= 3 ? 2 : noteStage === 2 ? 4 : Infinity;
       nextBeat += beat % subdivision === 0 ? quarter / 2 : quarter;
     }
 
@@ -146,12 +173,13 @@ export function createRhythmBeatdown(ctx) {
     while (notes.length && notes[0].time < elapsed - hitWindow) {
       scene.remove(notes.shift().mesh);
       combo = 0; lives--; feedback = 'MISS';
+      feedbackUntil = elapsed + .55;
       Audio.sfx('die');
       if (lives <= 0) { over = true; pads.hidden = true; ctx.gameOver(score); return; }
     }
 
     fx.update(dt, camera);
-    ctx.hud({ score, lives, level: `STAGE ${stage} · x${combo}${feedback ? ' · ' + feedback : ''}` });
+    ctx.hud({ score, lives, level: `STAGE ${stage} · x${combo}${elapsed < feedbackUntil ? ' · ' + feedback : ''}` });
   }
 
   return {
@@ -168,6 +196,6 @@ export function createRhythmBeatdown(ctx) {
       fx.dispose();
       disposeTree(scene);
     },
-    qa() { return { id, score, lives, level: 1 + Math.floor(elapsed / 16), shotsFired, combo, feedback, nextNote: notes[0]?.time, bullets: 0, player: [0, 0, 2.2], elapsed }; },
+    qa() { return { id, score, lives, level: stageAt(elapsed), shotsFired, combo, feedback, nextNote: notes[0]?.time, nextLane: notes[0]?.lane, bullets: 0, player: [0, 0, 2.2], elapsed }; },
   };
 }

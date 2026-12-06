@@ -143,22 +143,24 @@ export const UI = {
   },
   avatarMenu(opts = {}) {
     const cur = { ...Save.settings.avatar };
-    let previewPose = 'Idle';
+    let previewPose = 'Idle', faceView = false, previewVersion = 0;
     const seg = (k, items) => `<div class="seg" data-av="${k}">${items.map(o => `<button class="${o === cur[k] ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
     const swatches = (k, cols) => `<div class="seg" data-av="${k}">${cols.map(c => `<button class="${c === cur[k] ? 'on' : ''}" data-v="${c}" style="background:${c};min-width:24px;height:24px;border:2px solid ${c === cur[k] ? '#fff' : 'transparent'}" aria-label="${c}"></button>`).join('')}</div>`;
-    let previewRaf = 0, previewRen = null, previewScene = null, previewGroup = null, previewAnim = null, rotY = 0.35, dragging = false, lastX = 0;
-    const onUp = () => { dragging = false; const c = box.querySelector('#av-preview'); if (c) c.style.cursor = 'grab'; };
+    let previewRaf = 0, previewRen = null, previewScene = null, previewGroup = null, previewAnim = null, rotation = 0, pointerId = null, lastX = 0;
     const stopPreview = () => {
       cancelAnimationFrame(previewRaf);
-      window.removeEventListener('pointerup', onUp);
       if (previewRen) { previewRen.dispose(); previewRen = null; }
       this.app.lobbyResume?.();
     };
     this.show(`<h2>CHOOSE MY AVATAR</h2>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;justify-content:center">
         <div style="display:flex;flex-direction:column;align-items:center">
-          <canvas id="av-preview" width="210" height="270" style="border-radius:12px;background:radial-gradient(#241344,#0a0616);border:1px solid #3ff6ff66;cursor:grab"></canvas>
-          <small class="muted" style="margin-top:4px">Drag to rotate · Full-body 3D preview</small>
+          <canvas id="av-preview" width="210" height="270" style="border-radius:12px;background:radial-gradient(#514132,#241c16);border:1px solid #ad865d;cursor:grab;touch-action:none"></canvas>
+          <small class="muted" style="margin-top:4px">Drag to rotate</small>
+          <div class="seg" id="av-view-seg" style="margin-top:6px">
+            <button class="on" data-view="body" aria-pressed="true">FULL BODY</button>
+            <button data-view="face" aria-pressed="false">FACE</button>
+          </div>
           <div class="seg" id="av-pose-seg" style="margin-top:6px">
             <button class="on" data-pose="Idle">IDLE</button>
             <button data-pose="Walking">WALK</button>
@@ -185,13 +187,21 @@ export const UI = {
       </div>`, { onClose: stopPreview });
 
     const cv = box.querySelector('#av-preview');
+    const faceCenter = new THREE.Vector3(0, 1.57, 0);
     const refreshModel = () => {
       if (!previewGroup) return;
+      const version = ++previewVersion;
       loadCustomAvatar(cur).then(res => {
-        if (!previewRen) return;
+        if (!previewRen || version !== previewVersion) return;
         previewGroup.clear();
         previewGroup.add(res.root);
         previewAnim = res.animator;
+        const head = res.root.getObjectByName('Head');
+        if (head) {
+          head.getWorldPosition(faceCenter);
+          faceCenter.y += .065;
+        }
+        cv.dataset.avatar = res.cfg.gender;
         previewAnim?.play(previewPose, { fade: 0.1, speed: previewPose === 'Running' ? 1.15 : 1 });
       }).catch(() => {});
     };
@@ -200,21 +210,37 @@ export const UI = {
         previewRen = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
         previewRen.setSize(210, 270, false);
         previewScene = new THREE.Scene();
-        previewScene.add(new THREE.HemisphereLight(0xd8e8ff, 0x261838, 2.2));
-        const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(2, 4, 3); previewScene.add(key);
+        previewScene.add(new THREE.HemisphereLight(0xfaf0df, 0x736253, 2.0));
+        const key = new THREE.DirectionalLight(0xffe6cd, 1.5); key.position.set(2, 4, 3); previewScene.add(key);
         const cam = new THREE.PerspectiveCamera(36, 210 / 270, .1, 20);
         cam.position.set(0, 0.92, 3.35); cam.lookAt(0, .85, 0);
         previewGroup = new THREE.Group(); previewScene.add(previewGroup);
         refreshModel();
-        cv.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; cv.style.cursor = 'grabbing'; });
-        window.addEventListener('pointerup', onUp);
-        cv.addEventListener('pointermove', e => { if (dragging) { rotY += (e.clientX - lastX) * 0.015; lastX = e.clientX; } });
+        cv.addEventListener('pointerdown', e => {
+          if (pointerId !== null) return;
+          pointerId = e.pointerId;
+          cv.setPointerCapture(pointerId);
+          lastX = e.clientX;
+          cv.style.cursor = 'grabbing';
+        });
+        cv.addEventListener('lostpointercapture', () => { pointerId = null; cv.style.cursor = 'grab'; });
+        cv.addEventListener('pointermove', e => {
+          if (e.pointerId !== pointerId) return;
+          rotation += (e.clientX - lastX) * .015;
+          lastX = e.clientX;
+        });
         let prevT = performance.now();
         const tick = now => {
           if (!previewRen) return;
           const dt = Math.min(0.05, (now - prevT) / 1000); prevT = now;
-          if (!dragging) rotY += dt * 0.65;
-          previewGroup.rotation.y = rotY;
+          previewGroup.rotation.y = rotation;
+          const height = faceView ? faceCenter.y : .85;
+          const distance = faceView ? .77 : 3.35;
+          const center = faceView && Math.abs(rotation) < .15 ? faceCenter.x : 0;
+          cam.position.x += (center - cam.position.x) * Math.min(1, dt * 16);
+          cam.position.y += (height - cam.position.y) * Math.min(1, dt * 16);
+          cam.position.z += (distance - cam.position.z) * Math.min(1, dt * 16);
+          cam.lookAt(cam.position.x, cam.position.y, 0);
           previewAnim?.update(dt);
           previewRen.render(previewScene, cam);
           previewRaf = requestAnimationFrame(tick);
@@ -224,6 +250,17 @@ export const UI = {
     }
 
     box.onclick = e => {
+      const viewBtn = e.target.closest('[data-view]');
+      if (viewBtn) {
+        faceView = viewBtn.dataset.view === 'face';
+        rotation = 0;
+        box.querySelectorAll('#av-view-seg button').forEach(btn => {
+          const selected = btn === viewBtn;
+          btn.classList.toggle('on', selected);
+          btn.setAttribute('aria-pressed', String(selected));
+        });
+        return;
+      }
       const poseBtn = e.target.closest('[data-pose]');
       if (poseBtn) {
         previewPose = poseBtn.dataset.pose;

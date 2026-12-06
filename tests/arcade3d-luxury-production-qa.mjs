@@ -106,10 +106,91 @@ try {
   }
 
   const pinballOnly = process.env.ARCADE_QA_PINBALL_ONLY;
+  const rhythmOnly = process.env.ARCADE_QA_RHYTHM_ONLY;
   const showroomOnly = process.env.ARCADE_QA_SHOWROOM_ONLY;
   const artSelection = process.env.ARCADE_QA_ART_GAMES?.split(',').map(id => id.trim());
   const artOnly = process.env.ARCADE_QA_ART_ONLY;
-  if (showroomOnly) {
+  if (rhythmOnly) {
+    async function holdAtFirstBeat(page) {
+      await page.waitForFunction(async () => {
+        const { Audio } = await import('/arcade/js/core/audio.js');
+        return Audio.musicTime('g-rhythm') > 0;
+      });
+      await page.evaluate(async () => {
+        const { Audio } = await import('/arcade/js/core/audio.js');
+        const qa = window.arcadeQA;
+        const game = qa.poolQa();
+        const musicTime = Audio.musicTime;
+        const update = game.update;
+        Audio.musicTime = () => null;
+        game.restart();
+        for (let i = 0; i < 280; i++) {
+          update(1 / 120);
+          qa.input.endFrame();
+        }
+        game.update = () => {};
+        qa.restoreRhythmClock = () => {
+          Audio.musicTime = musicTime;
+          game.update = update;
+          delete qa.restoreRhythmClock;
+        };
+      });
+    }
+
+    const phone = await openArcade(320, 640, true);
+    await enter(phone, 'rhythm-beatdown');
+    await holdAtFirstBeat(phone);
+    await phone.getByRole('button', { name: 'Play lane 1' }).tap({ force: true });
+    const mobile = await phone.evaluate(async () => {
+      const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
+      const qa = window.arcadeQA;
+      const { camera } = qa.poolQa();
+      const receivers = [-2.18, 2.18].map(x => new Vector3(x, 0, 2.2).project(camera))
+        .map(point => ({ x: (point.x + 1) * innerWidth / 2, y: (1 - point.y) * innerHeight / 2 }));
+      return { ...qa.state().game, receivers };
+    });
+    assert.equal(mobile.shotsFired, 1);
+    assert.ok(mobile.combo === 1 && mobile.score >= 115, JSON.stringify(mobile));
+    assert.ok(mobile.receivers.every(p => p.x > 4 && p.x < 316 && p.y > 64 && p.y < 520), JSON.stringify(mobile.receivers));
+    await screenshot(phone, 'rhythm-synced-chart');
+    await phone.evaluate(() => window.arcadeQA.restoreRhythmClock());
+    await phone.close();
+
+    const desktop = await openArcade(1120, 720);
+    await enter(desktop, 'rhythm-beatdown');
+    await desktop.getByRole('button', { name: 'Play lane 1' }).focus();
+    await holdAtFirstBeat(desktop);
+    await desktop.keyboard.press('Space');
+    const keyboard = await desktop.evaluate(() => window.arcadeQA.state().game);
+    assert.equal(keyboard.shotsFired, 1);
+    assert.ok(keyboard.combo === 1 && keyboard.score >= 115, JSON.stringify(keyboard));
+    await desktop.evaluate(() => window.arcadeQA.restoreRhythmClock());
+    const progression = await desktop.evaluate(async () => {
+      const { Audio } = await import('/arcade/js/core/audio.js');
+      const game = window.arcadeQA.poolQa();
+      const original = Audio.musicTime;
+      const keyboard = ['KeyA', 'KeyS', 'KeyD', 'KeyF'];
+      Audio.musicTime = () => null;
+      try {
+        game.restart();
+        for (let frame = 0; frame < 4_000; frame++) {
+          game.update(1 / 120);
+          const { elapsed, nextNote, nextLane } = game.qa();
+          if (Math.abs(nextNote - elapsed) < .009) {
+            document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: keyboard[nextLane], bubbles: true }));
+          }
+          window.arcadeQA.input.endFrame();
+        }
+        return game.qa();
+      } finally {
+        Audio.musicTime = original;
+      }
+    });
+    assert.ok(progression.level >= 3 && progression.combo >= 65 && progression.lives === 5, JSON.stringify(progression));
+    await screenshot(desktop, 'rhythm-stage-three');
+    report.gameplay.rhythm = { mobile, keyboard, progression };
+    await desktop.close();
+  } else if (showroomOnly) {
     const desktop = await openArcade(1120, 720);
     await screenshot(desktop, 'showroom-materials');
     assert.ok(await desktop.locator('#prompt').evaluate(el => {
@@ -118,6 +199,21 @@ try {
       return bounds.top > innerHeight * .75 && color === 'rgb(195, 160, 107)';
     }));
     await openSettings(desktop, 'desktop');
+    await desktop.locator('#avatar-btn').click();
+    await desktop.locator('[data-view=face]').click();
+    const portrait = desktop.locator('#av-preview');
+    const poses = [];
+    for (const gender of ['female', 'male']) {
+      await desktop.locator(`[data-av=gender] [data-v=${gender}]`).click();
+      await desktop.waitForFunction(value => document.querySelector('#av-preview').dataset.avatar === value, gender);
+      await desktop.waitForTimeout(550);
+      await portrait.screenshot({ path: resolve(evidence, `avatar-${gender}-face.png`) });
+      poses.push(gender);
+    }
+    assert.equal(await desktop.locator('[data-view=face]').getAttribute('aria-pressed'), 'true');
+    await desktop.locator('[data-view=body]').click();
+    assert.equal(await desktop.locator('[data-view=body]').getAttribute('aria-pressed'), 'true');
+    report.gameplay.avatarPreviews = poses;
     await desktop.close();
     const phone = await openArcade(320, 640, true);
     await openSettings(phone, 'phone');
@@ -448,7 +544,8 @@ try {
   report.failure = String(error);
   throw error;
 } finally {
-  const filename = process.env.ARCADE_QA_SHOWROOM_ONLY ? 'showroom-report.json'
+  const filename = process.env.ARCADE_QA_RHYTHM_ONLY ? 'rhythm-report.json'
+    : process.env.ARCADE_QA_SHOWROOM_ONLY ? 'showroom-report.json'
     : process.env.ARCADE_QA_ART_ONLY ? (process.env.ARCADE_QA_ART_GAMES ? 'catalog-followup-report.json' : 'catalog-report.json')
     : process.env.ARCADE_QA_PINBALL_ONLY ? 'pinball-report.json'
     : process.env.ARCADE_QA_CONTROLS_ONLY ? 'controls-report.json'

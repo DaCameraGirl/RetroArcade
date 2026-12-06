@@ -288,8 +288,61 @@ function smoothAvatarGeometry(original) {
 }
 
 const eyeUvGeometry = new WeakMap();
+const femaleEyeGeometry = new WeakMap();
 
-function finishMaleEyes(mesh, material, eyeColor) {
+function paintIris(g, x, y, radius, color) {
+  const iris = g.createRadialGradient(x, y, radius * .22, x, y, radius);
+  iris.addColorStop(0, color);
+  iris.addColorStop(.70, color);
+  iris.addColorStop(1, '#292725');
+  g.fillStyle = iris;
+  g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#101014';
+  g.beginPath(); g.arc(x, y, radius * .42, 0, Math.PI * 2); g.fill();
+}
+
+function finishFemaleFace(mesh, material, cfg) {
+  const original = mesh.geometry;
+  let geometry = femaleEyeGeometry.get(original);
+  if (!geometry) {
+    geometry = original.clone();
+    const position = geometry.getAttribute('position');
+    const uv = geometry.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) {
+      const v = uv.getY(i);
+      const height = position.getZ(i);
+      // This rig's dark swatch is shared by the brows and the two separate
+      // eyeball meshes. Only the eye components use the new iris atlas.
+      if (v > .25 && v < .30 && height > .04818 && height < .04906) {
+        const side = position.getY(i);
+        uv.setXY(i, .75 + (side - Math.sign(side) * .0013325) * 570, .5 - (height - .04861) * 930);
+      } else {
+        uv.setX(i, uv.getX(i) * .5);
+      }
+    }
+    femaleEyeGeometry.set(original, geometry);
+  }
+  mesh.geometry = geometry;
+  const palette = material.map.image;
+  const map = canvasTexture(512, 256, (g, width, height) => {
+    const paletteWidth = width / 2;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(palette, 0, 0, paletteWidth, height);
+    for (const [row, color] of [[1, cfg.skinColor], [13, cfg.hairColor], [18, cfg.clothingColor], [25, cfg.pantsColor], [30, cfg.shoesColor]]) {
+      g.fillStyle = color;
+      g.fillRect(0, row * 8, paletteWidth, 8);
+    }
+    g.fillStyle = '#ded2c3';
+    g.fillRect(paletteWidth, 0, paletteWidth, height);
+    paintIris(g, width * .75, height * .5, 49, cfg.eyeColor);
+  });
+  map.flipY = false;
+  material.map = map;
+  material.color.set(0xffffff);
+  material.roughness = .82;
+}
+
+function finishMaleEyes(mesh, material, eyeColor, shoesColor) {
   // Both male rigs share the same eye geometry. Its material also covers
   // the shoes, so give those vertices a separate sample of the texture.
   let geometry = eyeUvGeometry.get(mesh.geometry);
@@ -316,16 +369,9 @@ function finishMaleEyes(mesh, material, eyeColor) {
   material.map = canvasTexture(128, 128, (g, w, h) => {
     g.fillStyle = '#e6d9c9';
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#201d1a';
+    g.fillStyle = shoesColor;
     g.fillRect(0, h - 12, 12, 12);
-    const iris = g.createRadialGradient(64, 64, 5, 64, 64, 21);
-    iris.addColorStop(0, eyeColor);
-    iris.addColorStop(.72, eyeColor);
-    iris.addColorStop(1, '#292725');
-    g.fillStyle = iris;
-    g.beginPath(); g.arc(64, 64, 21, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#101014';
-    g.beginPath(); g.arc(64, 64, 9, 0, Math.PI * 2); g.fill();
+    paintIris(g, 64, 64, 21, eyeColor);
   });
   material.color.set(0xffffff);
   material.metalness = 0;
@@ -368,7 +414,7 @@ export async function loadCustomAvatar(raw = {}) {
         m.roughness = .79;
       }
       else if (n === 'hair') m.color.set(cfg.hairColor);
-      else if (n === 'eyes') finishMaleEyes(o, m, cfg.eyeColor);
+      else if (n === 'eyes') finishMaleEyes(o, m, cfg.eyeColor, cfg.shoesColor);
       else if (n === 'shirt') {
         m.color.set(cfg.clothingColor);
         if (cfg.outfit === 'cyber') { m.emissive?.set(cfg.clothingColor); m.emissiveIntensity = 0.28; }
@@ -376,9 +422,7 @@ export async function loadCustomAvatar(raw = {}) {
       else if (n === 'pants') m.color.set(cfg.pantsColor);
       else if (n === 'shoes') m.color.set(cfg.shoesColor);
       else if (cfg.gender === 'female' && m.map) {
-        m.color.set('#ffffff').lerp(new THREE.Color(cfg.clothingColor), .12);
-        m.metalness = 0;
-        m.roughness = .75;
+        finishFemaleFace(o, m, cfg);
       }
     }
   });
