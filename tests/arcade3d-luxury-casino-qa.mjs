@@ -202,20 +202,23 @@ try {
     if (id === 'blackjack') {
       const table = page.frameLocator('iframe');
       const deal = table.locator('#bjDeal');
-      await deal.evaluate(() => { Math.random = () => .999999; });
       const before = (await wallet()).bank.credits;
       await deal.click();
       const cards = table.locator('.player-zone .grand-art-card');
       await cards.nth(1).waitFor();
-      await table.locator('.dealer-zone .bj-card-back.grand-art-card').waitFor();
-      await table.locator('#bjStand').click();
-      await table.locator('.bj-result-strip').waitFor();
+      const holeCard = table.locator('.dealer-zone .bj-card-back.grand-art-card');
+      const result = table.locator('.bj-result-strip');
+      await holeCard.filter({ visible: true }).or(result.filter({ visible: true })).first().waitFor();
+      const concealed = await holeCard.isVisible();
+      if (concealed) await table.locator('#bjStand').click();
+      await result.waitFor();
+      assert.equal(await holeCard.isVisible(), false);
       assert.equal(await table.locator('.bj-outcome-layer').isVisible(), false);
       assert.equal(await cards.count(), 2);
       const paid = Number((await table.locator('#bjPaid').textContent()).replace(/,/g, ''));
       await page.waitForFunction(value => window.loungeQA.state().game.bank.credits === value, before - 25 + paid);
       await capture(page, 'grand-casino-blackjack-desktop');
-      stations[id].settled = { wagered: 25, paid };
+      stations[id].settled = { wagered: 25, paid, concealed };
     }
     if (id === 'poker') {
       const table = page.frameLocator('iframe');
