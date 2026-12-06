@@ -59,6 +59,97 @@ function stoneTileMaterial() {
   return new THREE.MeshStandardMaterial({ map: tex, roughness: .54 });
 }
 
+function entranceArch(scene, x, z, rotation, width, stone, metal, accent) {
+  const portal = new THREE.Group();
+  portal.position.set(x, 0, z);
+  portal.rotation.y = rotation;
+  scene.add(portal);
+  const half = width / 2;
+  const spring = 2.59;
+  const rise = .94;
+  const infill = new THREE.Shape();
+  infill.moveTo(-half, 3.72);
+  infill.lineTo(half, 3.72);
+  infill.lineTo(half, spring);
+  infill.absellipse(0, spring, half, rise, 0, Math.PI, false);
+  infill.closePath();
+  const spandrel = new THREE.Mesh(new THREE.ExtrudeGeometry(infill, {
+    depth: .28, bevelEnabled: false, curveSegments: 24,
+  }), stone);
+  spandrel.position.z = -.14;
+  spandrel.receiveShadow = true;
+  portal.add(spandrel);
+
+  const edge = [];
+  for (let i = 0; i <= 48; i++) {
+    const angle = i * Math.PI / 48;
+    edge.push(new THREE.Vector3(half * Math.cos(angle), spring + rise * Math.sin(angle), .172));
+  }
+  const moulding = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(half, .12, .172),
+    new THREE.Vector3(half, spring - .07, .172),
+    ...edge,
+    new THREE.Vector3(-half, spring - .07, .172),
+    new THREE.Vector3(-half, .12, .172),
+  ], false, 'centripetal');
+  portal.add(new THREE.Mesh(new THREE.TubeGeometry(moulding, 76, .039, 8), metal));
+  for (const side of [-1, 1]) {
+    box(portal, [.12, .92, .065], [side * (half + .13), 1.88, .17], accent);
+    box(portal, [.20, .065, .09], [side * (half + .13), 1.38, .17], metal);
+  }
+}
+
+function fitShowroomMillwork(scene, wallMetal, champagne, ceiling, opal) {
+  const rib = new THREE.InstancedMesh(new THREE.BoxGeometry(.052, 3.42, .065), wallMetal, 72);
+  const frame = new THREE.Matrix4();
+  for (let i = 0; i < rib.count; i++) {
+    const bay = Math.floor(i / 18);
+    const center = [-7.15, -3.55, 3.55, 7.15][bay];
+    frame.makeTranslation(center + (i % 18 - 8.5) * .13, 1.83, 10.795);
+    rib.setMatrixAt(i, frame);
+  }
+  rib.receiveShadow = true;
+  scene.add(rib);
+  for (const x of [-7.15, -3.55, 3.55, 7.15]) {
+    box(scene, [2.42, .085, .14], [x, 3.56, 10.80], champagne);
+    box(scene, [2.42, .16, .17], [x, .12, 10.79], wallMetal);
+  }
+  for (const x of [-3.98, 3.98]) {
+    for (const z of [-8, -4, 0, 4, 8]) {
+      box(scene, [3.46, .065, 3.45], [x, 4.94, z], ceiling);
+      for (const side of [-1, 1]) {
+        box(scene, [.045, .064, 3.42], [x + 1.65 * side, 4.91, z], champagne);
+        box(scene, [3.33, .064, .045], [x, 4.91, z + 1.65 * side], champagne);
+      }
+      box(scene, [1.58, .038, .14], [x, 4.88, z], opal);
+    }
+  }
+  for (const x of [-3.28, -3.17, 3.17, 3.28]) {
+    box(scene, [.026, .002, 17.6], [x, .0015, .20], champagne);
+  }
+}
+
+function sportsBanquettes(scene, metal, trim) {
+  const leather = new THREE.MeshStandardMaterial({ color: 0x253e50, roughness: .56 });
+  const cushions = new THREE.InstancedMesh(new RoundedBoxGeometry(.477, .12, .60, 2, .048), leather, 24);
+  const backs = new THREE.InstancedMesh(new RoundedBoxGeometry(.477, .46, .17, 2, .058), leather, 24);
+  const matrix = new THREE.Matrix4();
+  for (const [row, side] of [-1, 1].entries()) {
+    const z = side * 7.8;
+    box(scene, [5.98, .32, .57], [-17, .16, z], metal);
+    box(scene, [6.02, .05, .63], [-17, .32, z], trim);
+    for (let i = 0; i < 12; i++) {
+      const x = -17 + (i - 5.5) * .49;
+      matrix.makeTranslation(x, .405, z);
+      cushions.setMatrixAt(row * 12 + i, matrix);
+      matrix.makeTranslation(x, .64, z + side * .23);
+      backs.setMatrixAt(row * 12 + i, matrix);
+    }
+  }
+  cushions.receiveShadow = backs.receiveShadow = true;
+  scene.add(cushions, backs);
+}
+
 export function createRoom() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#151b29');
   scene.fog = new THREE.FogExp2('#151b29', 0.013);
@@ -109,6 +200,15 @@ export function createRoom() {
   scene.add(chandelier);
   const crystal = new THREE.MeshPhysicalMaterial({ color: 0xe2e9f8, roughness: .17, metalness: .18, clearcoat: .86, emissive: 0xc6ddff, emissiveIntensity: .16 });
   const champagne = new THREE.MeshStandardMaterial({ color: 0xd8c7ac, metalness: .82, roughness: .26 });
+  const portals = [
+    [-6.5, -11, 0, 3.4, 0x276c5d], [6.5, -11, 0, 3.4, 0x305389],
+    [-9, 4.4, Math.PI / 2, 3.4, 0x3a678c], [9, 7.6, -Math.PI / 2, 3.6, 0x634880],
+  ];
+  for (const [x, z, rotation, width, color] of portals) {
+    const inset = new THREE.MeshStandardMaterial({ color, roughness: .49, metalness: .24 });
+    entranceArch(scene, x, z, rotation, width, walnut, brass, inset);
+  }
+  fitShowroomMillwork(scene, walnut, champagne, ceiling, opal);
   const frame = new THREE.Object3D();
   for (const [radius, height, count] of [[1.08, .03, 34], [.72, -.20, 26], [.39, -.43, 18]]) {
     const band = new THREE.Mesh(new THREE.TorusGeometry(radius, .035, 8, 56), champagne);
@@ -333,6 +433,13 @@ export function createRoom() {
   box(scene, [.25, 5, 14], [14.5, 2.5, -18], wall);
   const motorLight = new THREE.PointLight(0xffead6, 15, 14, 1.8); motorLight.position.set(8, 4.1, -18); scene.add(motorLight);
   sign('APEX MOTORSPORT PAVILION', [8, 4.1, -24.82], '#3ff6ff', 5.2, .75);
+  const sapphire = new THREE.MeshStandardMaterial({ color: 0x263f68, roughness: .47, metalness: .28 });
+  for (const x of [3.5, 6.5, 9.5, 12.5]) {
+    box(scene, [2.86, 3.05, .10], [x, 1.82, -24.79], walnut);
+    box(scene, [2.64, 2.65, .045], [x, 1.82, -24.72], sapphire);
+    box(scene, [2.82, .047, .06], [x, 3.29, -24.69], brass);
+    box(scene, [2.52, .028, .052], [x, 3.20, -24.67], opal);
+  }
   const apexStationGroup = new THREE.Group(); apexStationGroup.position.set(6.8, 0, -17.0);
   {
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x161d2b, metalness: 0.78, roughness: 0.28 });
@@ -429,12 +536,7 @@ export function createRoom() {
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(.22, .11, .42, 12), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: .92, roughness: .16 }));
     cup.position.set(tx, 1.24, tz); scene.add(cup);
   }
-  // Spectator Bleacher Seating
-  for (const [bx, bz, ry] of [[-17.0, -7.8, 0], [-17.0, 7.8, Math.PI]]) {
-    const b1 = box(scene, [6.0, .38, .65], [bx, .19, bz], new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: .65 }));
-    b1.rotation.y = ry;
-    box(scene, [6.0, .06, .68], [bx, .4, bz], new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: .5 }));
-  }
+  sportsBanquettes(scene, walnut, brass);
   // 1) Neon Hoops Basketball Booth (-14.5, 0, -4.4)
   const spHoopsGroup = new THREE.Group(); spHoopsGroup.position.set(-14.5, 0, -4.4);
   const hoopsFloor = new THREE.Mesh(new THREE.BoxGeometry(2.6, .08, 2.8), new THREE.MeshStandardMaterial({ color: 0xc27838, roughness: .38 }));

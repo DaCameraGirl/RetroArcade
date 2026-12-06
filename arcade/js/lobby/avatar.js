@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { model, Animator, canvasTexture, disposeTree } from '../core/assets.js';
-import { fitGrandAvatar, trimGrandAvatar } from './grand-avatar.js';
+import { fitGrandAvatar, fitGrandNeck, trimGrandAvatar } from './grand-avatar.js';
+
+const DIGITS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
+const RELAXED_GRIP = [.12, .10, .16, .22, .27];
+const EQUIPMENT_GRIP = [.40, .57, .69, .76, .80];
+const digitRest = new WeakMap();
 
 export const AVATAR_OPTIONS = {
   genders: ['female', 'male'],
@@ -30,7 +35,23 @@ export function avatarArm(root, side) {
   const elbow = avatarBone(root, side + 'ForeArm', 'LowerArm' + suffix);
   const wrist = avatarBone(root, side + 'Hand', 'Palm' + suffix);
   if (!shoulder || !elbow || !wrist) return null;
-  return { shoulder, elbow, wrist, rest: [shoulder, elbow, wrist].map(bone => bone.quaternion.clone()) };
+  const digits = DIGITS.map(digit => [1, 2, 3].map(joint => {
+    const bone = avatarBone(wrist, 'Grand' + side + digit + joint);
+    if (bone && !digitRest.has(bone)) digitRest.set(bone, bone.quaternion.clone());
+    return { bone, rest: digitRest.get(bone) };
+  }));
+  return { shoulder, elbow, wrist, digits, rest: [shoulder, elbow, wrist].map(bone => bone.quaternion.clone()) };
+}
+
+export function poseAvatarFingers(arm, grip) {
+  const jointFlex = [.67, 1, .68];
+  arm.digits?.forEach((digit, i) => {
+    digit.forEach(({ bone, rest }, j) => {
+      if (!bone) return;
+      bone.quaternion.copy(rest);
+      bone.rotateX(grip[i] * jointFlex[j]);
+    });
+  });
 }
 
 function aimBoneAt(bone, child, target) {
@@ -40,7 +61,7 @@ function aimBoneAt(bone, child, target) {
   bone.updateWorldMatrix(false, true);
 }
 
-export function poseAvatarArm(arm, target, pole, fingers) {
+export function poseAvatarArm(arm, target, pole, fingers, grip = fingers ? EQUIPMENT_GRIP : RELAXED_GRIP) {
   if (!arm) return;
   const { shoulder, elbow, wrist, rest } = arm;
   [shoulder, elbow, wrist].forEach((bone, i) => bone.quaternion.copy(rest[i]));
@@ -62,6 +83,7 @@ export function poseAvatarArm(arm, target, pole, fingers) {
     const palmDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(wrist.quaternion);
     wrist.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(palmDirection, fingerDirection));
   }
+  poseAvatarFingers(arm, grip);
 }
 
 export function createEquipmentAvatar(scene, config, name, scale = 1) {
@@ -680,6 +702,7 @@ export async function loadCustomAvatar(raw = {}) {
     if (fitted) {
       const hasEyes = !!face?.getObjectByName('GrandEyeLeft');
       const anatomy = !!face?.getObjectByName('GrandFacialSkin');
+      if (anatomy) fitGrandNeck(face, meshes.skin, head, female);
       for (const [mesh, source] of originalMeshes) trimGrandAvatar(mesh, female, source, hasEyes, anatomy);
     } else {
       if (face?.getObjectByName('GrandFacialSkin')) face.visible = false;
@@ -693,9 +716,13 @@ export async function loadCustomAvatar(raw = {}) {
   }
   attachBodyAccessories(root, cfg, fitted);
 
+  for (const side of ['Left', 'Right']) {
+    const arm = avatarArm(root, side);
+    if (arm) poseAvatarFingers(arm, RELAXED_GRIP);
+  }
   const animator = new Animator(root);
   animator.play('Idle', { fade: 0 });
-  playAvatarBlink(animator, face);
+  playAvatarBlink(animator, root);
   animator.update(0.02);
   return { root, animator, cfg };
 }

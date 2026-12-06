@@ -265,7 +265,7 @@ def make_sneaker(sign):
     shoe.export("Shoe_" + ("Left" if sign > 0 else "Right"), FOOTWEAR)
 
 
-def make_tailoring():
+def make_tailoring(hoodie):
     garment = Surface()
     vertices, faces = read_surface("Shirt", 18)
     field = BVHTree.FromPolygons(vertices, faces, all_triangles=True)
@@ -275,21 +275,59 @@ def make_tailoring():
         return (side, hit.y + lift, height) if hit else None
 
     hem, neck = (26.8, 41.9) if FEMALE else (25.0, 38.9)
-    zip_path = [p for j in range(45) if (p := fitted(0, hem + (neck - hem) * j / 44, .04))]
-    garment.tube(zip_path, [.13] * len(zip_path), 0, .58)
-    for sign in (-1, 1):
-        edge = [p for _, _, z in zip_path if (p := fitted(sign * .118, z, .05))]
-        garment.tube(edge, [.041] * len(edge), 1)
-        chest = 38.75 if FEMALE else 35.45
-        pocket = [(sign * (1.30 + j * .14), chest - .19 * sin(pi * j / 11)) for j in range(12)]
-        opening = [p for s, z in pocket if (p := fitted(s, z, .04))]
-        garment.tube(opening, [.082] * len(opening), 0, .7)
-        for lower in (.13, .77):
-            stitch = [p for s, z in pocket if (p := fitted(s, z - lower, .031))]
-            garment.tube(stitch, [.033] * len(stitch), 1)
-    _, depth, z = zip_path[-3]
-    garment.tube([(0, depth + .14, z), (0, depth + .17, z - .50)], [.12, .08], 2, .55)
-    garment.export("Tailoring", CLOTH)
+    def seam(samples, radius, material, lift=.05):
+        path = [point for side, z in samples if (point := fitted(side, z, lift))]
+        if len(path) > 1:
+            garment.tube(path, [radius] * len(path), material, .72)
+
+    if hoodie:
+        hood_base = neck + (.38 if FEMALE else .51)
+        # A draped hood behind the neck, with its edge turning into the neckline.
+        hood = []
+        for j in range(9):
+            t = j / 8
+            hood.append([
+                ((2.03 + .38 * sin(pi * t)) * sin(angle),
+                 -.65 - (1.11 + .84 * sin(pi * t)) * cos(angle),
+                 hood_base + .67 * sin(pi * t) - (2.35 - .85 * abs(sin(angle))) * t)
+                for angle in [-pi / 2 + pi * i / 24 for i in range(25)]
+            ])
+        garment.rings(hood, 3, caps=False)
+        garment.tube(hood[0], [.088] * len(hood[0]), 0)
+        for sign in (-1, 1):
+            cord = [(sign * (.65 + .10 * sin(j / 17 * pi)), neck - j * .19) for j in range(18)]
+            seam(cord, .058, 1, .13)
+            seam(cord[-3:], .074, 2, .13)
+            seam([(sign * (1.63 + j * .10), hem + 3.20 + j * .15) for j in range(13)], .075, 0)
+        seam([(-2.38 + j * .17, hem + 2.75) for j in range(29)], .037, 1)
+    else:
+        panel = []
+        for j in range(34):
+            t = j / 33
+            half = .82 + .22 * t + .77 * t ** 5
+            z = hem + .25 + (neck - hem - .51) * t
+            row = [fitted(half * (i / 4 - 1), z, .075) for i in range(9)]
+            if any(point is None for point in row):
+                continue
+            panel.append(row)
+        offset = len(garment.points)
+        for j, row in enumerate(panel):
+            garment.points.extend(row)
+            if j:
+                for i in range(8):
+                    a = offset + j * 9 + i
+                    garment.faces.append((a - 9, a - 8, a + 1, a))
+                    garment.indices.append(4)
+        for sign in (-1, 1):
+            edge = [row[0 if sign < 0 else -1] for row in panel]
+            garment.tube(edge, [.103] * len(edge), 0, .70)
+            seam([(x + sign * .15, z) for x, _, z in edge], .030, 1)
+            pocket_top = hem + (5.00 if FEMALE else 4.25)
+            pocket = [(sign * (1.26 + j * .14), pocket_top + j * .10) for j in range(13)]
+            seam(pocket, .082, 0)
+            seam([(side, z - .23) for side, z in pocket], .033, 1)
+    seam([(-3.40 + j * .17, hem + .44) for j in range(41)], .047, 0)
+    garment.export("Tailoring_Hoodie" if hoodie else "Tailoring_Jacket", CLOTH)
 
 
 def read_surface(material, swatch):
@@ -336,7 +374,7 @@ for FEMALE in (True, False):
     FOOTWEAR = [material("ShoeUpper", .58), material("ShoeLaces", .88),
                 material("ShoeRubber", .83), material("ShoeTrim", .66)]
     CLOTH = [material("ClothTrim", .82), material("ClothThread", .77), material("ClothHardware", .36, .55),
-             material("ClothBody", .87)]
+             material("ClothBody", .87), material("ClothUndershirt", .88)]
     for style in ("Default", "Short", "Long", "Ponytail", "Afro"):
         make_hair(style)
     for sign in (-1, 1):
@@ -344,7 +382,8 @@ for FEMALE in (True, False):
         make_sneaker(sign)
         if FEMALE:
             make_female_sleeve(sign)
-    make_tailoring()
+    for hoodie in (False, True):
+        make_tailoring(hoodie)
     gender = "female" if FEMALE else "male"
     bpy.ops.export_scene.gltf(
         filepath=str(OUTPUT / f"grand_avatar_{gender}.glb"),

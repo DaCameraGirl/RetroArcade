@@ -11,14 +11,14 @@ import { loadCustomAvatar } from '../lobby/avatar.js';
 const clamp = THREE.MathUtils.clamp;
 
 const VEHICLES = [
-  { id: 'valkyrie', name: 'Valkyrie GT3 RS', model: 'apex_gt3', style: 'gt', color: 0x3ff6ff, accent: 0xf8fafc, caliper: 0xff3fb4, maxSpd: 34.5, accel: 20.5, turn: 2.38, grip: 0.92 },
-  { id: 'formula', name: 'Apex Formula F1', model: 'apex_formula', style: 'formula', color: 0xef4444, accent: 0xffe448, caliper: 0xffe448, maxSpd: 36.5, accel: 22.5, turn: 2.68, grip: 0.95 },
-  { id: 'interceptor', name: 'Neon Interceptor', model: 'apex_hyper', style: 'hyper', color: 0xff4fd8, accent: 0x1e293b, caliper: 0x3ff6ff, maxSpd: 38.8, accel: 19.5, turn: 2.24, grip: 0.90 },
-  { id: 'titan', name: 'Titan LMDh', model: 'apex_prototype', style: 'prototype', color: 0x39ff9a, accent: 0x0f172a, caliper: 0xff8a3f, maxSpd: 33.5, accel: 24.5, turn: 2.52, grip: 0.87 },
-  { id: 'diablo', name: 'Diablo V12', model: 'apex_bull', style: 'bull', color: 0xf97316, accent: 0x0f172a, caliper: 0xffe448, maxSpd: 39.2, accel: 21.0, turn: 2.30, grip: 0.91 },
-  { id: 'trident', name: 'Trident MC', model: 'apex_trident', style: 'trident', color: 0x2563eb, accent: 0xf8fafc, caliper: 0x3ff6ff, maxSpd: 36.8, accel: 21.8, turn: 2.46, grip: 0.93 },
-  { id: 'stuttgart', name: 'Stuttgart 911', model: 'apex_stuttgart', style: 'stuttgart', color: 0xcbd5e1, accent: 0x84cc16, caliper: 0x84cc16, maxSpd: 35.6, accel: 23.0, turn: 2.60, grip: 0.94 },
-  { id: 'hellfire', name: 'Hellfire V8', model: 'apex_blower', style: 'blower', color: 0x1e293b, accent: 0xe11d48, caliper: 0xef4444, maxSpd: 35.0, accel: 26.0, turn: 2.42, grip: 0.85 },
+  { id: 'valkyrie', name: 'Valkyrie GT3 RS', model: 'apex_gt3', style: 'gt', color: 0x3ff6ff, accent: 0xf8fafc, caliper: 0xff3fb4, maxSpd: 35.6, accel: 22.2, brake: 33, turn: 2.49, fastTurn: .73, grip: .95, handling: 'Predictable turn-in and strong braking' },
+  { id: 'formula', name: 'Apex Formula F1', model: 'apex_formula', style: 'formula', color: 0xef4444, accent: 0xffe448, caliper: 0xffe448, maxSpd: 36.0, accel: 22.5, brake: 35, turn: 2.47, fastTurn: .79, grip: .94, handling: 'Quick through fast bends and under braking' },
+  { id: 'interceptor', name: 'Neon Interceptor', model: 'apex_hyper', style: 'hyper', color: 0xff4fd8, accent: 0x1e293b, caliper: 0x3ff6ff, maxSpd: 38.3, accel: 20.8, brake: 30, turn: 2.30, fastTurn: .71, grip: .88, handling: 'High top speed with stable sweeping turns' },
+  { id: 'titan', name: 'Titan LMDh', model: 'apex_prototype', style: 'prototype', color: 0x39ff9a, accent: 0x0f172a, caliper: 0xff8a3f, maxSpd: 35.0, accel: 24.2, brake: 34, turn: 2.47, fastTurn: .75, grip: .97, handling: 'Strong traction when exiting corners' },
+  { id: 'diablo', name: 'Diablo V12', model: 'apex_bull', style: 'bull', color: 0xf97316, accent: 0x0f172a, caliper: 0xffe448, maxSpd: 39.0, accel: 21.4, brake: 29, turn: 2.27, fastTurn: .69, grip: .86, handling: 'Highest top speed, with earlier braking points' },
+  { id: 'trident', name: 'Trident MC', model: 'apex_trident', style: 'trident', color: 0x2563eb, accent: 0xf8fafc, caliper: 0x3ff6ff, maxSpd: 37.1, accel: 22.0, brake: 32, turn: 2.43, fastTurn: .72, grip: .92, handling: 'All-round pace for mixed circuits' },
+  { id: 'stuttgart', name: 'Stuttgart 911', model: 'apex_stuttgart', style: 'stuttgart', color: 0xcbd5e1, accent: 0x84cc16, caliper: 0x84cc16, maxSpd: 35.6, accel: 23.4, brake: 33.5, turn: 2.61, fastTurn: .70, grip: .95, handling: 'Quick turn-in for tight corners' },
+  { id: 'hellfire', name: 'Hellfire V8', model: 'apex_blower', style: 'blower', color: 0x1e293b, accent: 0xe11d48, caliper: 0xef4444, maxSpd: 36.8, accel: 25.2, brake: 28, turn: 2.31, fastTurn: .67, grip: .84, handling: 'Fastest launch, with more weight in corners' },
 ];
 
 const CIRCUITS = [
@@ -496,7 +496,9 @@ export function createApexGP(ctx) {
           <div style="font-size:22px;font-weight:bold;color:#3ff6ff;margin-bottom:4px">APEX GRAND PRIX · MOTORSPORT PAVILION</div>
           <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">4 Circuits · 8 Custom Supercars · Cockpit &amp; Chase Cam · W/S Throttle/Brake · A/D Steer · Space Boost · C Cam</div>
           <div style="margin-bottom:10px;font-size:12px">Circuit: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cBtns}</div></div>
-          <div style="margin-bottom:10px;font-size:12px">Vehicle: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${vBtns}</div></div>
+          <div style="margin-bottom:10px;font-size:12px">Vehicle: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${vBtns}</div>
+            <div aria-live="polite" style="margin-top:6px;color:#b9c8d8">${VEHICLES[vehicleIdx].handling}</div>
+          </div>
           <div style="margin-bottom:14px;font-size:12px">AI Difficulty: <span style="display:inline-flex;gap:6px;margin-left:6px">${dBtns}</span></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button data-start="race" style="flex:1;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer">SINGLE RACE</button>
@@ -715,12 +717,16 @@ export function createApexGP(ctx) {
 
       const topSpd = c.spec.maxSpd * (boosting ? 1.28 : 1.0) * (drafting ? 1.07 : 1.0);
       if (throttle > 0.05) c.speed = Math.min(topSpd, c.speed + c.spec.accel * throttle * dt);
-      else if (throttle < -0.05) c.speed = Math.max(-10, c.speed + c.spec.accel * 1.35 * throttle * dt);
+      else if (throttle < -0.05) {
+        const deceleration = c.speed > 0 ? c.spec.brake : 18;
+        c.speed = Math.max(c.speed > 0 ? 0 : -10, c.speed + deceleration * throttle * dt);
+      }
       else c.speed *= (1 - 1.35 * dt);
 
       c.steer = THREE.MathUtils.lerp(c.steer, steerIn, dt * 8.5);
       const speed = Math.abs(c.speed);
-      const steerFactor = Math.min(speed / 8, 1) * THREE.MathUtils.lerp(1, .72, clamp((speed - 12) / 24, 0, 1)) * Math.sign(c.speed);
+      const fastSteer = THREE.MathUtils.lerp(1, c.spec.fastTurn, clamp((speed - 12) / 24, 0, 1));
+      const steerFactor = Math.min(speed / 8, 1) * fastSteer * Math.sign(c.speed);
       c.angle += c.steer * c.spec.turn * steerFactor * dt;
 
       const fxDir = -Math.sin(c.angle), fzDir = -Math.cos(c.angle);

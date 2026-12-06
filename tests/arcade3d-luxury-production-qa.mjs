@@ -367,6 +367,39 @@ try {
   } else if (process.env.ARCADE_QA_APEX_ONLY) {
     const desktop = await openArcade(1280, 820);
     await enter(desktop, 'apex-gp');
+    const vehicleBalance = {};
+    for (let selection = 0; selection < 8; selection++) {
+      await desktop.locator(`[data-veh="${selection}"]`).click();
+      const sample = await desktop.evaluate(() => {
+        const { poolQa, input } = window.arcadeQA;
+        const game = poolQa();
+        const drive = (action, frames) => {
+          input.press(action);
+          for (let tick = 0; tick < frames; tick++) {
+            game.update(1 / 60);
+            input.endFrame();
+          }
+          input.release(action);
+          return game.qa().speed;
+        };
+        input.clear();
+        try {
+          game.qaStartRace('timetrial');
+          const launch = drive('up', 60);
+          const braking = launch - drive('down', 20);
+          return { id: game.qa().vehicle, launch, braking };
+        } finally {
+          input.clear();
+          game.start();
+        }
+      });
+      vehicleBalance[sample.id] = sample;
+    }
+    assert.equal(Object.keys(vehicleBalance).length, 8);
+    assert.equal(Object.values(vehicleBalance).sort((a, b) => b.launch - a.launch)[0].id, 'hellfire');
+    assert.equal(Object.values(vehicleBalance).sort((a, b) => b.braking - a.braking)[0].id, 'formula');
+    report.gameplay.apexVehicleBalance = vehicleBalance;
+    await desktop.locator('[data-veh="0"]').click();
     await desktop.locator('[data-start=timetrial]').click();
     await desktop.waitForFunction(() => {
       const state = window.arcadeQA.state().game;
@@ -690,6 +723,8 @@ try {
     for (const gender of ['female', 'male']) {
       await desktop.locator('#avatar-btn').click();
       await desktop.locator(`[data-av=gender] [data-v=${gender}]`).click();
+      await desktop.locator('[data-av=outfit] [data-v=hoodie]').click();
+      await desktop.locator(`#av-preview[data-avatar=${gender}][data-outfit=hoodie]`).waitFor();
       await desktop.locator('[data-av=outfit] [data-v=jacket]').click();
       await desktop.locator(`#av-preview[data-avatar=${gender}][data-outfit=jacket]`).waitFor();
       await desktop.locator('#av-pose-seg [data-pose=Walking]').click();
@@ -729,7 +764,7 @@ try {
             if (node.userData.anatomy) hands.add(node.userData.avatarPart);
           }
         });
-        const { loadCustomAvatar } = await import('/arcade/js/lobby/avatar.js');
+        const { avatarArm, loadCustomAvatar, poseAvatarFingers } = await import('/arcade/js/lobby/avatar.js');
         const { root, animator } = await loadCustomAvatar({ gender: currentGender });
         animator.mixer.setTime(2.55);
         const anatomy = root.getObjectByName('GrandFacialSkin');
@@ -737,12 +772,32 @@ try {
         const eyes = lids.map(lid => lid?.morphTargetInfluences[lid.morphTargetDictionary.Blink]);
         const eyeMeshes = [];
         root.traverse(node => { if (node.isMesh && node.visible && node.name.startsWith('GrandEye')) eyeMeshes.push(node.name); });
-        return { parts: [...fitted].sort(), hands: [...hands].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'), eyes, eyeMeshes: eyeMeshes.sort() };
+        const fingers = ['Left', 'Right'].map(side => {
+          const arm = avatarArm(root, side);
+          const complete = arm.digits.every(digit => digit.every(({ bone }) => bone?.isBone));
+          if (!complete) return false;
+          poseAvatarFingers(arm, [0, 0, 0, 0, 0]);
+          const index = arm.digits[1][2].bone;
+          const middle = arm.digits[2][2].bone;
+          const indexOpen = index.getWorldPosition(index.position.clone());
+          const middleOpen = middle.getWorldPosition(middle.position.clone());
+          poseAvatarFingers(arm, [0, .75, 0, 0, 0]);
+          return index.getWorldPosition(index.position.clone()).distanceTo(indexOpen) > .01
+            && middle.getWorldPosition(middle.position.clone()).distanceTo(middleOpen) < .00001;
+        });
+        const neckJoints = anatomy?.isSkinnedMesh && anatomy.geometry.getAttribute('skinIndex');
+        const neckWeights = anatomy?.geometry.getAttribute('skinWeight');
+        const headIndex = anatomy?.skeleton?.bones.indexOf(root.getObjectByName('Head'));
+        const neckBlend = neckJoints && neckJoints.array.some((joint, i) => joint !== headIndex && neckWeights.array[i] > .01);
+        return { parts: [...fitted].sort(), hands: [...hands].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'),
+          eyes, eyeMeshes: eyeMeshes.sort(), fingers, neckBlend };
       }, gender);
-      const expectedParts = ['Hand_Left', 'Hand_Right', 'Shoe_Left', 'Shoe_Right', 'Tailoring'];
+      const expectedParts = ['Hand_Left', 'Hand_Right', 'Shoe_Left', 'Shoe_Right', 'Tailoring_Jacket'];
       if (gender === 'female') expectedParts.splice(4, 0, 'Sleeve_Left', 'Sleeve_Right');
       assert.deepEqual(avatar.parts, expectedParts);
       assert.deepEqual(avatar.hands, ['Hand_Left', 'Hand_Right']);
+      assert.deepEqual(avatar.fingers, [true, true], `${gender} finger chains must curl independently`);
+      assert.ok(avatar.neckBlend, `${gender} neck must follow the body rig as well as the head`);
       assert.ok(avatar.fittedHair);
       assert.ok(avatar.eyes.every(influence => influence > .95), JSON.stringify(avatar.eyes));
       assert.deepEqual(avatar.eyeMeshes, ['GrandEyeLeft', 'GrandEyeRight']);

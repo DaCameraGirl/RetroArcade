@@ -27,8 +27,7 @@ function isReplaced(position, uv, i, female, material, hasEyes, anatomy) {
     || (material === 'Skin' && Math.abs(side) > 19.92 && height > 35);
 }
 
-// Keep the original neck, wrists, ankles and their skinning. Remove the
-// individual triangles covered by the new fitted components.
+// Remove the original triangles covered by the fitted components.
 export function trimGrandAvatar(mesh, female, source, hasEyes, anatomy) {
   const original = mesh.geometry;
   const cache = anatomy ? cutAnatomicalMeshes : hasEyes ? cutMeshes : cutFallbackMeshes;
@@ -68,7 +67,9 @@ function patchSources(geometry, female, part) {
     if (part.startsWith('Hand') && ((side > 0) !== left || Math.abs(side) < (female ? 15.5 : 18))) continue;
     if (part.startsWith('Sleeve') && ((side > 0) !== left || Math.abs(side) < 6 || Math.abs(side) > 19)) continue;
     if (part.startsWith('Shoe') && ((side > 0) !== left || height > 3)) continue;
-    if (part === 'Tailoring' && (Math.abs(side) > 4.5 || (female && Math.floor(uv.getY(i) * 32) !== 18))) continue;
+    if (part === 'Neck' && (Math.abs(side) > 2.5 || Math.abs(height - neckSeam(female)) > .60
+        || (female && Math.floor(uv.getY(i) * 32) !== 1))) continue;
+    if (part.startsWith('Tailoring') && (Math.abs(side) > 5.5 || (female && Math.floor(uv.getY(i) * 32) !== 18))) continue;
     points.push({
       i,
       x: position.getX(i) * 1000,
@@ -79,7 +80,11 @@ function patchSources(geometry, female, part) {
   return points;
 }
 
-function skinPatch(geometry, original, female, part) {
+function neckSeam(female) {
+  return female ? 43.86 : 40.27;
+}
+
+function skinPatch(geometry, original, female, part, headIndex = -1) {
   let targets = weightedMeshes.get(original);
   if (!targets) {
     targets = new WeakMap();
@@ -99,6 +104,12 @@ function skinPatch(geometry, original, female, part) {
     const x = position.getX(i) * 1000;
     const y = position.getY(i) * 1000;
     const z = position.getZ(i) * 1000;
+    const headWeight = headIndex < 0 ? 0 : THREE.MathUtils.smoothstep(z, neckSeam(female), neckSeam(female) + 1.65);
+    if (headWeight === 1 || !points.length) {
+      joints[i * 4] = headIndex;
+      weights[i * 4] = 1;
+      continue;
+    }
     const nearby = [];
     for (const point of points) {
       const distance = (x - point.x) ** 2 + (y - point.y) ** 2 + (z - point.z) ** 2;
@@ -116,6 +127,10 @@ function skinPatch(geometry, original, female, part) {
         influences.set(joint, (influences.get(joint) || 0) + factor * sourceWeights[source]);
       }
     }
+    if (headWeight > 0) {
+      const total = [...influences.values()].reduce((sum, value) => sum + value, 0);
+      influences.set(headIndex, (influences.get(headIndex) || 0) + total * headWeight / (1 - headWeight));
+    }
     const strongest = [...influences].sort((a, b) => b[1] - a[1]).slice(0, 4);
     const total = strongest.reduce((sum, [, value]) => sum + value, 0);
     for (let k = 0; k < strongest.length; k++) {
@@ -127,6 +142,31 @@ function skinPatch(geometry, original, female, part) {
   fitted.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4));
   targets.set(geometry, fitted);
   return fitted;
+}
+
+function bindComponent(geometry, material, source, name) {
+  const mesh = new THREE.SkinnedMesh(geometry, material);
+  mesh.name = name;
+  mesh.frustumCulled = false;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.position.copy(source.position);
+  mesh.quaternion.copy(source.quaternion);
+  mesh.scale.copy(source.scale);
+  mesh.bind(source.skeleton, source.bindMatrix);
+  mesh.bindMode = source.bindMode;
+  source.parent.add(mesh);
+  return mesh;
+}
+
+export function fitGrandNeck(detail, skin, head, female) {
+  const surface = detail?.getObjectByName('GrandFacialSkin');
+  if (!surface) return;
+  const headIndex = skin.skeleton.bones.indexOf(head);
+  const geometry = skinPatch(surface.geometry, skin.geometry, female, 'Neck', headIndex);
+  const fitted = bindComponent(geometry, surface.material, skin, surface.name);
+  fitted.morphTargetDictionary = { ...surface.morphTargetDictionary };
+  fitted.morphTargetInfluences = surface.morphTargetInfluences.slice();
+  surface.removeFromParent();
 }
 
 function garmentMaterial(material, cfg) {
@@ -147,6 +187,7 @@ function garmentMaterial(material, cfg) {
     ClothThread: () => color(cfg.clothingColor).lerp(color('#e3e5df'), .21),
     ClothHardware: () => color('#9a9fa4'),
     ClothBody: () => color(cfg.clothingColor),
+    ClothUndershirt: () => color('#ded9cf'),
   };
   const fitted = material.clone();
   const shade = shades[material.name.replace(/\.\d{3}$/, '')];
@@ -173,28 +214,41 @@ export function fitGrandAvatar(parts, meshes, head, cfg, anatomyHands) {
     ['Hand_Left', skin], ['Hand_Right', skin],
     ['Shoe_Left', shoes], ['Shoe_Right', shoes],
   ];
-  if (cfg.outfit === 'jacket' || cfg.outfit === 'hoodie') attachments.push(['Tailoring', shirt]);
+  if (cfg.outfit === 'jacket' || cfg.outfit === 'hoodie') {
+    const garment = cfg.outfit === 'jacket' ? 'Tailoring_Jacket' : 'Tailoring_Hoodie';
+    attachments.push([parts.getObjectByName(garment) ? garment : 'Tailoring', shirt]);
+  }
   if (female && ['jacket', 'hoodie', 'longsleeve'].includes(cfg.outfit)) {
     attachments.push(['Sleeve_Left', skin], ['Sleeve_Right', skin]);
   }
   for (const [name, source] of attachments) {
     const anatomical = anatomyHands?.getObjectByName(name);
+    const side = name.slice(5);
+    const wrist = name.startsWith('Hand') && anatomical && skin.skeleton.bones.find(
+      bone => [side + 'Hand', side === 'Left' ? 'PalmL' : 'PalmR'].includes(bone.name),
+    );
+    const rig = wrist && anatomical.getObjectByName('Grand' + side + 'Palm');
+    if (rig) {
+      const wristIndex = skin.skeleton.bones.indexOf(wrist);
+      anatomical.applyMatrix4(skin.skeleton.boneInverses[wristIndex].clone().multiply(skin.bindMatrix));
+      anatomical.traverse(node => {
+        if (!node.isMesh) return;
+        node.material = garmentMaterial(node.material, cfg);
+        node.userData.avatarPart = name;
+        node.userData.anatomy = true;
+        node.frustumCulled = false;
+        node.castShadow = node.receiveShadow = true;
+      });
+      wrist.add(anatomical);
+      continue;
+    }
     const component = anatomical || parts.getObjectByName(name);
     component?.traverse(node => {
       if (!node.isMesh) return;
       const geo = skinPatch(node.geometry, source.geometry, female, name);
-      const fitted = new THREE.SkinnedMesh(geo, garmentMaterial(node.material, cfg));
-      fitted.name = node.name;
+      const fitted = bindComponent(geo, garmentMaterial(node.material, cfg), source, node.name);
       fitted.userData.avatarPart = name;
       fitted.userData.anatomy = !!anatomical;
-      fitted.frustumCulled = false;
-      fitted.castShadow = fitted.receiveShadow = true;
-      fitted.position.copy(source.position);
-      fitted.quaternion.copy(source.quaternion);
-      fitted.scale.copy(source.scale);
-      fitted.bind(source.skeleton, source.bindMatrix);
-      fitted.bindMode = source.bindMode;
-      source.parent.add(fitted);
     });
   }
   return true;

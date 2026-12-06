@@ -175,30 +175,67 @@ def export_hands(studies, profile):
     female = profile == "female"
     wrist, front, height = (17.56, -.53, 40.41) if female else (20.06, -.80, 38.00)
     length_factor = (6.26 if female else 5.72) / (tip - origin).length
+    digits = ("Thumb", "Index", "Middle", "Ring", "Little")
     bpy.ops.object.select_all(action="DESELECT")
     mat = bpy.data.materials.new("Skin")
     mat.use_nodes = True
     mat.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = .62
+    exported = []
     for sign, label in ((1, "Left"), (-1, "Right")):
-        vertices = []
-        for vertex in raw.data.vertices:
-            point = vertex.co - origin
+        def transform(coordinate):
+            point = coordinate - origin
             length = point.dot(length_axis)
-            vertices.append(bind(sign * (wrist + length * length_factor),
-                                 front + point.dot(cross) * 39,
-                                 height + point.dot(dorsal) * 39 - max(0, length) * 7.0, female))
+            return bind(sign * (wrist + length * length_factor),
+                        front + point.dot(cross) * 39,
+                        height + point.dot(dorsal) * 39 - max(0, length) * 7.0, female)
+
+        vertices = [transform(vertex.co) for vertex in raw.data.vertices]
         faces = [tuple(polygon.vertices) for polygon in raw.data.polygons]
         if sign == 1:
             faces = [tuple(reversed(face)) for face in faces]
         name = "Hand_" + label
-        mesh = bpy.data.meshes.new(name)
+        socket = bpy.data.objects.new(name, None)
+        bpy.context.collection.objects.link(socket)
+        armature = bpy.data.armatures.new(name)
+        rig = bpy.data.objects.new(name + "_Rig", armature)
+        bpy.context.collection.objects.link(rig)
+        rig.parent = socket
+        bpy.context.view_layer.objects.active = rig
+        rig.select_set(True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        names = {"Palm": "Grand" + label + "Palm"}
+        for i, digit in enumerate(digits, 1):
+            for joint in range(1, 4):
+                names[f"Finger {i}.{joint}"] = f"Grand{label}{digit}{joint}"
+        for old_name, new_name in names.items():
+            source = bones[old_name]
+            bone = armature.edit_bones.new(new_name)
+            bone.head = transform(source.head_local)
+            bone.tail = transform(source.tail_local)
+            # Positive local X flexes toward the palm on either mirrored hand.
+            bone.align_roll(transform(source.head_local - dorsal * .02) - bone.head)
+            if source.parent:
+                bone.parent = armature.edit_bones[names[source.parent.name]]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        rig.select_set(False)
+
+        mesh = bpy.data.meshes.new(name + "_Skin")
         mesh.from_pydata(vertices, [], faces)
         mesh.update()
         for face in mesh.polygons:
             face.use_smooth = True
         mesh.materials.append(mat)
-        obj = bpy.data.objects.new(name, mesh)
+        obj = bpy.data.objects.new(name + "_Skin", mesh)
         bpy.context.collection.objects.link(obj)
+        obj.parent = rig
+        groups = [obj.vertex_groups.new(name=names[group.name]) for group in raw.vertex_groups]
+        for vertex in raw.data.vertices:
+            for weight in vertex.groups:
+                groups[weight.group].add([vertex.index], weight.weight, "REPLACE")
+        modifier = obj.modifiers.new("Finger skinning", "ARMATURE")
+        modifier.object = rig
+        exported.extend((socket, rig, obj))
+    for obj in exported:
         obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(MODELS / f"grand_anatomical_hands_{profile}.glb"),
                               export_format="GLB", export_yup=True, use_selection=True)

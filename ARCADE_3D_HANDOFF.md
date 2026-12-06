@@ -250,3 +250,13 @@ Branch: `arcade-3d`. The original `main` branch and `spades-online/` have not be
 - Shared 3D game runtime for 14 themed cabinets with scoring, lives, levels, bullets or movement, pause, restart, sound, high scores, tickets and achievements.
 - WebGL fallback, corrupt save recovery, browser regression harness and gameplay screenshots in `qa/arcade3d/` and `qa/lounge3d/`.
 - A 3D arcade entry on the casino floor; the existing casino games remain in their original modules.
+
+## Grand resort review
+
+The showroom reference guides the arched entrances, coffered ceiling and chrome details. The sports pavilion uses upholstered banquettes on the existing seating footprint, and the motorsport pavilion uses sapphire wall panels.
+
+The anatomical face uses the body rig around the collar and transitions to the head bone above the neck. Both hands use the MakeHuman study's five three-joint finger chains. Equipment poses set curl per finger. Jacket and hoodie details are separate fitted components and use the selected garment color.
+
+To regenerate the wardrobe, run Blender in background mode with `--python tools/build_grand_avatars.py`. To regenerate the rigged hands from the Blender anatomy studies, use `--python tools/export_grand_anatomical_heads.py -- qa/luxury-production/avatar-anatomy-studies`. Run the focused browser suites in `tests/arcade3d-luxury-production-qa.mjs` with `ARCADE_QA_AVATAR_ONLY=1` and `ARCADE_QA_APEX_ONLY=1`.
+
+Apex uses separate acceleration, braking, steering and grip values for each chassis in both time trials and races. The vehicle picker describes each car's handling before the player starts a race.
