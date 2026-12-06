@@ -157,7 +157,7 @@ export function createSporeRunner(ctx) {
   const beetles = [], decor = [];
   const fruit = bonusFruit(); scene.add(fruit); fruit.visible = false;
   let x = 7, y = 9, dirName = 'right', score = 0, lives = 3, level = 1, state = 'ready', time = 0, moveClock = 0, bugClock = 0, power = 0, invuln = 0, chain = 0, disposed = false, generation = 0, fruitNext = 7;
-  let queuedTurn = null, queueUntil = 0, paused = false;
+  let queuedTurn = null, lastInput = null, queueUntil = 0, levelStarted = 0, paused = false;
 
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:20;font-family:system-ui,sans-serif;background:rgba(4,8,18,.68);backdrop-filter:blur(4px)';
@@ -199,6 +199,8 @@ export function createSporeRunner(ctx) {
     removeLevel(); generation++; const currentGeneration = generation;
     map = maze(1984 + level * 307); x = 7; y = 9; dirName = 'right'; power = 0; chain = 0; moveClock = 0; bugClock = 0; invuln = 0;
     queuedTurn = null;
+    lastInput = null;
+    levelStarted = time;
     // BFS from spawn (7, 9) so every pellet is guaranteed reachable
     const reachable = new Set([idx(x, y)]);
     const bfs = [[x, y]];
@@ -248,8 +250,9 @@ export function createSporeRunner(ctx) {
   }
   function spiritTarget(bug) {
     if (bug.eaten) return { x: 7, y: 5 };
-    // Scatter for first 4s of every 20s cycle, then personality chase.
-    if ((time % 20) < 4) return { x: bug.scatter[0], y: bug.scatter[1] };
+    // Every new board opens with room to steer before the rivals start chasing.
+    if (((time - levelStarted) % 22) < Math.max(4, 7 - level * .6))
+      return { x: bug.scatter[0], y: bug.scatter[1] };
     const [dx, dy] = dirs[dirName] || [0, 0];
     if (bug.role === 0) return { x, y };
     if (bug.role === 1) return { x: THREE.MathUtils.clamp(x + dx * 3, 1, W - 2), y: THREE.MathUtils.clamp(y + dy * 3, 1, H - 2) };
@@ -284,6 +287,7 @@ export function createSporeRunner(ctx) {
     x = 7; y = 9; firefly.position.copy(pos(x, y));
     moveClock = 0;
     queuedTurn = null;
+    lastInput = null;
     ctx.hud({ lives: '♥'.repeat(Math.max(lives, 0)) });
     if (lives <= 0) { state = 'over'; ctx.gameOver(score); }
   }
@@ -317,15 +321,22 @@ export function createSporeRunner(ctx) {
       powers.mesh.instanceMatrix.needsUpdate = true;
     }
     const direction = Input.dir4();
-    const fresh = Object.keys(dirs).find(direction => Input.pressed(direction));
-    if (fresh) { queuedTurn = fresh; queueUntil = time + .28; }
+    const fresh = Object.keys(dirs).find(key => Input.pressed(key));
+    const requested = fresh || (direction !== lastInput ? direction : null);
+    if (requested) {
+      queuedTurn = requested;
+      queueUntil = time + .62;
+    }
+    lastInput = direction;
     if (queuedTurn && time > queueUntil) queuedTurn = null;
     if ((direction || queuedTurn) && moveClock <= 0) {
       const paths = neighbors(map, x, y);
-      const n = paths.find(path => path.d === queuedTurn) || paths.find(path => path.d === direction);
+      const n = paths.find(path => path.d === queuedTurn) || paths.find(path => path.d === direction)
+        || paths.find(path => path.d === dirName);
       if (n) {
         if (n.d === queuedTurn) queuedTurn = null;
-        dirName = n.d; x = n.x; y = n.y; moveClock = .13 - Math.min(.04, level * .006); pickup();
+        dirName = n.d; x = n.x; y = n.y; moveClock = .125 - Math.min(.027, (level - 1) * .003);
+        pickup();
         if (state !== 'playing') return;
         collision();
         if (state !== 'playing') return;
@@ -343,7 +354,7 @@ export function createSporeRunner(ctx) {
     runnerAnimator?.update(dt);
     firefly.visible = invuln <= 0 || Save.settings.reducedMotion || Math.floor(time * 8) % 2 === 0;
     if (bugClock <= 0) {
-      bugClock = power > 0 ? .46 : .34 - Math.min(.14, level * .02);
+      bugClock = power > 0 ? .49 : Math.max(.225, .43 - (level - 1) * .024);
       for (const bug of beetles) if (bug.active) {
         const next = nextStep(map, bug, spiritTarget(bug), power > 0 && !bug.eaten);
         if (next.x !== bug.x || next.y !== bug.y) {
@@ -392,7 +403,7 @@ export function createSporeRunner(ctx) {
       return {
         id: 'spore-runner', score, lives, level, state,
         enemies: beetles.filter(b => b.active && !b.eaten).length,
-        remaining, cell: [x, y], avatarReady: !!runnerAnimator, fruitVisible: fruit.visible, invuln, shotsFired: 0, bullets: 0,
+        remaining, cell: [x, y], direction: dirName, queuedTurn, avatarReady: !!runnerAnimator, fruitVisible: fruit.visible, invuln, shotsFired: 0, bullets: 0,
         player: firefly.position.toArray(), elapsed: time, power,
         mapSignature: [...map].map(cell => cell ? '1' : '0').join(''),
         camera: { aspect: camera.aspect, fov: camera.fov, position: camera.position.toArray() },

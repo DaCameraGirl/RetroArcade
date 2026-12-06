@@ -156,6 +156,21 @@ try {
       assert.equal((await wallet()).bank.credits, final.bank.credits);
       stations[id] = { ...stations[id], wager: before.bet, jackpot: debit.bank.jackpot, bonus: placed.bonus, bonusCredits: final.lastWin };
     }
+    if (['fruit', 'neon', 'haunt'].includes(id)) {
+      const before = await wallet();
+      await page.locator('[data-a=spin]').click();
+      const debit = await wallet();
+      assert.equal(debit.bank.credits, before.bank.credits - before.bet);
+      await page.evaluate(() => window.loungeQA.click('spin'));
+      assert.equal((await wallet()).bank.credits, debit.bank.credits);
+      await page.waitForFunction(() => !window.loungeQA.state().game.busy);
+      if (id === 'fruit') await page.locator('[data-a=bonus-0]').click();
+      const final = await wallet();
+      assert.ok(final.bank.credits > debit.bank.credits);
+      assert.equal(final.bank.pendingSpin, null);
+      stations[id].round = { wager: before.bet, credits: final.bank.credits, result: final.lastResult };
+      await capture(page, `grand-slot-${id}-settled`);
+    }
     if (id === 'sicbo') {
       const table = page.frameLocator('iframe');
       const roll = table.locator('#sicRoll');

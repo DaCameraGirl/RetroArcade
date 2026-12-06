@@ -7,6 +7,7 @@ import { createRouletteWheel, pocketColor } from './roulette.js';
 import { buildDiceTray } from './dice.js';
 import { paintGrandCard } from './card-art.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { reelFrame } from './slot-reels.js';
 
 const mat = (color, metalness = .1, roughness = .4) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
 const neon = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
@@ -106,14 +107,58 @@ function display(station) {
 }
 function slotCabinet(station) {
   const group = new THREE.Group(); group.name = 'slot:' + station.id;
+  const housings = {
+    fruit: ['#452633', 1.46, .11, 'CHERRY'],
+    egypt: ['#3a3038', 1.47, .042, 'SCARAB'],
+    ocean: ['#1b3b5d', 1.49, .24, 'SHELL'],
+    wild: ['#214334', 1.44, .10, 'FERN'],
+    cosmic: ['#342d56', 1.47, .23, 'PLANET'],
+    dragon: ['#4c2431', 1.47, .055, 'DRAGON'],
+    diamond: ['#293e52', 1.51, .15, 'DIAMOND'],
+    neon: ['#332552', 1.42, .048, 'SEVEN'],
+    haunt: ['#32243e', 1.45, .17, 'MOON'],
+  };
+  const [finish, width, shoulderRadius, motif] = housings[station.id];
   const accent = mat(station.a, .55, .24), edge = mat(station.b, .7, .26);
-  const dark = mat('#160f24', .38, .29), glass = mat('#11172d', .25, .11);
+  const dark = mat(finish, .31, .36), glass = mat('#11172d', .25, .11);
   const wood = station.id === 'fruit' ? pbr('laminate', { color: 0x9b4b39 }) : dark;
-  box(group, [1.45, 2.45, .9], [0, 1.225, 0], wood);
-  box(group, [1.27, .89, .06], [0, 1.42, .49], glass);
-  box(group, [1.32, .07, .12], [0, .93, .52], accent);
-  box(group, [1.35, .45, .98], [0, .43, .03], wood);
-  box(group, [1.48, .08, 1], [0, .09, 0], edge);
+  const shell = (dimensions, at, material, radius) => {
+    const mesh = new THREE.Mesh(new RoundedBoxGeometry(...dimensions, 3, radius), material);
+    mesh.position.set(...at);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  shell([width - .08, .96, .89], [0, .51, .015], wood, .061);
+  shell([width, 1.54, .9], [0, 1.67, -.012], dark, shoulderRadius);
+  shell([1.33, .94, .025], [0, 1.42, .467], edge, .012);
+  shell([1.27, .89, .06], [0, 1.42, .49], glass, .028);
+  shell([1.37, .105, .22], [0, .926, .484], accent, .048);
+  shell([1.47, .088, .97], [0, .075, 0], edge, .037);
+  const fascia = canvasTexture(512, 276, (g, w, h) => {
+    const finishShade = g.createLinearGradient(0, 0, w, h);
+    finishShade.addColorStop(0, finish);
+    finishShade.addColorStop(1, '#121a28');
+    g.fillStyle = finishShade;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = station.b;
+    g.lineWidth = 2.6;
+    g.strokeRect(12, 12, w - 24, h - 24);
+    for (let i = 0; i < 6; i++) {
+      g.beginPath();
+      g.moveTo(28 + i * 10, h - 27);
+      g.lineTo(w / 2, 27 + i * 10);
+      g.lineTo(w - 28 - i * 10, h - 27);
+      g.globalAlpha = .31;
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    paintSlotSymbol(g, motif, w / 2, h / 2, 112);
+  });
+  const emblem = new THREE.Mesh(new THREE.PlaneGeometry(1.04, .52),
+    new THREE.MeshStandardMaterial({ map: fascia, roughness: .37, metalness: .2 }));
+  emblem.position.set(0, .492, .469);
+  group.add(emblem);
   for (const sx of [-1, 1]) {
     box(group, [.075, 2.35, .95], [sx * .72, 1.2, 0], accent);
     const glow = glowSprite(station.a, .44, .35); glow.position.set(sx * .75, 1.42, .47); group.add(glow);
@@ -205,8 +250,11 @@ function slotCabinet(station) {
     const crown = new THREE.Mesh(new THREE.TorusGeometry(.57, .09, 10, 24, Math.PI), edge);
     crown.position.set(0, 2.38, .46); group.add(crown);
   }
-  const seat = new THREE.Group(); seat.position.set(0, 0, 1.25); group.add(seat);
-  box(seat, [.56, .08, .52], [0, .55, 0], dark); box(seat, [.12, .51, .12], [0, .27, 0], edge); box(seat, [.65, .06, .62], [0, .02, 0], edge);
+  const leather = mat(finish, .06, .66);
+  shell([.55, .13, .47], [0, .532, 1.20], leather, .06);
+  shell([.46, .38, .11], [0, .79, 1.426], leather, .053);
+  shell([.12, .51, .12], [0, .27, 1.21], edge, .046);
+  shell([.52, .057, .49], [0, .031, 1.19], edge, .025);
   // Chrome & crimson slot pull-arm lever
   const leverArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.72, 10), mat('#e2e8f0', 0.9, 0.15));
   leverArm.position.set(0.84, 1.38, 0.18);
@@ -300,8 +348,17 @@ function tableStation(station) {
   const top = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, .025, 40), felt); top.scale.z = .64; top.position.y = 1.02; group.add(top);
   box(group, [.55, .8, .55], [0, .43, 0], dark);
   const title = sign(station.title, station.a, 1.55, .35); title.position.set(0, 1.82, -.4); group.add(title);
-  for (const [x, z] of [[-.72, .75], [0, .91], [.72, .75]]) {
-    box(group, [.41, .08, .35], [x, .53, z], rail); box(group, [.1, .5, .1], [x, .27, z], dark);
+  const seatMaterial = mat(station.id === 'draw' ? '#493951' : '#263c56', .12, .77);
+  for (const [x, z] of [[-.94, 1.10], [0, 1.55], [.94, 1.10]]) {
+    const cushion = new THREE.Mesh(new RoundedBoxGeometry(.52, .105, .48, 3, .048), seatMaterial);
+    cushion.position.set(x, .54, z);
+    const seatBack = new THREE.Mesh(new RoundedBoxGeometry(.48, .39, .091, 3, .043), seatMaterial);
+    seatBack.position.set(x, .807, z + .24);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.077, .089, .49, 20), rail);
+    stem.position.set(x, .26, z);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.235, .273, .055, 30), dark);
+    foot.position.set(x, .031, z);
+    group.add(cushion, seatBack, stem, foot);
   }
   let roulette = null;
   let dice = null;
@@ -389,27 +446,36 @@ const SHORT_GLYPH = {
   GHOST: '👻', BAT: '🦇', MOON: '🌙', PUMPKIN: '🎃', CANDLE: '🕯',
 };
 
-function paintReels(machine, time) {
+function paintReels(machine) {
   const { canvas, texture, station } = machine, g = canvas.getContext('2d');
   const state = machine.displayState || { reels: station.symbols.slice(0, station.reels), spinning: false };
-  g.fillStyle = '#090b1c'; g.fillRect(0, 0, 512, 320);
+  const backdrop = g.createLinearGradient(0, 0, 0, 320);
+  backdrop.addColorStop(0, '#21334d'); backdrop.addColorStop(.47, '#0c1424'); backdrop.addColorStop(1, '#1b293e');
+  g.fillStyle = backdrop; g.fillRect(0, 0, 512, 320);
   const grad = g.createLinearGradient(0, 0, 512, 320); grad.addColorStop(0, station.a); grad.addColorStop(1, station.b);
   g.fillStyle = grad; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText(station.title, 256, 44);
   const n = station.reels, w = 450 / n;
+  const now = performance.now();
   for (let i = 0; i < n; i++) {
     const x = 31 + i * w;
-    g.fillStyle = '#223049'; g.fillRect(x, 82, w - 6, 134);
-    let symbol = state.reels[i] || station.symbols[0];
-    if (state.spinning && (!state.stopAt || performance.now() - state.started < state.stopAt[i])) {
-      symbol = station.symbols[Math.floor(time * 16 + i * 3) % station.symbols.length];
+    const frame = reelFrame(station, state, i, now);
+    const reelShade = g.createLinearGradient(0, 82, 0, 216);
+    reelShade.addColorStop(0, '#8e98aa'); reelShade.addColorStop(.35, '#f1ebdf'); reelShade.addColorStop(.68, '#e6dfd1'); reelShade.addColorStop(1, '#6c7787');
+    g.fillStyle = reelShade; g.fillRect(x, 82, w - 6, 134);
+    g.save(); g.beginPath(); g.rect(x, 82, w - 6, 134); g.clip();
+    for (const [index, symbol] of [frame.before, frame.current, frame.after].entries()) {
+      const center = x + (w - 6) / 2;
+      const y = 136 + (index - 1 - frame.movement) * 134;
+      g.fillStyle = '#17243b'; g.font = `bold ${n === 3 ? 34 : 24}px sans-serif`;
+      if (!paintSlotSymbol(g, symbol, center, y, Math.min(w - 18, 80))) {
+        g.fillText(SHORT_GLYPH[symbol] || symbol.slice(0, 3), center, y + 7, w - 12);
+      }
+      g.fillStyle = '#17243b'; g.font = `bold ${n === 3 ? 16 : 12}px sans-serif`;
+      g.fillText(symbol, center, y + 52, w - 12);
     }
-    g.fillStyle = station.a; g.font = `bold ${n === 3 ? 34 : 24}px sans-serif`;
-    if (!paintSlotSymbol(g, symbol, x + (w - 6) / 2, 135, Math.min(w - 18, 80))) {
-      g.fillText(SHORT_GLYPH[symbol] || symbol.slice(0, 3), x + (w - 6) / 2, 144, w - 12);
-    }
-    g.fillStyle = '#edf4ff'; g.font = `bold ${n === 3 ? 16 : 12}px sans-serif`;
-    g.fillText(symbol, x + (w - 6) / 2, 192, w - 12);
-    g.fillStyle = station.a; g.fillRect(x, 79, w - 6, 5); g.fillRect(x, 215, w - 6, 5);
+    g.restore();
+    g.fillStyle = state.win ? '#e8dd9d' : station.a;
+    g.fillRect(x, 79, w - 6, 3); g.fillRect(x, 216, w - 6, 3);
   }
   g.font = 'bold 21px sans-serif'; g.fillStyle = '#fff';
   g.fillText(state.spinning ? 'SPINNING...' : state.win ? 'WIN +' + state.win : 'PRESS E TO PLAY', 256, 275);
@@ -447,6 +513,25 @@ export function createLoungeRoom() {
   const ceiling = mat('#171b25', .35, .53);
   const soffit = mat('#232a39', .44, .47);
   box(scene, [22, .15, 24], [0, 5.48, 0], ceiling);
+  const sapphire = mat('#213d61', .24, .48);
+  const violet = mat('#382d51', .26, .50);
+  const frameMetal = mat('#87a1bb', .74, .28);
+  for (const side of [-1, 1]) {
+    for (const x of [-9.2, -6.15, -3.05, 3.05, 6.15, 9.2]) {
+      const front = side * 11.77;
+      box(scene, [2.78, .82, .075], [x, .44, front], marble);
+      box(scene, [2.75, 2.38, .056], [x, 2.31, front], (x < 0) === (side < 0) ? sapphire : violet);
+      for (const sign of [-1, 1]) {
+        box(scene, [.034, 2.40, .073], [x + sign * 1.34, 2.31, front], frameMetal);
+      }
+      box(scene, [2.76, .044, .105], [x, .88, front], frameMetal);
+    }
+  }
+  for (const z of [-8.4, -4.2, 0, 4.2, 8.4]) {
+    box(scene, [.058, 2.62, 3.66], [10.79, 2.44, z], z % 8.4 ? violet : sapphire);
+    box(scene, [.080, .055, 3.70], [10.74, 1.15, z], frameMetal);
+    box(scene, [.080, .055, 3.70], [10.74, 3.74, z], frameMetal);
+  }
 
   const cove = neon('#ead5b3');
   for (const boundary of [-11, -6.75, -2.25, 2.25, 6.75, 11]) {
@@ -579,16 +664,17 @@ export function createLoungeRoom() {
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       for (const n of npcs) n.update(dt);
-      const tick = Math.floor(time * 12);
+      const tick = Math.floor(time * 24);
       for (const item of stations) {
         item.dice?.update();
         if (item.kind === 'slot' && tick !== lastPaint && (!item.painted || item.displayState?.spinning || item.paintedState !== item.displayState)) {
-          paintReels(item, time);
+          paintReels(item);
           item.painted = true;
           item.paintedState = item.displayState;
         }
         if (item.kind === 'slot') {
-          const pulling = item.displayState?.spinning ? Math.max(0, 1 - (performance.now() - (item.displayState.started || 0)) / 480) : 0;
+          const pulling = item.displayState?.manual && item.displayState.spinning
+            ? Math.max(0, Math.sin(Math.PI * Math.min(1, (performance.now() - item.displayState.started) / 510))) : 0;
           item.leverArm.rotation.x = .22 + pulling * .88;
           item.leverBall.position.set(.84, 1.38 + Math.cos(item.leverArm.rotation.x) * .36, .18 + Math.sin(item.leverArm.rotation.x) * .36);
           if (item.group.userData.planet) item.group.userData.planet.rotation.y = time * .38;

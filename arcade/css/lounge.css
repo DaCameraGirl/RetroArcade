@@ -32,6 +32,10 @@ button:disabled{opacity:.5;cursor:default}
 .lounge-reel .reel-icon{font-style:normal;font-size:clamp(28px,4vw,52px);line-height:1;filter:drop-shadow(0 2px 6px var(--sym))}
 .lounge-reel small{display:block;font:bold 11px Pixel,monospace;letter-spacing:.04em;color:#331e36;max-width:95%;overflow:hidden;text-overflow:ellipsis}
 .lounge-reel-row.spinning .lounge-reel .reel-icon,.lounge-reel-row.spinning .lounge-reel small{animation:reel-bounce .14s linear infinite}
+.lounge-reel .reel-film{width:100%;height:100%;display:grid;align-items:center;justify-items:center;gap:5px;transform:translateY(var(--roll,0%))}
+.lounge-reel .reel-film:has(> div){display:block}
+.lounge-reel .reel-film > div{height:100%;display:grid;place-content:center;justify-items:center;gap:4px}
+.lounge-reel-row.spinning .lounge-reel .reel-film :is(.reel-icon,.reel-symbol,small){animation:none}
 @keyframes reel-bounce{50%{transform:translateY(45px);filter:blur(3px)}}
 .lounge-slot-readout{display:flex;gap:14px;justify-content:space-around;flex-wrap:wrap;margin-top:36px;padding:12px;width:100%;border:2px solid var(--accent);background:#080611cb;color:#f7e6b0;z-index:1}
 .lounge-slot-readout span{display:flex;flex-direction:column;align-items:center}

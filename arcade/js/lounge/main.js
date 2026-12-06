@@ -119,11 +119,12 @@ function sit(item) {
   item.group.getWorldPosition(position);
   normal.set(0, 0, 1).applyQuaternion(item.group.quaternion);
   side.set(normal.z, 0, -normal.x);
-  seatPosition.copy(position).addScaledVector(normal, item.kind === 'slot' ? 1.25 : 1.55);
-  seatLook.copy(position).addScaledVector(side, innerWidth > 960 && item.kind === 'slot' ? .46 : 0);
-  player.camera.position.copy(position).addScaledVector(normal, 2.65).addScaledVector(side, item.kind === 'slot' ? 1.38 : 0);
-  player.camera.position.y = 2.15;
-  player.camera.lookAt(seatLook.x, 1.27, seatLook.z);
+  const slot = item.kind === 'slot';
+  seatPosition.copy(position).addScaledVector(normal, slot ? 1.20 : item.kind === 'poker' ? 1.14 : 1.55);
+  seatLook.copy(position).addScaledVector(side, innerWidth >= 1024 && slot ? .57 : 0);
+  player.camera.position.copy(position).addScaledVector(normal, slot ? 2.40 : 2.65).addScaledVector(side, slot ? 1.06 : 0);
+  player.camera.position.y = slot ? 1.91 : 2.15;
+  player.camera.lookAt(seatLook.x, slot ? 1.40 : 1.27, seatLook.z);
   player.sitAt(seatPosition.x, seatPosition.z, item.group.rotation.y + Math.PI, 0);
   $('lounge-game-title').textContent = item.station.title;
   show('lounge-play', true); show('touch', false); show('lounge-hud', false);
@@ -152,8 +153,9 @@ function frame(now) {
     }
   } else if (mode === 'seated') {
     player.sitAt(seatPosition.x, seatPosition.z, selected.group.rotation.y + Math.PI, dt);
-    if (selected.kind === 'slot' && selected.displayState?.spinning && performance.now() - selected.displayState.started < 330) {
-      selected.group.localToWorld(spinButton.set(0, .83, .64));
+    if (selected.kind === 'slot' && selected.displayState?.manual && selected.displayState.spinning
+        && performance.now() - selected.displayState.started < 310) {
+      selected.group.localToWorld(spinButton.set(0, .83, .617));
       player.reachAt(spinButton);
     }
     if (Input.pressed('pause')) stand();

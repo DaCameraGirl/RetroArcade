@@ -202,26 +202,63 @@ export function createSkeeRollBlitz(ctx) {
 
   const aimGuide = new THREE.Group();
   const aimLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.08, 2.2),
+    new THREE.PlaneGeometry(0.055, 6.0),
     new THREE.MeshBasicMaterial({ color: 0xf0e2bf, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
   );
   aimLine.rotation.x = -Math.PI / 2;
-  aimLine.position.set(0, 0.02, -1.25);
+  aimLine.position.set(0, 0.02, -3.04);
   aimGuide.add(aimLine);
   const aimCone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 10), new THREE.MeshBasicMaterial({ color: 0xf0e2bf }));
   aimCone.rotation.x = -Math.PI / 2;
-  aimCone.position.set(0, 0.08, -2.35);
+  aimCone.position.set(0, 0.08, -6.03);
   aimGuide.add(aimCone);
   scene.add(aimGuide);
+  const aimMarker = new THREE.Mesh(new THREE.RingGeometry(.069, .091, 24),
+    new THREE.MeshBasicMaterial({ color: 0xe7f2ff, side: THREE.DoubleSide, depthWrite: false }));
+  aimMarker.rotation.x = -Math.PI / 2 + boardSlope;
+  scene.add(aimMarker);
+  const returnBall = ball.clone();
+  returnBall.visible = false;
+  scene.add(returnBall);
+  const returnRail = new THREE.Mesh(new RoundedBoxGeometry(.37, .13, 7.6, 3, .049), railMat);
+  returnRail.position.set(1.53, -.085, -.16);
+  scene.add(returnRail);
+  const returnGuide = new THREE.Mesh(new RoundedBoxGeometry(.045, .13, 7.6, 2, .019), trimMat);
+  returnGuide.position.set(1.73, -.025, -.16);
+  scene.add(returnGuide);
+  const receiver = new THREE.Mesh(new RoundedBoxGeometry(.49, .27, .57, 3, .049), railMat);
+  receiver.position.set(1.54, -.10, 3.78);
+  scene.add(receiver);
 
   // Power & status HUD overlay
   const ui = document.createElement('div');
   ui.className = 'game-bottom-bar';
-  ui.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 24px));background:rgba(39,30,24,0.9);border:1px solid #b08a53;border-radius:12px;padding:8px 12px;font-family:system-ui,sans-serif;font-size:12px;color:#f5ede0;pointer-events:none;z-index:26;text-align:center';
+  ui.classList.add('skee-controls');
+  ui.innerHTML = `
+    <div class="skee-adjust">
+      <label>Target <input type="range" min="-95" max="95" value="0" data-skee-target></label>
+      <label>Release <input type="range" min="-82" max="82" value="0" data-skee-release></label>
+      <label>Power <input type="range" min="35" max="100" value="78" data-skee-power></label>
+      <button type="button" data-skee-roll>Roll</button>
+    </div>
+    <div class="skee-status"><span data-skee-hint></span><span data-skee-score role="status"></span></div>
+  `;
   document.body.appendChild(ui);
+  const targetControl = ui.querySelector('[data-skee-target]');
+  const releaseControl = ui.querySelector('[data-skee-release]');
+  const powerControl = ui.querySelector('[data-skee-power]');
+  const rollControl = ui.querySelector('[data-skee-roll]');
+  const hint = ui.querySelector('[data-skee-hint]');
+  const status = ui.querySelector('[data-skee-score]');
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 240);
-  let aimX = 0, aimYaw = 0, power = 0.78, charging = false, chargeDir = 1;
+  const aimRay = new THREE.Raycaster();
+  const aimPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 4.42);
+  const pointerAim = new THREE.Vector2();
+  const pointerWorld = new THREE.Vector3();
+  const rollAxis = new THREE.Vector3();
+  let aimX = 0, targetX = 0, aimYaw = 0, power = 0.78, charging = false, chargeDir = 1;
+  let returnedAt = -Infinity, lastRelease = null, lastPocket = null;
   let state = 'aim'; // 'aim' | 'roll' | 'ramp' | 'air' | 'over'
   let throwArmed = false;
   let bx = 0, by = BALL_R, bz = 3.85, vx = 0, vy = 0, vz = 0;
@@ -231,6 +268,16 @@ export function createSkeeRollBlitz(ctx) {
   let camPos = camRestPos.clone(), camLook = camRestLook.clone();
   let roller = null, disposed = false, chargePose = 0;
   const handPosition = new THREE.Vector3();
+  for (const [control, updateValue] of [[targetControl, value => { targetX = value; }],
+    [releaseControl, value => { aimX = value; }], [powerControl, value => { power = value; }]]) {
+    control.addEventListener('input', () => {
+      if (state !== 'aim' || paused) return;
+      updateValue(Number(control.value) / 100);
+      setAimDirection();
+      renderBar();
+    });
+  }
+  rollControl.addEventListener('click', () => { if (!paused) launchBall(); });
   loadCustomAvatar(Save.settings.avatar).then(avatar => {
     if (disposed) { disposeTree(avatar.root); return; }
     const { root, animator } = avatar;
@@ -265,16 +312,19 @@ export function createSkeeRollBlitz(ctx) {
 
   function renderBar() {
     const pct = Math.round(power * 100);
-    const barCol = power > 0.85 ? '#ff4fd8' : power > 0.6 ? '#ffe448' : '#39ff9a';
-    ui.innerHTML = `
-      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-        <span>${charging ? 'RELEASE TO ROLL!' : 'AIM & HOLD SPACE / A'}</span>
-        <span style="color:${barCol};font-weight:bold">${lastHit || `POWER ${pct}%`}</span>
-      </div>
-      <div style="height:8px;background:#0f172a;border-radius:4px;overflow:hidden;border:1px solid #334155">
-        <div style="width:${pct}%;height:100%;background:${barCol};transition:width 40ms linear"></div>
-      </div>
-    `;
+    targetControl.value = Math.round(targetX * 100);
+    releaseControl.value = Math.round(aimX * 100);
+    powerControl.value = pct;
+    for (const control of [targetControl, releaseControl, powerControl, rollControl]) control.disabled = state !== 'aim';
+    hint.textContent = charging ? 'Release to roll' : state === 'aim' ? 'Aim at the rings' : 'Ball in play';
+    const message = lastHit || `Power ${pct}%`;
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function setAimDirection() {
+    // The lip and the landing area sit beyond the guide end. Use the full
+    // release-to-board run so a left target always leads to a left approach.
+    aimYaw = Math.atan2(targetX - aimX, 8.27);
   }
 
   function resetBall() {
@@ -297,31 +347,41 @@ export function createSkeeRollBlitz(ctx) {
     ballsLeft = 9;
     shotsFired = 0;
     aimX = 0;
+    targetX = 0;
     aimYaw = 0;
     power = 0.78;
     chargeDir = 1;
     lastHit = '';
     paused = false;
     elapsed = 0;
+    returnedAt = -Infinity;
+    returnBall.visible = false;
+    lastRelease = lastPocket = null;
     resetBall();
     ctx.hud({ score, lives: ballsLeft, level: 'ROUND 1 · 9 BALLS' });
   }
 
   function launchBall(pwrOverride = power) {
-    if (state !== 'aim' || state === 'over') return;
+    if (state !== 'aim') return;
+    setAimDirection();
     state = 'roll';
     charging = false;
+    throwArmed = false;
+    bx = aimX; by = BALL_R; bz = 3.85;
     shotsFired++;
     lastHit = '';
     const speed = 5.5 + clamp(pwrOverride, 0.35, 1.0) * 3.5;
     vx = Math.sin(aimYaw) * speed;
     vz = -Math.cos(aimYaw) * speed;
     vy = 0;
+    lastRelease = { from: aimX, target: targetX, power: pwrOverride, velocity: [vx, vz] };
     Audio.sfx('jump');
     renderBar();
   }
 
   function awardPocket(pts, col, label) {
+    returnedAt = elapsed;
+    lastPocket = { points: pts, x: bx, z: bz };
     const gained = pts * round;
     score += gained;
     lastHit = round > 1 ? `+${gained} (${round}x!)` : label;
@@ -336,8 +396,8 @@ export function createSkeeRollBlitz(ctx) {
         lastHit = `ROUND ${round} · ${round}x BONUS!`;
         Audio.sfx('power');
       } else {
-        renderBar();
         state = 'over';
+        renderBar();
         ctx.gameOver(score);
         return;
       }
@@ -350,15 +410,25 @@ export function createSkeeRollBlitz(ctx) {
     if (paused || state === 'over') return;
     dt = Math.min(dt, 0.04);
     elapsed += dt;
+    const returning = (elapsed - returnedAt) / 1.08;
+    returnBall.visible = returning >= 0 && returning < 1;
+    if (returnBall.visible) {
+      returnBall.position.set(1.53, .12, THREE.MathUtils.lerp(-3.88, 3.74, returning));
+      returnBall.rotation.x = returning * 7.62 / BALL_R;
+    }
 
     if (state === 'aim') {
       const a = Input.axis();
-      aimX = clamp(aimX + a.x * dt * 1.4, -0.88, 0.88);
-      aimYaw = clamp(aimYaw - a.x * dt * 0.25, -0.22, 0.22);
+      if (Input.down('run')) aimX = clamp(aimX + a.x * dt * 1.4, -.82, .82);
+      else targetX = clamp(targetX + a.x * dt * 1.56, -.95, .95);
       if (Input.pointer.moved) {
-        aimX = clamp(Input.pointer.ndcX * 0.95, -0.88, 0.88);
-        aimYaw = clamp(-Input.pointer.ndcX * 0.18, -0.22, 0.22);
+        aimRay.setFromCamera(pointerAim.set(Input.pointer.ndcX, Input.pointer.ndcY), camera);
+        if (aimRay.ray.intersectPlane(aimPlane, pointerWorld) && Math.abs(pointerWorld.x) <= 1.32 &&
+            pointerWorld.y >= .12 && pointerWorld.y <= 2.52) {
+          targetX = clamp(pointerWorld.x, -.95, .95);
+        }
       }
+      setAimDirection();
       if (Math.abs(a.y) > 0.1) power = clamp(power + a.y * dt * 0.65, 0.35, 1.0);
 
       // Hold-and-release charging OR quick tap to roll
@@ -375,12 +445,16 @@ export function createSkeeRollBlitz(ctx) {
         launchBall(power);
       }
 
-      bx = aimX;
-      by = BALL_R;
-      bz = 3.85;
-      aimGuide.visible = true;
-      aimGuide.position.set(bx, 0, bz);
-      aimGuide.rotation.y = aimYaw;
+      if (state === 'aim') {
+        bx = aimX;
+        by = BALL_R;
+        bz = 3.85;
+        aimGuide.visible = aimMarker.visible = true;
+        aimGuide.position.set(bx, 0, bz);
+        aimGuide.rotation.y = -aimYaw;
+        aimMarker.position.set(targetX, boardYAt(-4.42) + .047, -4.42);
+        if (a.x || a.y || Input.pointer.moved) renderBar();
+      }
     } else if (state === 'capture') {
       const pocket = capturedPocket;
       captureTime += dt;
@@ -393,7 +467,7 @@ export function createSkeeRollBlitz(ctx) {
         return;
       }
     } else {
-      aimGuide.visible = false;
+      aimGuide.visible = aimMarker.visible = false;
       shotTimer += dt;
       if (shotTimer > 5) { awardPocket(100, 0xb08a53, '+100 GUTTER'); return; }
 
@@ -402,7 +476,8 @@ export function createSkeeRollBlitz(ctx) {
         bz += vz * dt;
         vx *= Math.exp(-0.25 * dt);
         vz *= Math.exp(-0.25 * dt);
-        ball.rotation.x -= Math.hypot(vx, vz) * dt / BALL_R;
+        rollAxis.set(vz, 0, -vx).normalize();
+        ball.rotateOnWorldAxis(rollAxis, Math.hypot(vx, vz) * dt / BALL_R);
         if (bx < -1.04) { bx = -1.04; vx = Math.abs(vx) * 0.78; Audio.sfx('hit'); }
         if (bx > 1.04) { bx = 1.04; vx = -Math.abs(vx) * 0.78; Audio.sfx('hit'); }
         if (bz <= -2.4) state = 'ramp';
@@ -412,7 +487,8 @@ export function createSkeeRollBlitz(ctx) {
         vz += 1.3 * dt;
         const t = clamp((-2.4 - bz) / 0.75, 0, 1);
         by = BALL_R + t * t * 0.46;
-        ball.rotation.x -= Math.hypot(vx, vz) * dt / BALL_R;
+        rollAxis.set(vz, 0, -vx).normalize();
+        ball.rotateOnWorldAxis(rollAxis, Math.hypot(vx, vz) * dt / BALL_R);
         if (bx < -1.04) { bx = -1.04; vx = Math.abs(vx) * 0.75; }
         if (bx > 1.04) { bx = 1.04; vx = -Math.abs(vx) * 0.75; }
         if (bz <= -3.15) {
@@ -493,7 +569,8 @@ export function createSkeeRollBlitz(ctx) {
     resume() { paused = false; ui.style.display = 'block'; },
     restart() { reset(); },
     dispose() { disposed = true; removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
-    qa() { return { id, score, lives: ballsLeft, level: round, state, shotsFired, shotTimer, bullets: 0, player: [bx, by, bz], cameraAspect: camera.aspect, elapsed }; },
+    qa() { return { id, score, lives: ballsLeft, level: round, state, shotsFired, shotTimer, bullets: 0, player: [bx, by, bz],
+      cameraAspect: camera.aspect, elapsed, aim: { targetX, releaseX: aimX, yaw: aimYaw, power }, lastRelease, lastPocket }; },
     qaRoll(pwr = 0.78) { launchBall(pwr); },
   };
 }

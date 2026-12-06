@@ -1,6 +1,7 @@
 import { Audio } from '../core/audio.js';
 import { STATIONS } from './data.js';
 import { slotSymbolUrl } from './symbols.js';
+import { reelFrame } from './slot-reels.js';
 import { POCKETS, DOZENS, COLUMNS, EVEN_MONEY, SPIN_MS, pocketColor, rouletteReturn,
   rouletteMotion, validRouletteBet, focusRoulette } from './roulette.js';
 
@@ -145,7 +146,7 @@ function symbolTile(sym) {
 }
 function slotView() {
   const s = active.station, state = spinState.get(s.id) || { reels: s.symbols.slice(0, s.reels), spinning: false, win: 0 };
-  const symbols = state.reels.map((v, i) => `<div class="lounge-reel ${state.win > 0 ? 'win' : ''}" style="--i:${i}">${symbolTile(v)}</div>`).join('');
+  const symbols = state.reels.map((v, i) => `<div class="lounge-reel ${state.win > 0 ? 'win' : ''}" style="--i:${i}"><div class="reel-film">${symbolTile(v)}</div></div>`).join('');
   const theme = `theme-${s.id}`;
   $('#lounge-game-content').innerHTML = `<section class="lounge-slot ${theme}">
     <div class="slot-scene"><div class="slot-scene-art" aria-hidden="true"></div>
@@ -158,6 +159,44 @@ function slotView() {
     </div>
     <div class="lounge-rules">${rules(s)}</div>
   </section>`;
+}
+function animateSlot(station, state) {
+  const slots = [...document.querySelectorAll('.lounge-reel')];
+  const paint = now => {
+    if (active?.displayState !== state) return;
+    let moving = false;
+    for (const [i, slot] of slots.entries()) {
+      const reel = reelFrame(station, state, i, now);
+      const film = slot.firstElementChild;
+      if (slot.dataset.symbol !== reel.current || !slot.dataset.started) {
+        slot.dataset.started = '1';
+        slot.dataset.symbol = reel.current;
+        film.innerHTML = [reel.before, reel.current, reel.after].map(symbol =>
+          `<div>${symbolTile(symbol)}</div>`).join('');
+      }
+      film.style.setProperty('--roll', `${-(1 + reel.movement) * 100}%`);
+      if (!reel.stopped) moving = true;
+      else if (!slot.classList.contains('stopped')) {
+        slot.classList.add('stopped');
+        Audio.sfx('tick', { vol: .36 });
+      }
+    }
+    if (moving) requestAnimationFrame(paint);
+  };
+  paint(performance.now());
+}
+
+function presentSpin(station, reels, manual) {
+  const state = {
+    reels, manual, spinning: true, win: 0, started: performance.now(),
+    from: spinState.get(station.id)?.reels || station.symbols.slice(0, station.reels),
+    stopAt: reels.map((_, index) => (manual ? 560 : 440) + index * (manual ? 165 : 95)),
+  };
+  spinState.set(station.id, state);
+  active.displayState = state;
+  slotView();
+  animateSlot(station, state);
+  return state.stopAt.at(-1) + 100;
 }
 function rules(s) {
   if (s.id === 'fruit') return 'Three reels · three matching fruit pay 12× · two cherries pay 3× · triple 7 pays 80× plus the virtual jackpot · triple cherry triggers Orchard Bonus.';
@@ -193,7 +232,7 @@ function hauntedFreeSpins(s, count) {
   if (count <= 0) { busy = false; pendingBonus = null; status('Haunted bonus complete.'); slotView(); return; }
   busy = true;
   const reels = Array.from({ length: s.reels }, () => pick(s.symbols));
-  const state = { reels, spinning: true }; spinState.set(s.id, state); active.displayState = state; slotView();
+  const duration = presentSpin(s, reels, false);
   timer = setTimeout(() => {
     const result = resultFor(s, reels, bet);
     const paid = result.win + (reels.filter(r => r === 'GHOST').length >= 2 ? bet * 2 : 0);
@@ -204,7 +243,7 @@ function hauntedFreeSpins(s, count) {
     if (credited) celebrate('HAUNTED FREE SPIN · +' + fmt(credited));
     status(`Haunted free spin ${4 - count}/3 · +${fmt(credited)}`);
     slotView(); timer = setTimeout(() => hauntedFreeSpins(s, count - 1), 650);
-  }, 950);
+  }, duration);
 }
 function spin() {
   if (!active || busy || active.kind !== 'slot' || bank.credits < bet) return;
@@ -223,23 +262,10 @@ function spin() {
     return;
   }
   meters();
-  const stopAt = reels.map((_, index) => 560 + index * 165);
-  const spinning = { reels, spinning: true, win: 0, stopAt, started: performance.now() };
-  spinState.set(s.id, spinning); active.displayState = spinning;
-  status('Reels spinning...'); slotView(); Audio.sfx('start');
-  const curtain = setInterval(() => {
-    const elapsed = performance.now() - spinning.started;
-    document.querySelectorAll('.lounge-reel').forEach((node, i) => {
-      const stopped = elapsed >= stopAt[i];
-      const symbol = stopped ? reels[i] : s.symbols[(Math.floor(elapsed / 63) + i) % s.symbols.length];
-      if (node.dataset.symbol !== symbol) { node.innerHTML = symbolTile(symbol); node.dataset.symbol = symbol; }
-      if (stopped && !node.classList.contains('stopped')) {
-        node.classList.add('stopped');
-        Audio.sfx('tick', { vol: .36 });
-      }
-    });
-  }, 62);
-  timer = setTimeout(() => { clearInterval(curtain); settle(s, reels, wager); }, stopAt.at(-1) + 100);
+  status('Reels spinning...');
+  const duration = presentSpin(s, reels, true);
+  Audio.sfx('start');
+  timer = setTimeout(() => settle(s, reels, wager), duration);
 }
 
 let lastRoulette = null;
