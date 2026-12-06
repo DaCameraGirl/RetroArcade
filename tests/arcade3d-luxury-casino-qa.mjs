@@ -202,6 +202,7 @@ try {
 
   if (!rouletteOnly) {
     await takeSeat('diamond');
+    await page.evaluate(() => { Math.random = () => .001; });
     const preReload = await wallet();
     await page.locator('[data-a=spin]').click();
     const inFlight = await wallet();
