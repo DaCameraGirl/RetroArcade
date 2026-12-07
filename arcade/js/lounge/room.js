@@ -521,7 +521,20 @@ export function createLoungeRoom() {
   let lastPaint = -1, lastT = 0;
   return { scene, stations,
     // Low preset: drop the spot pools (fewer lights per shader) and lift fill.
-    lite() { pools.forEach(spot => { spot.visible = false; }); ambient.intensity = .62; },
+    lite() {
+      pools.forEach(spot => { spot.visible = false; }); ambient.intensity = .62;
+      // Large additive halos dominate software fill cost; keep small sparkles and flames.
+      // Coffer coves overlap the slab (overdraw), and every point light is paid per pixel:
+      // keep the atrium and slot lounge chandelier lights and the crystal frames only.
+      scene.traverse(o => {
+        if ((o.isSprite && o.scale.x > .5) || o.name === 'Ceiling coves') o.visible = false;
+      });
+      chandeliers.forEach((c, i) => {
+        c.userData.drops.visible = false;
+        if (i === 1 || i === 2) c.traverse(o => { if (o.isPointLight) o.visible = false; });
+      });
+      ambient.intensity = .75;
+    },
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       const tick = Math.floor(time * 24);

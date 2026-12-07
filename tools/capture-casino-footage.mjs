@@ -1,8 +1,9 @@
 // Deterministic development footage of the Grand casino for RepoRoulette Studio.
 //
-// The real casino runs in Chromium with Playwright's virtual clock installed, so
-// every captured frame advances the app by exactly 1/30 s regardless of how slow
-// software rendering is. Camera moves use the lounge QA view hook; the slot spin
+// The real casino runs in Chromium with a page-side virtual clock: after boot,
+// performance.now, Date.now, animation-frame timestamps and timers advance only
+// when the tool steps them, by exactly 1/30 s per captured frame, regardless of
+// how slow software rendering is. Real frames keep painting for screenshots. Camera moves use the lounge QA view hook; the slot spin
 // is a real round on virtual credits. FFmpeg assembles the PNG frames into an
 // H.264 MP4 and a cover still.
 //
@@ -45,22 +46,50 @@ await page.addInitScript(() => {
   localStorage.setItem('retroarcade3d_v1', JSON.stringify({ settings: { preset: 'Medium', muted: true, cam: 'third' } }));
   localStorage.removeItem('retroarcade3d_lounge_v1');
 });
-await page.clock.install();
+await page.addInitScript(() => {
+  const perf = performance.now.bind(performance), date = Date.now, nativeTimeout = setTimeout, nativeClear = clearTimeout,
+    nativeInterval = setInterval, nativeClearInterval = clearInterval, raf = requestAnimationFrame.bind(window);
+  const vt = { frozen: false, now: 0, offset: 0, timers: new Map(), id: 1e6 };
+  window.__footageClock = vt;
+  performance.now = () => (vt.frozen ? vt.now : perf());
+  Date.now = () => (vt.frozen ? vt.offset + vt.now : date());
+  window.requestAnimationFrame = cb => raf(() => cb(performance.now()));
+  const add = (fn, ms, every) => { const id = ++vt.id; vt.timers.set(id, { at: vt.now + Math.max(0, +ms || 0), fn, every }); return id; };
+  window.setTimeout = (fn, ms, ...a) => (vt.frozen ? add(() => fn(...a), ms, 0) : nativeTimeout(fn, ms, ...a));
+  window.setInterval = (fn, ms, ...a) => (vt.frozen ? add(() => fn(...a), ms, Math.max(1, +ms || 1)) : nativeInterval(fn, ms, ...a));
+  window.clearTimeout = id => (vt.timers.has(id) ? vt.timers.delete(id) : nativeClear(id));
+  window.clearInterval = id => (vt.timers.has(id) ? vt.timers.delete(id) : nativeClearInterval(id));
+  window.__freezeClock = () => { vt.now = perf(); vt.offset = date() - vt.now; vt.frozen = true; };
+  window.__advanceClock = ms => {
+    const end = vt.now + ms;
+    for (;;) {
+      let next = null;
+      for (const [id, t] of vt.timers) if (t.at <= end && (!next || t.at < next[1].at)) next = [id, t];
+      if (!next) break;
+      const [id, t] = next;
+      vt.now = Math.max(vt.now, t.at);
+      if (t.every) t.at += t.every; else vt.timers.delete(id);
+      try { t.fn(); } catch (e) { console.error(e); }
+    }
+    vt.now = end;
+  };
+});
 
-const step = ms => page.clock.runFor(ms);
-async function until(check, label, limit = 600) {
+const step = ms => page.evaluate(ms => window.__advanceClock(ms), ms);
+async function until(check, label, limit = 1200) {
   for (let i = 0; i < limit; i++) {
     if (await page.evaluate(check)) return;
-    await step(100);
-    await new Promise(r => setTimeout(r, 50));
+    await new Promise(r => setTimeout(r, 250));
   }
   throw new Error('Timed out waiting for ' + label);
 }
+const painted = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 let frame = 0;
 const shots = [];
 async function capture() {
   await step(1000 / FPS);
+  await painted();
   await page.screenshot({ path: path.join(frameDir, String(frame++).padStart(5, '0') + '.png') });
 }
 const ease = t => t * t * (3 - 2 * t);
@@ -85,7 +114,8 @@ try {
   await until(() => !!window.loungeQA && !document.querySelector('#lounge-start').disabled, 'casino boot');
   await page.evaluate(() => document.querySelector('#lounge-start').click());
   await until(() => window.loungeQA.state().modelReady && window.loungeQA.state().staff.length >= 4, 'avatars and staff');
-  await step(500);
+  await page.evaluate(() => window.__freezeClock());
+  await step(500); await painted();
 
   await glide('Atrium entrance under the crystal chandelier', [0, 1.7, 10.6, 0, 1.6, 0], [0, 2.6, 3, 0, 3.2, -6], 3.5);
   await glide('Into the Grand Slot Lounge', [0, 2.6, 3, 0, 3.2, -6], [-8.5, 1.8, 1.2, -18.9, 2.1, 0], 3.5);

@@ -34,8 +34,16 @@ function boot() {
   try {
     renderer = createRenderer($('gl'), Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
     room = createLoungeRoom();
-    room.scene.environment = casinoEnvironment(renderer.renderer);
-    if (renderer.presetName === 'Low') { simplifyMaterials(room.scene); room.lite(); }
+    const environment = casinoEnvironment(renderer.renderer);
+    if (renderer.presetName === 'Low') {
+      // Reflections only where they read (metals); walls, floors and fabric skip
+      // the per-pixel environment lookup on phones and software rendering.
+      simplifyMaterials(room.scene); room.lite();
+      room.scene.traverse(o => {
+        for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && m.metalness > .5) m.envMap = environment;
+      });
+      room.environment = environment;
+    } else room.scene.environment = environment;
     staff = createCasinoStaff(room.scene, room.stations, { maxStaff: renderer.presetName === 'Low' ? 3 : 5 });
     player = createPlayer(room.scene, room.stations, {
       bounds: { x: 10.45, z: 11.45 },
@@ -121,7 +129,7 @@ function boot() {
         avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady,
         nearest: player.nearest(room.stations)?.station.id || null,
         game: LoungeGames.qa(),
-        renderer: { fps: renderer.stats.fps, gpuMs: renderer.stats.gpuMs, gpuRenderer: renderer.stats.gpuRenderer },
+        renderer: { fps: renderer.stats.fps, gpuMs: renderer.stats.gpuMs, gpuRenderer: renderer.stats.gpuRenderer, programs: renderer.renderer.info.programs?.length ?? null, calls: renderer.renderer.info.render.calls, triangles: renderer.renderer.info.render.triangles },
       }),
       enter: id => { const item = room.stations.find(s => s.station.id === id); if (item) sit(item); },
       click: a => LoungeGames.click(a),
@@ -139,7 +147,7 @@ function boot() {
           return +sum.toFixed(5);
         };
         return {
-          environment: !!room.scene.environment,
+          environment: !!(room.scene.environment || room.environment),
           preset: renderer.presetName,
           chandeliers: names.filter(n => n === 'Crystal chandelier').length,
           coffered: names.filter(n => n === 'Coffered ceiling' || n === 'Atrium ceiling').length,

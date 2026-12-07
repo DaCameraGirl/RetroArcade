@@ -332,6 +332,7 @@ export function cofferedCeiling(width, depth, cell = 2.6, y = 5.4) {
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     coves.setMatrixAt(k++, new THREE.Matrix4().makeTranslation(-width / 2 + (i + .5) * cw, y + .055, -depth / 2 + (j + .5) * cd).multiply(r));
   }
+  coves.name = 'Ceiling coves';
   for (const mesh of [beamsX, inlayX, beamsZ, inlayZ, coves]) group.add(mesh);
   coves.material.color.multiplyScalar(.13);
   return group;

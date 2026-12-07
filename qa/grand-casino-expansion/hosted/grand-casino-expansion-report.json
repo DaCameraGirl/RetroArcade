@@ -1,0 +1,49 @@
+{
+  "preset": "Low",
+  "target": "https://6b172bf8dde9ce8869712c94--retroarcade-pr7-review.netlify.app",
+  "checks": {
+    "environment": {
+      "chandeliers": 4,
+      "coffered": 2,
+      "plaques": [
+        "The Grand Bar",
+        "Grand Slot Lounge",
+        "Card & Table Salon",
+        "Poker Salon",
+        "Arcade & Sports Pavilion"
+      ]
+    },
+    "toppersAnimated": [
+      "fruit",
+      "egypt",
+      "ocean",
+      "wild",
+      "cosmic",
+      "dragon",
+      "diamond",
+      "neon",
+      "haunt"
+    ],
+    "slotRound": {
+      "before": 2000,
+      "after": 2050,
+      "wager": 25,
+      "win": 75,
+      "result": "3 EGG IN A ROW · paid 75"
+    },
+    "staff": {
+      "greeted": true,
+      "yawBefore": -1.571,
+      "yawAfter": -1.571,
+      "avatarReach": true,
+      "staff": [
+        "Croupier:roulette",
+        "Croupier:blackjack",
+        "Bartender"
+      ]
+    }
+  },
+  "errors": [],
+  "external": [],
+  "pass": true
+}

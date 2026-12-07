@@ -26,10 +26,10 @@
     ],
     "slotRound": {
       "before": 2000,
-      "after": 1975,
+      "after": 2175,
       "wager": 25,
-      "win": 0,
-      "result": "No line win"
+      "win": 200,
+      "result": "4 EGG IN A ROW · paid 200"
     },
     "staff": {
       "greeted": true,
