@@ -34,6 +34,30 @@ function sign(text, color, w = 1.55, h = .4) {
   });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
 }
+// Clipped boxwood topiary: two noise-displaced foliage spheres on a stem.
+let foliageGeometry = null;
+function topiary(x, z) {
+  if (!foliageGeometry) {
+    foliageGeometry = new THREE.IcosahedronGeometry(.3, 3);
+    const p = foliageGeometry.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const n = Math.sin(v.x * 37) * Math.sin(v.y * 41) * Math.sin(v.z * 43);
+      v.multiplyScalar(1 + n * .06);
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    foliageGeometry.computeVertexNormals();
+  }
+  const group = new THREE.Group(); group.position.set(x, 0, z);
+  const leaves = new THREE.MeshStandardMaterial({ color: '#1f4a2e', roughness: .92 });
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, .9, 8), new THREE.MeshStandardMaterial({ color: '#3a3226', roughness: .9 }));
+  stem.position.y = 1.05; group.add(stem);
+  for (const [y, s] of [[.95, 1], [1.62, .72]]) {
+    const ball = new THREE.Mesh(foliageGeometry, leaves); ball.position.y = y; ball.scale.setScalar(s); ball.castShadow = true; group.add(ball);
+  }
+  return group;
+}
+
 function feltMaterial(station) {
   const tex = canvasTexture(512, 512, (g, w, h) => {
     g.fillStyle = station.id === 'roulette' ? '#133d2b' : '#0f4a36';
@@ -72,9 +96,9 @@ function makePlayingCardMesh(rank, suit) {
 function videoPokerMachine(station) {
   const group = new THREE.Group();
   group.name = 'table:poker';
-  const shell = mat('#1d2a3a', .47, .33);
-  const steel = mat('#839ab0', .74, .24);
-  const glass = mat('#111d2f', .31, .22);
+  const shell = Finishes.lacquer('#14171d', .25);
+  const steel = Finishes.polishedBrass();
+  const glass = Finishes.lacquer('#07080b', .1);
   const round = (size, at, material, radius) => {
     const mesh = new THREE.Mesh(new RoundedBoxGeometry(...size, 3, radius), material);
     mesh.position.set(...at); mesh.castShadow = true; mesh.receiveShadow = true;
@@ -94,28 +118,28 @@ function videoPokerMachine(station) {
   round([1.48, .18, .52], [0, 1.143, .33], steel, .052).rotation.x = .14;
   for (let i = 0; i < 5; i++) {
     round([.12, .036, .092], [(i - 2) * .166, 1.24, .324],
-      mat('#b2cbdc', .18, .32), .016);
+      Finishes.lacquer('#f3e6c8', .2), .016);
   }
-  round([.23, .042, .10], [.56, 1.22, .47], mat('#50a996', .16, .31), .017);
+  round([.23, .042, .10], [.56, 1.22, .47], Finishes.lacquer('#b3122e', .15), .017);
   round([.64, .16, .05], [0, .74, .466], glass, .024);
-  round([.48, .11, .41], [0, .54, 1.14], mat('#314963', .14, .8), .049);
+  round([.48, .11, .41], [0, .54, 1.14], Finishes.velvet('#16325e'), .049);
   round([.13, .5, .13], [0, .257, 1.14], steel, .023);
   round([.50, .054, .45], [0, .027, 1.14], shell, .024);
   for (const x of [-.61, .61]) {
     round([.047, .71, .047], [x, .58, .471], steel, .022);
   }
-  const marquee = sign('JACKS OR BETTER', '#cbdff8', 1.42, .32);
+  const marquee = sign('JACKS OR BETTER', '#d7b77a', 1.42, .32);
   marquee.position.set(0, 2.30, .138);
   group.add(marquee);
 
   const displayHand = (cards = []) => {
     const bg = g.createLinearGradient(0, 0, 0, 406);
-    bg.addColorStop(0, '#243d6b'); bg.addColorStop(1, '#0c1935');
+    bg.addColorStop(0, '#1b2030'); bg.addColorStop(1, '#07080c');
     g.fillStyle = bg; g.fillRect(0, 0, 720, 406);
-    g.strokeStyle = '#7491b6'; g.lineWidth = 3; g.strokeRect(11, 11, 698, 384);
-    g.fillStyle = '#eef4fd'; g.font = 'bold 39px Georgia'; g.textAlign = 'center';
+    g.strokeStyle = '#c9a467'; g.lineWidth = 3; g.strokeRect(11, 11, 698, 384);
+    g.fillStyle = '#f3e6c8'; g.font = "500 39px Didot, 'Bodoni MT', Georgia, serif"; g.textAlign = 'center';
     g.fillText('Video Poker', 360, 70);
-    g.font = 'bold 22px system-ui'; g.fillStyle = '#abc5e7'; g.fillText('9/6 JACKS OR BETTER', 360, 105);
+    g.font = "600 20px 'Segoe UI', system-ui, sans-serif"; g.fillStyle = '#c9a467'; g.fillText('9/6 JACKS OR BETTER', 360, 105);
     for (let i = 0; i < 5; i++) {
       const card = cards[i];
       const x = 49 + i * 126;
@@ -125,8 +149,8 @@ function videoPokerMachine(station) {
       paintGrandCard(g, card?.rank, card?.suit);
       g.restore();
       if (card?.held) {
-        g.fillStyle = '#a3dbc8'; g.fillRect(x, 327, 117, 34);
-        g.fillStyle = '#143b41'; g.fillText('HELD', x + 58, 351);
+        g.fillStyle = '#d7b77a'; g.fillRect(x, 327, 117, 34);
+        g.fillStyle = '#1b1509'; g.fillText('HELD', x + 58, 351);
       }
     }
     texture.needsUpdate = true;
@@ -392,7 +416,7 @@ export function createLoungeRoom() {
   footRail.rotation.z = Math.PI / 2; footRail.position.set(0, .24, -9.5); scene.add(footRail);
   for (let i = 0; i < 9; i++) box(scene, [.02, 1, .02], [-3 + i * .75, .62, -9.57], polished);
   const onyxMap = Finishes.ivoryMarble(1, 1).map;
-  const onyx = new THREE.MeshStandardMaterial({ map: onyxMap, color: '#fff0d6', emissive: '#ffcf8f', emissiveMap: onyxMap, emissiveIntensity: .55, roughness: .3 });
+  const onyx = new THREE.MeshStandardMaterial({ map: onyxMap, color: '#fffaf2', emissive: '#ffe3bd', emissiveMap: onyxMap, emissiveIntensity: .6, roughness: .3 });
   box(scene, [5.8, 2.2, .1], [0, 2.4, -11.75], onyx);
   for (const y of [1.75, 2.45, 3.15]) {
     box(scene, [5.6, .035, .32], [0, y, -11.55], Finishes.glass());
@@ -433,6 +457,16 @@ export function createLoungeRoom() {
     const panel = mouldedPanel(5.2, 2.4, '#2a1d45');
     panel.position.set(-20.84, 2.35, z); panel.rotation.y = Math.PI / 2; scene.add(panel);
     box(scene, [.08, .05, 5.6], [-20.8, 3.6, z], frameMetal);
+  }
+  for (const side of [-1, 1]) {
+    for (const x of [-18.6, -13.4]) {
+      const z = side * 8.85;
+      box(scene, [4.6, .82, .07], [x, .44, z], nero);
+      const panel = mouldedPanel(4.2, 2.4, '#2a1d45');
+      panel.position.set(x, 2.35, z); if (side > 0) panel.rotation.y = Math.PI; scene.add(panel);
+      box(scene, [4.6, .05, .08], [x, 3.6, z], frameMetal);
+    }
+    const sconce = wallSconce(); sconce.position.set(-16, 2.85, side * 8.84); if (side > 0) sconce.rotation.y = Math.PI; scene.add(sconce);
   }
   const chSlots = crystalChandelier(1); chSlots.position.set(-16, 4.75, 0); scene.add(chSlots);
   chandeliers.push(chSlots);
@@ -481,20 +515,8 @@ export function createLoungeRoom() {
     const urn = new THREE.Mesh(new THREE.CylinderGeometry(.34, .24, .62, 32), Finishes.lacquer('#0f141c', .25));
     urn.position.set(x, .31, z); scene.add(urn);
     const lip = new THREE.Mesh(new THREE.TorusGeometry(.34, .025, 8, 32), polished); lip.rotation.x = Math.PI / 2; lip.position.set(x, .62, z); scene.add(lip);
-    model('plant', { height: 1.5 }).then(m => { m.position.set(x, .55, z); scene.add(m); }).catch(() => {});
+    scene.add(topiary(x, z));
   }
-
-  // Animated NPC bartender & resort guests.
-  const npcs = [];
-  const spawnNpc = (asset, h, x, z, ry, clip) => {
-    model(asset, { height: h }).then(fig => {
-      fig.position.set(x, 0, z); fig.rotation.y = ry; scene.add(fig);
-      const a = new Animator(fig); a.play(clip, { fade: 0 }); npcs.push(a);
-    }).catch(() => {});
-  };
-  spawnNpc('robot', 1.55, 0, -11.0, 0, 'Wave');
-  spawnNpc('astronaut', 1.6, 4.4, 3.8, Math.PI / 2, 'Idle');
-  spawnNpc('rabbit', 1.35, -13.5, -1.5, -Math.PI / 2, 'Idle');
 
   let lastPaint = -1, lastT = 0;
   return { scene, stations,
@@ -502,7 +524,6 @@ export function createLoungeRoom() {
     lite() { pools.forEach(spot => { spot.visible = false; }); ambient.intensity = .62; },
     update(time) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
-      for (const n of npcs) n.update(dt);
       const tick = Math.floor(time * 24);
       for (const item of stations) {
         item.dice?.update();

@@ -8,15 +8,18 @@ import { createLoungeRoom } from './room.js';
 import { LoungeGames } from './games.js';
 import { validDice } from './dice.js';
 import { casinoEnvironment, simplifyMaterials } from './interiors.js';
+import { createCasinoStaff } from './staff.js';
 
 const $ = id => document.getElementById(id);
-let room, player, renderer, mode = 'boot', selected = null, last = performance.now(), time = 0, qaView = null;
+let room, staff, player, renderer, reachUntil = 0, lastCoveredRender = 0, mode = 'boot', selected = null, last = performance.now(), time = 0, qaView = null;
 const position = new THREE.Vector3();
 const normal = new THREE.Vector3();
 const side = new THREE.Vector3();
 const seatPosition = new THREE.Vector3();
 const seatLook = new THREE.Vector3();
 const spinButton = new THREE.Vector3();
+const feltPoint = new THREE.Vector3();
+const reachTable = () => { if (mode === 'seated' && selected?.kind !== 'slot') reachUntil = performance.now() + 520; };
 const syncCam = () => { const b = $('lounge-cam-btn'); if (b) b.textContent = Save.settings.cam === 'third' ? '3RD PERSON (V)' : '1ST PERSON (V)'; };
 function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
 window.addEventListener('retroarcade3d:save-error', () => {
@@ -33,10 +36,11 @@ function boot() {
     room = createLoungeRoom();
     room.scene.environment = casinoEnvironment(renderer.renderer);
     if (renderer.presetName === 'Low') { simplifyMaterials(room.scene); room.lite(); }
+    staff = createCasinoStaff(room.scene, room.stations, { maxStaff: renderer.presetName === 'Low' ? 3 : 5 });
     player = createPlayer(room.scene, room.stations, {
       bounds: { x: 10.45, z: 11.45 },
       sportsRoom: { minX: -20.4, maxX: -10.45, minZ: -8.4, maxZ: 8.4, archMinZ: -2.8, archMaxZ: 2.8 },
-      extraBoxes: [[0, -10.2, 3.3, .8]],
+      extraBoxes: [[0, -10.2, 3.3, .8], ...staff.colliders],
       startZ: 8.2,
     });
     bindTouch($('touch'));
@@ -79,12 +83,17 @@ function boot() {
     directory.addEventListener('close', () => Input.clear());
     $('lounge-avatar-btn')?.addEventListener('click', () => { location.href = './?chooseAvatar=1&from=casino'; });
     $('lounge-leave').addEventListener('click', stand);
-    $('lounge-game-content').addEventListener('click', e => LoungeGames.click(e.target.closest('[data-a]')?.dataset.a));
+    $('lounge-game-content').addEventListener('click', e => {
+      const action = e.target.closest('[data-a]')?.dataset.a;
+      if (action) reachTable();
+      LoungeGames.click(action);
+    });
     $('lounge-play').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); stand(); } });
     window.addEventListener('message', e => {
       if (e.origin !== location.origin || e.source !== $('lounge-game-content').querySelector('iframe')?.contentWindow) return;
       if (e.data?.type === 'lounge-bank' && Number.isFinite(e.data.credits)) {
         LoungeGames.syncCredits(e.data.credits);
+        reachTable();
       }
       if (e.data?.type === 'lounge-sfx' && e.data.sfx) {
         Audio.sfx(e.data.sfx);
@@ -108,6 +117,7 @@ function boot() {
       })),
       state: () => ({
         mode, position: player.position.toArray(), look: player.look,
+        staff: staff.members.map(m => ({ name: m.holder.name, greeting: m.greet > 0, yaw: +m.holder.rotation.y.toFixed(3) })),
         avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady,
         nearest: player.nearest(room.stations)?.station.id || null,
         game: LoungeGames.qa(),
@@ -118,6 +128,30 @@ function boot() {
       leave: stand,
       input: Input,
       view: (...v) => { qaView = v.length >= 6 ? v.map(Number) : null; },
+      reaching: () => mode === 'seated' && performance.now() < reachUntil,
+      luxury: () => {
+        const names = [];
+        room.scene.traverse(o => { if (o.name) names.push(o.name); });
+        const signature = group => {
+          let sum = 0;
+          group.traverse(o => { sum += o.rotation.x + o.rotation.y * 1.3 + o.rotation.z * 1.7 + o.position.y * 2.1 + o.scale.x * .7; });
+          if (group.isInstancedMesh) for (let i = 0; i < group.count; i++) sum += group.instanceMatrix.array[i * 16 + 13];
+          return +sum.toFixed(5);
+        };
+        return {
+          environment: !!room.scene.environment,
+          preset: renderer.presetName,
+          chandeliers: names.filter(n => n === 'Crystal chandelier').length,
+          coffered: names.filter(n => n === 'Coffered ceiling' || n === 'Atrium ceiling').length,
+          plaques: names.filter(n => n.startsWith('Plaque:')).map(n => n.slice(7)),
+          slots: room.stations.filter(i => i.kind === 'slot').map(i => {
+            const bulbs = i.bulbs;
+            const colours = [];
+            for (let k = 0; k < bulbs.count; k++) colours.push(+bulbs.instanceColor.array[k * 3].toFixed(3));
+            return { id: i.station.id, animated: typeof i.animate === 'function', bulbs: bulbs.count, signature: signature(i.group), lit: colours };
+          }),
+        };
+      },
     };
     requestAnimationFrame(frame);
   } catch (err) { console.error(err); $('lounge-status').textContent = 'Unable to open lounge: ' + err.message; }
@@ -138,6 +172,7 @@ function sit(item) {
   $('lounge-game-title').textContent = item.station.title;
   show('lounge-play', true); show('touch', false); show('lounge-hud', false);
   LoungeGames.enter(item);
+  staff.greet(item);
   Audio.sfx('select');
 }
 function stand() {
@@ -167,12 +202,24 @@ function frame(now) {
       selected.group.localToWorld(spinButton.set(0, .83, .617));
       player.reachAt(spinButton);
     }
+    if (selected.kind !== 'slot' && performance.now() < reachUntil) {
+      selected.group.getWorldPosition(feltPoint);
+      feltPoint.addScaledVector(normal.set(0, 0, 1).applyQuaternion(selected.group.quaternion), .62);
+      feltPoint.y = 1.08;
+      player.reachAt(feltPoint);
+    }
     if (Input.pressed('pause')) stand();
   }
   room.update(time);
+  staff.update(dt, mode === 'seated' ? selected : null, seatPosition);
   if (qaView) { player.camera.position.set(qaView[0], qaView[1], qaView[2]); player.camera.lookAt(qaView[3], qaView[4], qaView[5]); }
   player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix();
-  if (!window.loungeQA?.skipRender) {
+  // Card, dice and roulette panels cover the room almost completely, so the
+  // hidden 3D scene drops to four frames a second while a guest is seated there.
+  const covered = mode === 'seated' && selected?.kind !== 'slot';
+  const due = !covered || time - lastCoveredRender >= .25;
+  if (!window.loungeQA?.skipRender && due) {
+    if (covered) lastCoveredRender = time;
     renderer.frame(room.scene, player.camera, time);
     renderer.measure(dt * 1000);
   }

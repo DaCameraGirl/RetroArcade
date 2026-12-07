@@ -169,3 +169,10 @@
 @media (min-width: 1024px) {
   .grand-page.lounge-page #lounge-play:has(.lounge-slot, .lounge-bonus) { background: rgba(10, 11, 15, .93); border-left: 1px solid var(--lx-line); }
 }
+
+/* Keep tall seated content below the header instead of centring it under it. */
+.grand-page.lounge-page #lounge-game-content { align-items: safe center; }
+@media (min-width: 1024px) {
+  .grand-page.lounge-page #lounge-play:has(.lounge-slot, .lounge-bonus) h1 { font-size: clamp(1.2rem, 1.9vw, 1.9rem); white-space: nowrap; }
+  .grand-page.lounge-page #lounge-play:has(.lounge-slot, .lounge-bonus) .lounge-head-actions span { display: none; }
+}
