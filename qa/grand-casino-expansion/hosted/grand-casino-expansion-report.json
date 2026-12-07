@@ -1,6 +1,6 @@
 {
   "preset": "Low",
-  "target": "https://6b172bf8dde9ce8869712c94--retroarcade-pr7-review.netlify.app",
+  "target": "https://6b1738afa90f3efe0ca07c2e--retroarcade-pr7-review.netlify.app",
   "checks": {
     "environment": {
       "chandeliers": 4,
@@ -26,10 +26,10 @@
     ],
     "slotRound": {
       "before": 2000,
-      "after": 2050,
+      "after": 1975,
       "wager": 25,
-      "win": 75,
-      "result": "3 EGG IN A ROW · paid 75"
+      "win": 0,
+      "result": "No line win"
     },
     "staff": {
       "greeted": true,
