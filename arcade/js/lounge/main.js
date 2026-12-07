@@ -7,9 +7,10 @@ import { createPlayer } from '../lobby/player.js';
 import { createLoungeRoom } from './room.js';
 import { LoungeGames } from './games.js';
 import { validDice } from './dice.js';
+import { casinoEnvironment, simplifyMaterials } from './interiors.js';
 
 const $ = id => document.getElementById(id);
-let room, player, renderer, mode = 'boot', selected = null, last = performance.now(), time = 0;
+let room, player, renderer, mode = 'boot', selected = null, last = performance.now(), time = 0, qaView = null;
 const position = new THREE.Vector3();
 const normal = new THREE.Vector3();
 const side = new THREE.Vector3();
@@ -30,6 +31,8 @@ function boot() {
   try {
     renderer = createRenderer($('gl'), Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
     room = createLoungeRoom();
+    room.scene.environment = casinoEnvironment(renderer.renderer);
+    if (renderer.presetName === 'Low') { simplifyMaterials(room.scene); room.lite(); }
     player = createPlayer(room.scene, room.stations, {
       bounds: { x: 10.45, z: 11.45 },
       sportsRoom: { minX: -20.4, maxX: -10.45, minZ: -8.4, maxZ: 8.4, archMinZ: -2.8, archMaxZ: 2.8 },
@@ -114,6 +117,7 @@ function boot() {
       click: a => LoungeGames.click(a),
       leave: stand,
       input: Input,
+      view: (...v) => { qaView = v.length >= 6 ? v.map(Number) : null; },
     };
     requestAnimationFrame(frame);
   } catch (err) { console.error(err); $('lounge-status').textContent = 'Unable to open lounge: ' + err.message; }
@@ -166,6 +170,7 @@ function frame(now) {
     if (Input.pressed('pause')) stand();
   }
   room.update(time);
+  if (qaView) { player.camera.position.set(qaView[0], qaView[1], qaView[2]); player.camera.lookAt(qaView[3], qaView[4], qaView[5]); }
   player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix();
   if (!window.loungeQA?.skipRender) {
     renderer.frame(room.scene, player.camera, time);
