@@ -1,0 +1,49 @@
+{
+  "preset": "Low",
+  "target": "local",
+  "checks": {
+    "environment": {
+      "chandeliers": 4,
+      "coffered": 2,
+      "plaques": [
+        "The Grand Bar",
+        "Grand Slot Lounge",
+        "Card & Table Salon",
+        "Poker Salon",
+        "Arcade & Sports Pavilion"
+      ]
+    },
+    "toppersAnimated": [
+      "fruit",
+      "egypt",
+      "ocean",
+      "wild",
+      "cosmic",
+      "dragon",
+      "diamond",
+      "neon",
+      "haunt"
+    ],
+    "slotRound": {
+      "before": 2000,
+      "after": 2175,
+      "wager": 25,
+      "win": 200,
+      "result": "4 EGG IN A ROW · paid 200"
+    },
+    "staff": {
+      "greeted": true,
+      "yawBefore": -1.571,
+      "yawAfter": -1.571,
+      "avatarReach": true,
+      "staff": [
+        "Croupier:roulette",
+        "Croupier:blackjack",
+        "Bartender"
+      ]
+    }
+  },
+  "errors": [],
+  "external": [],
+  "pass": true
+}

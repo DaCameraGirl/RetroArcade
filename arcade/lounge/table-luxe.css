@@ -1,0 +1,53 @@
+/* Grand casino tables: luxe layer over grand-tables.css (lounge iframe only).
+   The production casino keeps table.css unchanged. */
+body[data-grand-table] {
+  --lx-brass: #d7b77a;
+  --lx-line: rgba(215, 183, 122, .45);
+  --lx-ivory: #f3ede1;
+  --lx-muted: #b8b0a0;
+  --lx-serif: Didot, 'Bodoni MT', 'Playfair Display', Georgia, serif;
+  --lx-sans: 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  --silver: rgba(215, 183, 122, .45);
+  background: #0c0e13;
+  font-family: var(--lx-sans);
+}
+[data-grand-table] #table :is(div, span, p, small, label, b, strong, em, li, output, button) { font-family: var(--lx-sans); }
+[data-grand-table] :is(.blackjack-game, .draw-poker-game, .sicbo-game) {
+  background: radial-gradient(ellipse at 50% 0%, #1f2430, #0c0e13 72%);
+}
+[data-grand-table] :is(.bj-bank-panel div, .sic-meter-panel div, .draw-topbar) {
+  background: rgba(14, 16, 22, .86);
+  border: 1px solid var(--lx-line);
+  border-radius: 12px;
+  color: var(--lx-muted);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-size: .7rem;
+}
+[data-grand-table] :is(.bj-bank-panel strong, .sic-meter-panel strong, .draw-topbar strong, .draw-topbar b) {
+  color: var(--lx-ivory);
+  font: 500 1.35rem var(--lx-serif) !important;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+[data-grand-table] :is(.bj-table-title strong, .sic-table-title strong) { font-family: var(--lx-serif); font-weight: 500; letter-spacing: .12em; }
+[data-grand-table] :is(.blackjack-table-felt, .sic-table, .draw-poker-table) {
+  border: 1px solid var(--lx-line);
+  box-shadow: inset 0 0 0 10px #101216, inset 0 0 0 11px rgba(215, 183, 122, .5), inset 0 0 80px rgba(0, 0, 0, .45), 0 24px 60px rgba(0, 0, 0, .5);
+}
+[data-grand-table] :is(.bj-control-deck button, .sic-controls button, .draw-btn, .draw-bet-controls button, #loungeRefill) {
+  background: linear-gradient(180deg, #23262f, #15171d);
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  color: var(--lx-ivory);
+  font: 600 .8rem var(--lx-sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .08), 0 6px 16px rgba(0, 0, 0, .4);
+}
+[data-grand-table] :is(.bj-primary, .sic-roll-button, .draw-btn.primary) {
+  background: linear-gradient(180deg, #f1dcab, #c59c58 55%, #a47a3d) !important;
+  border-color: #f0d8a6 !important;
+  color: #1b1509 !important;
+}
+[data-grand-table] :focus-visible { outline-color: var(--lx-brass); }

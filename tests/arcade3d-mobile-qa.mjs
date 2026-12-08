@@ -364,7 +364,7 @@ try {
     await page.waitForFunction(id => window.arcadeQA.state().game?.id === id, gc.id, { timeout: 30000 });
     await page.waitForTimeout(300);
     if (gc.id === 'neon-bowling') {
-      assert((await page.locator('#gh-title').textContent()) === 'NEON BOWLING', 'Bowling HUD retained the previous cabinet title');
+      assert((await page.locator('#gh-title').textContent()) === 'CHAMPIONSHIP BOWLING', 'Bowling HUD retained the previous cabinet title');
     }
 
     const hudCheck = await page.evaluate(() => {

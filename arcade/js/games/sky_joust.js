@@ -139,7 +139,7 @@ export function createSkyJoust(ctx) {
   }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 700);
-  const hero = buildKnightRider(0x4cb8ff, 0xd8e4ff, 0x3ff6ff);
+  const hero = buildKnightRider(0x4cb8ff, 0xd8e4ff, 0x8fb3d9);
   hero.position.set(-4, 2, 0); scene.add(hero);
   const heroGlow = glowSprite('#62c8ff', 1.1, .28); heroGlow.position.y = .15; hero.add(heroGlow);
 

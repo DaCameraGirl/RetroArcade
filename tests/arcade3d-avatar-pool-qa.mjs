@@ -66,11 +66,11 @@ try {
   await page.locator('[data-av="gender"] button[data-v="male"]').click();
   await page.locator('[data-av="gender"] button[data-v="female"]').click();
   await page.locator('[data-av="hairStyle"] button[data-v="ponytail"]').click();
-  await page.locator('[data-av="outfit"] button[data-v="cyber"]').click();
+  await page.locator('[data-av="outfit"] button[data-v="sport"]').click();
   await page.locator('[data-av="glasses"] button[data-v="vr"]').click();
   await page.locator('[data-av="jewelry"] button[data-v="star"]').click();
-  await page.locator('[data-av="skinColor"] button[data-v="#c68642"]').click();
-  await page.locator('[data-av="shoesColor"] button[data-v="#3ff6ff"]').click();
+  await page.locator('[data-av="skinColor"] button[data-v="#9c6446"]').click();
+  await page.locator('[data-av="shoesColor"] button[data-v="#f2f2f0"]').click();
   await page.locator('#av-pose-seg button[data-pose="Walking"]').click();
   await page.waitForTimeout(350);
   await page.screenshot({ path: path.join(outDir, 'avatar-choose-screen.png') });
@@ -113,7 +113,7 @@ try {
   await page.locator('#boot-start').dispatchEvent('click');
   await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby' && window.arcadeQA.state().modelReady === true, undefined, { timeout: 15000 });
   const savedAvatar = await page.evaluate(() => JSON.parse(localStorage.getItem('retroarcade3d_v1')).settings.avatar);
-  assert(savedAvatar.gender === 'female' && savedAvatar.hairStyle === 'ponytail' && savedAvatar.shoesColor === '#3ff6ff' && savedAvatar.glasses === 'vr' && savedAvatar.jewelry === 'star', 'Avatar customization must persist across refresh');
+  assert(savedAvatar.gender === 'female' && savedAvatar.hairStyle === 'ponytail' && savedAvatar.shoesColor === '#f2f2f0' && savedAvatar.outfit === 'sport' && savedAvatar.skinColor === '#9c6446' && savedAvatar.glasses === 'vr' && savedAvatar.jewelry === 'star', 'Avatar customization must persist across refresh');
 
   // Helper to run a deterministic pool shot using real physics & SHOOT button
   async function waitPoolSettled() {

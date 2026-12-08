@@ -51,7 +51,7 @@ export function createRockDrift(ctx) {
   hull.rotation.x = -Math.PI / 2; ship.add(hull);
   const flame = new THREE.Mesh(new THREE.ConeGeometry(.16, .56, 8), new THREE.MeshBasicMaterial({ color: 0xff9d3b, toneMapped: false }));
   flame.rotation.x = Math.PI / 2; flame.position.z = .55; flame.visible = false; ship.add(flame);
-  const shipShield = new THREE.Mesh(new THREE.SphereGeometry(.65, 14, 10), new THREE.MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: .32, wireframe: true }));
+  const shipShield = new THREE.Mesh(new THREE.SphereGeometry(.65, 14, 10), new THREE.MeshBasicMaterial({ color: 0x8d88c9, transparent: true, opacity: .32, wireframe: true }));
   shipShield.visible = false; ship.add(shipShield);
   let disposed = false;
   model('ship_a', { height: .62 }).then(fig => {
@@ -136,9 +136,9 @@ export function createRockDrift(ctx) {
     shipShield.visible = invincible > 0;
     ship.visible = invincible <= 0 || Math.floor(elapsed * 14) % 2 === 0;
     if (Input.pressed('alt')) {
-      fx.ring(ship.position, 0x7a5cff, 1.4);
+      fx.ring(ship.position, 0x8d88c9, 1.4);
       ship.position.set(Math.random() * 10 - 5, .35, Math.random() * 10 - 5);
-      vx = vz = 0; Audio.sfx('whoosh'); fx.ring(ship.position, 0x3ff6ff, 1.4);
+      vx = vz = 0; Audio.sfx('whoosh'); fx.ring(ship.position, 0x8fb3d9, 1.4);
     }
     if (Input.down('fire') && shotTimer <= 0) {
       shotTimer = .17; shotsFired++;

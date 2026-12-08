@@ -48,7 +48,7 @@ function diceMaterials() {
   return facesMaterial;
 }
 
-export function buildDiceTray() {
+export function buildDiceTray(count = 3) {
   const group = new THREE.Group();
   const dark = new THREE.MeshStandardMaterial({ color: '#172535', metalness: .28, roughness: .34 });
   const felt = new THREE.MeshStandardMaterial({ color: '#205147', roughness: .94 });
@@ -74,7 +74,7 @@ export function buildDiceTray() {
     g.fillRect(0, 0, w, h);
   });
   const geometry = new RoundedBoxGeometry(.185, .185, .185, 4, .015);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < count; i++) {
     const cube = new THREE.Mesh(geometry, diceMaterials());
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(.28, .28),
       new THREE.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false }));
@@ -100,11 +100,11 @@ export function buildDiceTray() {
       for (const [i, { cube, shadow }] of dice.entries()) {
         const t = state.rolling ? elapsed(now, i) : 1;
         const impulse = t < .6 ? Math.sin(Math.PI * t / .6) * .205 : Math.abs(Math.sin((t - .6) * Math.PI * 7.5)) * (1 - t) * .17;
-        const x = (i - 1) * (.295 + .033 * Math.sin(Math.PI * t)) + (1 - t) * .092 * Math.sin(t * 14 + i * 2.6);
+        const x = (i - (count - 1) / 2) * (.295 + .033 * Math.sin(Math.PI * t)) + (1 - t) * .092 * Math.sin(t * 14 + i * 2.6);
         const z = .06 * Math.sin(i * 1.93) + (1 - t) * (.15 - .10 * Math.sin(t * 8 + i));
         const [rotX, rotZ] = orientations[state.faces[i]];
         flat.setFromEuler(euler.set(rotX, 0, rotZ));
-        twist.setFromAxisAngle(vertical, (i - 1) * .29 + .19);
+        twist.setFromAxisAngle(vertical, (i - (count - 1) / 2) * .29 + .19);
         flat.premultiply(twist);
         const travel = 1 - (1 - t) ** 1.8;
         spin.setFromEuler(euler.set((4.5 + i * .8) * travel * Math.PI, i + travel * 8, (4 - i * .44) * travel * Math.PI));

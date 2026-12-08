@@ -1,0 +1,14 @@
+/* RetroArcade Grand: arcade-page-only finishes that replace the remaining
+   neon accents (the casino shares arcade.css and keeps its own look). */
+#btn-a { background:radial-gradient(circle at 35% 30%, #ecd9a8, #9c7a3f); color:#14171e; border-color:#5f4a22; }
+#btn-b { background:radial-gradient(circle at 35% 30%, #4c6290, #1c2846); color:#f3efe7; border-color:#0d1424; }
+.tbtn { box-shadow:0 6px 18px rgba(0,0,0,.45); }
+#prompt { border-color:rgba(201,171,110,.7); box-shadow:0 8px 24px rgba(0,0,0,.4); background:rgba(14,18,28,.86); }
+#gh-controls { border-color:rgba(201,171,110,.6); box-shadow:0 14px 36px rgba(0,0,0,.45); }
+#gh-banner { color:#ead9ad; text-shadow:0 2px 6px rgba(0,0,0,.7); }
+#gh-lives, .boot-logo small { color:#e2c98f; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+.gh-mid small { color:#b9c7dc; }
+#boot-bar { border-color:#c9ab6e; box-shadow:none; }
+.boot-link { color:#cdd9ec; }
+.modal-box { border-color:rgba(201,171,110,.6); box-shadow:0 20px 48px rgba(0,0,0,.5); }
+.modal-box h3 { color:#e2c98f; }

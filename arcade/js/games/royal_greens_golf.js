@@ -96,14 +96,14 @@ export function createRoyalGreensGolf(ctx) {
   // Aim arrow & trajectory dots
   const aimArrow = new THREE.Mesh(
     new THREE.ConeGeometry(0.16, 0.7, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffe448 })
+    new THREE.MeshBasicMaterial({ color: 0xd8bd72 })
   );
   aimArrow.rotation.x = -Math.PI / 2;
   scene.add(aimArrow);
 
   const trajDots = [];
   for (let i = 0; i < 12; i++) {
-    const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0x39ff9a, transparent: true, opacity: 0.75 - i * 0.05 }));
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0x6fae8c, transparent: true, opacity: 0.75 - i * 0.05 }));
     scene.add(d);
     trajDots.push(d);
   }
@@ -113,18 +113,18 @@ export function createRoyalGreensGolf(ctx) {
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
   ui.innerHTML = `
     <div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:6px;pointer-events:auto;background:rgba(8,20,14,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(57,255,154,.45);align-items:center;font-size:12px;flex-wrap:wrap;justify-content:center">
-      <button data-rg="mode:tour" style="background:#39ff9a;color:#052e16;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:800;cursor:pointer">9-HOLE TOUR</button>
+      <button data-rg="mode:tour" style="background:#6fae8c;color:#052e16;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:800;cursor:pointer">9-HOLE TOUR</button>
       <button data-rg="mode:range" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">DRIVING RANGE</button>
       <button data-rg="mode:mini" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">MINI GOLF</button>
       <span style="opacity:.4">|</span>
-      <button data-rg="club" style="background:#0f172a;color:#ffe448;border:1px solid #ffe448;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">CLUB: DRIVER</button>
-      <button data-rg="traj" style="background:#0f172a;color:#3ff6ff;border:1px solid #3ff6ff;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">ARC: ON</button>
+      <button data-rg="club" style="background:#0f172a;color:#d8bd72;border:1px solid #d8bd72;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">CLUB: DRIVER</button>
+      <button data-rg="traj" style="background:#0f172a;color:#8fb3d9;border:1px solid #8fb3d9;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">ARC: ON</button>
       <button data-rg="diff" style="background:#0f172a;color:#fff;border:1px solid #64748b;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">EASY</button>
     </div>
     <div id="rg-info" style="position:fixed;top:102px;left:16px;background:rgba(8,20,14,.84);padding:8px 12px;border-radius:10px;border:1px solid rgba(57,255,154,.3);font-size:12px;line-height:1.45"></div>
-    <div id="rg-banner" style="position:fixed;top:120px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .25s"></div>
+    <div id="rg-banner" style="position:fixed;top:120px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#d8bd72;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .25s"></div>
     <div class="game-power-bar" style="position:fixed;bottom:68px;left:50%;transform:translateX(-50%);width:min(260px,calc(100vw - 32px));height:18px;background:rgba(8,20,14,.92);border:2px solid #475569;border-radius:10px;overflow:hidden">
-      <div id="rg-power" style="height:100%;width:0%;background:linear-gradient(90deg,#39ff9a,#ffe448,#ff3b52)"></div>
+      <div id="rg-power" style="height:100%;width:0%;background:linear-gradient(90deg,#6fae8c,#d8bd72,#ff3b52)"></div>
     </div>
   `;
   document.body.appendChild(ui);
@@ -160,7 +160,7 @@ export function createRoyalGreensGolf(ctx) {
   let curHole = HOLES[0];
   let miniWalls = [];
 
-  function setBanner(text, color = '#ffe448') {
+  function setBanner(text, color = '#d8bd72') {
     const el = ui.querySelector('#rg-banner');
     if (!el) return;
     el.textContent = text;
@@ -193,7 +193,7 @@ export function createRoyalGreensGolf(ctx) {
 
     if (mode === 'range') {
       curHole = { name: 'Driving Range', par: 3, tee: [0, 26], cup: [0, -24], dogleg: 0, bunkers: [], water: [], trees: [[-12, 0], [12, 0], [-12, -16], [12, -16]] };
-      for (const [rz, col, lbl] of [[6, 0x39ff9a], [-6, 0xffe448], [-20, 0xff4fd8]]) {
+      for (const [rz, col, lbl] of [[6, 0x6fae8c], [-6, 0xd8bd72], [-20, 0xc48b9f]]) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.75, 28), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(0, 0.03, rz);
@@ -236,7 +236,7 @@ export function createRoyalGreensGolf(ctx) {
 
       // Tee-box markers + parked 3D Golf Cart
       for (const sx of [-1.4, 1.4]) {
-        const teeMk = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe448, roughness: 0.3 }));
+        const teeMk = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd8bd72, roughness: 0.3 }));
         teeMk.position.set(curHole.tee[0] + sx, 0.12, curHole.tee[1]);
         courseGroup.add(teeMk);
       }
@@ -334,7 +334,7 @@ export function createRoyalGreensGolf(ctx) {
   function syncButtons() {
     ui.querySelectorAll('[data-rg^="mode:"]').forEach(b => {
       const m = b.dataset.rg.split(':')[1];
-      b.style.background = m === mode ? '#39ff9a' : '#1e293b';
+      b.style.background = m === mode ? '#6fae8c' : '#1e293b';
       b.style.color = m === mode ? '#052e16' : '#fff';
     });
     const cBtn = ui.querySelector('[data-rg="club"]');
@@ -363,10 +363,10 @@ export function createRoyalGreensGolf(ctx) {
     totalPar += curHole.par;
     if (diff <= -1) ctx.achieve('royal-greens-golf:birdie');
     if (score >= 1200) ctx.achieve('royal-greens-golf:score');
-    fx.burst(new THREE.Vector3(curHole.cup[0], 0.4, curHole.cup[1]), 0x39ff9a, 24);
+    fx.burst(new THREE.Vector3(curHole.cup[0], 0.4, curHole.cup[1]), 0x6fae8c, 24);
     Audio.sfx('cheer');
     const label = strokes === 1 ? 'HOLE IN ONE!' : diff <= -2 ? 'EAGLE!' : diff === -1 ? 'BIRDIE!' : diff === 0 ? 'PAR' : `+${diff} BOGEY`;
-    setBanner(`${label} (+${holePts})`, diff <= 0 ? '#39ff9a' : '#ffe448');
+    setBanner(`${label} (+${holePts})`, diff <= 0 ? '#6fae8c' : '#d8bd72');
 
     if (mode === 'tour') {
       holeIdx++;
@@ -583,7 +583,7 @@ export function createRoyalGreensGolf(ctx) {
           strokes++;
           ballPos.copy(lastSafe);
           ballVel.set(0, 0, 0);
-          setBanner('WATER HAZARD! +1 PENALTY', '#38bdf8');
+          setBanner('WATER HAZARD! +1 PENALTY', '#8fb3d9');
           Audio.sfx('lose');
           if (mode === 'tour' && strokes >= curHole.par + 5) {
             finishHole();

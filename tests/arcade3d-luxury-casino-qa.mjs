@@ -111,7 +111,9 @@ try {
   await page.locator('#menu-btn').click();
   await page.locator('[data-a=casino]').click();
   await page.waitForURL(/\/arcade\/lounge(?:\.html)?\?qa=1$/);
-  await page.waitForFunction(() => !!window.loungeQA && !document.querySelector('#lounge-start').disabled, undefined, { timeout: 30000 });
+  // The Grand casino links its lacquer, marble and crystal shaders on the first
+  // frame; SwiftShader CI needs more than 30 s for that, real GPUs need well under 1 s.
+  await page.waitForFunction(() => !!window.loungeQA && !document.querySelector('#lounge-start').disabled, undefined, { timeout: 60000 });
   await startRoom(page, '#lounge-start');
   await page.waitForFunction(() => {
     const state = window.loungeQA.state();

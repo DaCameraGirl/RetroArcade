@@ -55,7 +55,7 @@ export function createTurboDriftGP(ctx) {
     for (let i = 0; i < 3; i++) {
       if (i === open) {
         if (Math.random() < .45) {
-          const pad = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, 1.4), new THREE.MeshBasicMaterial({ color: 0x39ff9a, toneMapped: false }));
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, 1.4), new THREE.MeshBasicMaterial({ color: 0x6fae8c, toneMapped: false }));
           pad.position.set(laneX[i], .03, -44); scene.add(pad);
           pads.push({ mesh: pad, x: laneX[i], z: -44, active: true });
         }
@@ -114,7 +114,7 @@ export function createTurboDriftGP(ctx) {
       if (Math.abs(p.z - 1.4) < .9 && Math.abs(p.x - kx) < .95) {
         p.active = false; p.mesh.visible = false;
         boost = 1.6; score += 200;
-        fx.burst(kart.position, 0x39ff9a, 12); Audio.sfx('power');
+        fx.burst(kart.position, 0x6fae8c, 12); Audio.sfx('power');
       } else if (p.z > 6) { p.active = false; scene.remove(p.mesh); }
     }
 

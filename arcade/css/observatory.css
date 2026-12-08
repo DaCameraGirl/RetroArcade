@@ -1,0 +1,58 @@
+/* The Observatory specialty games: Grand Hold'em, Grand Craps, Starfall Peg Board.
+   The seated panel sits to the right so the 3D table or board stays visible on the left. */
+#lounge-play:has(.obs-panel) { background: linear-gradient(90deg, rgba(6, 10, 24, 0) 0%, rgba(6, 10, 24, .2) 38%, rgba(6, 10, 24, .9) 58%) !important; }
+#lounge-play:has(.obs-panel) #lounge-game-content { justify-content: flex-end; align-items: safe center; }
+.obs-panel { --obs-gold: #e0c084; --obs-ink: #f4ead2; width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  border: 1px solid rgba(224, 192, 132, .45); border-radius: 16px; background: linear-gradient(160deg, rgba(16, 26, 58, .94), rgba(9, 12, 28, .96));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .04); color: var(--obs-ink); font: 500 14px system-ui, sans-serif; }
+.obs-felt { border-radius: 14px; padding: 12px; display: grid; gap: 8px; position: relative; }
+.obs-holdem { background: radial-gradient(ellipse at center, #1d5294, #0d2950 75%); border: 2px solid #8a6a32; }
+.obs-craps { background: radial-gradient(ellipse at center, #9a1c30, #5d0f1c 80%); border: 2px solid #8a6a32; }
+.obs-row { display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 86px; }
+.obs-tag { font: 700 10px system-ui, sans-serif; letter-spacing: .24em; color: var(--obs-gold); writing-mode: vertical-rl; transform: rotate(180deg); }
+.obs-card { width: 58px; height: 81px; border-radius: 5px; box-shadow: 0 3px 8px rgba(0, 0, 0, .45); }
+.obs-card-slot { width: 58px; height: 81px; border-radius: 5px; border: 1px dashed rgba(224, 192, 132, .45); }
+.obs-made { margin-left: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .35); color: #fff3c4; font: 600 12px system-ui, sans-serif; }
+.obs-readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.obs-readout span { display: flex; flex-direction: column; align-items: center; font: 600 10px system-ui, sans-serif; letter-spacing: .2em; color: var(--obs-gold);
+  padding: 7px 4px; border: 1px solid rgba(224, 192, 132, .3); border-radius: 8px; background: rgba(0, 0, 0, .3); }
+.obs-readout b { font: 500 20px Didot, 'Bodoni MT', Georgia, serif; color: #fff7e6; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.obs-status { margin: 0; min-height: 2.9em; font: 500 14px/1.45 system-ui, sans-serif; }
+.obs-buttons { display: flex !important; flex-wrap: wrap; gap: 8px; justify-content: stretch; }
+.obs-buttons > button { flex: 1 1 120px; }
+.obs-choice { display: flex; flex: 1 1 100%; gap: 6px; }
+.obs-choice button { flex: 1; }
+.obs-panel button { min-height: 46px; border-radius: 10px; border: 1px solid rgba(224, 192, 132, .65); background: linear-gradient(#24305a, #141b36); color: #fff4dc;
+  font: 700 13px system-ui, sans-serif; letter-spacing: .08em; cursor: pointer; touch-action: manipulation; }
+.obs-panel button[aria-pressed=true] { background: linear-gradient(#5a4a22, #2d2410); border-color: #fff0c2; }
+.obs-panel button.primary { font-size: 16px; letter-spacing: .14em; color: #1a0f05; border-color: #fff3d6; background: linear-gradient(#fff1c9, #d9b36a 48%, #9c7633 52%, #f3d999); }
+.obs-panel button.primary.skip { background: linear-gradient(#2e3456, #1a1f38); color: #fff4dc; }
+.obs-panel button:disabled { opacity: .42; cursor: default; }
+.obs-panel button:hover:not(:disabled) { filter: brightness(1.18); }
+.obs-panel button:focus-visible { outline: 2px solid #fff3d6; outline-offset: 2px; }
+.obs-layout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.obs-spot { position: relative; display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center; min-height: 64px !important;
+  background: rgba(0, 0, 0, .18) !important; border: 2px solid #f1dca8 !important; color: #f6e7c1 !important; }
+.obs-spot small { font: 500 10px/1.2 system-ui, sans-serif; letter-spacing: 0; opacity: .85; }
+.obs-spot.has { box-shadow: inset 0 0 0 2px #ffe9a8; }
+.obs-chip { position: absolute; top: -8px; right: -6px; min-width: 30px; padding: 3px 6px; border-radius: 999px; background: radial-gradient(#fff3c4, #d9b36a); color: #2a1a05;
+  font: 800 11px system-ui, sans-serif; border: 2px dashed #8a6a32; }
+.obs-puck { position: absolute; top: 8px; left: 10px; padding: 4px 9px; border-radius: 999px; background: #111; color: #fff; font: 800 11px system-ui, sans-serif; letter-spacing: .1em; }
+.obs-puck.on { background: #f4f1ea; color: #111; }
+.obs-dice { display: flex; justify-content: center; gap: 10px; min-height: 48px; }
+.obs-die { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 9px; background: linear-gradient(#fffdf5, #e6dccb); color: #1b2230; font: 800 22px system-ui, sans-serif; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
+.obs-die.blank { opacity: .25; }
+.obs-board { width: 100%; height: auto; aspect-ratio: 520 / 460; border-radius: 12px; border: 2px solid #8a6a32; background: #0a1330; }
+.obs-paytable { margin: 0; text-align: center; font: 600 11px system-ui, sans-serif; color: var(--obs-gold); letter-spacing: .04em; }
+.obs-rules summary { cursor: pointer; color: var(--obs-gold); font: 600 12px system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; min-height: 32px; display: flex; align-items: center; }
+.obs-rules ul { margin: 6px 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.4; }
+.obs-rules p { margin: 4px 0 0; font-size: 12px; opacity: .8; }
+@media (max-width: 760px) {
+  #lounge-play:has(.obs-panel) { background: linear-gradient(180deg, rgba(6, 10, 24, .1), rgba(6, 10, 24, .92) 30%) !important; }
+  #lounge-play:has(.obs-panel) #lounge-game-content { padding: 8px; align-items: flex-end; justify-content: center; }
+  .obs-panel { padding: 10px; gap: 8px; }
+  .obs-card, .obs-card-slot { width: 44px; height: 62px; }
+  .obs-row { min-height: 66px; }
+  .obs-board { max-height: 38vh; width: auto; align-self: center; }
+}
+@media (prefers-reduced-motion: reduce) { .obs-panel * { transition: none !important; animation: none !important; } }

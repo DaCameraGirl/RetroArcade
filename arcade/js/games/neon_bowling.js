@@ -28,19 +28,20 @@ const AI_OPPONENTS = {
 
 function makeLaneTexture() {
   return canvasTexture(256, 512, (g, w, h) => {
-    g.fillStyle = '#c88b4b';
+    g.fillStyle = '#e2cfae';
     g.fillRect(0, 0, w, h);
     // Polished maple boards
     for (let i = 0; i < 32; i++) {
-      const shade = 182 + ((i * 37) % 28);
-      g.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.66)}, ${Math.floor(shade * 0.34)})`;
+      // Pale natural maple, not orange: the Grand palette avoids brown.
+      const shade = 208 + ((i * 37) % 24);
+      g.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.88)}, ${Math.floor(shade * 0.72)})`;
       g.fillRect((i / 32) * w, 0, w / 32 + 1, h);
     }
     // Foul line
     g.fillStyle = '#111827';
     g.fillRect(0, h * 0.82, w, 6);
     // Targeting arrows
-    g.fillStyle = '#3b200e';
+    g.fillStyle = '#24345a';
     for (let i = -3; i <= 3; i++) {
       const ax = w * 0.5 + i * 26;
       const ay = h * 0.62 - Math.abs(i) * 10;
@@ -130,9 +131,9 @@ export function createNeonBowling(ctx) {
   scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 60);
-  const baseCamPos = new THREE.Vector3(0, 2.35, 8.2);
+  const baseCamPos = new THREE.Vector3(0, 3.15, 12.3);
   camera.position.copy(baseCamPos);
-  camera.lookAt(0, 0.35, -3.5);
+  camera.lookAt(0, 0.35, -3.0);
   const removeResizeListener = ctx.renderer.onResize?.((width, height) => {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -142,12 +143,12 @@ export function createNeonBowling(ctx) {
   // Warm architectural shell around the playable lanes.
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 28),
-    pbr('carpet', { color: 0x948976, repeat: 4, roughness: 0.92 })
+    pbr('carpet', { color: 0x2c3a5e, repeat: 4, roughness: 0.92 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.18;
   scene.add(floor);
-  const wallMat = pbr('plaster', { color: 0x8091ae, repeat: 2, roughness: 0.82 });
+  const wallMat = pbr('plaster', { color: 0x3e5280, repeat: 2, roughness: 0.82 });
   const walnut = pbr('brushed', { color: 0x313942, repeat: 2, roughness: .46, metal: true });
   const brass = new THREE.MeshStandardMaterial({ color: 0xa68a5d, metalness: 0.72, roughness: 0.32 });
   for (const x of [-7.2, 7.2]) {
@@ -253,12 +254,12 @@ export function createNeonBowling(ctx) {
   ball.add(ballFallback);
   scene.add(ball);
 
-  const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffe448 }));
+  const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xd8bd72 }));
   aimArrow.rotation.order = 'YXZ';
   aimArrow.rotation.x = -Math.PI / 2;
   scene.add(aimArrow);
 
-  const spinArc = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 20), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+  const spinArc = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 20), new THREE.MeshBasicMaterial({ color: 0x8fb3d9, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
   spinArc.rotation.x = -Math.PI / 2;
   scene.add(spinArc);
 
@@ -267,7 +268,7 @@ export function createNeonBowling(ctx) {
   // Overlay UI for 10-frame scoreboard, weight/spin/power, and mode selection
   const overlay = document.createElement('div');
   overlay.id = 'bowling-overlay';
-  overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(63,246,255,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
+  overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(143,179,217,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
   document.body.appendChild(overlay);
   function layoutBowlingOverlay(width = innerWidth) {
     const compact = width <= 600;
@@ -306,11 +307,28 @@ export function createNeonBowling(ctx) {
   let avatarDisposed = false, bowler = null, releasePose = 1, approachTime = 0;
   let deliveryX = 0, deliveryByPlayer = false;
   const heldBall = new THREE.Vector3();
+  // Pinsetter cycle: knocked pins are swept into the pit and a fresh rack is
+  // lowered, all inside the pinsetter window so delivery timing is unchanged.
+  const sweeping = [];
+  let pinsetterDuration = 1, spine = null;
+  const callout = document.createElement('div');
+  callout.className = 'bowling-callout';
+  callout.style.cssText = 'position:fixed;left:50%;top:24%;transform:translate(-50%,-50%) scale(.9);pointer-events:none;z-index:16;font:900 clamp(26px,6vw,58px)/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff4d6;text-shadow:0 3px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .25s,transform .25s;text-align:center';
+  document.body.appendChild(callout);
+  let calloutTimer = 0;
+  function showCallout(text, color = '#fff4d6', sub = '') {
+    callout.innerHTML = `${text}${sub ? `<div style="font-size:.34em;letter-spacing:.12em;margin-top:6px;color:#e2e8f0">${sub}</div>` : ''}`;
+    callout.style.color = color; callout.style.opacity = '1'; callout.style.transform = 'translate(-50%,-50%) scale(1)';
+    calloutTimer = 1.5;
+  }
+  function startPinsetter(duration) { pinsetterTimer = pinsetterDuration = duration; }
   loadCustomAvatar(Save.settings.avatar).then(avatar => {
     if (avatarDisposed) return;
     const arm = avatarBone(avatar.root, 'RightArm', 'UpperArm.R');
     const hand = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
     bowler = { ...avatar, arm, hand, armRest: arm?.quaternion.clone() };
+    spine = avatarBone(avatar.root, 'Spine', 'Abdomen');
+    bowler.spineRest = spine?.quaternion.clone();
     avatar.root.name = 'Bowling participant';
     avatar.root.rotation.y = Math.PI;
     avatar.root.position.set(.64, 0, 6.5);
@@ -318,23 +336,40 @@ export function createNeonBowling(ctx) {
     scene.add(avatar.root);
   }).catch(error => console.warn('Bowling avatar unavailable', error));
 
+  // Ready stance behind the dots, a four-step approach while the power is
+  // charged, a slide at the foul line on release with the bowling arm swinging
+  // through, then a walk back to the ready spot while the pinsetter cycles.
+  const READY_Z = 6.92, LINE_Z = 6.5;
   function poseBowler(dt) {
     if (!bowler) return;
-    const human = rolling ? deliveryByPlayer : !players[activePlayer]?.isAI;
-    bowler.root.visible = human && pinsetterTimer <= 0;
+    const human = rolling || pinsetterTimer > 0 ? deliveryByPlayer : !players[activePlayer]?.isAI;
+    bowler.root.visible = human;
     if (!bowler.root.visible) return;
-    approachTime = charging ? Math.min(.52, approachTime + dt) : 0;
+    approachTime = charging ? Math.min(.9, approachTime + dt) : 0;
     releasePose = Math.min(1, releasePose + dt / .63);
     const stride = 1 - Math.max(0, 1 - releasePose * 3) ** 2;
-    const forward = rolling ? .42 * stride : .23 * (approachTime / .52);
+    const approach = THREE.MathUtils.smoothstep(approachTime, 0, .9);
+    let targetZ = READY_Z - (READY_Z - LINE_Z) * approach;
+    if (rolling) targetZ = LINE_Z - .4 * stride;
+    if (pinsetterTimer > 0) targetZ = READY_Z;
+    const walking = (charging && approachTime < .88) || (pinsetterTimer > 0 && Math.abs(bowler.root.position.z - READY_Z) > .08);
     bowler.root.position.x = THREE.MathUtils.damp(bowler.root.position.x, (rolling ? deliveryX : aimX) + .64, 15, dt);
-    bowler.root.position.z = THREE.MathUtils.damp(bowler.root.position.z, 6.52 - forward, 17, dt);
-    bowler.animator.play('Idle', { fade: .13 });
+    bowler.root.position.z = THREE.MathUtils.damp(bowler.root.position.z, targetZ, rolling ? 17 : 9, dt);
+    // The slide drops the hips a little and recovers through the follow-through.
+    bowler.root.position.y = rolling ? -.09 * Math.sin(Math.PI * Math.min(1, releasePose * 1.2)) : 0;
+    bowler.root.rotation.y = pinsetterTimer > 0 && walking ? 0 : Math.PI;
+    bowler.animator.play(walking ? 'Walking' : 'Idle', { fade: .16, speed: walking ? 1.15 : 1 });
     bowler.animator.update(dt);
+    if (spine && bowler.spineRest) {
+      spine.quaternion.copy(bowler.spineRest);
+      const lean = rolling ? .38 * Math.sin(Math.PI * Math.min(1, releasePose * 1.1)) : charging ? .12 * approach : 0;
+      spine.rotateX(lean);
+    }
     if (bowler.arm) {
       bowler.arm.quaternion.copy(bowler.armRest);
+      // Pendulum: the ball swings back through the approach, then through and up.
       const swing = rolling ? -.52 + Math.sin(Math.PI * releasePose) * 1.36
-        : -.58 * (approachTime / .52);
+        : -.58 * Math.sin(Math.PI * .5 * approach) - (charging ? .25 * Math.sin(approachTime * 7) * (1 - approach) : 0);
       bowler.arm.rotateX(swing);
     }
   }
@@ -392,7 +427,10 @@ export function createNeonBowling(ctx) {
 
   function setupPins(resetAll = true) {
     if (resetAll) {
-      for (const p of pins) scene.remove(p.mesh);
+      for (const p of pins) {
+        if (p.swept) continue;
+        sweeping.push({ mesh: p.mesh, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z });
+      }
       pins = [];
       for (let row = 0; row < 4; row++) {
         for (let col = 0; col <= row; col++) {
@@ -401,19 +439,26 @@ export function createNeonBowling(ctx) {
           const m = pinVisual();
           m.position.set(px, 0.25, pz);
           scene.add(m);
-          pins.push({ mesh: m, x: px, z: pz, vx: 0, vz: 0, tilt: 0, fallX: 0, fallZ: 0, down: false, scored: false });
+          pins.push({ mesh: m, x: px, z: pz, vx: 0, vz: 0, tilt: 0, fallX: 0, fallZ: 0, down: false, scored: false, fresh: true });
         }
       }
       standingBeforeRoll = 10;
     } else {
       // Clear fallen pins, keep standing pins upright
       for (const p of pins) {
-        if (p.down) {
-          p.mesh.visible = false;
-          p.scored = true;
+        if (p.down && !p.scored) {
+          p.scored = true; p.swept = true;
+          sweeping.push({ mesh: p.mesh, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z });
         }
+        p.fresh = false;
       }
       standingBeforeRoll = pins.filter(p => !p.down).length;
+    }
+    // Outside a pinsetter cycle (new game, next tournament round) clear at once.
+    if (pinsetterTimer <= 0) {
+      for (const item of sweeping) scene.remove(item.mesh);
+      sweeping.length = 0;
+      for (const p of pins) p.fresh = false;
     }
   }
 
@@ -472,23 +517,23 @@ export function createNeonBowling(ctx) {
       ['2p', '2P LOCAL'],
       ['tournament', 'TOURNAMENT'],
       ['practice', 'PRACTICE'],
-    ].map(([m, label]) => `<button data-mode="${m}" style="padding:3px 7px;border-radius:6px;border:1px solid ${mode === m ? '#3ff6ff' : '#334155'};background:${mode === m ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:10px">${label}</button>`).join('');
+    ].map(([m, label]) => `<button data-mode="${m}" style="padding:3px 7px;border-radius:6px;border:1px solid ${mode === m ? '#8fb3d9' : '#334155'};background:${mode === m ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:10px">${label}</button>`).join('');
 
     const rowsHtml = players.map((pl, pi) => {
       const { frames, total } = computeBowlingScores(pl.rolls);
       pl.score = total;
       const cells = frames.map((fr, fi) => {
         const cur = pi === activePlayer && fi === currentFrame;
-        return `<div style="border:1px solid ${cur ? '#ffe448' : '#334155'};padding:2px 3px;text-align:center;min-width:34px;background:${cur ? 'rgba(255,228,72,0.12)' : 'transparent'}">
+        return `<div style="border:1px solid ${cur ? '#d8bd72' : '#334155'};padding:2px 3px;text-align:center;min-width:34px;background:${cur ? 'rgba(216,189,114,0.12)' : 'transparent'}">
           <div style="font-size:9px;color:#94a3b8">${fi + 1}</div>
           <div style="font-size:10px;letter-spacing:1px">${fr.r1 || '&nbsp;'} ${fr.r2 || ''} ${fr.r3 || ''}</div>
-          <div style="font-size:11px;color:#3ff6ff">${fr.total !== null ? fr.total : ''}</div>
+          <div style="font-size:11px;color:#8fb3d9">${fr.total !== null ? fr.total : ''}</div>
         </div>`;
       }).join('');
       return `<div style="display:flex;align-items:center;gap:6px;margin-top:4px">
-        <div style="min-width:92px;font-size:11px;color:${pi === activePlayer ? '#ffe448' : '#cbd5e1'}">${pl.name}</div>
+        <div style="min-width:92px;font-size:11px;color:${pi === activePlayer ? '#d8bd72' : '#cbd5e1'}">${pl.name}</div>
         <div style="display:flex;gap:2px;overflow-x:auto">${cells}</div>
-        <div style="min-width:42px;text-align:right;font-size:13px;color:#39ff9a">${total}</div>
+        <div style="min-width:42px;text-align:right;font-size:13px;color:#6fae8c">${total}</div>
       </div>`;
     }).join('');
 
@@ -497,11 +542,11 @@ export function createNeonBowling(ctx) {
         <div style="display:flex;gap:4px;flex-wrap:wrap">${modesHtml}</div>
         <div style="display:flex;gap:6px;align-items:center;font-size:11px">
           <button data-act="w-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">-</button>
-          <span style="color:#ffe448">${bw.lb} lb</span>
+          <span style="color:#d8bd72">${bw.lb} lb</span>
           <button data-act="w+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">+</button>
           <span style="margin-left:6px">Spin:</span>
           <button data-act="s-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">◀</button>
-          <span style="color:#3ff6ff;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
+          <span style="color:#8fb3d9;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
           <button data-act="s+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">▶</button>
         </div>
       </div>
@@ -615,12 +660,13 @@ export function createNeonBowling(ctx) {
 
     if (mode === 'practice') {
       rollInFrame++;
+      showCallout(knockedNow === 10 && standingBeforeRoll === 10 ? 'STRIKE!' : pins.every(p => p.down) ? 'SPARE' : gutter ? 'GUTTER' : `${knockedNow} PIN${knockedNow === 1 ? '' : 'S'}`);
       if (rollInFrame >= 2 || pins.every(p => p.down)) {
         rollInFrame = 0;
-        pinsetterTimer = 0.55;
+        startPinsetter(1.0);
         setupPins(true);
       } else {
-        pinsetterTimer = .36;
+        startPinsetter(.75);
         setupPins(false);
       }
       resetBall();
@@ -630,13 +676,23 @@ export function createNeonBowling(ctx) {
 
     pl.rolls.push(knockedNow);
     const totalDown = pins.filter(p => p.down).length;
+    {
+      const strike = knockedNow === 10 && standingBeforeRoll === 10;
+      const spare = !strike && totalDown === 10;
+      const who = players.length > 1 ? pl.name : '';
+      const streak = !pl.isAI && strike ? consecutiveStrikes + 1 : 0;
+      if (strike) showCallout(streak >= 3 ? 'TURKEY!' : streak === 2 ? 'DOUBLE!' : 'STRIKE!', '#ffd36a', who);
+      else if (spare) showCallout('SPARE', '#8fe0ff', who);
+      else if (gutter) showCallout('GUTTER', '#cbd5e1', who);
+      else showCallout(knockedNow === 0 ? 'MISS' : `${knockedNow} PIN${knockedNow === 1 ? '' : 'S'}`, '#fff4d6', who);
+    }
 
     if (!pl.isAI && knockedNow === 10 && rollInFrame === 0) {
       consecutiveStrikes++;
       ctx.achieve(`${id}:strike`);
       if (consecutiveStrikes >= 3) ctx.achieve(`${id}:turkey`);
       Audio.sfx('cheer');
-      fx.burst(new THREE.Vector3(0, 0.8, -5.0), 0xffe448, 26);
+      fx.burst(new THREE.Vector3(0, 0.8, -5.0), 0xd8bd72, 26);
     } else if (!pl.isAI && totalDown === 10) {
       consecutiveStrikes = 0;
       Audio.sfx('power');
@@ -715,10 +771,10 @@ export function createNeonBowling(ctx) {
     }
 
     if (resetRack) {
-      pinsetterTimer = 0.6;
+      startPinsetter(1.0);
       setupPins(true);
     } else {
-      pinsetterTimer = .36;
+      startPinsetter(.75);
       setupPins(false);
     }
     resetBall();
@@ -738,7 +794,7 @@ export function createNeonBowling(ctx) {
     const heading = Math.atan2(pin.vx, pin.vz);
     pin.fallX = Math.cos(heading);
     pin.fallZ = -Math.sin(heading);
-    fx.burst(pin.mesh.position, 0xffe448, 5);
+    fx.burst(pin.mesh.position, 0xd8bd72, 5);
     Audio.sfx('hit');
   }
 
@@ -817,11 +873,41 @@ export function createNeonBowling(ctx) {
     elapsed += dt;
     poseBowler(dt);
 
+    if (calloutTimer > 0) {
+      calloutTimer -= dt;
+      if (calloutTimer <= 0) { callout.style.opacity = '0'; callout.style.transform = 'translate(-50%,-50%) scale(.9)'; }
+    }
     if (pinsetterTimer > 0) {
       pinsetterTimer -= dt;
-      sweepBar.position.y = 0.25 + Math.abs(pinsetterTimer - 0.3) * 3.0;
+      const k = clamp(1 - pinsetterTimer / pinsetterDuration, 0, 1);
+      // Sweep phase: the bar drops and pushes the deadwood back into the pit.
+      const sweep = THREE.MathUtils.smoothstep(k, .05, .5);
+      const drop = THREE.MathUtils.smoothstep(k, .1, .25) * (1 - THREE.MathUtils.smoothstep(k, .55, .75));
+      sweepBar.position.y = 1.25 - drop * 1.0;
+      sweepBar.position.z = -4.4 - sweep * 1.9 * drop;
+      for (const item of sweeping) {
+        item.mesh.position.z = Math.min(item.z, -4.4 - sweep * 1.9) - sweep * .2;
+        item.mesh.position.y = item.y - Math.max(0, -6.2 - item.mesh.position.z) * 1.4;
+        item.mesh.visible = item.mesh.position.y > -.35;
+      }
+      // Rack phase: the deck lowers fresh pins or resets the standing ones.
+      const rack = THREE.MathUtils.smoothstep(k, .5, .95);
+      for (const pin of pins) {
+        if (pin.scored) continue;
+        if (pin.fresh) { pin.mesh.visible = k > .45; pin.mesh.position.y = .25 + (1 - rack) * .9; }
+        else pin.mesh.position.y = .25 + Math.sin(Math.PI * THREE.MathUtils.smoothstep(k, .05, .9)) * .55;
+        pin.mesh.position.x = pin.x; pin.mesh.position.z = pin.z;
+        pin.mesh.rotation.set(0, 0, 0);
+      }
+      // Hold on the pin deck while it clears, then return to the approach.
+      const deckView = k < .55;
+      camera.position.lerp(deckView ? new THREE.Vector3(0, 1.75, -.6) : baseCamPos, dt * (deckView ? 3 : 4));
+      camera.lookAt(0, deckView ? .3 : .35, deckView ? -5.2 : -3.0);
       if (pinsetterTimer <= 0) {
-        sweepBar.position.y = 1.25;
+        sweepBar.position.set(0, 1.25, -4.4);
+        for (const item of sweeping) scene.remove(item.mesh);
+        sweeping.length = 0;
+        for (const pin of pins) if (!pin.scored) { pin.mesh.visible = true; pin.mesh.position.y = .25; pin.fresh = false; }
         renderOverlay();
       }
       fx.update(dt, camera);
@@ -878,7 +964,7 @@ export function createNeonBowling(ctx) {
       spinArc.visible = true;
       spinArc.position.set(bx, 0.03, 5.6);
       camera.position.lerp(baseCamPos, dt * 5);
-      camera.lookAt(0, 0.35, -3.5);
+      camera.lookAt(0, 0.35, -3.0);
     } else {
       aimArrow.visible = false;
       spinArc.visible = false;
@@ -932,10 +1018,10 @@ export function createNeonBowling(ctx) {
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update,
     render() {},
-    pause() { paused = true; charging = false; needsNeutral = true; overlay.style.display = 'none'; },
-    resume() { paused = false; overlay.style.display = 'block'; },
+    pause() { paused = true; charging = false; needsNeutral = true; overlay.style.display = 'none'; callout.hidden = true; },
+    resume() { paused = false; overlay.style.display = 'block'; callout.hidden = false; },
     restart() { reset(); },
-    dispose() { avatarDisposed = true; removeResizeListener?.(); overlay.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { avatarDisposed = true; removeResizeListener?.(); overlay.remove(); callout.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       return {
         id,
