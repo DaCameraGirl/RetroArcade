@@ -245,8 +245,14 @@ try {
 
     // 3. Rapid repeated presses: first spins, second skips (passing any gates); one wager only.
     const c0 = (await game(page)).bank.credits;
-    await page.click('.lounge-salon [data-a=spin]');
-    await page.click('.lounge-salon [data-a=spin]');
+    // Both presses land in the same task through the real click handler; separate Playwright clicks
+    // can be far enough apart on software rendering that a quick round settles in between.
+    const pressed = await qa(page, () => {
+      const press = () => document.querySelector('.lounge-salon [data-a=spin]').click();
+      press(); const busyAfterFirst = window.loungeQA.state().game.salon.busy; press();
+      return { busyAfterFirst, credits: window.loungeQA.state().game.bank.credits };
+    });
+    assert.ok(pressed.busyAfterFirst, 'first press starts the round');
     await waitSalon(page, '!s.busy', null, 15_000);
     const quick = await game(page);
     assert.equal(quick.bank.credits, c0 - quick.salon.bet + quick.salon.win, 'skip settles the same round; no double charge');
