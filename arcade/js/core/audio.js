@@ -172,7 +172,7 @@ const SCALES = {
 // Original compositions described as generator settings. Melodies come from a
 // seeded phrase builder (AABA phrasing over the progression), so each is unique.
 export const TRACKS = [
-  { id: 'neon-drive', title: 'Neon Drive', bpm: 118, root: 45, scale: 'minor', prog: [0, 5, 2, 6], lead: 'pulse25', bass: 'octave', drum: 'four', seed: 11, jukebox: true },
+  { id: 'neon-drive', title: 'Grand Drive', bpm: 118, root: 45, scale: 'minor', prog: [0, 5, 2, 6], lead: 'pulse25', bass: 'octave', drum: 'four', seed: 11, jukebox: true },
   { id: 'arcade-after-hours', title: 'Arcade After Hours', bpm: 96, root: 43, scale: 'dorian', prog: [0, 3, 0, 4], lead: 'tri', bass: 'walk', drum: 'half', seed: 23, jukebox: true },
   { id: 'token-rush', title: 'Token Rush', bpm: 150, root: 48, scale: 'major', prog: [0, 4, 5, 3], lead: 'square', bass: 'driving', drum: 'fast', seed: 37, jukebox: true },
   { id: 'starlight-carpet', title: 'Starlight Carpet', bpm: 104, root: 41, scale: 'lydian', prog: [0, 1, 4, 0], lead: 'pulse12', bass: 'octave', drum: 'four', seed: 51, jukebox: true },

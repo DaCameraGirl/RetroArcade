@@ -5,7 +5,7 @@ export const WORLDS = [
   { id: 'cemetery', name: 'Haunted Cemetery', sky: '#111633', fog: '#161b3d', lawnA: 0x2f5e48, lawnB: 0x254c3a, soil: 0x353240, bossName: 'Crypt Necromancer', bossColor: 0x9b5de5 },
   { id: 'farm', name: 'Abandoned Farm', sky: '#e0a060', fog: '#d89a62', lawnA: 0x8aa83e, lawnB: 0x74902f, soil: 0x8a7a48, bossName: 'Scarecrow Colossus', bossColor: 0xff9f1c },
   { id: 'swamp', name: 'Toxic Swamp', sky: '#14382a', fog: '#184432', lawnA: 0x357a4c, lawnB: 0x28623b, soil: 0x2a3b2c, bossName: 'Sludge Gator King', bossColor: 0x52eb64 },
-  { id: 'carnival', name: 'Midnight Carnival', sky: '#1a1640', fog: '#211a4a', lawnA: 0x3f8a72, lawnB: 0x33745f, soil: 0x2a2640, bossName: 'Ringmaster Doom', bossColor: 0xff4fd8 },
+  { id: 'carnival', name: 'Midnight Carnival', sky: '#1a1640', fog: '#211a4a', lawnA: 0x3f8a72, lawnB: 0x33745f, soil: 0x2a2640, bossName: 'Ringmaster Doom', bossColor: 0xc48b9f },
   { id: 'apocalypse', name: 'Zombie Apocalypse', sky: '#361218', fog: '#44161e', lawnA: 0x4c4a3a, lawnB: 0x3b392c, soil: 0x2a2422, bossName: 'Omega Titan', bossColor: 0xff3b52 },
 ];
 
@@ -140,7 +140,7 @@ export function plantPortrait(def) {
     coconut: `<circle cx="32" cy="32" r="16" fill="${hex}" stroke="#fff" stroke-width="2"/><circle cx="26" cy="28" r="2.5" fill="#111"/><circle cx="34" cy="28" r="2.5" fill="#111"/><circle cx="30" cy="35" r="3" fill="#260812"/>`,
     ivy: `<ellipse cx="32" cy="36" rx="16" ry="8" fill="${hex}" stroke="#fff" stroke-width="2"/><ellipse cx="32" cy="26" rx="12" ry="7" fill="${hex}" stroke="#fff" stroke-width="2"/>`,
     jalapeno: `<path d="M26 14 Q38 14 40 34 Q40 48 28 48 Q20 48 22 30 Z" fill="${hex}" stroke="#fff" stroke-width="2"/><circle cx="28" cy="28" r="2.2" fill="#fff"/><circle cx="35" cy="28" r="2.2" fill="#fff"/>`,
-    pumpkin: `<ellipse cx="32" cy="33" rx="17" ry="14" fill="${hex}" stroke="#fff" stroke-width="2"/><polygon points="25,28 29,28 27,24" fill="#ffe448"/><polygon points="35,28 39,28 37,24" fill="#ffe448"/>`,
+    pumpkin: `<ellipse cx="32" cy="33" rx="17" ry="14" fill="${hex}" stroke="#fff" stroke-width="2"/><polygon points="25,28 29,28 27,24" fill="#d8bd72"/><polygon points="35,28 39,28 37,24" fill="#d8bd72"/>`,
     melon: `<circle cx="32" cy="32" r="16" fill="${hex}" stroke="#fff" stroke-width="2"/><path d="M24 18 Q28 32 24 46" stroke="#184a20" stroke-width="3" fill="none"/><path d="M36 18 Q40 32 36 46" stroke="#184a20" stroke-width="3" fill="none"/>`,
   };
   return `<svg viewBox="0 0 64 56" width="44" height="38" style="display:block;margin:0 auto">${icons[def.id] || `<circle cx="32" cy="28" r="16" fill="${hex}"/>`}</svg>`;

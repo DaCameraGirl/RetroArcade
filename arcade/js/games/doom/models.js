@@ -292,7 +292,7 @@ export function buildZombieModel(type) {
   const head = new THREE.Mesh(new THREE.SphereGeometry(.22, 14, 10), skinMat);
   headPivot.add(head);
 
-  const eyeColor = type.boss ? 0xff3b52 : 0xffe448;
+  const eyeColor = type.boss ? 0xff3b52 : 0xd8bd72;
   for (const sz of [-1, 1]) {
     const sclera = new THREE.Mesh(new THREE.SphereGeometry(.058, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
     sclera.position.set(.175, .045, sz * .088); headPivot.add(sclera);

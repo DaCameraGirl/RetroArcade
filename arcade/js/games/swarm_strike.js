@@ -10,7 +10,7 @@ const clamp = THREE.MathUtils.clamp;
 // Five sectors of three stages each: two swarm stages (the second is a
 // no-fire challenge stage in even sectors) and a Hive Queen boss stage.
 const SECTORS = [
-  { name: 'Ringworld Approach', species: 'drone', bg: '#151922', planet: [0x6240a6, 0x220c48], ring: 0xee8df8, nebula: ['#6a4cff', '#ff6ad5'], debris: 'rock', palette: [[0x3ff6ff, 0xffe23f], [0xff5a9f, 0x70f9ff], [0xffe23f, 0xff4a6a]] },
+  { name: 'Ringworld Approach', species: 'drone', bg: '#151922', planet: [0x6240a6, 0x220c48], ring: 0xee8df8, nebula: ['#6a4cff', '#ff6ad5'], debris: 'rock', palette: [[0x8fb3d9, 0xffe23f], [0xff5a9f, 0x8fb3d9], [0xffe23f, 0xff4a6a]] },
   { name: 'Frost Nebula', species: 'mantis', bg: '#0c1824', planet: [0x7fb8d8, 0x123c55], ring: 0xbfe8ff, nebula: ['#3fb0ff', '#9ff5ff'], debris: 'ice', palette: [[0xbfe8ff, 0x5fd0ff], [0x7fd6ff, 0xe8fbff], [0x4fa0ff, 0xbfe8ff]] },
   { name: 'Ember Belt', species: 'hornet', bg: '#1c1010', planet: [0xd8582a, 0x5a1408], ring: 0xffb070, nebula: ['#ff7a3a', '#ffcf5a'], debris: 'lava', palette: [[0xffb000, 0x1a1a1a], [0xff7a2a, 0x2a1a10], [0xffd24a, 0x3a2410]] },
   { name: 'Derelict Fleet', species: 'scarab', bg: '#10151a', planet: [0x5f7a6a, 0x142a20], ring: 0x9fd8b0, nebula: ['#3fae7a', '#c8e86a'], debris: 'wreck', palette: [[0x3fd39a, 0xc8e86a], [0x5fa88a, 0xe8d06a], [0x8ad06a, 0x3f7a5a]] },

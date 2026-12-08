@@ -520,29 +520,29 @@ export function createNeonPong(ctx) {
     if (state === 'menu') {
       const padBtns = PADDLES.map(p => {
         const unl = isUnlocked(p), sel = selectedPaddle === p.id;
-        return `<button data-pad="${p.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#3ff6ff' : '#334155'};background:${sel ? '#0e3a4a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${p.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${p.cost})`}</button>`;
+        return `<button data-pad="${p.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#8fb3d9' : '#334155'};background:${sel ? '#0e3a4a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${p.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${p.cost})`}</button>`;
       }).join('');
       const arBtns = ARENAS.map(a => {
         const unl = isUnlocked(a), sel = selectedArena === a.id;
-        return `<button data-arena="${a.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#ff4fd8' : '#334155'};background:${sel ? '#3a0e3a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${a.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${a.cost})`}</button>`;
+        return `<button data-arena="${a.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#c48b9f' : '#334155'};background:${sel ? '#3a0e3a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${a.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${a.cost})`}</button>`;
       }).join('');
 
       ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,8,18,.78);pointer-events:auto">
-        <div style="max-width:540px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,.96);border:2px solid #ff4fd8;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(255,79,216,.25)">
-          <div style="font-size:20px;font-weight:bold;color:#ff4fd8;margin-bottom:4px">3D PING PONG · TABLE TENNIS</div>
+        <div style="max-width:540px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,.96);border:2px solid #c48b9f;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(196,139,159,.25)">
+          <div style="font-size:20px;font-weight:bold;color:#c48b9f;margin-bottom:4px">3D PING PONG · TABLE TENNIS</div>
           <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">11-Point Official Rules (Win by 2) · Forehand/Backhand · Spin &amp; Smash · Tickets: ${Save.data.tickets}</div>
           <div style="margin-bottom:8px;font-size:12px">Match Format:
-            ${[3, 5].map(b => `<button data-bo="${b}" style="margin-left:5px;padding:4px 10px;border-radius:6px;border:1px solid ${bestOf === b ? '#3ff6ff' : '#334155'};background:${bestOf === b ? '#3ff6ff' : '#1e293b'};color:${bestOf === b ? '#051018' : '#cbd5e1'};font-weight:bold;cursor:pointer">BEST OF ${b}</button>`).join('')}
+            ${[3, 5].map(b => `<button data-bo="${b}" style="margin-left:5px;padding:4px 10px;border-radius:6px;border:1px solid ${bestOf === b ? '#8fb3d9' : '#334155'};background:${bestOf === b ? '#8fb3d9' : '#1e293b'};color:${bestOf === b ? '#051018' : '#cbd5e1'};font-weight:bold;cursor:pointer">BEST OF ${b}</button>`).join('')}
           </div>
           <div style="margin-bottom:10px;font-size:12px">Bot Difficulty:
-            ${['easy', 'medium', 'hard', 'expert'].map(d => `<button data-diff="${d}" style="margin-left:4px;padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === d ? '#ffe448' : '#334155'};background:${difficulty === d ? '#ffe448' : '#1e293b'};color:${difficulty === d ? '#111' : '#cbd5e1'};font-weight:bold;cursor:pointer">${BOT_PROFILES[d].label}</button>`).join('')}
+            ${['easy', 'medium', 'hard', 'expert'].map(d => `<button data-diff="${d}" style="margin-left:4px;padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === d ? '#d8bd72' : '#334155'};background:${difficulty === d ? '#d8bd72' : '#1e293b'};color:${difficulty === d ? '#111' : '#cbd5e1'};font-weight:bold;cursor:pointer">${BOT_PROFILES[d].label}</button>`).join('')}
           </div>
           <div style="margin-bottom:8px;font-size:11px;color:#cbd5e1">Paddle: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${padBtns}</div></div>
           <div style="margin-bottom:14px;font-size:11px;color:#cbd5e1">Tournament Arena: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${arBtns}</div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button data-m="bot" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:13px">PLAY VS BOT</button>
-            <button data-m="2p" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:13px">2 PLAYERS (LOCAL)</button>
-            <button data-m="tutorial" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:rgba(89,255,159,.16);color:#59ff9f;font-weight:bold;border:1px solid #59ff9f;cursor:pointer;font-size:13px">PRACTICE TUTORIAL</button>
+            <button data-m="bot" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:#8fb3d9;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:13px">PLAY VS BOT</button>
+            <button data-m="2p" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:#c48b9f;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:13px">2 PLAYERS (LOCAL)</button>
+            <button data-m="tutorial" style="flex:1;min-width:130px;padding:10px;border-radius:10px;background:rgba(143,196,164,.16);color:#8fc4a4;font-weight:bold;border:1px solid #8fc4a4;cursor:pointer;font-size:13px">PRACTICE TUTORIAL</button>
           </div>
           ${statusMsg ? `<div style="margin-top:8px;font-size:11px;color:#fbbf24">${statusMsg}</div>` : ''}
         </div>
@@ -554,13 +554,13 @@ export function createNeonPong(ctx) {
       const winName = winner === 1 ? 'PLAYER 1 WINS!' : (mode === 'bot' ? 'BOT WINS!' : 'PLAYER 2 WINS!');
       const tix = Math.min(250, Math.floor(matchScore / 350) + 5);
       ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.8);pointer-events:auto">
-        <div style="max-width:420px;width:90%;background:rgba(12,18,34,.97);border:2px solid ${winner === 1 ? '#3ff6ff' : '#ff4fd8'};border-radius:16px;padding:20px;text-align:center">
-          <div style="font-size:22px;font-weight:bold;color:${winner === 1 ? '#3ff6ff' : '#ff4fd8'};margin-bottom:6px">${winName}</div>
+        <div style="max-width:420px;width:90%;background:rgba(12,18,34,.97);border:2px solid ${winner === 1 ? '#8fb3d9' : '#c48b9f'};border-radius:16px;padding:20px;text-align:center">
+          <div style="font-size:22px;font-weight:bold;color:${winner === 1 ? '#8fb3d9' : '#c48b9f'};margin-bottom:6px">${winName}</div>
           <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px">${statusMsg}</div>
-          <div style="font-size:12px;color:#ffe448;margin-bottom:14px">Score: ${matchScore} · Est. Arcade Tickets: +${tix} · Shots: ${shotsFired}</div>
+          <div style="font-size:12px;color:#d8bd72;margin-bottom:14px">Score: ${matchScore} · Est. Arcade Tickets: +${tix} · Shots: ${shotsFired}</div>
           <div style="display:flex;gap:10px;justify-content:center">
-            <button data-again="1" style="padding:9px 14px;border-radius:8px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer">PLAY AGAIN</button>
-            <button data-submit="1" style="padding:9px 14px;border-radius:8px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">CLAIM TICKETS</button>
+            <button data-again="1" style="padding:9px 14px;border-radius:8px;background:#8fb3d9;color:#051018;font-weight:bold;border:0;cursor:pointer">PLAY AGAIN</button>
+            <button data-submit="1" style="padding:9px 14px;border-radius:8px;background:#d8bd72;color:#111;font-weight:bold;border:0;cursor:pointer">CLAIM TICKETS</button>
           </div>
         </div>
       </div>`;
@@ -569,16 +569,16 @@ export function createNeonPong(ctx) {
 
     const deuce = p1Pts >= 10 && p2Pts >= 10;
     ui.innerHTML = `
-      <div class="game-top-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(10,16,30,.9);padding:7px 12px;border-radius:12px;border:1px solid #ff4fd8;pointer-events:auto;font-size:12px">
-        <span style="color:#3ff6ff;font-weight:bold">P1: ${p1Pts} (Sets: ${p1Games})</span>
-        <span style="padding:3px 9px;border-radius:8px;background:#1e293b;color:#ffe448;font-weight:bold">BO${bestOf}${deuce ? ' · DEUCE' : ''} · ${server === 1 ? 'P1 SERVE' : (mode === 'bot' ? 'BOT SERVE' : 'P2 SERVE')}</span>
-        <span style="color:#ff4fd8;font-weight:bold">${oppName}: ${p2Pts} (Sets: ${p2Games})</span>
+      <div class="game-top-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(10,16,30,.9);padding:7px 12px;border-radius:12px;border:1px solid #c48b9f;pointer-events:auto;font-size:12px">
+        <span style="color:#8fb3d9;font-weight:bold">P1: ${p1Pts} (Sets: ${p1Games})</span>
+        <span style="padding:3px 9px;border-radius:8px;background:#1e293b;color:#d8bd72;font-weight:bold">BO${bestOf}${deuce ? ' · DEUCE' : ''} · ${server === 1 ? 'P1 SERVE' : (mode === 'bot' ? 'BOT SERVE' : 'P2 SERVE')}</span>
+        <span style="color:#c48b9f;font-weight:bold">${oppName}: ${p2Pts} (Sets: ${p2Games})</span>
       </div>
       ${state === 'playing' && rally >= 3 ? `<div style="position:fixed;top:98px;right:16px;background:rgba(12,18,32,.9);padding:5px 12px;border-radius:8px;border:1px solid #c9a95c;color:#ffd36a;font-size:13px;font-weight:bold">RALLY ${rally}</div>` : ''}
       ${statusMsg ? `<div style="position:fixed;top:98px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);padding:5px 12px;border-radius:8px;border:1px solid #475569;color:#e2e8f0;font-size:12px">${statusMsg}</div>` : ''}
-      <div class="game-bottom-bar" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;align-items:center;background:rgba(10,16,30,.92);padding:8px 12px;border-radius:12px;border:1px solid rgba(255,79,216,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
+      <div class="game-bottom-bar" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;align-items:center;background:rgba(10,16,30,.92);padding:8px 12px;border-radius:12px;border:1px solid rgba(196,139,159,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
         <span style="color:#9cf;font-size:11px">${mode === 'bot' ? 'Mouse / WASD / Touch · SPACE/Click: Serve &amp; Smash' : 'P1: WASD+SPACE · P2: Arrows+ENTER'}</span>
-        <button data-smash="1" style="padding:5px 10px;border-radius:8px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">${state === 'serve' ? 'SERVE (SPACE)' : 'SMASH (SPACE)'}</button>
+        <button data-smash="1" style="padding:5px 10px;border-radius:8px;background:#d8bd72;color:#111;font-weight:bold;border:0;cursor:pointer">${state === 'serve' ? 'SERVE (SPACE)' : 'SMASH (SPACE)'}</button>
         <button data-menu="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;cursor:pointer">MENU</button>
       </div>`;
   }
@@ -836,7 +836,7 @@ export function createNeonPong(ctx) {
           mode = 'bot'; difficulty = 'easy'; renderUI();
         }
       }
-      fx.burst(ball.position, smash ? 0xffe448 : 0x3ff6ff, smash ? 14 : 8);
+      fx.burst(ball.position, smash ? 0xd8bd72 : 0x8fb3d9, smash ? 14 : 8);
       Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: smash ? .7 : .5, pan: clamp(bx / (TW / 2), -1, 1) });
     }
 
@@ -853,7 +853,7 @@ export function createNeonPong(ctx) {
       p2Swing = 0.22; p2SwingSide = bx >= p2.position.x ? 1 : -1;
       rally++;
       if (rally >= 3) renderUI();
-      fx.burst(ball.position, smash ? 0xffe448 : 0xff4fd8, smash ? 14 : 8);
+      fx.burst(ball.position, smash ? 0xd8bd72 : 0xc48b9f, smash ? 14 : 8);
       Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: smash ? .7 : .5, pan: clamp(bx / (TW / 2), -1, 1) });
     }
 

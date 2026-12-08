@@ -6,7 +6,7 @@ import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
 
 const clamp = THREE.MathUtils.clamp;
-const palette = ['#ff3fb4', '#ff6d8b', '#ffa65f', '#ffe65c', '#6af6ff', '#7979ff'];
+const palette = ['#b86a82', '#ff6d8b', '#ffa65f', '#ffe65c', '#6af6ff', '#7979ff'];
 
 export function createBrickBlitz(ctx) {
   const id = 'brick-blitz';
@@ -29,7 +29,7 @@ export function createBrickBlitz(ctx) {
     const strip = new THREE.Mesh(new THREE.BoxGeometry(.07, .12, 13.8), line('#ff47c8')); strip.position.set(x, .32, 0); scene.add(strip);
     const glow = glowSprite('#ff47c8', 1.8, .3); glow.position.set(x, .35, -1); scene.add(glow);
   }
-  const goal = new THREE.Mesh(new THREE.BoxGeometry(13.8, .28, .22), line('#3ff6ff')); goal.position.set(0, .14, -6.75); scene.add(goal);
+  const goal = new THREE.Mesh(new THREE.BoxGeometry(13.8, .28, .22), line('#8fb3d9')); goal.position.set(0, .14, -6.75); scene.add(goal);
   // Synthwave sunset disc & wireframe mountain horizon
   const synthSun = new THREE.Mesh(new THREE.CircleGeometry(3.8, 32), new THREE.MeshBasicMaterial({ color: 0xff5a9f }));
   synthSun.position.set(0, 3.2, -16); scene.add(synthSun);
@@ -43,7 +43,7 @@ export function createBrickBlitz(ctx) {
   const paddle = new THREE.Group(); paddle.position.set(0, .29, 5.7); scene.add(paddle);
   const paddleBody = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 1.5, 14), new THREE.MeshPhysicalMaterial({ color: 0x2f1848, metalness: .72, roughness: .18, clearcoat: 1 }));
   paddleBody.rotation.z = Math.PI / 2; paddle.add(paddleBody);
-  const paddleTrim = new THREE.Mesh(new THREE.BoxGeometry(1.4, .08, .48), line('#3ff6ff')); paddleTrim.position.y = .18; paddle.add(paddleTrim);
+  const paddleTrim = new THREE.Mesh(new THREE.BoxGeometry(1.4, .08, .48), line('#8fb3d9')); paddleTrim.position.y = .18; paddle.add(paddleTrim);
   const cannons = [];
   for (const sx of [-1, 1]) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 8), new THREE.MeshStandardMaterial({ color: 0xff47c8, emissive: 0x700c45, metalness: .7 }));
@@ -93,7 +93,7 @@ export function createBrickBlitz(ctx) {
   function spawnPower(x, z) {
     const types = ['wide', 'multi', 'slow', 'laser'];
     const type = types[Math.floor(Math.random() * types.length)];
-    const colors = { wide: '#3ff6ff', multi: '#ff6cf5', slow: '#ffe567', laser: '#9bff69' };
+    const colors = { wide: '#8fb3d9', multi: '#ff6cf5', slow: '#ffe567', laser: '#9bff69' };
     const mesh = new THREE.Group();
     const pill = new THREE.Mesh(new THREE.CapsuleGeometry(.16, .28, 4, 10), new THREE.MeshStandardMaterial({ color: colors[type], emissive: colors[type], emissiveIntensity: .95 }));
     pill.rotation.z = Math.PI / 2; mesh.add(pill);

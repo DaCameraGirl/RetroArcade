@@ -20,13 +20,13 @@ export function createClawCraneMania(ctx) {
 
   const floor = new THREE.Mesh(new THREE.BoxGeometry(4.2, .2, 3.6), pbr('wood', { repeat: 2, color: 0x795943, roughness: .49 }));
   floor.position.y = -.1; scene.add(floor);
-  const chute = new THREE.Mesh(new THREE.BoxGeometry(1.0, .4, 1.0), new THREE.MeshStandardMaterial({ color: 0xffe448, emissive: 0x403000 }));
+  const chute = new THREE.Mesh(new THREE.BoxGeometry(1.0, .4, 1.0), new THREE.MeshStandardMaterial({ color: 0xd8bd72, emissive: 0x403000 }));
   chute.position.set(-1.45, .2, 1.15); scene.add(chute);
 
   const clawGroup = new THREE.Group();
   const cable = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.0, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: .8 }));
   cable.position.y = 1.0; clawGroup.add(cable);
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(.22, .18, .22, 12), new THREE.MeshStandardMaterial({ color: 0x3ff6ff, emissive: 0x104060 }));
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(.22, .18, .22, 12), new THREE.MeshStandardMaterial({ color: 0x8fb3d9, emissive: 0x104060 }));
   clawGroup.add(head);
   for (let i = 0; i < 3; i++) {
     const a = i * Math.PI * 2 / 3;
@@ -44,7 +44,7 @@ export function createClawCraneMania(ctx) {
   function spawnPrizes() {
     for (const p of prizes) scene.remove(p.mesh);
     prizes = [];
-    const cols = [0xff4fd8, 0x3ff6ff, 0xffe448, 0x39ff9a, 0xff8a3f];
+    const cols = [0xc48b9f, 0x8fb3d9, 0xd8bd72, 0x6fae8c, 0xff8a3f];
     for (let i = 0; i < 12; i++) {
       const rare = i === 0 || i === 5;
       const m = new THREE.Mesh(
@@ -99,7 +99,7 @@ export function createClawCraneMania(ctx) {
           grabTarget.active = false; grabTarget.mesh.visible = false;
           score += grabTarget.pts;
           if (grabTarget.rare) ctx.achieve(`${id}:grab`);
-          fx.burst(chute.position, 0xffe448, 16);
+          fx.burst(chute.position, 0xd8bd72, 16);
           Audio.sfx('cheer');
           grabTarget = null;
         }

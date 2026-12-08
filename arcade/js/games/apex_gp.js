@@ -11,19 +11,19 @@ import { loadCustomAvatar } from '../lobby/avatar.js';
 const clamp = THREE.MathUtils.clamp;
 
 const VEHICLES = [
-  { id: 'valkyrie', name: 'Valkyrie GT3 RS', model: 'apex_gt3', style: 'gt', color: 0x3ff6ff, accent: 0xf8fafc, caliper: 0xff3fb4, maxSpd: 35.6, accel: 22.2, brake: 33, turn: 2.49, fastTurn: .73, grip: .95, handling: 'Predictable turn-in and strong braking' },
-  { id: 'formula', name: 'Apex Formula F1', model: 'apex_formula', style: 'formula', color: 0xef4444, accent: 0xffe448, caliper: 0xffe448, maxSpd: 36.0, accel: 22.5, brake: 35, turn: 2.47, fastTurn: .79, grip: .94, handling: 'Quick through fast bends and under braking' },
-  { id: 'interceptor', name: 'Neon Interceptor', model: 'apex_hyper', style: 'hyper', color: 0xff4fd8, accent: 0x1e293b, caliper: 0x3ff6ff, maxSpd: 38.3, accel: 20.8, brake: 30, turn: 2.30, fastTurn: .71, grip: .88, handling: 'High top speed with stable sweeping turns' },
-  { id: 'titan', name: 'Titan LMDh', model: 'apex_prototype', style: 'prototype', color: 0x39ff9a, accent: 0x0f172a, caliper: 0xff8a3f, maxSpd: 35.0, accel: 24.2, brake: 34, turn: 2.47, fastTurn: .75, grip: .97, handling: 'Strong traction when exiting corners' },
-  { id: 'diablo', name: 'Diablo V12', model: 'apex_bull', style: 'bull', color: 0xf97316, accent: 0x0f172a, caliper: 0xffe448, maxSpd: 39.0, accel: 21.4, brake: 29, turn: 2.27, fastTurn: .69, grip: .86, handling: 'Highest top speed, with earlier braking points' },
-  { id: 'trident', name: 'Trident MC', model: 'apex_trident', style: 'trident', color: 0x2563eb, accent: 0xf8fafc, caliper: 0x3ff6ff, maxSpd: 37.1, accel: 22.0, brake: 32, turn: 2.43, fastTurn: .72, grip: .92, handling: 'All-round pace for mixed circuits' },
+  { id: 'valkyrie', name: 'Valkyrie GT3 RS', model: 'apex_gt3', style: 'gt', color: 0x8fb3d9, accent: 0xf8fafc, caliper: 0xb86a82, maxSpd: 35.6, accel: 22.2, brake: 33, turn: 2.49, fastTurn: .73, grip: .95, handling: 'Predictable turn-in and strong braking' },
+  { id: 'formula', name: 'Apex Formula F1', model: 'apex_formula', style: 'formula', color: 0xef4444, accent: 0xd8bd72, caliper: 0xd8bd72, maxSpd: 36.0, accel: 22.5, brake: 35, turn: 2.47, fastTurn: .79, grip: .94, handling: 'Quick through fast bends and under braking' },
+  { id: 'interceptor', name: 'Sapphire Interceptor', model: 'apex_hyper', style: 'hyper', color: 0xc48b9f, accent: 0x1e293b, caliper: 0x8fb3d9, maxSpd: 38.3, accel: 20.8, brake: 30, turn: 2.30, fastTurn: .71, grip: .88, handling: 'High top speed with stable sweeping turns' },
+  { id: 'titan', name: 'Titan LMDh', model: 'apex_prototype', style: 'prototype', color: 0x6fae8c, accent: 0x0f172a, caliper: 0xff8a3f, maxSpd: 35.0, accel: 24.2, brake: 34, turn: 2.47, fastTurn: .75, grip: .97, handling: 'Strong traction when exiting corners' },
+  { id: 'diablo', name: 'Diablo V12', model: 'apex_bull', style: 'bull', color: 0xf97316, accent: 0x0f172a, caliper: 0xd8bd72, maxSpd: 39.0, accel: 21.4, brake: 29, turn: 2.27, fastTurn: .69, grip: .86, handling: 'Highest top speed, with earlier braking points' },
+  { id: 'trident', name: 'Trident MC', model: 'apex_trident', style: 'trident', color: 0x2563eb, accent: 0xf8fafc, caliper: 0x8fb3d9, maxSpd: 37.1, accel: 22.0, brake: 32, turn: 2.43, fastTurn: .72, grip: .92, handling: 'All-round pace for mixed circuits' },
   { id: 'stuttgart', name: 'Stuttgart 911', model: 'apex_stuttgart', style: 'stuttgart', color: 0xcbd5e1, accent: 0x84cc16, caliper: 0x84cc16, maxSpd: 35.6, accel: 23.4, brake: 33.5, turn: 2.61, fastTurn: .70, grip: .95, handling: 'Quick turn-in for tight corners' },
   { id: 'hellfire', name: 'Hellfire V8', model: 'apex_blower', style: 'blower', color: 0x1e293b, accent: 0xe11d48, caliper: 0xef4444, maxSpd: 36.8, accel: 25.2, brake: 28, turn: 2.31, fastTurn: .67, grip: .84, handling: 'Fastest launch, with more weight in corners' },
 ];
 
 const CIRCUITS = [
   {
-    id: 'harbor', name: 'Harbor Neon Circuit', sky: '#697884', ground: 0x343438, curb: 0x446479, width: 9.8,
+    id: 'harbor', name: 'Harbor Lights Circuit', sky: '#697884', ground: 0x343438, curb: 0x446479, width: 9.8,
     pts: [[0, 42], [28, 42], [44, 24], [38, 0], [46, -26], [24, -44], [-10, -38], [-38, -42], [-46, -12], [-34, 14], [-40, 34], [-20, 44]],
   },
   {
@@ -411,7 +411,7 @@ function buildRibbonTrack(samples, trackWidth, curbColor, asphaltTex, checkTex, 
   banner.position.set(0, 4.2, 0);
   gantry.add(postL, postR, banner);
 
-  const lightMat = new THREE.MeshBasicMaterial({ color: 0x39ff9a, toneMapped: false });
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0x6fae8c, toneMapped: false });
   const lightGeo = new THREE.SphereGeometry(0.14, 8, 8);
   for (let l = -2; l <= 2; l++) {
     const pod = new THREE.Mesh(lightGeo, lightMat);
@@ -726,7 +726,7 @@ export function createApexGP(ctx) {
 
   const noseTip = new THREE.Mesh(
     new RoundedBoxGeometry(1.32, .16, .87, 3, .07),
-    new THREE.MeshPhysicalMaterial({ color: 0x3ff6ff, metalness: 0.65, roughness: 0.2, clearcoat: 1 })
+    new THREE.MeshPhysicalMaterial({ color: 0x8fb3d9, metalness: 0.65, roughness: 0.2, clearcoat: 1 })
   );
   noseTip.position.set(0, -.51, -1.26);
   cockpitGroup.add(noseTip);
@@ -745,7 +745,7 @@ export function createApexGP(ctx) {
   wheelPivot.add(steerSpoke);
   const steerLed = new THREE.Mesh(
     new THREE.BoxGeometry(0.12, 0.018, 0.028),
-    new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: 0x8fb3d9, toneMapped: false })
   );
   steerLed.position.set(0, 0.04, 0.005);
   wheelPivot.add(steerLed);
@@ -909,7 +909,7 @@ export function createApexGP(ctx) {
 
   function renderUI() {
     if (state === 'boarding') {
-      ui.innerHTML = `<div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);background:rgba(9,12,26,0.9);padding:8px 16px;border-radius:10px;border:1px solid #ffe448;font-size:13px;font-weight:bold;color:#ffe448">ENTERING ${VEHICLES[vehicleIdx].name.toUpperCase()}...</div>`;
+      ui.innerHTML = `<div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);background:rgba(9,12,26,0.9);padding:8px 16px;border-radius:10px;border:1px solid #d8bd72;font-size:13px;font-weight:bold;color:#d8bd72">ENTERING ${VEHICLES[vehicleIdx].name.toUpperCase()}...</div>`;
       return;
     }
     if (state === 'menu') {
@@ -933,9 +933,9 @@ export function createApexGP(ctx) {
       const portrait = camera.aspect < .95;
       const shortScreen = innerHeight < 540;
       const scrollTop = ui.querySelector('[data-apex-options]')?.scrollTop ?? 0;
-      const cBtns = CIRCUITS.map((c, i) => `<button data-circ="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${circuitIdx === i ? '#3ff6ff' : '#334155'};background:${circuitIdx === i ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${c.name}</button>`).join('');
-      const vBtns = VEHICLES.map((v, i) => `<button data-veh="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${vehicleIdx === i ? '#ffe448' : '#334155'};background:${vehicleIdx === i ? '#713f12' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.name}</button>`).join('');
-      const dBtns = Object.entries(DIFFS).map(([k, v]) => `<button data-diff="${k}" style="padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === k ? '#39ff9a' : '#334155'};background:${difficulty === k ? '#065f46' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.label}</button>`).join('');
+      const cBtns = CIRCUITS.map((c, i) => `<button data-circ="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${circuitIdx === i ? '#8fb3d9' : '#334155'};background:${circuitIdx === i ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${c.name}</button>`).join('');
+      const vBtns = VEHICLES.map((v, i) => `<button data-veh="${i}" style="padding:5px 9px;border-radius:6px;border:1px solid ${vehicleIdx === i ? '#d8bd72' : '#334155'};background:${vehicleIdx === i ? '#713f12' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.name}</button>`).join('');
+      const dBtns = Object.entries(DIFFS).map(([k, v]) => `<button data-diff="${k}" style="padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === k ? '#6fae8c' : '#334155'};background:${difficulty === k ? '#065f46' : '#0f172a'};color:#fff;cursor:pointer;font-size:11px">${v.label}</button>`).join('');
       ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:${portrait || shortScreen ? 'end' : 'center'};justify-content:flex-end;padding:12px;pointer-events:auto">
         <div style="max-width:min(100%, 535px);width:${portrait ? '100%' : '46vw'};max-height:${portrait ? '53dvh' : shortScreen ? 'calc(100dvh - 108px)' : '89dvh'};display:flex;flex-direction:column;overflow:hidden;background:rgba(12,18,34,0.96);border:1px solid #65839c;border-radius:16px">
           <div data-apex-options style="min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:14px 17px 0">
@@ -960,13 +960,13 @@ export function createApexGP(ctx) {
     const p = cars[0];
     if (!p) return;
     ui.innerHTML = `
-      <div class="game-top-bar" id="apex-race-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(9,12,26,0.88);padding:6px 12px;border-radius:10px;border:1px solid #3ff6ff;font-size:12px;pointer-events:auto">
-        <span data-race="position" style="color:#ffe448;font-weight:bold"></span>
-        <span data-race="lap" style="color:#3ff6ff"></span>
+      <div class="game-top-bar" id="apex-race-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(9,12,26,0.88);padding:6px 12px;border-radius:10px;border:1px solid #8fb3d9;font-size:12px;pointer-events:auto">
+        <span data-race="position" style="color:#d8bd72;font-weight:bold"></span>
+        <span data-race="lap" style="color:#8fb3d9"></span>
         <span data-race="speed"></span>
-        <span data-race="boost" style="color:#39ff9a"></span>
-        <span data-race="best" style="color:#ff4fd8"></span>
-        <button data-cam="1" style="padding:3px 8px;border-radius:6px;background:#1e293b;color:#3ff6ff;border:1px solid #475669;cursor:pointer;font-size:11px">${camMode.toUpperCase()} (C)</button>
+        <span data-race="boost" style="color:#6fae8c"></span>
+        <span data-race="best" style="color:#c48b9f"></span>
+        <button data-cam="1" style="padding:3px 8px;border-radius:6px;background:#1e293b;color:#8fb3d9;border:1px solid #475669;cursor:pointer;font-size:11px">${camMode.toUpperCase()} (C)</button>
         <button data-menu="1" style="padding:3px 8px;border-radius:6px;background:#1e293b;color:#cbd5e1;border:1px solid #475669;cursor:pointer;font-size:11px">GARAGE</button>
       </div>
     `;
@@ -1219,7 +1219,7 @@ export function createApexGP(ctx) {
         const bx = c.mesh.position.x - fxDir * 1.95;
         const bz = c.mesh.position.z - fzDir * 1.95;
         if (boosting || (throttle > 0.25 && Math.abs(c.speed) < 16)) {
-          fx.burst(new THREE.Vector3(bx, 0.22, bz), boosting ? 0x3ff6ff : 0x94a3b8, 2);
+          fx.burst(new THREE.Vector3(bx, 0.22, bz), boosting ? 0x8fb3d9 : 0x94a3b8, 2);
         }
         if (Math.abs(c.steer) > 0.35 && Math.abs(c.speed) > 15) {
           const rx = Math.cos(c.angle) * 0.78, rz = -Math.sin(c.angle) * 0.78;
@@ -1238,7 +1238,7 @@ export function createApexGP(ctx) {
         c.mesh.position.x = sp.x - (rx / rlen) * halfW;
         c.mesh.position.z = sp.z - (rz / rlen) * halfW;
         c.speed *= 0.84;
-        if (c.isPlayer && Math.abs(c.speed) > 8) fx.burst(c.mesh.position, 0xffe448, 4);
+        if (c.isPlayer && Math.abs(c.speed) > 8) fx.burst(c.mesh.position, 0xd8bd72, 4);
       }
 
       // Checkpoint & Lap tracking
@@ -1292,7 +1292,7 @@ export function createApexGP(ctx) {
           b.mesh.position.z += (dz / d) * push;
           a.speed *= 0.94;
           b.speed *= 0.94;
-          fx.burst(a.mesh.position, 0x3ff6ff, 5);
+          fx.burst(a.mesh.position, 0x8fb3d9, 5);
         }
       }
     }

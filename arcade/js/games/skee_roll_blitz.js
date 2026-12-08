@@ -133,12 +133,12 @@ export function createSkeeRollBlitz(ctx) {
 
   // Scoring pockets placed directly on the inclined target board
   const targetPockets = [
-    { x: 0,    z: -5.00, r: 0.26, pts: 1000, col: 0xffe448, hex: '#ffe448', label: '1000' },
-    { x: 0,    z: -4.42, r: 0.30, pts: 500,  col: 0xff4fd8, hex: '#ff4fd8', label: '500' },
-    { x: -0.66,z: -4.60, r: 0.28, pts: 400,  col: 0x3ff6ff, hex: '#3ff6ff', label: '400' },
-    { x: 0.66, z: -4.60, r: 0.28, pts: 400,  col: 0x3ff6ff, hex: '#3ff6ff', label: '400' },
+    { x: 0,    z: -5.00, r: 0.26, pts: 1000, col: 0xd8bd72, hex: '#d8bd72', label: '1000' },
+    { x: 0,    z: -4.42, r: 0.30, pts: 500,  col: 0xc48b9f, hex: '#c48b9f', label: '500' },
+    { x: -0.66,z: -4.60, r: 0.28, pts: 400,  col: 0x8fb3d9, hex: '#8fb3d9', label: '400' },
+    { x: 0.66, z: -4.60, r: 0.28, pts: 400,  col: 0x8fb3d9, hex: '#8fb3d9', label: '400' },
     { x: 0,    z: -3.88, r: 0.34, pts: 300,  col: 0xa855f7, hex: '#c084fc', label: '300' },
-    { x: 0,    z: -3.40, r: 0.44, pts: 200,  col: 0x39ff9a, hex: '#39ff9a', label: '200' },
+    { x: 0,    z: -3.40, r: 0.44, pts: 200,  col: 0x6fae8c, hex: '#6fae8c', label: '200' },
   ].map(pocket => ({ ...pocket, mouth: Math.max(pocket.x === 0 ? .218 : .245, pocket.r * .68) }));
   const shape = new THREE.Shape()
     .moveTo(-1.20, 0).lineTo(1.20, 0).lineTo(1.20, boardLen)

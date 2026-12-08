@@ -28,19 +28,20 @@ const AI_OPPONENTS = {
 
 function makeLaneTexture() {
   return canvasTexture(256, 512, (g, w, h) => {
-    g.fillStyle = '#c88b4b';
+    g.fillStyle = '#e2cfae';
     g.fillRect(0, 0, w, h);
     // Polished maple boards
     for (let i = 0; i < 32; i++) {
-      const shade = 182 + ((i * 37) % 28);
-      g.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.66)}, ${Math.floor(shade * 0.34)})`;
+      // Pale natural maple, not orange: the Grand palette avoids brown.
+      const shade = 208 + ((i * 37) % 24);
+      g.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.88)}, ${Math.floor(shade * 0.72)})`;
       g.fillRect((i / 32) * w, 0, w / 32 + 1, h);
     }
     // Foul line
     g.fillStyle = '#111827';
     g.fillRect(0, h * 0.82, w, 6);
     // Targeting arrows
-    g.fillStyle = '#3b200e';
+    g.fillStyle = '#24345a';
     for (let i = -3; i <= 3; i++) {
       const ax = w * 0.5 + i * 26;
       const ay = h * 0.62 - Math.abs(i) * 10;
@@ -253,12 +254,12 @@ export function createNeonBowling(ctx) {
   ball.add(ballFallback);
   scene.add(ball);
 
-  const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffe448 }));
+  const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xd8bd72 }));
   aimArrow.rotation.order = 'YXZ';
   aimArrow.rotation.x = -Math.PI / 2;
   scene.add(aimArrow);
 
-  const spinArc = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 20), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+  const spinArc = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 20), new THREE.MeshBasicMaterial({ color: 0x8fb3d9, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
   spinArc.rotation.x = -Math.PI / 2;
   scene.add(spinArc);
 
@@ -267,7 +268,7 @@ export function createNeonBowling(ctx) {
   // Overlay UI for 10-frame scoreboard, weight/spin/power, and mode selection
   const overlay = document.createElement('div');
   overlay.id = 'bowling-overlay';
-  overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(63,246,255,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
+  overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(143,179,217,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
   document.body.appendChild(overlay);
   function layoutBowlingOverlay(width = innerWidth) {
     const compact = width <= 600;
@@ -516,23 +517,23 @@ export function createNeonBowling(ctx) {
       ['2p', '2P LOCAL'],
       ['tournament', 'TOURNAMENT'],
       ['practice', 'PRACTICE'],
-    ].map(([m, label]) => `<button data-mode="${m}" style="padding:3px 7px;border-radius:6px;border:1px solid ${mode === m ? '#3ff6ff' : '#334155'};background:${mode === m ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:10px">${label}</button>`).join('');
+    ].map(([m, label]) => `<button data-mode="${m}" style="padding:3px 7px;border-radius:6px;border:1px solid ${mode === m ? '#8fb3d9' : '#334155'};background:${mode === m ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:10px">${label}</button>`).join('');
 
     const rowsHtml = players.map((pl, pi) => {
       const { frames, total } = computeBowlingScores(pl.rolls);
       pl.score = total;
       const cells = frames.map((fr, fi) => {
         const cur = pi === activePlayer && fi === currentFrame;
-        return `<div style="border:1px solid ${cur ? '#ffe448' : '#334155'};padding:2px 3px;text-align:center;min-width:34px;background:${cur ? 'rgba(255,228,72,0.12)' : 'transparent'}">
+        return `<div style="border:1px solid ${cur ? '#d8bd72' : '#334155'};padding:2px 3px;text-align:center;min-width:34px;background:${cur ? 'rgba(216,189,114,0.12)' : 'transparent'}">
           <div style="font-size:9px;color:#94a3b8">${fi + 1}</div>
           <div style="font-size:10px;letter-spacing:1px">${fr.r1 || '&nbsp;'} ${fr.r2 || ''} ${fr.r3 || ''}</div>
-          <div style="font-size:11px;color:#3ff6ff">${fr.total !== null ? fr.total : ''}</div>
+          <div style="font-size:11px;color:#8fb3d9">${fr.total !== null ? fr.total : ''}</div>
         </div>`;
       }).join('');
       return `<div style="display:flex;align-items:center;gap:6px;margin-top:4px">
-        <div style="min-width:92px;font-size:11px;color:${pi === activePlayer ? '#ffe448' : '#cbd5e1'}">${pl.name}</div>
+        <div style="min-width:92px;font-size:11px;color:${pi === activePlayer ? '#d8bd72' : '#cbd5e1'}">${pl.name}</div>
         <div style="display:flex;gap:2px;overflow-x:auto">${cells}</div>
-        <div style="min-width:42px;text-align:right;font-size:13px;color:#39ff9a">${total}</div>
+        <div style="min-width:42px;text-align:right;font-size:13px;color:#6fae8c">${total}</div>
       </div>`;
     }).join('');
 
@@ -541,11 +542,11 @@ export function createNeonBowling(ctx) {
         <div style="display:flex;gap:4px;flex-wrap:wrap">${modesHtml}</div>
         <div style="display:flex;gap:6px;align-items:center;font-size:11px">
           <button data-act="w-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">-</button>
-          <span style="color:#ffe448">${bw.lb} lb</span>
+          <span style="color:#d8bd72">${bw.lb} lb</span>
           <button data-act="w+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">+</button>
           <span style="margin-left:6px">Spin:</span>
           <button data-act="s-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">◀</button>
-          <span style="color:#3ff6ff;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
+          <span style="color:#8fb3d9;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
           <button data-act="s+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">▶</button>
         </div>
       </div>
@@ -691,7 +692,7 @@ export function createNeonBowling(ctx) {
       ctx.achieve(`${id}:strike`);
       if (consecutiveStrikes >= 3) ctx.achieve(`${id}:turkey`);
       Audio.sfx('cheer');
-      fx.burst(new THREE.Vector3(0, 0.8, -5.0), 0xffe448, 26);
+      fx.burst(new THREE.Vector3(0, 0.8, -5.0), 0xd8bd72, 26);
     } else if (!pl.isAI && totalDown === 10) {
       consecutiveStrikes = 0;
       Audio.sfx('power');
@@ -793,7 +794,7 @@ export function createNeonBowling(ctx) {
     const heading = Math.atan2(pin.vx, pin.vz);
     pin.fallX = Math.cos(heading);
     pin.fallZ = -Math.sin(heading);
-    fx.burst(pin.mesh.position, 0xffe448, 5);
+    fx.burst(pin.mesh.position, 0xd8bd72, 5);
     Audio.sfx('hit');
   }
 

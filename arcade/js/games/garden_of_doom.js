@@ -146,7 +146,7 @@ export function createGardenOfDoom(ctx) {
 
   const tutRing = new THREE.Mesh(
     new THREE.RingGeometry(.42, .56, 24),
-    new THREE.MeshBasicMaterial({ color: 0xffe448, side: THREE.DoubleSide, transparent: true, opacity: .9 })
+    new THREE.MeshBasicMaterial({ color: 0xd8bd72, side: THREE.DoubleSide, transparent: true, opacity: .9 })
   );
   tutRing.rotation.x = -Math.PI / 2; tutRing.position.y = .1; tutRing.visible = false;
   scene.add(tutRing);
@@ -161,7 +161,7 @@ export function createGardenOfDoom(ctx) {
   const roseMat = new THREE.MeshBasicMaterial({ color: 0xff3068, toneMapped: false });
   const cocoMat = new THREE.MeshStandardMaterial({ color: 0x7c4820, roughness: .75 });
   const sunGeo = new THREE.SphereGeometry(.34, 14, 10);
-  const sunMat = new THREE.MeshBasicMaterial({ color: 0xffe448, toneMapped: false });
+  const sunMat = new THREE.MeshBasicMaterial({ color: 0xd8bd72, toneMapped: false });
   const cloudGeo = new THREE.SphereGeometry(.55, 10, 8);
   const cloudMat = new THREE.MeshBasicMaterial({ color: 0x62f568, transparent: true, opacity: .38 });
 
@@ -303,10 +303,10 @@ export function createGardenOfDoom(ctx) {
     if (fromSky) {
       marker = new THREE.Group();
       marker.position.set(x, 0.05, z);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(.28, .42, 20), new THREE.MeshBasicMaterial({ color: 0xffe448, side: THREE.DoubleSide, transparent: true, opacity: .85 }));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.28, .42, 20), new THREE.MeshBasicMaterial({ color: 0xd8bd72, side: THREE.DoubleSide, transparent: true, opacity: .85 }));
       ring.rotation.x = -Math.PI / 2;
       marker.add(ring);
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .34, 4.5, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe448, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }));
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .34, 4.5, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xd8bd72, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }));
       beam.position.y = 2.25;
       marker.add(beam);
       scene.add(marker);
@@ -317,7 +317,7 @@ export function createGardenOfDoom(ctx) {
   function collectSunOrb(index) {
     const o = sunOrbs[index];
     if (!o) return;
-    sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xffe448, 8);
+    sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xd8bd72, 8);
     scene.remove(o.mesh);
     if (o.marker) removeOwned(o.marker);
     sunOrbs.splice(index, 1);
@@ -354,8 +354,8 @@ export function createGardenOfDoom(ctx) {
     if (state !== 'playing' || chorusCd > 0 || sun < 100) { Audio.sfx('hit', { vol: .25 }); return false; }
     sun -= 100; chorusCd = 14; singTimer = 2.8;
     const lyric = playSunflowerChorus();
-    fx.ring(giantSun.position, 0xffe448, 2.6);
-    fx.burst(giantSun.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xffe448, 18);
+    fx.ring(giantSun.position, 0xd8bd72, 2.6);
+    fx.burst(giantSun.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xd8bd72, 18);
     for (const p of plants) {
       p.hp = Math.min(p.maxHp, p.hp + 3);
       p.timer = Math.min(p.timer, 0.1);
@@ -654,7 +654,7 @@ export function createGardenOfDoom(ctx) {
     fitBoardCamera(ui.boardMargins());
     giantSun.userData.updateSing?.(elapsed, singTimer > 0);
     if (singTimer > 0 && Math.random() < .25) {
-      fx.burst(giantSun.position.clone().add(new THREE.Vector3((Math.random() - .5) * .9, 1.9, (Math.random() - .5) * .5)), 0xffe448, 2);
+      fx.burst(giantSun.position.clone().add(new THREE.Vector3((Math.random() - .5) * .9, 1.9, (Math.random() - .5) * .5)), 0xd8bd72, 2);
     }
     singTimer = Math.max(0, singTimer - dt);
 
@@ -681,7 +681,7 @@ export function createGardenOfDoom(ctx) {
     cursor.position.set(colX(cursorCol), .06, laneZ(cursorLane));
     cursorLight.position.set(cursor.position.x, 2.5, cursor.position.z);
     const status = tileValidStatus(cursorCol, cursorLane);
-    cursorMat.color.setHex(status === 'valid' ? 0x52ff7a : status === 'upgrade' ? 0xffe448 : status === 'shovel' ? 0xff8844 : 0xff4668);
+    cursorMat.color.setHex(status === 'valid' ? 0x52ff7a : status === 'upgrade' ? 0xd8bd72 : status === 'shovel' ? 0xff8844 : 0xff4668);
 
     if (tutorialActive) {
       if (tutStep === 0 && sunOrbs.length === 0) advanceTutorial(1);

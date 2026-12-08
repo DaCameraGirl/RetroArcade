@@ -42,7 +42,7 @@ function courtTexture() {
     // Free throw circle
     g.beginPath(); g.arc(w * 0.5, h * 0.48, w * 0.16, 0, Math.PI * 2); g.stroke();
     // 3-point arc
-    g.strokeStyle = '#ff7a2f';
+    g.strokeStyle = '#c9ab6e';
     g.lineWidth = 10;
     g.beginPath(); g.arc(w * 0.5, h * 0.14, w * 0.39, 0.15, Math.PI - 0.15); g.stroke();
   });
@@ -89,7 +89,7 @@ export function createNeonHoops(ctx) {
     const bank = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 0.7), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
     bank.position.set(i * 4.5, 7.6, -4.0);
     scene.add(bank);
-    const gl = glowSprite('#3ff6ff', 2.4, 0.18);
+    const gl = glowSprite('#8fb3d9', 2.4, 0.18);
     gl.position.set(i * 4.5, 7.4, -4.0);
     scene.add(gl);
   }
@@ -126,13 +126,13 @@ export function createNeonHoops(ctx) {
   hoopGroup.add(backboard);
   const boardFrame = new THREE.Mesh(
     new THREE.BoxGeometry(2.26, 1.41, 0.04),
-    new THREE.MeshBasicMaterial({ color: 0x3ff6ff, wireframe: true })
+    new THREE.MeshBasicMaterial({ color: 0x8fb3d9, wireframe: true })
   );
   boardFrame.position.set(0, 3.42, 0);
   hoopGroup.add(boardFrame);
   const shooterBox = new THREE.Mesh(
     new THREE.BoxGeometry(0.68, 0.52, 0.09),
-    new THREE.MeshBasicMaterial({ color: 0xff7a2f, wireframe: true })
+    new THREE.MeshBasicMaterial({ color: 0xf3efe7, wireframe: true })
   );
   shooterBox.position.set(0, 3.24, 0.01);
   hoopGroup.add(shooterBox);
@@ -180,7 +180,7 @@ export function createNeonHoops(ctx) {
   // Trajectory preview dots
   const dots = [];
   for (let i = 0; i < 14; i++) {
-    const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe448, transparent: true, opacity: 0.7 - i * 0.04 }));
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), new THREE.MeshBasicMaterial({ color: 0xd8bd72, transparent: true, opacity: 0.7 - i * 0.04 }));
     d.visible = false;
     scene.add(d);
     dots.push(d);
@@ -191,19 +191,19 @@ export function createNeonHoops(ctx) {
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
   ui.innerHTML = `
     <div id="nh-bar" class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);pointer-events:auto;background:rgba(10,14,28,.88);padding:6px 10px;border-radius:12px;border:1px solid rgba(255,122,47,.45);align-items:center;font-size:12px">
-      <button data-nh="mode:arcade" style="background:#ff7a2f;color:#080c18;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:800;cursor:pointer">TIMED 60s</button>
+      <button data-nh="mode:arcade" style="background:#c9ab6e;color:#080c18;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:800;cursor:pointer">TIMED 60s</button>
       <button data-nh="mode:3pt" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">3-PT CONTEST</button>
       <button data-nh="mode:practice" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">PRACTICE</button>
       <span style="opacity:.4">|</span>
-      <button data-nh="diff" style="background:#0f172a;color:#3ff6ff;border:1px solid #3ff6ff;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">DIFF: EASY</button>
+      <button data-nh="diff" style="background:#0f172a;color:#8fb3d9;border:1px solid #8fb3d9;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">DIFF: EASY</button>
     </div>
-    <div id="nh-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:22px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
-    <div id="nh-tut" class="game-tut-bar" style="position:fixed;bottom:112px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(8,12,26,.9);border:1px solid #3ff6ff;border-radius:10px;padding:8px 14px;font-size:13px;color:#e2e8f0">
+    <div id="nh-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:22px;font-weight:900;color:#d8bd72;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
+    <div id="nh-tut" class="game-tut-bar" style="position:fixed;bottom:112px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(8,12,26,.9);border:1px solid #8fb3d9;border-radius:10px;padding:8px 14px;font-size:13px;color:#e2e8f0">
       Aim with <b>A/D</b> or <b>Mouse</b> · Hold & Release <b>Space / Click</b> near the green zone to drain shots!
     </div>
     <div class="game-power-bar" style="position:fixed;bottom:68px;left:50%;transform:translateX(-50%);width:min(260px,calc(100vw - 32px));height:18px;background:rgba(8,12,24,.9);border:2px solid #475569;border-radius:10px;overflow:hidden">
-    <div style="position:absolute;left:60%;width:16%;top:0;bottom:0;background:rgba(57,255,154,.38);border-left:2px solid #39ff9a;border-right:2px solid #39ff9a"></div>
-      <div id="nh-power" style="height:100%;width:0%;background:linear-gradient(90deg,#3ff6ff,#39ff9a,#ffe448,#ff3b52);transition:width .03s linear"></div>
+    <div style="position:absolute;left:60%;width:16%;top:0;bottom:0;background:rgba(57,255,154,.38);border-left:2px solid #6fae8c;border-right:2px solid #6fae8c"></div>
+      <div id="nh-power" style="height:100%;width:0%;background:linear-gradient(90deg,#8fb3d9,#6fae8c,#d8bd72,#ff3b52);transition:width .03s linear"></div>
     </div>
   `;
   document.body.appendChild(ui);
@@ -216,7 +216,7 @@ export function createNeonHoops(ctx) {
   const vel = new THREE.Vector3();
   const startPos = new THREE.Vector3(0, 1.35, 3.2);
 
-  function setCallout(text, color = '#ffe448') {
+  function setCallout(text, color = '#d8bd72') {
     const el = ui.querySelector('#nh-callout');
     if (!el) return;
     el.textContent = text;
@@ -245,7 +245,7 @@ export function createNeonHoops(ctx) {
   function syncModeButtons() {
     ui.querySelectorAll('[data-nh^="mode:"]').forEach(b => {
       const m = b.dataset.nh.split(':')[1];
-      b.style.background = m === mode ? '#ff7a2f' : '#1e293b';
+      b.style.background = m === mode ? '#c9ab6e' : '#1e293b';
       b.style.color = m === mode ? '#080c18' : '#fff';
     });
     const dBtn = ui.querySelector('[data-nh="diff"]');
@@ -422,8 +422,8 @@ export function createNeonHoops(ctx) {
           if (score >= 1500) ctx.achieve('neon-hoops:score');
           if (streak >= 5) ctx.achieve('neon-hoops:streak');
           Audio.sfx('cheer');
-          fx.burst(new THREE.Vector3(rx, RIM_Y, rz), swish ? 0x39ff9a : 0xff7a2f, 22);
-          setCallout(swish ? `SWISH! +${pts}` : hitBoard ? `BANK SHOT! +${pts}` : `SCORE! +${pts}`, swish ? '#39ff9a' : '#ffe448');
+          fx.burst(new THREE.Vector3(rx, RIM_Y, rz), swish ? 0x6fae8c : 0xc9ab6e, 22);
+          setCallout(swish ? `SWISH! +${pts}` : hitBoard ? `BANK SHOT! +${pts}` : `SCORE! +${pts}`, swish ? '#6fae8c' : '#d8bd72');
         }
 
         // Backboard collision

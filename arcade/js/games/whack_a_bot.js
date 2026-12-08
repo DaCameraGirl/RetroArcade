@@ -69,7 +69,7 @@ function buildBotVisual(kind) {
   bezel.position.set(0, r * .05, r * .50);
   head.add(bezel);
   for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xffe448 : 0xffffff }));
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xd8bd72 : 0xffffff }));
     eye.position.set(sx * r * .31, r * .05, r * .58); head.add(eye);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(r * .22, r * .75, r * .22), bodyMat);
     arm.position.set(sx * r * 1.05, r * .75, 0); arm.rotation.z = sx * .45; g.add(arm);
@@ -119,7 +119,7 @@ export function createWhackABot(ctx) {
     new THREE.MeshBasicMaterial({ map: frontArt }));
   fascia.position.set(0, -.62, 4.475);
   scene.add(fascia);
-  for (const [bx, bz, w, d, c] of [[0, -4.6, 9.4, .22, 0xff4fd8], [0, 4.6, 9.4, .22, 0x3ff6ff], [-4.6, 0, .22, 9.4, 0xff4fd8], [4.6, 0, .22, 9.4, 0x3ff6ff]]) {
+  for (const [bx, bz, w, d, c] of [[0, -4.6, 9.4, .22, 0xc48b9f], [0, 4.6, 9.4, .22, 0x8fb3d9], [-4.6, 0, .22, 9.4, 0xc48b9f], [4.6, 0, .22, 9.4, 0x8fb3d9]]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(w, .32, d), new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(new THREE.Color(0x7f786e), .8), metalness: .56, roughness: .42 }));
     rail.position.set(bx, .12, bz); scene.add(rail);
   }
@@ -143,7 +143,7 @@ export function createWhackABot(ctx) {
   }
 
   const ringGeo = new THREE.TorusGeometry(.68, .08, 8, 22);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x8fb3d9, toneMapped: false });
   const pitGeo = new THREE.CylinderGeometry(.62, .62, .1, 20);
   const pitMat = new THREE.MeshBasicMaterial({ color: 0x05020a });
 
@@ -231,8 +231,8 @@ export function createWhackABot(ctx) {
       if (target.kind === 'gold') timeLeft += 2;
       if (combo >= 10) ctx.achieve(`${id}:combo`);
       if (score >= 12000) ctx.achieve(`${id}:score`);
-      fx.burst(new THREE.Vector3(target.x, .6, target.z), target.kind === 'gold' ? 0xffe048 : 0x3ff6ff, 18);
-      fx.ring(new THREE.Vector3(target.x, .1, target.z), 0xff4fd8, 1.1);
+      fx.burst(new THREE.Vector3(target.x, .6, target.z), target.kind === 'gold' ? 0xffe048 : 0x8fb3d9, 18);
+      fx.ring(new THREE.Vector3(target.x, .1, target.z), 0xc48b9f, 1.1);
       Audio.sfx(target.kind === 'gold' ? 'power' : 'hit');
       if (target.kind === 'std' && whacks % 4 === 0) botVoice('Ouch! My circuits!', 0.75);
       hud();

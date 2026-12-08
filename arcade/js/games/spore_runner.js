@@ -251,13 +251,13 @@ export function createSporeRunner(ctx) {
   overlay.style.cssText = 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:20;font-family:system-ui,sans-serif;background:rgba(4,8,18,.68);backdrop-filter:blur(4px)';
   document.body.appendChild(overlay);
   function showLevelComplete(bonusPts, bonusTickets) {
-    overlay.innerHTML = `<div style="background:rgba(10,16,34,.96);border:2px solid #ffe448;border-radius:16px;padding:22px 28px;text-align:center;color:#fff;box-shadow:0 0 36px rgba(255,228,72,.35);max-width:380px">
-      <div style="font-size:26px;font-weight:900;color:#ffe448;letter-spacing:1.5px">LEVEL ${level} COMPLETE!</div>
+    overlay.innerHTML = `<div style="background:rgba(10,16,34,.96);border:2px solid #d8bd72;border-radius:16px;padding:22px 28px;text-align:center;color:#fff;box-shadow:0 0 36px rgba(216,189,114,.35);max-width:380px">
+      <div style="font-size:26px;font-weight:900;color:#d8bd72;letter-spacing:1.5px">LEVEL ${level} COMPLETE!</div>
       <div style="margin-top:4px;color:#cbd5e1">${course.name} · Up next ${courses[level % courses.length].name}</div>
-      <div style="margin-top:8px;font-size:14px;color:#3ff6ff">ALL PELLETS COLLECTED</div>
-      <div style="margin-top:12px;font-size:15px;color:#e2e8f0">Bonus: <b style="color:#59ff9f">+${bonusPts} PTS</b> · <b style="color:#ffe448">+${bonusTickets} TICKETS</b></div>
+      <div style="margin-top:8px;font-size:14px;color:#8fb3d9">ALL PELLETS COLLECTED</div>
+      <div style="margin-top:12px;font-size:15px;color:#e2e8f0">Bonus: <b style="color:#8fc4a4">+${bonusPts} PTS</b> · <b style="color:#d8bd72">+${bonusTickets} TICKETS</b></div>
       <div style="margin-top:6px;font-size:12px;color:#94a3b8">Total Score: ${score}</div>
-      <button data-next-lvl="1" style="margin-top:16px;padding:10px 22px;border-radius:10px;border:0;background:linear-gradient(90deg,#3ff6ff,#59ff9f);color:#04101d;font-weight:900;font-size:14px;cursor:pointer">NEXT LEVEL (SPACE)</button>
+      <button data-next-lvl="1" style="margin-top:16px;padding:10px 22px;border-radius:10px;border:0;background:linear-gradient(90deg,#8fb3d9,#8fc4a4);color:#04101d;font-weight:900;font-size:14px;cursor:pointer">NEXT LEVEL (SPACE)</button>
     </div>`;
     overlay.style.display = 'flex';
   }
@@ -371,7 +371,7 @@ export function createSporeRunner(ctx) {
       Save.addTickets(bonusTickets);
       ctx.hud({ score, level: `LEVEL ${level} COMPLETE!` });
       Audio.sfx('levelup');
-      fx.burst(firefly.position, 0xffe448, 28);
+      fx.burst(firefly.position, 0xd8bd72, 28);
       state = 'levelcomplete';
       showLevelComplete(bonusPts, bonusTickets);
     }

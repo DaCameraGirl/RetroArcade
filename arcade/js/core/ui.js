@@ -346,7 +346,7 @@ export const UI = {
       </div>
       <div class="prize" style="flex-direction:column;align-items:flex-start;gap:6px">
         <div style="font-size:11px;color:#94a3b8">WEEKLY (${w.week})</div>
-        <div><b style="color:#ff4fd8">${w.title}</b> · <span>${gw?.title || w.game}</span></div>
+        <div><b style="color:#c48b9f">${w.title}</b> · <span>${gw?.title || w.game}</span></div>
         <div>${w.desc}</div>
         <div style="color:var(--yellow);font-weight:bold">Reward: +${w.reward} Tickets · Status: ${wDone ? 'CLAIMED ✓' : 'OPEN'}</div>
       </div>
@@ -361,11 +361,11 @@ export const UI = {
     this.show(`<h2>PLAYER PROFILE &amp; CAREER</h2>
       <div class="prize" style="flex-direction:column;align-items:stretch;gap:8px">
         <div style="display:flex;gap:8px;align-items:center">
-          <input id="prof-name" maxlength="16" value="${Save.data.profile.name}" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid #3ff6ff;background:#0f172a;color:#fff;font-weight:bold">
+          <input id="prof-name" maxlength="16" value="${Save.data.profile.name}" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid #8fb3d9;background:#0f172a;color:#fff;font-weight:bold">
           <button class="mbtn primary" data-a="save-name">SAVE NAME</button>
         </div>
-        <div style="color:#ffe448;font-weight:bold">${rk.title} · ${rk.xp} XP</div>
-        <div style="height:8px;background:#1e293b;border-radius:4px;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#3ff6ff,#ff4fd8)"></div></div>
+        <div style="color:#d8bd72;font-weight:bold">${rk.title} · ${rk.xp} XP</div>
+        <div style="height:8px;background:#1e293b;border-radius:4px;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#8fb3d9,#c48b9f)"></div></div>
         <div style="font-size:12px;color:#cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:4px">
           <span>Games Played: ${totalPlays}</span>
           <span>Unique Games: ${rk.uniqueGames}/${GAMES.length}</span>
@@ -458,12 +458,12 @@ export const UI = {
         return `<div class="prize" style="flex-direction:column;align-items:stretch;gap:8px">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <b style="color:var(--cyan)">${t.title}</b>
-            <span style="color:${won ? '#4ade80' : 'var(--yellow)'};font-size:12px">${won ? 'CHAMPION ✓' : `Round ${Math.min(roundsDone + 1, 3)}/3 · +${t.reward} TIX`}</span>
+            <span style="color:${won ? '#7fb894' : 'var(--yellow)'};font-size:12px">${won ? 'CHAMPION ✓' : `Round ${Math.min(roundsDone + 1, 3)}/3 · +${t.reward} TIX`}</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${t.rounds.map((r, i) => {
               const cleared = best >= r.targetScore;
-              return `<span style="font-size:11px;padding:3px 7px;border-radius:6px;background:${cleared ? '#14532d' : '#1e293b'};border:1px solid ${cleared ? '#4ade80' : '#475569'}">${i + 1}. ${r.name} (${r.bot}: ${r.targetScore}+)</span>`;
+              return `<span style="font-size:11px;padding:3px 7px;border-radius:6px;background:${cleared ? '#14532d' : '#1e293b'};border:1px solid ${cleared ? '#7fb894' : '#475569'}">${i + 1}. ${r.name} (${r.bot}: ${r.targetScore}+)</span>`;
             }).join('')}
           </div>
           <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -494,13 +494,13 @@ export const UI = {
   concessionMenu(kind = 'snacks') {
     const items = kind === 'vending'
       ? [
-          { id: 'soda-cyan', name: 'Neon Blue Fizz', desc: 'Refreshing cyber soda · Speed boost feel!', cost: 10 },
+          { id: 'soda-cyan', name: 'Blue Crystal Fizz', desc: 'Refreshing cyber soda · Speed boost feel!', cost: 10 },
           { id: 'soda-pink', name: 'Synthwave Berry', desc: 'Sparkling arcade energy drink', cost: 12 },
           { id: 'soda-gold', name: 'Golden Token Cola', desc: 'Limited-edition collector can', cost: 18 },
         ]
       : [
           { id: 'popcorn', name: 'Pixel Butter Popcorn', desc: 'Freshly popped by our arcade attendant', cost: 10 },
-          { id: 'pretzel', name: 'Neon Salt Pretzel', desc: 'Warm & crispy between cabinet runs', cost: 14 },
+          { id: 'pretzel', name: 'Sea Salt Pretzel', desc: 'Warm & crispy between cabinet runs', cost: 14 },
           { id: 'combo', name: 'VIP Gamer Combo', desc: 'Popcorn + Soda + Lucky High-Five!', cost: 20 },
         ];
     this.show(`<h2>${kind === 'vending' ? 'VENDING MACHINE' : 'CONCESSION STAND'}</h2>
@@ -611,7 +611,7 @@ export const UI = {
     const g = gameById(game.id);
     const c = g.ctrl || {};
     this.show(`<h2>PAUSED</h2><p class="center muted">${g.title}</p>
-      <div style="background:rgba(15,23,42,.8);border:1px solid rgba(63,246,255,.35);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12px;line-height:1.5">
+      <div style="background:rgba(15,23,42,.8);border:1px solid rgba(143,179,217,.35);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12px;line-height:1.5">
         <div><b style="color:var(--cyan)">KEYBOARD:</b> ${c.kb || g.controls}</div>
         <div><b style="color:var(--yellow)">MOUSE:</b> ${c.mouse || 'N/A'}</div>
         <div><b style="color:var(--pink)">TOUCH:</b> ${c.touch || 'Virtual Stick &amp; A/B Buttons'}</div>

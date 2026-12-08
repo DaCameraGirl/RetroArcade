@@ -308,10 +308,10 @@ export function createCosmicPinball(ctx) {
 
   // ---------------------------------------------------------------- pop bumpers
   const bumpers = [
-    { x: -0.15, z: -2.05, r: 0.36, pts: 250, col: 0x3ff6ff },
-    { x: -1.10, z: -1.25, r: 0.32, pts: 200, col: 0xff4fd8 },
-    { x: 0.85,  z: -1.25, r: 0.32, pts: 200, col: 0xffe448 },
-    { x: -0.15, z: -0.35, r: 0.28, pts: 300, col: 0x39ff9a },
+    { x: -0.15, z: -2.05, r: 0.36, pts: 250, col: 0x8fb3d9 },
+    { x: -1.10, z: -1.25, r: 0.32, pts: 200, col: 0xc48b9f },
+    { x: 0.85,  z: -1.25, r: 0.32, pts: 200, col: 0xd8bd72 },
+    { x: -0.15, z: -0.35, r: 0.28, pts: 300, col: 0x6fae8c },
   ].map(b => {
     const m = new THREE.Group();
     m.position.set(b.x, 0, b.z);
@@ -368,7 +368,7 @@ export function createCosmicPinball(ctx) {
   });
 
   // ---------------------------------------------------------------- objective inserts
-  const ladder = Array.from({ length: 10 }, (_, i) => insert(-0.15 + (i - 4.5) * .2, .55, 0x39ff9a, { size: .06 }));
+  const ladder = Array.from({ length: 10 }, (_, i) => insert(-0.15 + (i - 4.5) * .2, .55, 0x6fae8c, { size: .06 }));
   const bonusX = [2, 3, 4, 5].map((n, i) => insert(-.6 + i * .3, 1.0, 0xffd75a, { size: .085 }));
   const jackpotLamp = insert(-.15, -1.25, 0xff3d6e, { shape: 'star', size: .2 });
   const extraBallLamp = insert(-.15, 1.4, 0xff9a3c, { size: .11 });
@@ -521,7 +521,7 @@ export function createCosmicPinball(ctx) {
     if (stage === 4 && !extraBallsAwarded) { extraBallLit = true; message('EXTRA BALL', 'IS LIT · SHOOT A RAMP'); }
     message(`STAGE ${stage}`, multiballStage(stage) ? 'MULTIBALL!' : `${stage}X SCORING`);
     Audio.sfx('cheer');
-    fx.burst(ballMesh.position, 0xffe448, 16);
+    fx.burst(ballMesh.position, 0xd8bd72, 16);
     updateStatusBar();
   }
 
@@ -674,7 +674,7 @@ export function createCosmicPinball(ctx) {
         ball.lastFlip = elapsed;
         flipperShots++;
         award(50);
-        if (-vn > 6) { Audio.sfx('hit'); fx.burst(ball.mesh.position, 0xffe448, 6); }
+        if (-vn > 6) { Audio.sfx('hit'); fx.burst(ball.mesh.position, 0xd8bd72, 6); }
       }
     }
     return true;
@@ -801,7 +801,7 @@ export function createCosmicPinball(ctx) {
         Audio.sfx('bounce');
         const sling = slings.find(item => item.seg === s);
         if (sling) sling.kick = .12;
-        fx.burst(ball.mesh.position, 0xffe448, 8);
+        fx.burst(ball.mesh.position, 0xd8bd72, 8);
       }
     }
 

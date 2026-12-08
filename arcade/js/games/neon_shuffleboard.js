@@ -452,7 +452,7 @@ export function createNeonShuffleboard(ctx) {
   }
 
   return {
-    id, title: 'NEON SHUFFLEBOARD', scene, camera,
+    id, title: 'GRAND SHUFFLEBOARD', scene, camera,
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update, render() {},
     pause() { paused = true; ui.hidden = true; }, resume() { paused = false; ui.hidden = false; }, restart() { reset(); },

@@ -366,14 +366,14 @@ export function createGrandSlamTennis(ctx) {
   const ui = document.createElement('div');
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
   ui.innerHTML = `
-    <div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);pointer-events:auto;background:rgba(10,18,34,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(255,228,72,.45);align-items:center;font-size:12px">
-      <button data-gt="mode:match" style="background:#ffe448;color:#0f172a;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:800;cursor:pointer">FULL MATCH</button>
+    <div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);pointer-events:auto;background:rgba(10,18,34,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(216,189,114,.45);align-items:center;font-size:12px">
+      <button data-gt="mode:match" style="background:#d8bd72;color:#0f172a;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:800;cursor:pointer">FULL MATCH</button>
       <button data-gt="mode:practice" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">PRACTICE</button>
       <span style="opacity:.4">|</span>
-      <button data-gt="diff" style="background:#0f172a;color:#39ff9a;border:1px solid #39ff9a;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">AI: EASY</button>
+      <button data-gt="diff" style="background:#0f172a;color:#6fae8c;border:1px solid #6fae8c;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">AI: EASY</button>
     </div>
-    <div id="gt-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
-    <div id="gt-tut" class="game-tut-bar" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(10,18,34,.9);border:1px solid #ffe448;border-radius:10px;padding:8px 14px;font-size:13px">
+    <div id="gt-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#d8bd72;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
+    <div id="gt-tut" class="game-tut-bar" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(10,18,34,.9);border:1px solid #d8bd72;border-radius:10px;padding:8px 14px;font-size:13px">
       Move: <b>WASD / Arrows</b> · Serve / Forehand: <b>Space / Click</b> · Lob: <b>X</b>
     </div>
   `;
@@ -391,7 +391,7 @@ export function createGrandSlamTennis(ctx) {
   const ballPos = new THREE.Vector3(0, 1.2, 8.6);
   const ballVel = new THREE.Vector3();
 
-  function setCallout(text, color = '#ffe448') {
+  function setCallout(text, color = '#d8bd72') {
     const el = ui.querySelector('#gt-callout');
     if (!el) return;
     el.textContent = text;
@@ -433,7 +433,7 @@ export function createGrandSlamTennis(ctx) {
     resetPoint();
     ui.querySelectorAll('[data-gt^="mode:"]').forEach(b => {
       const m = b.dataset.gt.split(':')[1];
-      b.style.background = m === mode ? '#ffe448' : '#1e293b';
+      b.style.background = m === mode ? '#d8bd72' : '#1e293b';
       b.style.color = m === mode ? '#0f172a' : '#fff';
     });
     const dBtn = ui.querySelector('[data-gt="diff"]');
@@ -467,7 +467,7 @@ export function createGrandSlamTennis(ctx) {
       pSwing = 1; pServe = true;
       ballPos.set(pPos.x, 1.9, pPos.z - 0.5);
       ballVel.set(-pPos.x * 0.45 + Input.axis().x * 2.2, 3.6, -15.5);
-      setCallout('SERVE!', '#39ff9a');
+      setCallout('SERVE!', '#6fae8c');
     } else {
       aSwing = 1; aServe = true;
       ballPos.set(aPos.x, 1.9, aPos.z + 0.5);
@@ -484,12 +484,12 @@ export function createGrandSlamTennis(ctx) {
       score += 150 + rally * 25;
       Audio.sfx('cheer');
       crowdExcite = Math.min(1, .4 + rally * .1);
-      setCallout('POINT PLAYER!', '#39ff9a');
-      fx.burst(ballPos.clone(), 0x39ff9a, 18);
+      setCallout('POINT PLAYER!', '#6fae8c');
+      fx.burst(ballPos.clone(), 0x6fae8c, 18);
     } else {
       aPts++;
       Audio.sfx('lose');
-      setCallout('POINT OPPONENT', '#ff4fd8');
+      setCallout('POINT OPPONENT', '#c48b9f');
     }
 
     if (mode === 'match') {
@@ -511,7 +511,7 @@ export function createGrandSlamTennis(ctx) {
         pPts = 0; aPts = 0;
         score += 400;
         server = server === 'player' ? 'ai' : 'player';
-        setCallout('GAME PLAYER!', '#ffe448');
+        setCallout('GAME PLAYER!', '#d8bd72');
         if (pGames >= 6 && pGames - aGames >= 2) {
           finishSet('player');
           return;
@@ -521,7 +521,7 @@ export function createGrandSlamTennis(ctx) {
         aGames++;
         pPts = 0; aPts = 0;
         server = server === 'player' ? 'ai' : 'player';
-        setCallout('GAME OPPONENT', '#ff4fd8');
+        setCallout('GAME OPPONENT', '#c48b9f');
         if (aGames >= 6 && aGames - pGames >= 2) {
           finishSet('ai');
           return;
@@ -541,7 +541,7 @@ export function createGrandSlamTennis(ctx) {
     setScores.push([pGames, aGames]);
     if (winner === 'player') pSets++;
     else aSets++;
-    setCallout(winner === 'player' ? `SET PLAYER · ${pSets}-${aSets}` : `SET OPPONENT · ${pSets}-${aSets}`, winner === 'player' ? '#39ff9a' : '#ff4fd8');
+    setCallout(winner === 'player' ? `SET PLAYER · ${pSets}-${aSets}` : `SET OPPONENT · ${pSets}-${aSets}`, winner === 'player' ? '#6fae8c' : '#c48b9f');
     if (pSets === 2 || aSets === 2) {
       matchComplete = true;
       matchWon = pSets === 2;
@@ -667,9 +667,9 @@ export function createGrandSlamTennis(ctx) {
                 isLob ? -11.5 : isSmash ? -18.5 : -14.8
               );
               Audio.sfx('hit');
-              fx.burst(ballPos.clone(), 0xffe448, 8);
-              if (isSmash) setCallout('SMASH!', '#ffe448');
-              else if (isLob) setCallout('LOB!', '#3ff6ff');
+              fx.burst(ballPos.clone(), 0xd8bd72, 8);
+              if (isSmash) setCallout('SMASH!', '#d8bd72');
+              else if (isLob) setCallout('LOB!', '#8fb3d9');
             }
           }
         }
