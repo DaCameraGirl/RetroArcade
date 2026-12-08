@@ -19,6 +19,10 @@ const seatPosition = new THREE.Vector3();
 const seatLook = new THREE.Vector3();
 const spinButton = new THREE.Vector3();
 const feltPoint = new THREE.Vector3();
+// Grand Salon camera: seat pose, the current goal and the eased look-at point.
+const seatCam = new THREE.Vector3(), seatAim = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3(), lookNow = new THREE.Vector3();
+const shotFwd = new THREE.Vector3(), shotSide = new THREE.Vector3(), shotBase = new THREE.Vector3();
+const reducedEffects = () => !!(Save.settings.reducedMotion || matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const isSlot = item => item?.kind === 'slot' || item?.kind === 'grand-slot';
 const reachTable = () => { if (mode === 'seated' && !isSlot(selected)) reachUntil = performance.now() + 520; };
 const syncCam = () => { const b = $('lounge-cam-btn'); if (b) b.textContent = Save.settings.cam === 'third' ? '3RD PERSON (V)' : '1ST PERSON (V)'; };
@@ -137,8 +141,12 @@ function boot() {
         const screen = i.group.getObjectByName('Salon screen');
         let sum = 0; i.group.traverse(o => { sum += o.rotation.x + o.rotation.y * 1.3 + o.rotation.z * 1.7 + o.position.y * 2.1; });
         return { id: i.station.id, position: i.group.position.toArray(), screen: !!screen, signature: +sum.toFixed(5),
-          wheel: i.group.getObjectByName('Prize wheel')?.rotation.z ?? null };
+          wheel: i.group.getObjectByName('Prize wheel')?.rotation.z ?? null,
+          rings: ['Prize wheel', 'Golden wheel', 'Jackpot wheel'].map(n => i.group.getObjectByName(n)?.rotation.z ?? null),
+          upper: !!(i.group.getObjectByName('Aurora upper display') || i.group.getObjectByName('Lantern upper display')),
+          shot: i.salonShot?.() ?? null };
       }),
+      camera: () => player.camera.position.toArray().map(v => +v.toFixed(3)),
       enter: id => { const item = room.stations.find(s => s.station.id === id); if (item) sit(item); },
       click: a => LoungeGames.click(a),
       leave: stand,
@@ -184,6 +192,7 @@ function sit(item) {
   player.camera.position.copy(position).addScaledVector(normal, slot ? 2.40 : 2.65).addScaledVector(side, slot ? 1.06 : 0);
   player.camera.position.y = slot ? 1.91 : 2.15;
   player.camera.lookAt(seatLook.x, slot ? 1.40 : 1.27, seatLook.z);
+  seatCam.copy(player.camera.position); seatAim.set(seatLook.x, slot ? 1.40 : 1.27, seatLook.z); lookNow.copy(seatAim);
   player.sitAt(seatPosition.x, seatPosition.z, item.group.rotation.y + Math.PI, 0);
   $('lounge-game-title').textContent = item.station.title;
   show('lounge-play', true); show('touch', false); show('lounge-hud', false);
@@ -195,6 +204,31 @@ function stand() {
   if (mode !== 'seated' || !LoungeGames.leave()) return;
   selected = null; mode = 'walk'; show('lounge-play', false); show('lounge-hud', true); show('touch', isTouch());
   player.update(0); Audio.sfx('back');
+}
+// Seated Grand Salon shots: 'seat' (the sit pose), 'screen' (dolly toward the cabinet display
+// for bonus intros) and 'topper' (frame the Lucky Carousel's physical wheel, full screen).
+function salonCamera(dt) {
+  const shot = selected.salonShot?.() || 'seat';
+  if (shot === 'seat') { camGoal.copy(seatCam); lookGoal.copy(seatAim); }
+  else {
+    selected.group.getWorldPosition(shotBase);
+    shotFwd.set(0, 0, 1).applyQuaternion(selected.group.quaternion);
+    shotSide.set(shotFwd.z, 0, -shotFwd.x);
+    const docked = innerWidth >= 1024 && shot === 'screen';
+    if (shot === 'screen') {
+      camGoal.copy(shotBase).addScaledVector(shotFwd, 1.75).addScaledVector(shotSide, docked ? .55 : 0); camGoal.y = 1.62;
+      lookGoal.copy(shotBase).addScaledVector(shotSide, docked ? .42 : 0); lookGoal.y = 1.5;
+    } else {
+      const half = Math.tan(THREE.MathUtils.degToRad(player.camera.fov) / 2);
+      const dist = Math.max(1.7, 1.2 / half, 1.0 / (half * player.camera.aspect));
+      camGoal.copy(shotBase).addScaledVector(shotFwd, dist); camGoal.y = 2.62;
+      lookGoal.copy(shotBase).addScaledVector(shotFwd, .24); lookGoal.y = 2.9;
+    }
+  }
+  const k = reducedEffects() ? 1 : 1 - Math.exp(-dt * 2.6);
+  player.camera.position.lerp(camGoal, k);
+  lookNow.lerp(lookGoal, k);
+  player.camera.lookAt(lookNow);
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -224,6 +258,7 @@ function frame(now) {
       feltPoint.y = 1.08;
       player.reachAt(feltPoint);
     }
+    if (selected.kind === 'grand-slot') salonCamera(dt);
     if (Input.pressed('pause')) stand();
   }
   room.update(time);

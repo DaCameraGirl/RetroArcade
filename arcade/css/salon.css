@@ -1,8 +1,23 @@
-/* Grand Salon slots: seated panel. Docks to the right half on desktop (like the
-   classic slots) so the 3D cabinet stays visible; stacks on phones. */
-.lounge-salon { width: min(980px, 100%); display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(250px, .7fr); gap: 18px; align-items: center; }
+/* Grand Salon slots: seated panel. Docks to the right half on desktop (like the classic slots)
+   so the 3D cabinet stays visible; stacks on phones. Each machine has its own screen shape
+   (--salon-ar) and frame. Bonus stages go full screen; the Lucky Carousel wheel stage turns
+   see-through so the cabinet's physical wheel shows. */
+.lounge-salon { --salon-maxh: 60vh; width: min(1060px, 100%); display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(250px, .7fr); gap: 18px; align-items: center; }
 .salon-screen { position: relative; border-radius: 14px; padding: 10px; background: linear-gradient(145deg, #f3dfb0, #9c7a3e 45%, #f0d9a6 55%, #7e5e2a); box-shadow: 0 18px 50px #000a, inset 0 1px #fff8; }
-.salon-screen canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 8px; background: #05060a; box-shadow: inset 0 0 0 1px #0008; }
+.salon-box { position: relative; width: min(100%, calc(var(--salon-maxh) * var(--salon-ar))); aspect-ratio: var(--salon-ar); margin: 0 auto; }
+.salon-screen canvas { display: block; width: 100%; height: 100%; border-radius: 8px; background: #05060a; box-shadow: inset 0 0 0 1px #0008; cursor: default; touch-action: manipulation; }
+.salon-targets { position: absolute; inset: 0; pointer-events: none; }
+.salon-chest { position: absolute; pointer-events: auto; min-height: 0 !important; border-radius: 12px !important; border: 2px dashed rgba(255, 226, 160, .55) !important; background: rgba(255, 210, 120, .06) !important; box-shadow: none !important; }
+.salon-chest:hover:not(:disabled), .salon-chest:focus-visible { background: rgba(255, 220, 140, .22) !important; border-style: solid !important; }
+.salon-chest:disabled { visibility: hidden; }
+.salon-waiting .salon-screen canvas { cursor: pointer; }
+
+/* Distinct frames: frosted silver arch, lacquer and gold, carnival brass. */
+.salon-aurora .salon-screen { border-radius: 48% 48% 14px 14px / 12% 12% 14px 14px; background: linear-gradient(160deg, #f4fbff, #9fb3cc 40%, #e9f3ff 55%, #6f84a8); }
+.salon-aurora .salon-screen canvas { border-radius: 46% 46% 8px 8px / 11% 11% 8px 8px; }
+.salon-lantern .salon-screen { background: linear-gradient(145deg, #ffd27a, #8e1a1f 30%, #c2232b 50%, #5a0a10 75%, #ffd27a); }
+.salon-carousel .salon-screen { border-radius: 26px; background: repeating-linear-gradient(135deg, #ffe08a 0 10px, #d93f86 10px 20px); }
+
 .salon-panel { background: rgba(12, 13, 20, .86); border: 1px solid rgba(215, 183, 122, .55); border-radius: 12px; padding: 18px; box-shadow: 0 12px 35px #0008; color: #efe6d2; display: flex; flex-direction: column; gap: 12px; }
 .salon-readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .salon-readout span { display: flex; flex-direction: column; align-items: center; font: 600 11px system-ui, sans-serif; letter-spacing: .22em; color: #d7b77a; padding: 8px 4px; border: 1px solid rgba(215, 183, 122, .3); border-radius: 8px; background: rgba(0, 0, 0, .35); }
@@ -15,6 +30,8 @@
 .lounge-salon button:focus-visible { outline: 2px solid #fff3d6; outline-offset: 2px; }
 .lounge-salon [data-a=spin] { font-size: 18px; letter-spacing: .14em; color: #1a0f05; border-color: #fff3d6; background: linear-gradient(#fff1c9, #d9b36a 48%, #9c7633 52%, #f3d999); box-shadow: 0 0 18px color-mix(in srgb, var(--salon-a) 60%, transparent); }
 .lounge-salon [data-a=spin].skip { background: linear-gradient(#3a3242, #221c29); color: #fff4dc; box-shadow: none; }
+.lounge-salon [data-a=spin].gate { font-size: 16px; letter-spacing: .08em; animation: salon-gate 1.1s ease-in-out infinite; }
+@keyframes salon-gate { 50% { box-shadow: 0 0 34px color-mix(in srgb, var(--salon-b) 85%, transparent); filter: brightness(1.15); } }
 .salon-rules-toggle { min-height: 40px !important; background: transparent !important; border-style: dashed !important; font-weight: 600 !important; letter-spacing: .04em !important; }
 .salon-rules { margin: 0; max-height: 40vh; overflow: auto; font: 400 13px/1.5 system-ui, sans-serif; color: #e3d8c2; }
 .salon-rules p, .salon-rules ul { margin: 0 0 8px; }
@@ -23,25 +40,46 @@
 .salon-rules-tag { font-weight: 600; color: #f0d9a6; }
 .salon-paytable { width: 100%; border-collapse: collapse; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
 .salon-paytable caption { text-align: left; font-size: 12px; color: #d7b77a; padding-bottom: 4px; }
-.salon-paytable th, .salon-paytable td { padding: 4px 6px; border-bottom: 1px solid rgba(215, 183, 122, .2); }
-.salon-paytable thead th { font-size: 11px; letter-spacing: .12em; color: #d7b77a; }
-.salon-paytable th[scope=row] { text-align: left; font-weight: 600; letter-spacing: .04em; }
+.salon-paytable th, .salon-paytable td { padding: 4px 5px; border-bottom: 1px solid rgba(215, 183, 122, .2); }
+.salon-paytable thead th { font-size: 11px; letter-spacing: .06em; color: #d7b77a; }
+.salon-paytable th[scope=row] { text-align: left; font-weight: 600; letter-spacing: .02em; font-size: 12px; }
 .salon-paytable td, .salon-paytable thead th:not(:first-child) { text-align: right; }
 .salon-practice { margin: 0; font: 500 12px/1.4 system-ui, sans-serif; color: #c9bda4; letter-spacing: .02em; }
 .lounge-salon.salon-aurora .salon-panel { border-color: rgba(125, 242, 208, .5); }
 .lounge-salon.salon-lantern .salon-panel { border-color: rgba(255, 107, 90, .55); }
 .lounge-salon.salon-carousel .salon-panel { border-color: rgba(255, 143, 200, .55); }
+
+/* Full-screen bonus stage: the screen fills the viewport and the panel becomes a slim bar. */
+.lounge-salon.salon-stage { --salon-maxh: calc(100vh - 150px); position: fixed; inset: 0; z-index: 60; width: auto; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 10px; box-sizing: border-box; background: radial-gradient(ellipse at center, rgba(20, 10, 30, .96), rgba(2, 2, 6, .99)); }
+.salon-stage .salon-screen { padding: 6px; max-width: 100%; box-sizing: border-box; }
+.salon-stage .salon-box { width: min(calc(100vw - 32px), calc(var(--salon-maxh) * var(--salon-ar))); }
+.salon-stage .salon-panel { width: min(760px, 100%); box-sizing: border-box; padding: 10px 12px; gap: 8px; display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; }
+.salon-stage .salon-readout { grid-column: 1; }
+.salon-stage .salon-status { grid-column: 1 / -1; min-height: 0; font-size: 14px; text-align: center; order: -1; }
+.salon-stage .salon-buttons { grid-column: 2; grid-template-columns: 1fr; }
+.salon-stage [data-a=bet-down], .salon-stage [data-a=bet-up], .salon-stage .salon-rules-toggle, .salon-stage .salon-rules, .salon-stage .salon-practice { display: none !important; }
+/* See-through wheel stage: the canvas steps aside so the 3D wheel on the cabinet is the show. */
+.lounge-salon.salon-see3d { background: linear-gradient(to top, rgba(10, 2, 14, .85), rgba(10, 2, 14, 0) 34%); justify-content: flex-end; }
+.salon-see3d .salon-screen { display: none; }
+#lounge-play:has(.salon-see3d) { background: transparent !important; border-left: 0 !important; }
+#lounge-play:has(.salon-see3d) > header { visibility: hidden; }
+
 @media (max-width: 800px) {
   /* Same phone padding as the table games, so the reel screen gets the full width. */
   #lounge-game-content:has(.lounge-salon) { padding: 8px; }
-  .lounge-salon { display: flex; flex-direction: column; gap: 10px; }
+  .lounge-salon { --salon-maxh: 70vh; display: flex; flex-direction: column; gap: 10px; }
   .salon-screen { padding: 6px; width: 100%; box-sizing: border-box; }
   .salon-panel { width: 100%; box-sizing: border-box; padding: 12px; gap: 9px; }
   .salon-readout b { font-size: 18px; }
   .salon-status { min-height: 2.4em; font-size: 14px; }
+  .lounge-salon.salon-stage { --salon-maxh: calc(100vh - 210px); }
+  .salon-stage .salon-panel { grid-template-columns: 1fr; }
+  .salon-stage .salon-buttons, .salon-stage .salon-readout { grid-column: 1; }
 }
 @media (min-width: 1024px) {
   #lounge-play:has(.lounge-salon) { left: 51%; background: #101728f3; border-left: 1px solid #394e70; }
-  #lounge-play:has(.lounge-salon) .lounge-salon { display: flex; flex-direction: column; }
-  #lounge-play:has(.lounge-salon) .salon-screen, #lounge-play:has(.lounge-salon) .salon-panel { width: 100%; box-sizing: border-box; }
+  #lounge-play:has(.lounge-salon) .lounge-salon:not(.salon-stage) { display: flex; flex-direction: column; --salon-maxh: 58vh; }
+  #lounge-play:has(.lounge-salon) .lounge-salon:not(.salon-stage) .salon-screen, #lounge-play:has(.lounge-salon) .lounge-salon:not(.salon-stage) .salon-panel { width: 100%; box-sizing: border-box; }
 }
+@media (prefers-reduced-motion: reduce) { .lounge-salon [data-a=spin].gate { animation: none; } }
+body.reduced-motion .lounge-salon [data-a=spin].gate { animation: none; }

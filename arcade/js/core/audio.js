@@ -99,6 +99,25 @@ const SFX = {
   salonClick:     [{ wave: 'tri', f0: 2400, f1: 1800, dur: .018, vol: .2 }],
   salonResult:    [{ wave: 'sine', f0: 784, f1: 784, dur: .7, vol: .2, arp: [0, 4, 7, 12, 16], arpRate: .09, decay: 1.6 }],
   salonJackpot:   [{ wave: 'tri', f0: 523, f1: 523, dur: 1.8, vol: .24, arp: [0, 4, 7, 12, 16, 19, 24, 19, 16, 24, 28, 31, 36], arpRate: .11, decay: .9 }],
+  // Grand Salon machine palettes: glass and starlight (Aurora), gongs and temple bells (Lantern),
+  // band-organ pipes and brass (Carousel).
+  auroraDrop:     [{ wave: 'sine', f0: 1568, f1: 2349, dur: .5, vol: .1, arp: [0, 7, 12, 19], arpRate: .08, decay: 3 }, { wave: 'noise', f0: 1, f1: 1, dur: .35, vol: .05, attack: .08, lp: .9 }],
+  auroraLand:     [{ wave: 'sine', f0: 2093, f1: 1976, dur: .12, vol: .14, decay: 9 }, { wave: 'sine', f0: 3136, f1: 3136, dur: .08, vol: .05, decay: 12 }],
+  auroraWin:      [{ wave: 'sine', f0: 1319, f1: 1319, dur: .7, vol: .18, arp: [0, 5, 9, 12, 17], arpRate: .07, decay: 1.8, vib: 6, vibDepth: .01 }],
+  auroraCascade:  [{ wave: 'sine', f0: 1568, f1: 1568, dur: .55, vol: .17, arp: [0, 7, 12, 19], arpRate: .055, decay: 2.2 }],
+  auroraShatter:  [{ wave: 'noise', f0: 1, f1: 1, dur: .3, vol: .16, decay: 6, lp: .95 }, { wave: 'sine', f0: 3520, f1: 4699, dur: .25, vol: .08, decay: 5 }],
+  auroraStar:     [{ wave: 'sine', f0: 2637, f1: 2637, dur: .6, vol: .14, decay: 2.5, vib: 5, vibDepth: .02 }],
+  auroraComets:   [{ wave: 'tri', f0: 392, f1: 1568, dur: 1.1, vol: .14, slide: 'exp', vib: 7, vibDepth: .03 }, { wave: 'sine', f0: 2093, f1: 2093, dur: .9, vol: .08, arp: [0, 4, 7, 11, 14], arpRate: .12, decay: 1.5 }],
+  auroraWarp:     [{ wave: 'noise', f0: 1, f1: 1, dur: 1.3, vol: .14, attack: .7, lp: .5 }, { wave: 'saw', f0: 110, f1: 880, dur: 1.2, vol: .06, slide: 'exp', lp: .25 }],
+  lanternStop:    [{ wave: 'sine', f0: 150, f1: 95, dur: .12, vol: .34, decay: 8 }, { wave: 'tri', f0: 587, f1: 587, dur: .08, vol: .06, decay: 12 }],
+  lanternWin:     [{ wave: 'tri', f0: 587, f1: 587, dur: .8, vol: .18, arp: [0, 2, 4, 7, 9, 12], arpRate: .09, decay: 1.6 }],
+  lanternGong:    [{ wave: 'sine', f0: 98, f1: 92, dur: 1.6, vol: .34, decay: 1.4, vib: 3, vibDepth: .01 }, { wave: 'sine', f0: 247, f1: 233, dur: 1.2, vol: .1, decay: 2 }, { wave: 'noise', f0: 1, f1: 1, dur: .12, vol: .1, decay: 10, lp: .4 }],
+  lanternDragon:  [{ wave: 'saw', f0: 82, f1: 196, dur: 1.0, vol: .1, slide: 'exp', lp: .2, vib: 6, vibDepth: .04 }, { wave: 'tri', f0: 659, f1: 659, dur: 1.0, vol: .12, arp: [0, 2, 4, 7, 9, 12, 14, 16], arpRate: .11, decay: 1.2 }],
+  lanternDoors:   [{ wave: 'noise', f0: 1, f1: 1, dur: .7, vol: .12, attack: .2, lp: .08 }, { wave: 'sine', f0: 73, f1: 65, dur: .9, vol: .3, decay: 2 }],
+  lanternChest:   [{ wave: 'sine', f0: 1175, f1: 1175, dur: .45, vol: .16, arp: [0, 4, 7, 12], arpRate: .05, decay: 3 }, { wave: 'noise', f0: 1, f1: 1, dur: .15, vol: .08, decay: 9, lp: .6 }],
+  carouselStop:   [{ wave: 'sine', f0: 240, f1: 120, dur: .07, vol: .34, decay: 10 }, { wave: 'square', f0: 1046, f1: 1046, dur: .05, vol: .04, decay: 14 }],
+  carouselWin:    [{ wave: 'square', f0: 523, f1: 523, dur: .75, vol: .07, arp: [0, 4, 7, 12, 7, 12, 16], arpRate: .08, decay: 1.8, lp: .35 }, { wave: 'tri', f0: 1046, f1: 1046, dur: .6, vol: .1, arp: [0, 4, 7, 12], arpRate: .08, decay: 2 }],
+  carouselOrgan:  [{ wave: 'square', f0: 392, f1: 392, dur: 1.2, vol: .06, arp: [0, 4, 7, 4, 0, 4, 7, 12], arpRate: .14, decay: 1, lp: .3, vib: 5, vibDepth: .01 }, { wave: 'tri', f0: 196, f1: 196, dur: 1.2, vol: .08, arp: [0, 0, 7, 7], arpRate: .28, decay: 1 }],
 };
 
 function renderSfx(segments) {

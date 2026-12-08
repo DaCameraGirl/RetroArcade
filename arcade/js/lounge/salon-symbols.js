@@ -174,6 +174,67 @@ const ART = {
     gem(g, p, '#fff8e6', '#ffd36b', '#c97a1c', () => { g.setLineDash([3, 4]); g.strokeStyle = 'rgba(120,60,10,.6)'; g.beginPath(); g.moveTo(22, -24); g.lineTo(22, 24); g.stroke(); g.setLineDash([]); });
     g.fillStyle = '#7a2340'; g.font = "700 15px Didot, 'Bodoni MT', Georgia, serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ADMIT', -10, -6); g.font = "700 11px Georgia, serif"; g.fillText('ONE RIDE', -10, 10);
   },
+  // ---- Redesign additions -----------------------------------------------------------
+  COMET(g) {
+    // An ice-blue comet head with a long violet tail sweeping to the upper left.
+    for (let i = 0; i < 5; i++) {
+      const tail = new Path2D(); tail.moveTo(8, 8); tail.quadraticCurveTo(-18 - i * 4, -4 + i * 6, -50 + i * 3, -44 + i * 10); tail.quadraticCurveTo(-14, -16 + i * 2, 12 - i, -4 + i * 2); tail.closePath();
+      const tg = g.createLinearGradient(10, 8, -50, -44); tg.addColorStop(0, i % 2 ? 'rgba(160,240,255,.85)' : 'rgba(200,160,255,.8)'); tg.addColorStop(1, 'rgba(120,80,255,0)');
+      g.fillStyle = tg; g.fill(tail);
+    }
+    const head = new Path2D(); head.arc(14, 14, 20, 0, TAU);
+    gem(g, head, '#ffffff', '#9ff0ff', '#2a6fc9', () => facetLines(g, [[-6, 14, 34, 14], [14, -6, 14, 34], [0, 0, 28, 28]], .4));
+    shine(g, 8, 6, 14);
+    g.fillStyle = '#fff'; g.fill(star(4, 9, 2.5)); g.save(); g.translate(30, -24); g.fill(star(4, 6, 1.6)); g.restore();
+  },
+  DRAGON(g) {
+    // An original coiled golden dragon: S-shaped scaled body, horned head and pearl.
+    const body = new Path2D();
+    body.moveTo(-40, 34); body.bezierCurveTo(-52, 8, -18, 4, -20, -12); body.bezierCurveTo(-22, -30, 4, -38, 14, -22);
+    body.bezierCurveTo(20, -12, 8, -2, 18, 8); body.bezierCurveTo(28, 18, 44, 10, 46, 30);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.lineWidth = 17; g.strokeStyle = '#6e3a07'; g.stroke(body);
+    g.lineWidth = 13; g.strokeStyle = gilt(g); g.stroke(body);
+    g.setLineDash([3, 5]); g.lineWidth = 9; g.strokeStyle = 'rgba(140,80,10,.55)'; g.stroke(body); g.setLineDash([]);
+    g.lineWidth = 3; g.strokeStyle = '#ff6a3a'; g.beginPath(); g.moveTo(-14, -30); g.lineTo(-20, -44); g.moveTo(2, -36); g.lineTo(4, -48); g.stroke();
+    const head = new Path2D(); head.moveTo(10, -30); head.bezierCurveTo(30, -44, 46, -34, 44, -20); head.lineTo(30, -16); head.bezierCurveTo(22, -14, 14, -18, 10, -30); head.closePath();
+    gem(g, head, '#fff3c9', '#f2b740', '#8a5a12');
+    g.strokeStyle = '#fff3c9'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(16, -36); g.quadraticCurveTo(10, -50, 22, -50); g.moveTo(26, -38); g.quadraticCurveTo(26, -52, 36, -48); g.stroke();
+    g.strokeStyle = '#ffdc7a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(40, -18); g.quadraticCurveTo(52, -10, 48, 0); g.stroke();
+    g.fillStyle = '#c1121f'; g.beginPath(); g.arc(30, -28, 3.2, 0, TAU); g.fill();
+    const pearl = new Path2D(); pearl.arc(-34, -30, 10, 0, TAU);
+    gem(g, pearl, '#ffffff', '#ffe6f0', '#c9a0c0'); shine(g, -37, -33, 6);
+    g.fillStyle = 'rgba(255,120,40,.85)'; for (const [x, y] of [[-24, -38], [-44, -22], [-26, -20]]) { g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); }
+  },
+  PEARL(g) {
+    // The dragon pearl in a gilt lotus cradle, wrapped in a flame halo.
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * TAU, f = new Path2D();
+      f.moveTo(Math.cos(a - .2) * 26, Math.sin(a - .2) * 26); f.quadraticCurveTo(Math.cos(a) * 52, Math.sin(a) * 52, Math.cos(a + .25) * 28, Math.sin(a + .25) * 28);
+      g.fillStyle = i % 2 ? 'rgba(255,170,60,.75)' : 'rgba(255,90,60,.7)'; g.fill(f);
+    }
+    g.fillStyle = gilt(g);
+    for (const s of [-1, 1]) { const petal = new Path2D(); petal.moveTo(0, 36); petal.quadraticCurveTo(s * 40, 30, s * 30, 6); petal.quadraticCurveTo(s * 10, 22, 0, 36); g.fill(petal); }
+    const p = new Path2D(); p.arc(0, 0, 27, 0, TAU);
+    gem(g, p, '#ffffff', '#f4ecff', '#a99ac9', () => { const sh = g.createLinearGradient(-20, 20, 20, -20); sh.addColorStop(0, 'rgba(255,190,230,0)'); sh.addColorStop(.5, 'rgba(180,240,255,.5)'); sh.addColorStop(1, 'rgba(255,230,180,0)'); g.fillStyle = sh; g.fillRect(-30, -30, 60, 60); });
+    shine(g, -9, -10, 12);
+  },
+  HORSE(g) {
+    // A carved carousel horse on a twisted brass pole, mid-gallop.
+    g.fillStyle = gilt(g); g.fillRect(-3, -50, 6, 100);
+    g.strokeStyle = 'rgba(120,70,20,.6)'; g.lineWidth = 1.2; for (let y = -46; y < 50; y += 7) { g.beginPath(); g.moveTo(-3, y); g.lineTo(3, y + 4); g.stroke(); }
+    const horse = new Path2D();
+    horse.moveTo(-34, 8); horse.bezierCurveTo(-36, -4, -26, -12, -12, -12); horse.lineTo(14, -12);
+    horse.bezierCurveTo(18, -24, 24, -36, 34, -38); horse.lineTo(42, -30); horse.lineTo(38, -24); horse.bezierCurveTo(30, -22, 28, -14, 26, -6);
+    horse.bezierCurveTo(24, 8, 16, 14, 6, 14); horse.lineTo(14, 32); horse.lineTo(8, 34); horse.lineTo(-2, 16);
+    horse.lineTo(-20, 16); horse.lineTo(-30, 34); horse.lineTo(-36, 30); horse.lineTo(-28, 12); horse.closePath();
+    gem(g, horse, '#ffffff', '#f6e7f0', '#b98aa6');
+    g.fillStyle = '#ff6aa8'; g.beginPath(); g.ellipse(-6, -10, 14, 6, 0, 0, TAU); g.fill();
+    g.strokeStyle = gilt(g); g.lineWidth = 3; g.beginPath(); g.moveTo(-20, -10); g.quadraticCurveTo(-6, -2, 8, -10); g.stroke();
+    g.fillStyle = '#ffd36b'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(20 + i * 3, -30 + i * 4, 4, 0, TAU); g.fill(); }
+    g.fillStyle = '#3a1030'; g.beginPath(); g.arc(34, -31, 2, 0, TAU); g.fill();
+    g.strokeStyle = '#ffd36b'; g.lineWidth = 3; g.beginPath(); g.moveTo(-34, 6); g.quadraticCurveTo(-48, 10, -44, 26); g.stroke();
+  },
   'WILD:carousel'(g) {
     badge(g, 'WILD', '#ff9ccf', '#4b1240', '#fff3c9');
     g.fillStyle = gilt(g); g.fill(poly([[-22, -30], [-12, -46], [0, -32], [12, -46], [22, -30]]));

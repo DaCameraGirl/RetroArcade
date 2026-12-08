@@ -22,18 +22,26 @@ The walkable casino uses ivory and Nero Marquina marble, champagne brass, jewel 
 
 ### The Grand Salon
 
-Three 5×3 video slots stand along the slot lounge's north wall. They are a separate expansion with their own rules engine (`arcade/js/lounge/salon-slots.js`), so the nine classic cabinets are unchanged.
+Three video slots stand along the slot lounge's north wall. Each has its own reel layout, bonus game, screen shape, scenery, sounds and cabinet. They use their own rules engine (`arcade/js/lounge/salon-slots.js`), so the nine classic cabinets are unchanged.
 
-- **Aurora Cascade** pays 243 ways. Winning symbols shatter, new symbols drop in, and each cascade raises the multiplier ×1, ×2, ×3, ×5, ×8. The cabinet is a pearl-lacquer arched tower with moving aurora ribbons.
-- **Lantern Festival** has 20 lines. Six or more lanterns start Hold & Spin: lanterns lock, three respins reset on every new lantern, and filling all 15 positions adds the 500× Grand. The cabinet is a vermilion pagoda with swaying paper lanterns.
-- **Lucky Carousel** has 10 lines. A wild on reels 2–4 expands to fill its reel, leaving any ticket in place, and three tickets spin a prize wheel. The wheel on top of the cabinet turns with the on-screen bonus.
+- **Aurora Cascade** is a 6×5 cluster game under a celestial sky. Five or more touching symbols pay anywhere. Winning clusters shatter, crystals fall in, and each cascade raises the multiplier from ×1 to ×12. Four or more COMETs launch the **Celestial Voyage**: 9 free spins in which the multiplier keeps climbing to ×30 and never resets. Three COMETs add 3 spins, up to 20. Each winning cascade lights a star of the Wanderer constellation, and all ten pay 50× the bet. The cabinet is a pearl arched tower with a tall curved screen and an arched upper display of the aurora and the constellation.
+- **Lantern Festival** is a 5×4 game with 40 lines, set at a palace with floating lanterns and a golden dragon. Six lanterns open the palace doors to a 20-position **Hold & Spin** court. Respins reset to three on every new lantern, a golden DRAGON lantern collects every locked value, and a full court adds the 1,000× Grand. Three PEARLs open the **Treasure Chamber**: the guest opens chests one at a time until COLLECT. The prizes are fixed when the spin is taken; the guest's choice only decides which chest reveals each one. The cabinet is a vermilion pagoda with two screens: the reels below, and above them the palace sky with the dragon circling the jackpot plaques.
+- **Lucky Carousel** turns its 3-4-5-4-3 reels (720 ways) on a curved carnival drum. A WILD on reels 2–4 expands over its reel; a TICKET on that reel stays a TICKET and still counts. Three TICKETs pull the **Prize Wheel**. UPGRADE climbs to the Golden Wheel, JACKPOT to the Jackpot Ring, and RIDE starts the **Carousel Ride**: 8 free spins in which every expanded reel stays wild. Four TICKETs start on the Golden Wheel. Each wheel is a ring of the enormous three-ring 3D wheel above the cabinet. During the wheel bonus the screen steps aside and the camera turns to the physical wheel.
 
-Each round is decided when the wager is taken. The animation replays the stored result, so pressing Spin again only fast-forwards it, and a reload pays the stored total once. Simulated returns are about 94–96% of practice credits wagered. Symbols, cabinets and sounds are procedural and original.
+Bonus stages take over the whole screen, and the seated camera moves between the seat, the cabinet screen and the Carousel wheel. Some moments wait for the guest: launching the voyage, picking a chest, pulling the wheel. These waits never change a payout, and each one passes on its own after 9 seconds. Each round is decided when the wager is taken. The animation replays the stored result, so pressing Spin during play only fast-forwards it, and a reload pays the stored total once. With reduced motion (the setting or the system preference), the camera cuts instead of moving and the scenery calms down. Symbols, scenery, cabinets and sounds are procedural and original.
+
+Simulated over 400,000 spins per machine, at the default bet:
+
+| Machine | Return | Hit rate | Bonus frequency | Max win |
+|---|---|---|---|---|
+| Aurora Cascade | 94.4% | 28% | Voyage 1 in 81 | 5,000× |
+| Lantern Festival | 94.2% | 55% | Hold & Spin 1 in 198, Chamber 1 in 154 | 2,500× |
+| Lucky Carousel | 95.2% | 63% | Wheel 1 in 95, Ride 1 in 580 | 2,500× |
 
 Each machine has a **Show rules & pays** panel. It holds a paytable in practice credits at the current bet, the feature instructions, the maximum win and the practice-credit note: practice credits have no cash value and cannot be bought or redeemed.
 
-- `npm run test:salon` checks the rules, the in-machine paytable and the return to player. It replays one pinned Lucky Carousel round, a TICKET under an expanding WILD, and checks the payout and the painted screen. It also paints every animation phase in Node, without a browser.
-- `npm run test:salon:browser` (`tests/casino-salon-qa.mjs`) plays each machine's feature in the page on desktop and in phone emulation, and checks credit accounting, reload recovery, each rules panel and the pinned Carousel round.
+- `npm run test:salon` checks every rule (clusters and gravity, the voyage ladder and constellation, lines, Hold & Spin and dragons, the chamber, ways, the wheel ladder and the ride), the in-machine paytables, and the returns. It also replays one pinned Lucky Carousel round, a TICKET under an expanding WILD, and checks the payout and the painted screen. Finally it paints every stage of all three machines in Node, at full and reduced effects, passing every gate and the skip path, without a browser.
+- `npm run test:salon:browser` (`tests/casino-salon-qa.mjs`) plays every bonus in the page and passes each wait with a real click: the voyage launch, chest picks and wheel pulls. It checks the 3D wheel stage, credit accounting, reload recovery, each rules panel, the pinned Carousel round, reduced effects and the phone layout in emulation. It saves a screenshot of every stage.
 - `npm run test:casino` runs the casino regression and the Grand casino expansion check (`tests/casino-grand-expansion-qa.mjs`).
 - `npm run footage:casino` renders deterministic 30 fps development footage of the casino with `tools/capture-casino-footage.mjs`. Set `ARCADE_PREVIEW` to capture a hosted build instead of the local checkout. The footage needs FFmpeg on the `PATH`, or its location in the `FFMPEG` variable.
 
