@@ -131,6 +131,13 @@ export function createRenderer(canvas, initialPreset = 'Medium') {
     else if (calm >= 3 && R.dpr < maxD - 0.001 && R.fpsCap === 60) { next = Math.min(maxD, R.dpr + 0.1); calm = 0; }
     if (Math.abs(next - R.dpr) > 0.001) { R.dpr = Math.round(next * 20) / 20; resize(); cooldown = 2; }
   };
+  // A new scene is judged on its own: pacing returns to 60 and resolution to
+  // the preset's top, then the controller settles again.
+  R.resetPacing = () => {
+    R.fpsCap = 60; misses = 0; calm = 0; cooldown = 2; acc = 0; frames = 0;
+    const top = Math.min(window.devicePixelRatio || 1, R.preset.maxDpr);
+    if (Math.abs(R.dpr - top) > .001) { R.dpr = top; resize(); }
+  };
   // Frame pacing: true when this vsync should be skipped to hold the cap (also
   // keeps 90/120 Hz phones at 60 FPS, which avoids heat-driven throttling).
   let lastShown = 0;

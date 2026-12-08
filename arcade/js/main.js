@@ -91,10 +91,10 @@ function updateControlsCard(g) {
   const box = $('gh-controls');
   if (!box || !g) return;
   const c = g.ctrl || {};
-  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#3ff6ff">${g.title} CONTROLS</b><span style="color:#94a3b8;font-size:10px">Press H</span></div>
-    <div><b style="color:#3ff6ff">KB:</b> ${c.kb || g.controls}</div>
-    <div style="margin-top:3px"><b style="color:#ffe448">MOUSE:</b> ${c.mouse || 'N/A'}</div>
-    <div style="margin-top:3px"><b style="color:#ff4fd8">TOUCH:</b> ${c.touch || 'Virtual Stick & A/B'}</div>`;
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#8fb3d9">${g.title} CONTROLS</b><span style="color:#94a3b8;font-size:10px">Press H</span></div>
+    <div><b style="color:#8fb3d9">KB:</b> ${c.kb || g.controls}</div>
+    <div style="margin-top:3px"><b style="color:#d8bd72">MOUSE:</b> ${c.mouse || 'N/A'}</div>
+    <div style="margin-top:3px"><b style="color:#c48b9f">TOUCH:</b> ${c.touch || 'Virtual Stick & A/B'}</div>`;
 }
 function toggleControlsCard(force) {
   const box = $('gh-controls');
@@ -125,7 +125,7 @@ function enterCabinet(cabinet) {
     finishingGame = false;
     game = createGame(cabinet.game.id, { renderer, hud: v => UI.hud(v), achieve, gameOver: finishGame });
     UI.hud({ score: 0, hi: Save.hi(cabinet.game.id), level: '', lives: '', title: cabinet.game.title });
-    game.start(); mode = 'playing'; paused = false;
+    game.start(); mode = 'playing'; paused = false; renderer.resetPacing();
     Audio.unlock(); Audio.resume();
     Audio.setVolumes({ ...Save.volume(game.id), master: Save.settings.master, muted: Save.settings.muted });
     Audio.playMusic(cabinet.game.music);
@@ -148,7 +148,7 @@ function exitCabinet() {
   Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
   const away = player.position.clone().add(new THREE.Vector3(0, 1.65, 0));
   animateTransition({ point: away, look: away.clone().add(new THREE.Vector3(0, 0, -1)) }, .42, () => {
-    mode = 'lobby'; activeCabinet = null; switchHud(); playJukebox();
+    mode = 'lobby'; activeCabinet = null; renderer.resetPacing(); switchHud(); playJukebox();
   });
 }
 function pauseGame() {
@@ -187,10 +187,10 @@ function drawMinimap() {
     g.fillStyle = fill; g.fillRect(px, pz, pw, ph);
     if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.strokeRect(px, pz, pw, ph); }
   };
-  rect(-9, -11, 9, 11, 'rgba(63,246,255,0.14)', '#3ff6ff');
-  rect(-25, -8.4, -9, 8.4, 'rgba(57,255,154,0.14)', '#39ff9a');
-  rect(9, -7, 21, 10.5, 'rgba(255,79,216,0.14)', '#ff4fd8');
-  rect(-12.5, -25, -1.5, -11, 'rgba(255,228,72,0.14)', '#ffe448');
+  rect(-9, -11, 9, 11, 'rgba(143,179,217,0.14)', '#8fb3d9');
+  rect(-25, -8.4, -9, 8.4, 'rgba(57,255,154,0.14)', '#6fae8c');
+  rect(9, -7, 21, 10.5, 'rgba(196,139,159,0.14)', '#c48b9f');
+  rect(-12.5, -25, -1.5, -11, 'rgba(216,189,114,0.14)', '#d8bd72');
   rect(1.5, -25, 14.5, -11, 'rgba(239,68,68,0.14)', '#ef4444');
   g.fillStyle = '#cbd5e1'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
   g.fillText('ARCADE', mapX(0), mapZ(0));
@@ -199,7 +199,7 @@ function drawMinimap() {
   g.fillText('BOWL', mapX(-7), mapZ(-18));
   g.fillText('APEX', mapX(8), mapZ(-18));
   const px = mapX(player.position.x), pz = mapZ(player.position.z);
-  g.fillStyle = '#ffe448';
+  g.fillStyle = '#d8bd72';
   g.beginPath(); g.arc(px, pz, 3.8, 0, Math.PI * 2); g.fill();
 }
 const raycaster = new THREE.Raycaster();
@@ -371,7 +371,7 @@ function boot() {
     }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
       state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
-      scene: () => (mode === 'playing' && game ? game.scene : room.scene), three: THREE, renderInfo: () => ({ ...renderer.renderer.info.render, programs: renderer.renderer.info.programs?.length, ...renderer.renderer.info.memory }),
+      scene: () => (mode === 'playing' && game ? game.scene : room.scene), camera: () => (mode === 'playing' && game ? game.camera : player.camera), three: THREE, renderInfo: () => ({ ...renderer.renderer.info.render, programs: renderer.renderer.info.programs?.length, ...renderer.renderer.info.memory }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
       approach: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.recTables || []).find(t => t.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) { const front = new THREE.Vector3(0, 0, 1.25).applyQuaternion(c.group.quaternion).add(c.group.position); player.teleport(front.x, front.z); } },
       enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },
