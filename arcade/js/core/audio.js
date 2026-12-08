@@ -82,6 +82,23 @@ const SFX = {
   pongSmash: [{ wave: 'saw', f0: 1180, f1: 260, dur: .075, vol: .34, decay: 11 }, { wave: 'noise', f0: 1, f1: 1, dur: .05, vol: .28, decay: 14, lp: .62 }],
   pongBounce:[{ wave: 'sine', f0: 1680, f1: 1120, dur: .028, vol: .24, decay: 20 }],
   pongNet:   [{ wave: 'noise', f0: 1, f1: 1, dur: .048, vol: .22, decay: 14, lp: .3 }],
+  // Grand Salon slots: soft mechanical reel thunks, glassy chimes and warm bells.
+  salonSpin:      [{ wave: 'noise', f0: 1, f1: 1, dur: .18, vol: .16, attack: .06, lp: .12 }, { wave: 'tri', f0: 392, f1: 523, dur: .12, vol: .14, decay: 5 }],
+  salonStop:      [{ wave: 'sine', f0: 190, f1: 70, dur: .07, vol: .38, decay: 10 }, { wave: 'noise', f0: 1, f1: 1, dur: .04, vol: .14, decay: 16, lp: .3 }],
+  salonTeaseRise: [{ wave: 'tri', f0: 330, f1: 990, dur: .9, vol: .13, vib: 9, vibDepth: .03, slide: 'exp' }],
+  salonTease:     [{ wave: 'sine', f0: 160, f1: 60, dur: .1, vol: .42, decay: 8 }, { wave: 'tri', f0: 1319, f1: 1319, dur: .35, vol: .16, decay: 5 }],
+  salonWin:       [{ wave: 'sine', f0: 1047, f1: 1047, dur: .5, vol: .2, arp: [0, 4, 7, 12], arpRate: .07, decay: 2 }],
+  salonCascadeWin:[{ wave: 'sine', f0: 1175, f1: 1175, dur: .42, vol: .2, arp: [0, 7, 12, 16], arpRate: .06, decay: 2.4 }],
+  salonShatter:   [{ wave: 'noise', f0: 1, f1: 1, dur: .22, vol: .2, decay: 7, lp: .85 }, { wave: 'sine', f0: 2637, f1: 3520, dur: .16, vol: .1, decay: 6 }],
+  salonLand:      [{ wave: 'sine', f0: 220, f1: 90, dur: .08, vol: .28, decay: 9 }],
+  salonExpand:    [{ wave: 'tri', f0: 262, f1: 1047, dur: .5, vol: .17, slide: 'exp', vib: 14, vibDepth: .02 }, { wave: 'sine', f0: 1568, f1: 1568, dur: .3, vol: .12, decay: 4 }],
+  salonFeature:   [{ wave: 'tri', f0: 523, f1: 523, dur: 1.0, vol: .2, arp: [0, 4, 7, 11, 12, 16, 19, 24], arpRate: .09, decay: 1.2 }],
+  salonRespin:    [{ wave: 'noise', f0: 1, f1: 1, dur: .3, vol: .1, attack: .1, lp: .15 }],
+  salonLock:      [{ wave: 'sine', f0: 880, f1: 880, dur: .06, vol: .26 }, { wave: 'sine', f0: 1320, f1: 1320, dur: .32, vol: .22, decay: 4 }],
+  salonCollect:   [{ wave: 'sine', f0: 1760, f1: 1760, dur: .09, vol: .16, decay: 6 }],
+  salonClick:     [{ wave: 'tri', f0: 2400, f1: 1800, dur: .018, vol: .2 }],
+  salonResult:    [{ wave: 'sine', f0: 784, f1: 784, dur: .7, vol: .2, arp: [0, 4, 7, 12, 16], arpRate: .09, decay: 1.6 }],
+  salonJackpot:   [{ wave: 'tri', f0: 523, f1: 523, dur: 1.8, vol: .24, arp: [0, 4, 7, 12, 16, 19, 24, 19, 16, 24, 28, 31, 36], arpRate: .11, decay: .9 }],
 };
 
 function renderSfx(segments) {

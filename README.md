@@ -16,10 +16,22 @@ The Grand entrance opens into the [3D arcade and sports pavilion](arcade/) or th
 
 ## Grand casino
 
-The casino directory opens nine slots, Video Poker, Five-Card Draw, Blackjack, Sic Bo, and Roulette. Slots and tables share a practice-credit balance stored in the browser. The Arcade doorway and navigation button return to the 3D arcade.
+The casino directory opens nine classic slots, the three Grand Salon video slots, Video Poker, Five-Card Draw, Blackjack, Sic Bo, and Roulette. Slots and tables share a practice-credit balance stored in the browser. The Arcade doorway and navigation button return to the 3D arcade.
 
 The walkable casino uses ivory and Nero Marquina marble, champagne brass, jewel lacquer and velvet under coffered ceilings, crystal chandeliers and warm pooled light. Each slot cabinet has a chasing bulb marquee and an animated topper: a scarab and sun disk, an aquarium dome, a jade mask with fronds, a ringed planet, a coiled dragon, a brilliant-cut diamond, swinging cherries, ruby sevens, and a moonlit gothic arch. Croupiers stand behind the card and dice tables and greet a seated guest. The bartender works the Grand Bar, and the player's avatar reaches to the felt when chips go down. The finishes and lighting are procedural. On the Low graphics preset, the casino uses lighter materials and fewer lights.
 
+### The Grand Salon
+
+Three 5×3 video slots stand along the slot lounge's north wall. They are a separate expansion with their own rules engine (`arcade/js/lounge/salon-slots.js`), so the nine classic cabinets are unchanged.
+
+- **Aurora Cascade** pays 243 ways. Winning symbols shatter, new symbols drop in, and each cascade raises the multiplier ×1, ×2, ×3, ×5, ×8. The cabinet is a pearl-lacquer arched tower with moving aurora ribbons.
+- **Lantern Festival** has 20 lines. Six or more lanterns start Hold & Spin: lanterns lock, three respins reset on every new lantern, and filling all 15 positions adds the 500× Grand. The cabinet is a vermilion pagoda with swaying paper lanterns.
+- **Lucky Carousel** has 10 lines. A wild on reels 2–4 expands to fill its reel, and three tickets spin a prize wheel. The wheel on top of the cabinet turns with the on-screen bonus.
+
+Each round is decided when the wager is taken. The animation replays the stored result, so pressing Spin again only fast-forwards it, and a reload pays the stored total once. Simulated returns are about 93–96% of practice credits wagered. Symbols, cabinets and sounds are procedural and original.
+
+- `npm run test:salon` checks the rules and the return to player. It also paints every animation phase in Node, without a browser.
+- `npm run test:salon:browser` (`tests/casino-salon-qa.mjs`) plays each machine's feature in the page on desktop and in phone emulation, and checks credit accounting and reload recovery.
 - `npm run test:casino` runs the casino regression and the Grand casino expansion check (`tests/casino-grand-expansion-qa.mjs`).
 - `npm run footage:casino` renders deterministic 30 fps development footage of the casino with `tools/capture-casino-footage.mjs`. Set `ARCADE_PREVIEW` to capture a hosted build instead of the local checkout. The footage needs FFmpeg on the `PATH`, or its location in the `FFMPEG` variable.
 

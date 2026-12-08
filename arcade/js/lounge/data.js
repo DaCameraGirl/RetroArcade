@@ -9,6 +9,10 @@ export const STATIONS = [
   { id:'diamond', title:'DIAMOND DYNASTY', kind:'slot', reels:5, a:'#b9e9ff', b:'#e8cbe6', symbols:['DIAMOND','RING','SAPPHIRE','PENDANT','CROWN','WILD'], scatter:'DIAMOND', bonus:'jewel-case', bet:25 },
   { id:'neon', title:'NEON 777', kind:'slot', reels:3, a:'#ff4de8', b:'#70f9ff', symbols:['SEVEN','BAR','STAR','BOLT','DIAMOND'], bonus:'sevens', bet:25 },
   { id:'haunt', title:'MIDNIGHT MANOR', kind:'slot', reels:5, a:'#b66aff', b:'#ff8b45', symbols:['GHOST','BAT','MOON','PUMPKIN','CANDLE','WILD'], scatter:'GHOST', bonus:'haunted', bet:20 },
+  // Grand Salon collection (separate expansion: 5×3 video slots with their own rules engine).
+  { id:'aurora', title:'AURORA CASCADE', kind:'grand-slot', a:'#7df2d0', b:'#a48cff', bet:25 },
+  { id:'lantern', title:'LANTERN FESTIVAL', kind:'grand-slot', a:'#ff6b5a', b:'#ffd27a', bet:20 },
+  { id:'carousel', title:'LUCKY CAROUSEL', kind:'grand-slot', a:'#ff8fc8', b:'#ffe08a', bet:20 },
   { id:'poker', title:'VIDEO POKER', kind:'poker', a:'#54c9ff', b:'#f2d588' },
   { id:'draw', title:'FIVE-CARD DRAW', kind:'draw', a:'#ae9af4', b:'#d5c7ef' },
   { id:'blackjack', title:'BLACKJACK', kind:'blackjack', a:'#48d697', b:'#f2d588' },

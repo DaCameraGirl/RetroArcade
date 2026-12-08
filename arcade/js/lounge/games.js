@@ -2,6 +2,8 @@ import { Audio } from '../core/audio.js';
 import { STATIONS } from './data.js';
 import { slotSymbolUrl } from './symbols.js';
 import { reelFrame } from './slot-reels.js';
+import { validPendingWin } from './salon-slots.js';
+import { createSalonGame } from './salon-game.js';
 import { POCKETS, DOZENS, COLUMNS, EVEN_MONEY, SPIN_MS, pocketColor, rouletteReturn,
   rouletteMotion, validRouletteBet, focusRoulette } from './roulette.js';
 
@@ -126,6 +128,13 @@ function creditResult(s, reels, wager) {
 function recoverSpin() {
   const pending = bank.pendingSpin;
   if (!pending) return;
+  // Grand Salon rounds are decided when the wager is taken; a reload pays the stored total once.
+  if (pending.salon) {
+    if (validPendingWin(pending.id, pending.wager, pending.win)) credit(pending.win);
+    bank.pendingSpin = null;
+    save();
+    return;
+  }
   const station = STATIONS.find(s => s.kind === 'slot' && s.id === pending.id);
   if (station && BETS.includes(pending.wager) && Array.isArray(pending.reels) &&
       pending.reels.length === station.reels && pending.reels.every(symbol => station.symbols.includes(symbol))) {
@@ -267,6 +276,27 @@ function spin() {
   Audio.sfx('start');
   timer = setTimeout(() => settle(s, reels, wager), duration);
 }
+
+const salon = createSalonGame({
+  get bank() { return bank; },
+  take(id, wager, round) {
+    if (bank.pendingSpin || bank.credits < wager) return false;
+    bank.credits -= wager;
+    bank.pendingSpin = { id, salon: true, wager, win: round.win };
+    if (!save()) { bank.credits += wager; bank.pendingSpin = null; return false; }
+    lastWinAmount = 0; meters();
+    return true;
+  },
+  settle(round) {
+    if (bank.pendingSpin?.id !== round.id || !bank.pendingSpin.salon) return { paid: 0 };
+    const paid = credit(round.win);
+    bank.pendingSpin = null;
+    save(); meters();
+    lastWinAmount = paid;
+    return { paid };
+  },
+  celebrate: text => celebrate(text),
+});
 
 let lastRoulette = null;
 let rouletteCanvas, roulettePreview, wheelPose;
@@ -447,21 +477,24 @@ function render() {
   if (!active) return;
   $('#lounge-game-title').textContent = active.station.title;
   if (active.kind === 'slot') { if (pendingBonus) bonusView(pendingBonus); else slotView(); }
+  else if (active.kind === 'grand-slot') salon.render();
   else if (active.kind === 'roulette') rouletteView();
   else $('#lounge-game-content').innerHTML = `<div class="lounge-table-wrap"><iframe title="${active.station.title}" src="lounge/table.html?game=${active.kind}&credits=${bank.credits}"></iframe><p>Practice Credits synced with Lounge HUD · Local fictional chips only.</p></div>`;
 }
 export const LoungeGames = {
   get bank() { return { ...bank }; },
-  get busy() { return busy; },
+  get busy() { return busy || salon.busy; },
   enter(item) {
     active = item; lastResult = ''; bet = item.station.bet || 25; lastWinAmount = 0;
     const earned = bank.earnedBonuses[item.station.id];
     pendingBonus = earned?.type ?? null;
     if (item.roulette) item.roulette.apply(wheelPose);
+    if (item.kind === 'grand-slot') { salon.enter(item); meters(); return; }
     render(); meters();
   },
   leave() {
     const content = $('#lounge-game-content');
+    if (active?.kind === 'grand-slot' && !salon.leave()) return false;
     if (busy || content.querySelector('iframe')?.contentDocument?.querySelector('.sic-die.rolling')) return false;
     if (active?.roulette) {
       roulettePreview?.dispose();
@@ -477,6 +510,7 @@ export const LoungeGames = {
   },
   click(action) {
     if (!active || !action) return;
+    if (active.kind === 'grand-slot' && action !== 'refill') { salon.click(action); return; }
     if (action === 'bet-down' && !busy) { bet = BETS[Math.max(0, BETS.indexOf(bet) - 1)]; Audio.sfx('select'); render(); }
     else if (action === 'bet-up' && !busy) { bet = BETS[Math.min(BETS.length - 1, BETS.indexOf(bet) + 1)]; Audio.sfx('select'); render(); }
     else if (action === 'spin') spin();
@@ -494,6 +528,6 @@ export const LoungeGames = {
     else if (action === 'refill') refill();
   },
   meters,
-  qa() { return { active: active?.station.id || null, busy, bet, bank: { ...bank }, reels: active?.displayState?.reels || null, bonus: pendingBonus, lastWin: lastWinAmount, lastResult,
+  qa() { return { active: active?.station.id || null, busy: busy || salon.busy, salon: salon.qa(), bet, bank: { ...bank }, reels: active?.displayState?.reels || null, bonus: pendingBonus, lastWin: lastWinAmount, lastResult,
     roulette: active?.roulette ? { outcome: lastRoulette?.number, wheel: wheelPose, stake: rouletteWager(rouletteChips) } : null }; },
 };

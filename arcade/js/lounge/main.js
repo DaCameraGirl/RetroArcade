@@ -19,7 +19,8 @@ const seatPosition = new THREE.Vector3();
 const seatLook = new THREE.Vector3();
 const spinButton = new THREE.Vector3();
 const feltPoint = new THREE.Vector3();
-const reachTable = () => { if (mode === 'seated' && selected?.kind !== 'slot') reachUntil = performance.now() + 520; };
+const isSlot = item => item?.kind === 'slot' || item?.kind === 'grand-slot';
+const reachTable = () => { if (mode === 'seated' && !isSlot(selected)) reachUntil = performance.now() + 520; };
 const syncCam = () => { const b = $('lounge-cam-btn'); if (b) b.textContent = Save.settings.cam === 'third' ? '3RD PERSON (V)' : '1ST PERSON (V)'; };
 function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
 window.addEventListener('retroarcade3d:save-error', () => {
@@ -71,6 +72,7 @@ function boot() {
     const directory = $('lounge-directory');
     $('lounge-directory-stations').innerHTML = [
       ['Slot lounge', room.stations.filter(item => item.kind === 'slot')],
+      ['The Grand Salon', room.stations.filter(item => item.kind === 'grand-slot')],
       ['Poker', room.stations.filter(item => ['poker', 'draw'].includes(item.kind))],
       ['Card and table salon', room.stations.filter(item => ['blackjack', 'sicbo', 'roulette'].includes(item.kind))],
     ].map(([label, stations]) => `<section><h3>${label}</h3><div class="lounge-directory-grid">${stations.map(({ station }) =>
@@ -131,6 +133,12 @@ function boot() {
         game: LoungeGames.qa(),
         renderer: { fps: renderer.stats.fps, gpuMs: renderer.stats.gpuMs, gpuRenderer: renderer.stats.gpuRenderer, programs: renderer.renderer.info.programs?.length ?? null, calls: renderer.renderer.info.render.calls, triangles: renderer.renderer.info.render.triangles },
       }),
+      salon: () => room.stations.filter(i => i.kind === 'grand-slot').map(i => {
+        const screen = i.group.getObjectByName('Salon screen');
+        let sum = 0; i.group.traverse(o => { sum += o.rotation.x + o.rotation.y * 1.3 + o.rotation.z * 1.7 + o.position.y * 2.1; });
+        return { id: i.station.id, position: i.group.position.toArray(), screen: !!screen, signature: +sum.toFixed(5),
+          wheel: i.group.getObjectByName('Prize wheel')?.rotation.z ?? null };
+      }),
       enter: id => { const item = room.stations.find(s => s.station.id === id); if (item) sit(item); },
       click: a => LoungeGames.click(a),
       leave: stand,
@@ -170,7 +178,7 @@ function sit(item) {
   item.group.getWorldPosition(position);
   normal.set(0, 0, 1).applyQuaternion(item.group.quaternion);
   side.set(normal.z, 0, -normal.x);
-  const slot = item.kind === 'slot';
+  const slot = isSlot(item);
   seatPosition.copy(position).addScaledVector(normal, slot ? 1.20 : item.kind === 'poker' ? 1.14 : 1.55);
   seatLook.copy(position).addScaledVector(side, innerWidth >= 1024 && slot ? .57 : 0);
   player.camera.position.copy(position).addScaledVector(normal, slot ? 2.40 : 2.65).addScaledVector(side, slot ? 1.06 : 0);
@@ -205,12 +213,12 @@ function frame(now) {
     }
   } else if (mode === 'seated') {
     player.sitAt(seatPosition.x, seatPosition.z, selected.group.rotation.y + Math.PI, dt);
-    if (selected.kind === 'slot' && selected.displayState?.manual && selected.displayState.spinning
+    if (isSlot(selected) && selected.displayState?.manual && selected.displayState.spinning
         && performance.now() - selected.displayState.started < 310) {
-      selected.group.localToWorld(spinButton.set(0, .83, .617));
+      selected.group.localToWorld(spinButton.set(selected.kind === 'grand-slot' ? .38 : 0, .83, .617));
       player.reachAt(spinButton);
     }
-    if (selected.kind !== 'slot' && performance.now() < reachUntil) {
+    if (!isSlot(selected) && performance.now() < reachUntil) {
       selected.group.getWorldPosition(feltPoint);
       feltPoint.addScaledVector(normal.set(0, 0, 1).applyQuaternion(selected.group.quaternion), .62);
       feltPoint.y = 1.08;
@@ -224,7 +232,7 @@ function frame(now) {
   player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix();
   // Card, dice and roulette panels cover the room almost completely, so the
   // hidden 3D scene drops to four frames a second while a guest is seated there.
-  const covered = mode === 'seated' && selected?.kind !== 'slot';
+  const covered = mode === 'seated' && !isSlot(selected);
   const due = !covered || time - lastCoveredRender >= .25;
   if (!window.loungeQA?.skipRender && due) {
     if (covered) lastCoveredRender = time;

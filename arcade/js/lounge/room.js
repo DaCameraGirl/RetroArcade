@@ -9,6 +9,7 @@ import { paintGrandCard } from './card-art.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { reelFrame } from './slot-reels.js';
 import { slotCabinet } from './cabinets.js';
+import { salonCabinet } from './salon-cabinets.js';
 import { Finishes, plaque, crystalChandelier, flutedColumn, wallSconce, cofferedCeiling, velvetRope, mouldedPanel } from './interiors.js';
 
 const mat = (color, metalness = .1, roughness = .4) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
@@ -486,8 +487,18 @@ export function createLoungeRoom() {
     wild: [-18.9, .1, Math.PI / 2], cosmic: [-18.9, 3.0, Math.PI / 2],
     dragon: [-18.9, 5.9, Math.PI / 2], diamond: [-14.4, -6.8, 0],
   };
+  // Grand Salon collection: three 5×3 video slots along the slot lounge's north wall.
+  const salon = { aurora: [-16.6, 7.55, Math.PI], lantern: [-14.4, 7.55, Math.PI], carousel: [-12.3, 7.55, Math.PI] };
+  const salonSign = plaque('The Grand Salon', { width: 3.6, height: .5, sub: 'Aurora · Lantern · Carousel' });
+  salonSign.position.set(-14.4, 4.3, 8.8); salonSign.rotation.y = Math.PI; scene.add(salonSign);
   let tableIndex = 0;
   const stations = STATIONS.map(station => {
+    if (station.kind === 'grand-slot') {
+      const item = salonCabinet(station);
+      const [x, z, rotation] = salon[station.id];
+      item.group.position.set(x, 0, z); item.group.rotation.y = rotation;
+      scene.add(item.group); return item;
+    }
     const item = station.kind === 'slot' ? slotCabinet(station)
       : station.kind === 'poker' ? videoPokerMachine(station) : tableStation(station);
     if (station.kind === 'slot') {
@@ -518,10 +529,11 @@ export function createLoungeRoom() {
     scene.add(topiary(x, z));
   }
 
-  let lastPaint = -1, lastT = 0;
+  let lastPaint = -1, lastT = 0, liteMode = false;
   return { scene, stations,
     // Low preset: drop the spot pools (fewer lights per shader) and lift fill.
     lite() {
+      liteMode = true;
       pools.forEach(spot => { spot.visible = false; }); ambient.intensity = .62;
       // Large additive halos dominate software fill cost; keep small sparkles and flames.
       // Coffer coves overlap the slab (overdraw), and every point light is paid per pixel:
@@ -540,6 +552,7 @@ export function createLoungeRoom() {
       const tick = Math.floor(time * 24);
       for (const item of stations) {
         item.dice?.update();
+        if (item.kind === 'grand-slot') { item.update(time, liteMode); continue; }
         if (item.kind === 'slot' && tick !== lastPaint && (!item.painted || item.displayState?.spinning || item.paintedState !== item.displayState)) {
           paintReels(item);
           item.painted = true;
