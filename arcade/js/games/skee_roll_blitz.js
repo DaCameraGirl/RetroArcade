@@ -51,9 +51,9 @@ export function createSkeeRollBlitz(ctx) {
   layoutCamera();
   const removeResizeListener = ctx.renderer.onResize?.(layoutCamera);
 
-  const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), pbr('carpet', { color: 0x706481, repeat: 3, roughness: 0.9 }));
+  const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), pbr('carpet', { color: 0x2f3c5c, repeat: 3, roughness: 0.9 }));
   roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -0.3; scene.add(roomFloor);
-  const woodMat = pbr('wood', { color: 0xb68c59, repeat: 4, roughness: 0.42 });
+  const woodMat = pbr('wood', { color: 0xd9c08c, repeat: 4, roughness: 0.32, map: false });
   const deckMat = new THREE.MeshStandardMaterial({ color: 0x416786, roughness: .48, metalness: .18 });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x2a3d51, roughness: .43, metalness: .24 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.72, roughness: 0.3 });
@@ -196,7 +196,7 @@ export function createSkeeRollBlitz(ctx) {
   const BALL_R = 0.132;
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(BALL_R, 18, 14),
-    new THREE.MeshStandardMaterial({ color: 0xa36d43, roughness: 0.42, metalness: 0.08 })
+    new THREE.MeshPhysicalMaterial({ color: 0xe9dcc0, roughness: 0.3, metalness: 0.04, clearcoat: .8 })
   );
   scene.add(ball);
 
@@ -217,6 +217,20 @@ export function createSkeeRollBlitz(ctx) {
     new THREE.MeshBasicMaterial({ color: 0xe7f2ff, side: THREE.DoubleSide, depthWrite: false }));
   aimMarker.rotation.x = -Math.PI / 2 + boardSlope;
   scene.add(aimMarker);
+  // Live trajectory preview: the real shot physics is dry-run from the
+  // current release, aim and power, drawn as an arc, and the pocket it would
+  // drop into is ringed. Power charges in a rising and falling meter, so
+  // landing it still takes a timed release.
+  const PATH_MAX = 260;
+  const pathGeometry = new THREE.BufferGeometry();
+  pathGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PATH_MAX * 3), 3));
+  const pathLine = new THREE.Line(pathGeometry, new THREE.LineDashedMaterial({ color: 0xfff1cf, dashSize: .09, gapSize: .06, transparent: true, opacity: .85, depthWrite: false }));
+  pathLine.frustumCulled = false; pathLine.renderOrder = 5;
+  scene.add(pathLine);
+  const predictRing = new THREE.Mesh(new THREE.TorusGeometry(.3, .028, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, toneMapped: false, depthWrite: false }));
+  predictRing.rotation.x = -Math.PI / 2 + boardSlope;
+  predictRing.renderOrder = 6;
+  scene.add(predictRing);
   const returnBall = ball.clone();
   returnBall.visible = false;
   scene.add(returnBall);
@@ -265,6 +279,7 @@ export function createSkeeRollBlitz(ctx) {
   let bx = 0, by = BALL_R, bz = 3.85, vx = 0, vy = 0, vz = 0;
   let score = 0, round = 1, ballsLeft = 9, shotsFired = 0, paused = false, elapsed = 0, lastHit = '';
   let shotTimer = 0, physicsTime = 0;
+  let predicting = false, predicted = null, predictKey = '';
   let capturedPocket = null, captureTime = 0;
   let camPos = camRestPos.clone(), camLook = camRestLook.clone();
   let roller = null, disposed = false, chargePose = 0;
@@ -317,7 +332,8 @@ export function createSkeeRollBlitz(ctx) {
     releaseControl.value = Math.round(aimX * 100);
     powerControl.value = pct;
     for (const control of [targetControl, releaseControl, powerControl, rollControl]) control.disabled = state !== 'aim';
-    hint.textContent = charging ? 'Release to roll' : state === 'aim' ? 'Aim at the rings' : 'Ball in play';
+    const aimed = predicted?.pocket ? `On line for ${predicted.pocket.pts}` : 'Off the rings';
+    hint.textContent = charging ? `Release to roll · ${aimed}` : state === 'aim' ? `Point at a ring · ${aimed}` : 'Ball in play';
     const message = lastHit || `Power ${pct}%`;
     if (status.textContent !== message) status.textContent = message;
   }
@@ -383,6 +399,7 @@ export function createSkeeRollBlitz(ctx) {
   }
 
   function settleShot(pocket, reason) {
+    if (predicting) { predicting = false; predicted = { pocket, reason }; return; }
     returnedAt = elapsed;
     const gained = (pocket?.pts ?? 0) * round;
     lastResult = { reason, gained };
@@ -430,7 +447,7 @@ export function createSkeeRollBlitz(ctx) {
       const t = clamp((-2.4 - bz) / .75, 0, 1);
       by = BALL_R + t * t * .46;
       rollAxis.set(vz, 0, -vx).normalize();
-      ball.rotateOnWorldAxis(rollAxis, speed * dt / BALL_R);
+      if (!predicting) ball.rotateOnWorldAxis(rollAxis, speed * dt / BALL_R);
       if (speed < .15) {
         settleShot(null, t > 0 ? 'Roll fell short on the ramp' : 'Roll fell short');
         return;
@@ -448,7 +465,7 @@ export function createSkeeRollBlitz(ctx) {
       bx += vx * dt;
       by += vy * dt;
       bz += vz * dt;
-      ball.rotation.x += vz * dt / BALL_R;
+      if (!predicting) ball.rotation.x += vz * dt / BALL_R;
       if (bz < boardZ1 + BALL_R) {
         bz = boardZ1 + BALL_R;
         if (vz < 0) vz *= -.42;
@@ -520,6 +537,38 @@ export function createSkeeRollBlitz(ctx) {
     }
   }
 
+  function predictShot() {
+    const saved = { bx, by, bz, vx, vy, vz, state, capturedPocket, captureTime, lastRelease };
+    predicting = true; predicted = null;
+    const yaw = Math.atan2(targetX - aimX, 8.27);
+    const speed = 1.65 + clamp(power, 0, 1) * 7.48;
+    state = 'roll'; bx = aimX; by = BALL_R; bz = 3.85; vy = 0;
+    vx = Math.sin(yaw) * speed; vz = -Math.cos(yaw) * speed;
+    lastRelease = {};
+    const points = pathGeometry.getAttribute('position');
+    let count = 0;
+    for (let i = 0; i < 1700 && predicting && (state === 'roll' || state === 'ramp' || state === 'air'); i++) {
+      stepShot(physicsStep);
+      if (i % 6 === 0 && count < PATH_MAX) points.setXYZ(count++, bx, by + .02, bz);
+    }
+    if (state === 'capture') predicted = { pocket: capturedPocket, reason: 'Pocket entry' };
+    if (count < PATH_MAX) points.setXYZ(count++, bx, by, bz);
+    points.needsUpdate = true;
+    pathGeometry.setDrawRange(0, count);
+    pathLine.computeLineDistances();
+    ({ bx, by, bz, vx, vy, vz, state, capturedPocket, captureTime, lastRelease } = saved);
+    predicting = false;
+    const pocket = predicted?.pocket;
+    predictRing.visible = !!pocket;
+    if (pocket) {
+      predictRing.geometry.dispose();
+      predictRing.geometry = new THREE.TorusGeometry(pocket.mouth + .06, .04, 8, 40);
+      predictRing.position.set(pocket.x, boardYAt(pocket.z) + .02, pocket.z);
+      predictRing.material.color.setHex(pocket.pts >= 400 ? 0xffc23a : 0xffe08a);
+    }
+    return predicted;
+  }
+
   function update(dt) {
     if (paused || state === 'over') return;
     dt = Math.min(dt, 0.04);
@@ -567,9 +616,15 @@ export function createSkeeRollBlitz(ctx) {
         aimGuide.position.set(bx, 0, bz);
         aimGuide.rotation.y = -aimYaw;
         aimMarker.position.set(targetX, boardYAt(-4.42) + .047, -4.42);
+        const key = `${aimX.toFixed(3)}|${targetX.toFixed(3)}|${power.toFixed(3)}`;
+        if (key !== predictKey) { predictKey = key; predictShot(); renderBar(); }
+        pathLine.visible = true;
+        pathLine.material.opacity = charging ? .95 : .7;
+        predictRing.scale.setScalar(1 + Math.sin(elapsed * 6) * .06);
         if (a.x || a.y || Input.pointer.moved) renderBar();
       }
     } else if (state === 'capture') {
+      pathLine.visible = predictRing.visible = false;
       const pocket = capturedPocket;
       captureTime += dt;
       by -= dt * (1.4 + captureTime * 3);
@@ -579,6 +634,7 @@ export function createSkeeRollBlitz(ctx) {
       }
     } else {
       aimGuide.visible = aimMarker.visible = false;
+      pathLine.visible = predictRing.visible = false; predictKey = '';
       shotTimer += dt;
       if (shotTimer > 7) { settleShot(null, 'Ball returned'); return; }
       physicsTime += dt;
@@ -615,7 +671,8 @@ export function createSkeeRollBlitz(ctx) {
     restart() { reset(); },
     dispose() { disposed = true; removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() { return { id, score, lives: ballsLeft, level: round, state, shotsFired, shotTimer, bullets: 0, player: [bx, by, bz],
-      cameraAspect: camera.aspect, elapsed, aim: { targetX, releaseX: aimX, yaw: aimYaw, power }, lastRelease, lastPocket, lastResult }; },
+      cameraAspect: camera.aspect, elapsed, aim: { targetX, releaseX: aimX, yaw: aimYaw, power }, lastRelease, lastPocket, lastResult,
+      prediction: predicted ? { points: predicted.pocket?.pts ?? 0, reason: predicted.reason } : null }; },
     qaRoll(pwr = defaultPower) { launchBall(pwr); },
   };
 }
