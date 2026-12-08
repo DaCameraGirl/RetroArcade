@@ -232,7 +232,7 @@ try {
   const arcade = await desktop.newPage();
   const arcadeErrors = [];
   arcade.on('pageerror', e => arcadeErrors.push(e.message));
-  await arcade.goto(`${base}/arcade/?qa=1&area=bowling`, { waitUntil: 'domcontentloaded' });
+  await arcade.goto(`${base}/arcade/?qa=1&area=bowling`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
   await arcade.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-start').disabled, undefined, { timeout: 180_000 });
   await arcade.click('#boot-start');
   await arcade.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 60_000 });

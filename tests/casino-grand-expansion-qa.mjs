@@ -113,7 +113,13 @@ try {
   await page.waitForTimeout(250);
   const spinState = await qa(() => window.loungeQA.state().game);
   assert.equal(spinState.busy, true, 'spin in progress');
-  const spinLights = (await qa(() => window.loungeQA.luxury())).slots.find(s => s.id === 'dragon').lit.join();
+  // The chase pattern repeats every six bulbs, so one sample can land on the
+  // idle phase by chance; watch the bulbs for a moment while the reels spin.
+  let spinLights = idleLights;
+  for (let sample = 0; sample < 8 && spinLights === idleLights; sample++) {
+    if (sample) await page.waitForTimeout(90);
+    spinLights = (await qa(() => window.loungeQA.luxury())).slots.find(s => s.id === 'dragon').lit.join();
+  }
   assert.notEqual(spinLights, idleLights, 'marquee bulbs chase during the spin');
   await shot('06-dragon-spin');
   await page.waitForFunction(() => !window.loungeQA.state().game.busy, undefined, { timeout: 30_000 });
