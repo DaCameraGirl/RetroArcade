@@ -73,21 +73,28 @@ try {
   for (const id of ['holdem', 'craps', 'starfall']) assert.ok(wing.directory.includes(id), 'directory lists ' + id);
   assert.ok(wing.sections.includes('The Observatory'));
 
-  // Walking: through the archway into the wing; the wall beside it blocks.
-  const walk = async (x, z) => {
-    let best = -Infinity;
-    for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) {
-      await qa(page, ([x, z]) => window.loungeQA.teleport(x, z), [x, z]);
-      await page.waitForTimeout(150);
-      await page.keyboard.down(key); await page.waitForTimeout(1600); await page.keyboard.up(key);
-      best = Math.max(best, (await qa(page, () => window.loungeQA.state().position))[0]);
-    }
-    return best;
+  // Walking: through the archway into the wing; the wall beside it blocks. Software rendering runs
+  // at a few frames per second, so find the key that walks toward +x, then hold it until arrival.
+  const pos = () => qa(page, () => window.loungeQA.state().position);
+  const place = async (x, z) => { await qa(page, ([x, z]) => window.loungeQA.teleport(x, z), [x, z]); await page.waitForTimeout(300); };
+  // Yaw only changes with mouse look, so each key's walking direction is fixed: pick the most
+  // eastward key and aim its path through the middle of the arch.
+  const { yaw } = await qa(page, () => window.loungeQA.state().look);
+  const dirs = { KeyW: [-Math.sin(yaw), -Math.cos(yaw)], KeyS: [Math.sin(yaw), Math.cos(yaw)], KeyD: [Math.cos(yaw), -Math.sin(yaw)], KeyA: [-Math.cos(yaw), Math.sin(yaw)] };
+  const [eastKey, [ex, ez]] = Object.entries(dirs).sort((a, b) => b[1][0] - a[1][0])[0];
+  const slope = ez / ex;
+  const holdEast = async (x, z, until, ms) => {
+    await place(x, z);
+    await page.keyboard.down(eastKey);
+    const end = Date.now() + ms;
+    let p = await pos();
+    while (Date.now() < end && !until(p)) { await page.waitForTimeout(250); p = await pos(); }
+    await page.keyboard.up(eastKey);
+    return p[0];
   };
-  const throughArch = await walk(9.6, 0);
-  const atWall = await walk(9.6, 5.6);
-  assert.ok(throughArch > 12, 'walked through the archway into the Observatory: x = ' + throughArch);
-  assert.ok(atWall < 11, 'the east wall beside the arch blocks: x = ' + atWall);
+  const throughArch = await holdEast(9.2, -slope * 2.2, p => p[0] > 12.5, 30_000);
+  // Beside the arch, on the side the guest slides away from: the wall must hold.
+  const atWall = await holdEast(9.2, (slope < 0 ? -1 : 1) * 5.6, () => false, 6000);
   await qa(page, () => window.loungeQA.teleport(14.5, 0));
   await qa(page, () => window.loungeQA.view(12.2, 2.6, 0, 20, 1.2, 0));
   await page.waitForTimeout(900);
@@ -200,6 +207,18 @@ try {
   assert.equal(g.bank.credits, before2 - 10 + g.special.starfall.drop.win, 'double press took one wager');
   report.checks.starfall = { first: { pocket: drop.pocket, win: drop.win }, doublePress: { win: g.special.starfall.drop.win } };
   await qa(page, () => window.loungeQA.leave());
+  // Resort navigation: walk-to-room buttons in the casino directory, and links to the arcade's wings.
+  await page.locator('#lounge-directory-btn').click();
+  const links = await qa(page, () => ({
+    rooms: [...document.querySelectorAll('[data-lounge-area]')].map(b => b.dataset.loungeArea),
+    resort: [...document.querySelectorAll('[data-resort-area]')].map(a => a.getAttribute('href')),
+  }));
+  assert.ok(links.rooms.includes('casino-observatory') && links.rooms.length === 5, 'five casino rooms listed');
+  assert.ok(links.resort.some(h => h.startsWith('./?') && h.includes('area=bowling')), 'bowling alley linked from the casino');
+  await page.locator('[data-lounge-area=casino-salon]').click();
+  const atSalon = await qa(page, () => window.loungeQA.state().position);
+  assert.ok(atSalon[0] < -11 && atSalon[2] > 4, 'walked to the Grand Salon: ' + atSalon);
+  report.checks.navigation = { rooms: links.rooms, resort: links.resort, atSalon };
   assert.deepEqual(errors, [], 'no desktop page errors');
 
   // Reload: chips on the felt are still there and the balance is unchanged.
@@ -209,6 +228,23 @@ try {
   assert.deepEqual(reloaded.special.craps.bets, feltBefore.bets, 'craps chips survive a reload');
   assert.equal(reloaded.special.craps.point, feltBefore.point);
   assert.equal(reloaded.credits, g.bank.credits, 'balance survives a reload');
+  // Arrival in the arcade from the casino's link: ./?area=bowling places the guest in the bowling wing.
+  const arcade = await desktop.newPage();
+  const arcadeErrors = [];
+  arcade.on('pageerror', e => arcadeErrors.push(e.message));
+  await arcade.goto(`${base}/arcade/?qa=1&area=bowling`, { waitUntil: 'domcontentloaded' });
+  await arcade.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-start').disabled, undefined, { timeout: 180_000 });
+  await arcade.click('#boot-start');
+  await arcade.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 60_000 });
+  const arrived = await arcade.evaluate(() => window.arcadeQA.state().lobbyPosition);
+  assert.ok(arrived[2] < -11 && arrived[0] < 0, 'arrived in the bowling wing: ' + arrived);
+  await arcade.locator('#resort-btn').click();
+  const casinoLinks = await arcade.evaluate(() => [...document.querySelectorAll('[data-area]')].map(a => a.getAttribute('href')));
+  assert.ok(casinoLinks.some(h => h.startsWith('lounge.html?') && h.includes('area=casino-observatory')), 'arcade map links into the Observatory');
+  await arcade.screenshot({ path: path.join(outDir, 'resort-map-casino-rooms.png') });
+  assert.deepEqual(arcadeErrors, [], 'no arcade page errors');
+  report.checks.navigation.arcadeArrival = arrived;
+  report.checks.navigation.casinoLinks = casinoLinks;
   await desktop.close();
 
   // ---------------- Phone: saved Hold'em hand resumes and settles once ----------------

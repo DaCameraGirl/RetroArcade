@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Save } from './save.js';
 import { Audio, TRACKS } from './audio.js';
-import { GAMES, ACHIEVEMENTS, PRIZES, TOURNAMENTS, gameById, getDailyChallenge, getWeeklyChallenge } from '../data.js';
+import { GAMES, ACHIEVEMENTS, PRIZES, TOURNAMENTS, RESORT_AREAS, areaHref, gameById, getDailyChallenge, getWeeklyChallenge } from '../data.js';
 import { PRESET_NAMES } from './renderer.js';
 import { AVATAR_OPTIONS, loadCustomAvatar } from '../lobby/avatar.js';
 
@@ -412,18 +412,16 @@ export const UI = {
     };
   },
   resortDirectory() {
-    const wings = [
-      { id: 'main', name: 'Main Arcade Hall', desc: '30 classic & modern 3D arcade cabinets, Prize Counter & Jukebox', pos: [3.5, 0, 7] },
-      { id: 'bowling', name: 'Championship Bowling Alley', desc: 'Polished hardwood lanes, 10-frame scoring, AI & 2P local', pos: [-6.5, 0, -13.6] },
-      { id: 'motorsport', name: 'Motorsport Pavilion', desc: 'Apex Grand Prix 4-circuit racing simulator & cockpits', pos: [6.5, 0, -14.2] },
-      { id: 'billiards', name: 'Executive Billiards Club', desc: '8-Ball & 9-Ball pool tables, Table Tennis & Lounge', pos: [12.5, 0, 1.5] },
-      { id: 'sports', name: 'Sports Pavilion', desc: 'Neon Hoops Basketball, Royal Greens Golf & Grand Slam Tennis', pos: [-12.5, 0, 4.4] },
-      { id: 'casino', name: 'Luxury Casino & Grand Slots', desc: 'Virtual-credit Blackjack, Poker, Roulette & 5 Slot Rooms', pos: [0, 0, 10.1] },
-    ];
+    const wings = [...RESORT_AREAS.filter(a => a.page === 'arcade'),
+      { id: 'casino', name: 'Casino Doorway', desc: 'Walk through to the casino atrium', pos: [0, 0, 10.1] }];
+    const casino = RESORT_AREAS.filter(a => a.page === 'casino');
     this.show(`<h2>RESORT DIRECTORY &amp; FAST TRAVEL</h2>
       <p class="center muted">Jump directly to any entertainment wing</p>
       ${wings.map(w => `<div class="prize"><div><b>${w.name}</b><span>${w.desc}</span></div>
         <button class="mbtn primary" data-tp="${w.id}">GO</button></div>`).join('')}
+      <h3>THE GRAND CASINO · PRACTICE CREDITS ONLY</h3>
+      ${casino.map(a => `<div class="prize"><div><b>${a.name}</b><span>${a.desc}</span></div>
+        <a class="mbtn primary" data-area="${a.id}" href="${areaHref(a)}">GO</a></div>`).join('')}
       <h3>PLAY A CABINET · CAMPAIGN</h3>
       <p class="center muted">Story Campaign · <b>${GAMES.filter(g => Save.hi(g.id) > 0).length}/${GAMES.length} chapters cleared</b></p>
       <div class="cabinet-directory">${GAMES.map((g, idx) => `<button class="mbtn" data-cabinet="${g.id}">Ch.${idx + 1} · ${g.title}${Save.hi(g.id) > 0 ? ' ✓' : ''}</button>`).join('')}</div>

@@ -97,6 +97,7 @@ body.touch .touch-only { display:block; }
 .mbtn { font-family:'Pixel',monospace; font-size:12px; padding:13px; background:#2a0f4f; color:#fff; border:2px solid var(--violet); border-radius:4px; text-align:center; }
 .mbtn:hover, .mbtn:focus { background:#45177e; border-color:var(--cyan); outline:none; }
 .mbtn.primary { background:var(--yellow); color:#111; border-color:#000; }
+a.mbtn { display:inline-block; text-decoration:none; }
 .row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; font-size:20px; }
 .row input[type=range] { flex:1; max-width:220px; accent-color:var(--pink); }
 .seg { display:flex; gap:4px; flex-wrap:wrap; }

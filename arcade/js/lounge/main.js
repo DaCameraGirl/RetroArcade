@@ -9,6 +9,7 @@ import { LoungeGames } from './games.js';
 import { validDice } from './dice.js';
 import { casinoEnvironment, simplifyMaterials } from './interiors.js';
 import { createCasinoStaff } from './staff.js';
+import { RESORT_AREAS, areaHref } from '../data.js';
 
 const $ = id => document.getElementById(id);
 let room, staff, player, renderer, reachUntil = 0, lastCoveredRender = 0, mode = 'boot', selected = null, last = performance.now(), time = 0, qaView = null;
@@ -67,6 +68,9 @@ function boot() {
       Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
       Audio.playMusic('lounge-jazz');
       mode = 'walk'; show('lounge-boot', false); show('lounge-hud', true); show('touch', isTouch());
+      // Arrival from the resort map: lounge.html?area=casino-observatory and so on.
+      const arrival = RESORT_AREAS.find(a => a.page === 'casino' && a.id === new URLSearchParams(location.search).get('area'));
+      if (arrival) player.teleport(arrival.pos[0], arrival.pos[2]);
       syncCam();
       LoungeGames.meters();
     });
@@ -83,11 +87,17 @@ function boot() {
       ['Card and table salon', room.stations.filter(item => ['blackjack', 'sicbo', 'roulette'].includes(item.kind))],
       ['The Observatory', room.stations.filter(item => ['holdem', 'craps', 'starfall'].includes(item.kind))],
     ].map(([label, stations]) => `<section><h3>${label}</h3><div class="lounge-directory-grid">${stations.map(({ station }) =>
-      `<button class="pill btn" data-lounge-station="${station.id}">${station.title}</button>`).join('')}</div></section>`).join('');
+      `<button class="pill btn" data-lounge-station="${station.id}">${station.title}</button>`).join('')}</div></section>`).join('')
+      + `<section><h3>Walk to a casino room</h3><div class="lounge-directory-grid">${RESORT_AREAS.filter(a => a.page === 'casino').map(a =>
+        `<button class="pill btn" data-lounge-area="${a.id}" title="${a.desc}">${a.name}</button>`).join('')}</div></section>`
+      + `<section><h3>Elsewhere in the resort</h3><div class="lounge-directory-grid">${RESORT_AREAS.filter(a => a.page === 'arcade').map(a =>
+        `<a class="pill btn" data-resort-area="${a.id}" href="${areaHref(a)}" title="${a.desc}">${a.name}</a>`).join('')}</div></section>`;
     $('lounge-directory-btn').addEventListener('click', () => {
       document.exitPointerLock?.(); Input.clear(); directory.showModal();
     });
     directory.addEventListener('click', e => {
+      const area = RESORT_AREAS.find(a => a.id === e.target.closest('[data-lounge-area]')?.dataset.loungeArea);
+      if (area && mode === 'walk') { directory.close(); player.teleport(area.pos[0], area.pos[2]); return; }
       const id = e.target.closest('[data-lounge-station]')?.dataset.loungeStation;
       const item = room.stations.find(station => station.station.id === id);
       if (!item) return;

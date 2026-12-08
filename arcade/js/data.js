@@ -271,3 +271,27 @@ export function getWeeklyChallenge() {
   const ch = WEEKLY_CHALLENGES[hash % WEEKLY_CHALLENGES.length];
   return { ...ch, week: key };
 }
+
+// Every area of the resort across both pages, for the resort map, the casino directory and
+// ?area= arrivals (lounge.html?area=casino-observatory, ./?area=bowling). Positions are floor
+// points (x, y, z) on that area's page.
+export const RESORT_AREAS = [
+  { id: 'main', page: 'arcade', name: 'Main Arcade Hall', desc: '30 cabinets, the Prize Counter and the jukebox', pos: [3.5, 0, 7] },
+  { id: 'bowling', page: 'arcade', name: 'Championship Bowling Alley', desc: 'Hardwood lanes, ten-frame scoring, AI and two-player', pos: [-6.5, 0, -13.6] },
+  { id: 'motorsport', page: 'arcade', name: 'Motorsport Pavilion', desc: 'Apex Grand Prix circuits and racing cockpits', pos: [6.5, 0, -14.2] },
+  { id: 'billiards', page: 'arcade', name: 'Executive Billiards Club', desc: '8-Ball and 9-Ball, table tennis and the lounge', pos: [12.5, 0, 1.5] },
+  { id: 'sports', page: 'arcade', name: 'Sports Pavilion', desc: 'Neon Hoops, Royal Greens Golf and Grand Slam Tennis', pos: [-12.5, 0, 4.4] },
+  { id: 'casino-atrium', page: 'casino', name: 'Casino Atrium and Grand Bar', desc: 'The marble atrium, the bar and the arcade doorway', pos: [0, 0, 8.2] },
+  { id: 'casino-slots', page: 'casino', name: 'Grand Slot Lounge', desc: 'Nine classic slot cabinets', pos: [-15, 0, -1.2] },
+  { id: 'casino-salon', page: 'casino', name: 'The Grand Salon', desc: 'Aurora Cascade, Lantern Festival and Lucky Carousel', pos: [-14.4, 0, 5.3] },
+  { id: 'casino-tables', page: 'casino', name: 'Card and Table Salon', desc: 'Video poker, draw poker, blackjack, sic bo and roulette', pos: [4.6, 0, 2.1] },
+  { id: 'casino-observatory', page: 'casino', name: 'The Observatory', desc: "Grand Hold'em, Grand Craps and the Starfall Peg Board", pos: [14, 0, 0] },
+];
+// URL of an area on the other page, keeping the current query (qa, preset and so on).
+export function areaHref(area) {
+  const params = new URLSearchParams(location.search);
+  params.delete('chooseAvatar'); params.delete('from');
+  params.set('area', area.id);
+  return (area.page === 'casino' ? 'lounge.html?' : './?') + params;
+}
+

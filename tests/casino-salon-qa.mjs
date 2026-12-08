@@ -72,7 +72,13 @@ async function forceFeature(page, id, bet, want) {
 const game = page => qa(page, () => window.loungeQA.state().game);
 const salonQA = page => qa(page, () => window.loungeQA.state().game.salon);
 const waitSalon = (page, test, arg, timeout = 30_000) => page.waitForFunction(([src, arg]) => new Function('s', 'arg', 'return ' + src)(window.loungeQA.state().game.salon, arg), [test, arg], { timeout });
-const shot = (page, name) => page.screenshot({ path: path.join(outDir, name + '.png') });
+// Freeze the round's presentation clock for the screenshot: on software rendering a capture can take
+// seconds, long enough for short stages (respins, the wheel landing) to pass unobserved.
+async function shot(page, name) {
+  await page.evaluate(() => { if (window.loungeQA) window.loungeQA.salonFreeze = true; });
+  try { await page.screenshot({ path: path.join(outDir, name + '.png') }); }
+  finally { await page.evaluate(() => { if (window.loungeQA) window.loungeQA.salonFreeze = false; }); }
+}
 
 // Play one forced round to the end, driving every gate with a real click, and check settlement.
 async function playFeature(page, id, want, plays) {

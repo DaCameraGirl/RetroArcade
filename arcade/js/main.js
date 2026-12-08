@@ -8,7 +8,7 @@ import { createRoom } from './lobby/room.js';
 import { createPlayer } from './lobby/player.js';
 import { createGame } from './games/engine.js';
 import { arcadeHDR, setAnisotropy } from './core/assets.js';
-import { GAMES, PRIZES, ACHIEVEMENTS, getDailyChallenge, getWeeklyChallenge } from './data.js';
+import { GAMES, PRIZES, ACHIEVEMENTS, RESORT_AREAS, getDailyChallenge, getWeeklyChallenge } from './data.js';
 
 const $ = id => document.getElementById(id);
 window.addEventListener('retroarcade3d:save-error', () => {
@@ -158,6 +158,9 @@ function pauseGame() {
 function resumeGame() { if (!game) return; paused = false; game.resume(); Audio.resume(); }
 function restartGame() { if (!game) return; finishingGame = false; paused = false; game.restart(); Audio.resume(); Audio.playMusic(activeCabinet?.game.music); }
 function begin() {
+  // Arrival from the casino map: ./?area=bowling and so on.
+  const arrival = RESORT_AREAS.find(a => a.page === 'arcade' && a.id === new URLSearchParams(location.search).get('area'));
+  if (arrival && mode === 'boot') player.teleport(arrival.pos[0], arrival.pos[2]);
   Audio.unlock();
   Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
   mode = 'lobby'; switchHud(); playJukebox(); syncMuteBtn(); syncCamBtn();

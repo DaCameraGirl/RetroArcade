@@ -162,6 +162,11 @@ export function createSalonGame(bankApi) {
     if (!item) return;
     const scene = current();
     if (scene.round && !scene.settled) {
+      // QA builds may freeze the presentation clock (window.loungeQA.salonFreeze) while a slow
+      // software-rendered screenshot is taken; the frame after a freeze also skips the stall.
+      const frozen = !!window.loungeQA?.salonFreeze;
+      if ((frozen || scene.frozen) && scene.lastNow != null) scene.start += now - scene.lastNow;
+      scene.frozen = frozen; scene.lastNow = now;
       const gate = holdAtGate(scene, now);
       // QA builds (?qa) may hold gates open so a slow scripted browser can make every choice itself.
       if (gate && !window.loungeQA?.salonHoldGates && now - scene.waitingSince > GATE_AUTO_MS) passGate(scene);
@@ -212,7 +217,7 @@ export function createSalonGame(bankApi) {
     }
     const from = scene.round ? (scene.round.ride?.spins.at(-1).stops || scene.round.stops) : scene.idleStops;
     busy = true;
-    Object.assign(scene, { round, tl: buildTimeline(round, from, false), start: now, fired: 0, settled: false, gatesDone: 0, choices: [], waiting: null, waitingSince: null, message: '' });
+    Object.assign(scene, { round, tl: buildTimeline(round, from, false), start: now, fired: 0, settled: false, gatesDone: 0, choices: [], waiting: null, waitingSince: null, message: '', lastNow: null, frozen: false });
     scene.idleStops = round.stops;
     item.displayState = { manual: true, spinning: true, started: scene.start, win: 0, salon: scene };
     Audio.sfx('salonSpin');
