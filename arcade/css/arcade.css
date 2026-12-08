@@ -112,6 +112,20 @@ a.mbtn { display:inline-block; text-decoration:none; }
 .rhythm-pads button { min-height:48px; border:2px solid var(--lane); border-radius:8px; color:var(--lane); background:#171422; font:700 18px system-ui; touch-action:none; }
 .rhythm-pads button:is(:active,.is-struck) { background:var(--lane); color:#171422; }
 .rhythm-pads--desktop:not([hidden]) { bottom:18px; }
+.rhythm-judge:not([hidden]) { position:fixed; z-index:28; left:50%; top:clamp(96px,19vh,150px); transform:translateX(-50%); text-align:center; pointer-events:none; font-family:system-ui,sans-serif; color:#f3f0ff; text-shadow:0 2px 12px #000c; width:min(520px,92vw); }
+.rhythm-judge .rj-word { font:800 clamp(28px,6vw,54px)/1 system-ui,sans-serif; letter-spacing:.06em; }
+.rhythm-judge .rj-pop { animation:rjPop .32s cubic-bezier(.2,1.6,.4,1); }
+.rhythm-judge .rj-perfect { color:#ffe28a; } .rhythm-judge .rj-great { color:#7fe6ff; } .rhythm-judge .rj-good { color:#b8f5c8; }
+.rhythm-judge .rj-miss { color:#ff6b7f; } .rhythm-judge .rj-off { color:#a7a3c2; font-size:clamp(20px,4vw,32px); }
+.rhythm-judge .rj-life { color:#3fe0a0; } .rhythm-judge .rj-grade { color:#ffe28a; } .rhythm-judge .rj-ready { color:#c9c1ff; opacity:.8; }
+.rhythm-judge .rj-timing { font:600 13px ui-monospace,monospace; color:#cfd6ff; min-height:16px; margin-top:4px; letter-spacing:.08em; }
+.rhythm-judge .rj-combo { font:800 clamp(20px,4.4vw,34px)/1.1 system-ui,sans-serif; margin-top:6px; color:#fff; min-height:1.1em; }
+.rhythm-judge .rj-combo.rj-hot { color:#ffc94a; }
+.rhythm-judge .rj-stats { font:600 12px ui-monospace,monospace; color:#b9bfe0; margin-top:4px; }
+.rhythm-judge .rj-groove { margin:6px auto 0; width:160px; height:6px; border-radius:3px; background:#ffffff22; overflow:hidden; }
+.rhythm-judge .rj-groove i { display:block; height:100%; width:0; background:linear-gradient(90deg,#4f8cff,#3fe0a0); transition:width .2s; }
+@media (min-aspect-ratio:4/3) { .rhythm-judge:not([hidden]) { top:43vh; } }
+@keyframes rjPop { from { transform:scale(1.45); opacity:.4 } to { transform:scale(1); opacity:1 } }
 @media (max-width:480px) {
   .settings-controls .row { grid-template-columns:minmax(0,1fr); gap:4px; margin:12px 0; }
   .settings-controls .seg button { flex:1 0 auto; }
