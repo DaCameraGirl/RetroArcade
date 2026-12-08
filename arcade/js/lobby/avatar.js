@@ -29,7 +29,7 @@ export const AVATAR_OPTIONS = {
 // Saved values from the previous avatar generation map onto today's options.
 const OUTFIT_ALIASES = { skirt: 'smart', cyber: 'jacket', hoodie: 'jacket' };
 const LEGACY_SKIN = { '#fde2c4': '#f1d0b8', '#f5cba7': '#e6b998', '#e5a65d': '#d39f7c', '#c68642': '#9c6446', '#8d5524': '#7a4a33', '#5c3818': '#573423' };
-const LEGACY_HAIR = { '#211510': '#17110e', '#5a3825': '#5c3f2b', '#c88a38': '#c9a36b', '#d94838': '#7c2f26', '#e8e0d0': '#e6d5b5', '#3ff6ff': '#9ea3aa', '#ff4fd8': '#c98f9e', '#3b2417': '#33241b' };
+const LEGACY_HAIR = { '#211510': '#17110e', '#5a3825': '#5c3f2b', '#c88a38': '#c9a36b', '#d94838': '#7c2f26', '#e8e0d0': '#e6d5b5', '#8fb3d9': '#9ea3aa', '#c48b9f': '#c98f9e', '#3b2417': '#33241b' };
 const HAIR_FILES = {
   female: { default: 'long01', short: 'short03', bob: 'bob02', long: 'long01', ponytail: 'ponytail01', braid: 'braid01', afro: 'afro01', cap: 'short04', beanie: 'short04', headphones: 'long01', halo: 'long01', crown: 'long01' },
   male: { default: 'short02', short: 'short04', bob: 'bob02', long: 'long01', ponytail: 'ponytail01', braid: 'braid01', afro: 'afro01', cap: 'short04', beanie: 'short04', headphones: 'short02', halo: 'short02', crown: 'short02' },
@@ -156,7 +156,9 @@ export function poseTableAvatar(participant, grip, floorY, endZ, side = 1, maxRe
   const z = side * Math.max(endZ, Math.abs(grip.z) + .53);
   const reach = Math.abs(z - grip.z);
   const lean = THREE.MathUtils.clamp(reach * .64, .24, .96);
-  const rig = participant.pose(grip.x - side * .29, floorY, z, side === 1 ? Math.PI : 0, lean, reach < maxReach);
+  // Participants never disappear when the equipment moves out of reach: the
+  // arm extends as far as it can and the torso leans (maxReach caps the lean).
+  const rig = participant.pose(grip.x - side * .29, floorY, z, side === 1 ? Math.PI : 0, Math.min(lean, .5 + maxReach * .3), true);
   if (rig) poseAvatarArm(rig.right, grip, new THREE.Vector3(side, -.35, side * .55),
     grip.clone().add(new THREE.Vector3(0, -.12, -side * .12)));
 }

@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
-import { createEquipmentAvatar, poseTableAvatar } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -18,99 +18,186 @@ const DIFFICULTIES = {
 export function createNeonAirHockey(ctx) {
   const id = 'neon-air-hockey';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#2a3232');
-  scene.fog = new THREE.Fog('#2a3232', 14, 34);
-  scene.add(new THREE.HemisphereLight(0xf7f4e8, 0x565c57, 1.85));
-  const key = new THREE.DirectionalLight(0xffffff, 1.9);
-  key.position.set(2.5, 11, 4.5);
+  scene.background = new THREE.Color('#141a26');
+  scene.fog = new THREE.Fog('#141a26', 24, 52);
+  scene.add(new THREE.HemisphereLight(0xeef2fb, 0x39404f, 1.35));
+  const key = new THREE.DirectionalLight(0xfff4e4, 1.65);
+  key.position.set(3, 15, 7);
   scene.add(key);
-
-  const p1GlowLight = new THREE.PointLight(0xe9f3fa, .85, 5);
-  p1GlowLight.position.set(0, 0.8, 3.4);
+  // Two warm lamps over the playfield, as a linear pendant would cast.
+  const LAMP = 7;
+  const p1GlowLight = new THREE.PointLight(0xfff1dc, LAMP, 12, 1.6);
+  p1GlowLight.position.set(0, 4.2, 1.8);
   scene.add(p1GlowLight);
-  const p2GlowLight = new THREE.PointLight(0xffeedc, .85, 5);
-  p2GlowLight.position.set(0, 0.8, -3.4);
+  const p2GlowLight = new THREE.PointLight(0xfff1dc, LAMP, 12, 1.6);
+  p2GlowLight.position.set(0, 4.2, -1.8);
   scene.add(p2GlowLight);
 
-  const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .1, 60);
-  camera.position.set(2.05, 8.15, 6.55);
-  camera.lookAt(0, -.13, .34);
+  const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .1, 80);
+  // Landscape: a three-quarter view from behind the player. Portrait phones
+  // get a steeper view so the long table fills the tall screen.
+  camera.userData.customFit = true;
+  let framedAspect = 0;
+  function frameCamera() {
+    const aspect = innerWidth / Math.max(1, innerHeight);
+    if (Math.abs(aspect - framedAspect) < .01) return;
+    framedAspect = aspect;
+    if (aspect < .9) {
+      const width = 6.2, fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(27)) ));
+      const vfov = Math.max(fov, THREE.MathUtils.radToDeg(2 * Math.atan((width / 2) / (11.6 * aspect))));
+      camera.fov = Math.min(80, vfov);
+      camera.position.set(.5, 10.9, 5.0);
+      camera.lookAt(0, -.6, -.3);
+    } else {
+      camera.fov = 46;
+      camera.position.set(2.2, 13.4, 11.2);
+      camera.lookAt(0, -.9, -.2);
+    }
+  }
+  frameCamera();
 
+  // Play dimensions are unchanged. The table is built at real proportions
+  // (a 2.3 m tournament table is 3.2 units per metre here), so people are
+  // drawn at FIG scale, stand at their ends, and table height is real.
   const W = 4.2, D = 7.4, GOAL_W = 1.5, PR = .19, MR = .29;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), pbr('carpet', { color: 0x64594d, repeat: 5, roughness: .88 }));
+  const FIG = 3.3, FLOOR_Y = -2.6, STAND_Z = D / 2 + .7;
+  // A player can lean about 0.9 m past the end rail, so mallets stay in reach.
+  const REACH_Z = .8;
+
+  const lacquer = new THREE.MeshStandardMaterial({ color: 0x14171e, roughness: .26, metalness: .18 });
+  // Brass reads as brass with or without an environment map (phones run without).
+  const brass = new THREE.MeshStandardMaterial({ color: 0xdcc38c, metalness: .5, roughness: .34 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), pbr('carpet', { color: 0x2a303c, repeat: 7, roughness: .9 }));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -1.28;
+  floor.position.y = FLOOR_Y;
   scene.add(floor);
-  const deck = new THREE.Mesh(
-    new THREE.BoxGeometry(W, .22, D),
-    pbr('laminate', { color: 0x0d2240, roughness: .18, metalness: .15 })
-  );
-  deck.position.y = -.11;
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(W + 6.5, D + 7.5), new THREE.MeshStandardMaterial({ color: 0x1c2640, roughness: .95 }));
+  rug.rotation.x = -Math.PI / 2; rug.position.y = FLOOR_Y + .01; scene.add(rug);
+  const rugBorder = new THREE.Mesh(new THREE.RingGeometry(.98, 1, 4, 1, Math.PI / 4), new THREE.MeshStandardMaterial({ color: 0xb89a5c, roughness: .6, metalness: .3 }));
+  rugBorder.rotation.x = -Math.PI / 2; rugBorder.scale.set((W + 6.1) / Math.SQRT2, (D + 7.1) / Math.SQRT2, 1);
+  rugBorder.position.y = FLOOR_Y + .02; scene.add(rugBorder);
+
+  // Playfield: ivory lacquer with a fine air-hole grid and painted markings.
+  const field = document.createElement('canvas'); field.width = 1024; field.height = Math.round(1024 * D / W);
+  {
+    const g = field.getContext('2d'), fw = field.width, fh = field.height, u = fw / W;
+    const grd = g.createLinearGradient(0, 0, fw, fh); grd.addColorStop(0, '#f4f1ea'); grd.addColorStop(1, '#e9e5dc');
+    g.fillStyle = grd; g.fillRect(0, 0, fw, fh);
+    g.fillStyle = 'rgba(70,72,80,.32)';
+    for (let y = 10; y < fh; y += 20) for (let x = 10 + ((y / 20) % 2) * 10; x < fw; x += 20) { g.beginPath(); g.arc(x, y, 1.4, 0, 7); g.fill(); }
+    const cx = fw / 2, cy = fh / 2;
+    g.lineCap = 'round';
+    g.strokeStyle = '#7c1f2f'; g.lineWidth = .05 * u; g.beginPath(); g.moveTo(0, cy); g.lineTo(fw, cy); g.stroke();
+    g.strokeStyle = '#24345a'; g.lineWidth = .035 * u;
+    g.beginPath(); g.arc(cx, cy, .66 * u, 0, 7); g.stroke();
+    g.beginPath(); g.arc(cx, cy, .07 * u, 0, 7); g.fillStyle = '#24345a'; g.fill();
+    for (const s of [-1, 1]) {
+      const gy = cy + s * D / 2 * u;
+      g.beginPath(); g.arc(cx, gy, GOAL_W * .55 * u, s > 0 ? Math.PI : 0, s > 0 ? Math.PI * 2 : Math.PI); g.stroke();
+      g.strokeStyle = '#7c1f2f'; g.lineWidth = .025 * u;
+      g.beginPath(); g.moveTo(0, cy + s * D * .2 * u); g.lineTo(fw, cy + s * D * .2 * u); g.stroke();
+      g.strokeStyle = '#24345a'; g.lineWidth = .035 * u;
+    }
+    g.strokeStyle = 'rgba(36,52,90,.55)'; g.lineWidth = .02 * u; g.strokeRect(.06 * u, .06 * u, fw - .12 * u, fh - .12 * u);
+  }
+  const fieldTex = new THREE.CanvasTexture(field); fieldTex.colorSpace = THREE.SRGBColorSpace; fieldTex.anisotropy = 4;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(W, .12, D), [lacquer, lacquer, new THREE.MeshPhysicalMaterial({ map: fieldTex, roughness: .32, clearcoat: .6, clearcoatRoughness: .18 }), lacquer, lacquer, lacquer]);
+  deck.position.y = -.06;
   scene.add(deck);
 
-  // Table markings & glowing goal creases
-  const midLine = new THREE.Mesh(new THREE.BoxGeometry(W, .01, .06), new THREE.MeshBasicMaterial({ color: 0x3ff6ff }));
-  midLine.position.y = .008;
-  scene.add(midLine);
-  const centerRing = new THREE.Mesh(new THREE.RingGeometry(.62, .68, 32), new THREE.MeshBasicMaterial({ color: 0xff4fd8, side: THREE.DoubleSide }));
-  centerRing.rotation.x = -Math.PI / 2; centerRing.position.y = .009;
-  scene.add(centerRing);
-
-  const makeCrease = (z, col) => {
-    const crease = new THREE.Mesh(
-      new THREE.RingGeometry(GOAL_W * 0.48, GOAL_W * 0.54, 24, 1, 0, Math.PI),
-      new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
-    );
-    crease.rotation.x = -Math.PI / 2;
-    if (z < 0) crease.rotation.z = Math.PI;
-    crease.position.set(0, 0.01, z);
-    scene.add(crease);
-    const goalGlow = new THREE.Mesh(
-      new THREE.BoxGeometry(GOAL_W, 0.04, 0.14),
-      new THREE.MeshBasicMaterial({ color: col, toneMapped: false })
-    );
-    goalGlow.position.set(0, 0.02, z + (z > 0 ? 0.08 : -0.08));
-    scene.add(goalGlow);
-    return goalGlow;
-  };
-  const p1GoalStrip = makeCrease(D / 2, 0x3ff6ff);
-  const p2GoalStrip = makeCrease(-D / 2, 0xff4fd8);
-
-  const railMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .72, roughness: .22 });
-  const railTrimMat = pbr("brushed", { color: 0xb1ad9f, metal: true, roughness: .34 });
-  for (const [x, z, rw, rd] of [[-W / 2 - .12, 0, .24, D + .48], [W / 2 + .12, 0, .24, D + .48]]) {
-    const r = new THREE.Mesh(new THREE.BoxGeometry(rw, .34, rd), railMat);
-    r.position.set(x, .09, z);
-    scene.add(r);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(.04, .05, rd - .1), railTrimMat);
-    trim.position.set(x > 0 ? x - .11 : x + .11, .26, z);
-    scene.add(trim);
+  // Rails: black lacquer with brushed brass caps; the end rails leave real
+  // goal openings with a brass crossbar and a dark slot beneath.
+  const railMat = lacquer;
+  for (const sx of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(.26, .34, D + .52), railMat);
+    r.position.set(sx * (W / 2 + .13), .09, 0); scene.add(r);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(.06, .02, D + .5), brass);
+    cap.position.set(sx * (W / 2 + .05), .265, 0); scene.add(cap);
   }
   const endSeg = (W - GOAL_W) / 2;
-  for (const sz of [-1, 1]) for (const sx of [-1, 1]) {
-    const r = new THREE.Mesh(new THREE.BoxGeometry(endSeg, .34, .24), railMat);
-    r.position.set(sx * (GOAL_W / 2 + endSeg / 2), .09, sz * (D / 2 + .12));
-    scene.add(r);
+  for (const sz of [-1, 1]) {
+    for (const sx of [-1, 1]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(endSeg + .26, .34, .26), railMat);
+      r.position.set(sx * (GOAL_W / 2 + (endSeg + .26) / 2), .09, sz * (D / 2 + .13)); scene.add(r);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(endSeg + .2, .02, .06), brass);
+      cap.position.set(r.position.x, .265, sz * (D / 2 + .05)); scene.add(cap);
+    }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(GOAL_W + .04, .06, .26), brass);
+    bar.position.set(0, .24, sz * (D / 2 + .13)); scene.add(bar);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(GOAL_W, .2, .26), new THREE.MeshBasicMaterial({ color: 0x050608 }));
+    slot.position.set(0, .0, sz * (D / 2 + .13)); scene.add(slot);
+    // Puck return tray on the apron below each goal.
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(.9, .14, .34), lacquer);
+    tray.position.set(0, -.62, sz * (D / 2 + .42)); scene.add(tray);
+    const trayLip = new THREE.Mesh(new THREE.BoxGeometry(.94, .03, .36), brass);
+    trayLip.position.set(0, -.54, sz * (D / 2 + .42)); scene.add(trayLip);
   }
 
-  // Puck + shadow + neon rim
+  // Cabinet body, champagne band, tapered legs with brass sabots.
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W + .5, 1.0, D + .5), lacquer);
+  body.position.y = -.62; scene.add(body);
+  for (const y of [-.2, -1.06]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(W + .54, .035, D + .54), brass);
+    band.position.y = y; scene.add(band);
+  }
+  const panelMat = new THREE.MeshStandardMaterial({ color: 0x1c2130, roughness: .34, metalness: .12 });
+  for (const sx of [-1, 1]) for (const z of [-D / 4, D / 4]) {
+    const inset = new THREE.Mesh(new THREE.BoxGeometry(.02, .56, D / 2 - .6), panelMat);
+    inset.position.set(sx * (W / 2 + .26), -.63, z); scene.add(inset);
+  }
+  const legH = -1.12 - FLOOR_Y;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.16, .1, legH, 4), lacquer);
+    leg.rotation.y = Math.PI / 4; leg.position.set(sx * (W / 2 - .05), FLOOR_Y + legH / 2, sz * (D / 2 - .25)); scene.add(leg);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.115, .12, .14, 4), brass);
+    foot.rotation.y = Math.PI / 4; foot.position.set(leg.position.x, FLOOR_Y + .07, leg.position.z); scene.add(foot);
+  }
+
+  // Integrated scoring: amber digit displays set into both side rails.
+  const scoreCanvas = document.createElement('canvas'); scoreCanvas.width = 256; scoreCanvas.height = 224;
+  const scoreTex = new THREE.CanvasTexture(scoreCanvas); scoreTex.colorSpace = THREE.SRGBColorSpace;
+  const scoreMat = new THREE.MeshBasicMaterial({ map: scoreTex });
+  let scoreFlash = 0;
+  function drawScore(a, b) {
+    const g = scoreCanvas.getContext('2d');
+    g.fillStyle = '#07080b'; g.fillRect(0, 0, 256, 224);
+    g.strokeStyle = '#c9ab6e'; g.lineWidth = 5; g.strokeRect(3, 3, 250, 218);
+    g.font = "600 26px Georgia, serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#c9b38a';
+    g.fillText('HOUSE', 128, 34); g.fillText('YOU', 128, 190);
+    g.font = "700 64px 'Courier New', monospace"; g.fillStyle = scoreFlash > 0 ? '#fff1cf' : '#f0b45c';
+    g.fillText(String(b).padStart(2, '0'), 128, 84); g.fillText(String(a).padStart(2, '0'), 128, 142);
+    g.fillStyle = 'rgba(201,171,110,.5)'; g.fillRect(40, 112, 176, 2);
+    scoreTex.needsUpdate = true;
+  }
+  // Each unit sits on the side rail at the centre line, its glass tilted up
+  // toward the near player so both scores read from the table.
+  for (const sx of [-1, 1]) {
+    const housing = new THREE.Group();
+    housing.position.set(sx * (W / 2 + .2), .27, 0); housing.rotation.x = -.55; scene.add(housing);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(.34, .5, .16), lacquer); box.position.set(0, .25, 0); housing.add(box);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(.3, .26), scoreMat); face.position.set(0, .27, .081); housing.add(face);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(.36, .02, .18), brass); lip.position.set(0, .51, 0); housing.add(lip);
+  }
+  drawScore(0, 0);
+
+  // Puck: red polycarbonate with a moulded top ring.
   const puckGroup = new THREE.Group();
   const puckBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(PR, PR, .09, 24),
-    new THREE.MeshStandardMaterial({ color: 0xffe448, emissive: 0x9a7b00, emissiveIntensity: 0.65, roughness: 0.2 })
+    new THREE.CylinderGeometry(PR, PR, .09, 32),
+    new THREE.MeshPhysicalMaterial({ color: 0xa3202c, roughness: 0.3, clearcoat: .5, clearcoatRoughness: .3 })
   );
   puckBody.position.y = .05;
   puckGroup.add(puckBody);
   const puckRim = new THREE.Mesh(
-    new THREE.TorusGeometry(PR * 0.85, 0.02, 8, 24),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+    new THREE.TorusGeometry(PR * 0.72, 0.012, 8, 32),
+    new THREE.MeshStandardMaterial({ color: 0x7d1820, roughness: .4 })
   );
   puckRim.rotation.x = Math.PI / 2;
   puckRim.position.y = .095;
   puckGroup.add(puckRim);
   const puckShadow = new THREE.Mesh(
     new THREE.CircleGeometry(PR * 1.28, 20),
-    new THREE.MeshBasicMaterial({ color: 0x020612, transparent: true, opacity: 0.55 })
+    new THREE.MeshBasicMaterial({ color: 0x0a0c12, transparent: true, opacity: 0.32, depthWrite: false })
   );
   puckShadow.rotation.x = -Math.PI / 2;
   puckShadow.position.y = 0.012;
@@ -121,32 +208,44 @@ export function createNeonAirHockey(ctx) {
     const g = new THREE.Group();
     const shadow = new THREE.Mesh(
       new THREE.CircleGeometry(MR * 1.18, 20),
-      new THREE.MeshBasicMaterial({ color: 0x020612, transparent: true, opacity: 0.45 })
+      new THREE.MeshBasicMaterial({ color: 0x0a0c12, transparent: true, opacity: 0.3, depthWrite: false })
     );
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.011; g.add(shadow);
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(MR, MR * 1.05, .13, 24),
-      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .08, roughness: .48 })
-    );
-    base.position.y = .07; g.add(base);
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(MR * 0.72, 0.025, 8, 20),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
-    );
-    ring.rotation.x = Math.PI / 2; ring.position.y = .136; g.add(ring);
-    const knob = new THREE.Mesh(
-      new THREE.CylinderGeometry(.095, .115, .17, 16),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: .2 })
-    );
-    knob.position.y = .2; g.add(knob);
+    const plastic = new THREE.MeshPhysicalMaterial({ color: col, roughness: .34, clearcoat: .6, clearcoatRoughness: .25 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(MR, MR * 1.04, .12, 32), plastic);
+    base.position.y = .065; g.add(base);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(MR * 0.8, 0.018, 8, 32), brass);
+    ring.rotation.x = Math.PI / 2; ring.position.y = .128; g.add(ring);
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(.1, .12, .2, 24), plastic);
+    knob.position.y = .22; g.add(knob);
+    const knobTop = new THREE.Mesh(new THREE.SphereGeometry(.1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), plastic);
+    knobTop.position.y = .32; g.add(knobTop);
     scene.add(g);
     return g;
   };
-  const p1Mesh = makeMallet(0x3ff6ff);
-  const p2Mesh = makeMallet(0xff4fd8);
-  const playerFigure = createEquipmentAvatar(scene, Save.settings.avatar, 'Air Hockey player', 1.22);
-  const opponentFigure = createEquipmentAvatar(scene, { gender: 'male', clothingColor: '#3c5260' }, 'Air Hockey opponent', 1.22);
+  const p1Mesh = makeMallet(0x24345a);
+  const p2Mesh = makeMallet(0x6e1f36);
+  const playerFigure = createEquipmentAvatar(scene, Save.settings.avatar, 'Air Hockey player', FIG);
+  const opponentFigure = createEquipmentAvatar(scene, { gender: 'male', outfit: 'smart', hairStyle: 'short', skinColor: '#bd8461', hairColor: '#17110e', clothingColor: '#34383f', pantsColor: '#1a2033' }, 'Air Hockey opponent', FIG);
   const malletGrip = new THREE.Vector3();
+  const stance = { p1: 0, p2: 0 };
+  const railRest = new THREE.Vector3(), restPole = new THREE.Vector3(), gripPole = new THREE.Vector3(), gripFingers = new THREE.Vector3();
+  // Each player stands at their end, slides along it with the mallet, leans in
+  // as the mallet moves away, and keeps the free hand on the rail.
+  function poseFigure(fig, key, m, side, dt) {
+    const target = clamp(m.x + side * .75, -W / 2 - .3, W / 2 + .3);
+    stance[key] += (target - stance[key]) * (1 - Math.exp(-dt * 7));
+    const reach = Math.abs(side * STAND_Z - m.z);
+    const lean = clamp(.22 + (reach - 1.2) * .3, .22, 1.0);
+    const rig = fig.pose(stance[key], FLOOR_Y, side * STAND_Z, side === 1 ? Math.PI : 0, lean, true);
+    if (!rig) return;
+    malletGrip.set(m.x, .34, m.z);
+    gripPole.set(side * 1.2, -.4, side * .8);
+    gripFingers.copy(malletGrip).add(restPole.set(0, -.3, -side * .3));
+    poseAvatarArm(rig.right, malletGrip, gripPole, gripFingers);
+    railRest.set(stance[key] - side * .35, .3, side * (D / 2 + .22));
+    poseAvatarArm(rig.left, railRest, restPole.set(side * .4, -1, side * .6), null);
+  }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 280);
   let mode = 'bot'; // 'bot' | '2p' | 'practice'
@@ -171,20 +270,20 @@ export function createNeonAirHockey(ctx) {
   function renderUI() {
     if (state === 'menu') {
       ui.style.pointerEvents = 'auto';
-      ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(6,4,18,.78);backdrop-filter:blur(6px)">
-        <div style="max-width:460px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,36,.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(63,246,255,.28)">
-          <div style="font-size:24px;font-weight:900;color:#3ff6ff;letter-spacing:1.2px">NEON AIR HOCKEY</div>
-          <div style="font-size:12px;color:#94a3b8;margin-top:4px">Smooth puck physics · Easy default for casual play</div>
+      ui.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(8,10,16,.62);backdrop-filter:blur(5px)">
+        <div style="max-width:460px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:linear-gradient(180deg,rgba(24,30,44,.97),rgba(14,18,28,.97));border:1px solid rgba(201,171,110,.65);border-radius:14px;padding:20px 22px;box-shadow:0 18px 48px rgba(0,0,0,.45)">
+          <div style="font:600 26px Georgia,'Times New Roman',serif;color:#ead9ad;letter-spacing:.6px">Grand Air Hockey</div>
+          <div style="font-size:12px;color:#a9b3c4;margin-top:4px;letter-spacing:.4px">Tournament table · first to seven · Easy is the default</div>
           <div style="margin-top:14px">
             <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px">Difficulty:</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${['easy', 'medium', 'hard', 'expert'].map(d => `<button data-diff="${d}" style="flex:1;min-width:74px;padding:7px 8px;border-radius:8px;border:1px solid ${difficulty === d ? '#ffe448' : '#334155'};background:${difficulty === d ? '#ffe448' : '#1e293b'};color:${difficulty === d ? '#0f172a' : '#cbd5e1'};font-weight:800;font-size:12px;cursor:pointer">${DIFFICULTIES[d].label}</button>`).join('')}
+              ${['easy', 'medium', 'hard', 'expert'].map(d => `<button data-diff="${d}" style="flex:1;min-width:74px;padding:7px 8px;border-radius:8px;border:1px solid ${difficulty === d ? '#c9ab6e' : '#3a4356'};background:${difficulty === d ? 'linear-gradient(180deg,#e2c98f,#b8924f)' : '#1b2131'};color:${difficulty === d ? '#14171e' : '#cbd5e1'};font-weight:700;font-size:12px;cursor:pointer">${DIFFICULTIES[d].label}</button>`).join('')}
             </div>
           </div>
           <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-            <button data-mode="bot" style="flex:1;min-width:120px;padding:11px;border-radius:10px;border:0;background:linear-gradient(90deg,#3ff6ff,#38bdf8);color:#04101d;font-weight:900;cursor:pointer">VS BOT</button>
-            <button data-mode="2p" style="flex:1;min-width:120px;padding:11px;border-radius:10px;border:0;background:linear-gradient(90deg,#ff4fd8,#a855f7);color:#fff;font-weight:900;cursor:pointer">2-PLAYER</button>
-            <button data-mode="practice" style="flex:1;min-width:120px;padding:11px;border-radius:10px;border:1px solid #59ff9f;background:rgba(89,255,159,.15);color:#59ff9f;font-weight:900;cursor:pointer">PRACTICE</button>
+            <button data-mode="bot" style="flex:1;min-width:120px;padding:11px;border-radius:10px;border:0;background:linear-gradient(180deg,#e2c98f,#b8924f);color:#14171e;font-weight:800;cursor:pointer">VS BOT</button>
+            <button data-mode="2p" style="flex:1;min-width:120px;padding:11px;border-radius:10px;border:0;background:#24345a;color:#f3efe7;font-weight:800;border:1px solid #3d5287;cursor:pointer">2-PLAYER</button>
+            <button data-mode="practice" style="flex:1;min-width:120px;padding:11px;border-radius:10px;border:1px solid rgba(201,171,110,.7);background:transparent;color:#e2c98f;font-weight:800;cursor:pointer">PRACTICE</button>
           </div>
           <div style="margin-top:12px;font-size:11px;color:#94a3b8;line-height:1.5">
             <b>P1:</b> Mouse or WASD (SPACE to dash)<br>
@@ -197,15 +296,15 @@ export function createNeonAirHockey(ctx) {
     }
     ui.style.pointerEvents = 'none';
     ui.innerHTML = `
-      <div class="game-top-bar" style="position:absolute;top:64px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(8,14,28,.82);border:1px solid rgba(63,246,255,.38);border-radius:12px;padding:6px 14px;font-size:13px">
-        <span style="color:#3ff6ff;font-weight:900">P1: ${p1Goals}</span>
+      <div class="game-top-bar" style="position:absolute;top:64px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;flex-wrap:nowrap;white-space:nowrap;justify-content:center;align-items:center;background:rgba(14,18,28,.86);border:1px solid rgba(201,171,110,.45);border-radius:12px;padding:6px 14px;font-size:13px">
+        <span style="color:#e8eefb;font-weight:800">YOU ${p1Goals}</span>
         <span style="color:#94a3b8">vs</span>
-        <span style="color:#ff4fd8;font-weight:900">${mode === 'practice' ? 'WALL' : (mode === '2p' ? 'P2' : 'BOT')}: ${p2Goals}</span>
-        <span style="padding:2px 8px;border-radius:6px;background:#1e293b;color:#ffe448;font-size:11px;font-weight:800">${mode === 'practice' ? 'PRACTICE' : DIFFICULTIES[difficulty].label.toUpperCase()}</span>
+        <span style="color:#e8d6a8;font-weight:800">${mode === 'practice' ? 'WALL' : (mode === '2p' ? 'P2' : 'HOUSE')} ${p2Goals}</span>
+        <span style="padding:2px 8px;border-radius:6px;background:#1b2131;color:#e2c98f;font-size:11px;font-weight:800">${mode === 'practice' ? 'PRACTICE' : DIFFICULTIES[difficulty].label.toUpperCase()}</span>
         <button data-menu="1" style="pointer-events:auto;padding:3px 9px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:11px;cursor:pointer">MODE</button>
       </div>
-      ${state === 'goal' ? `<div style="position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);background:rgba(8,14,32,.92);border:2px solid #ffe448;border-radius:14px;padding:14px 26px;text-align:center;box-shadow:0 0 30px rgba(255,228,72,.4)">
-        <div style="font-size:28px;font-weight:900;color:#ffe448">${goalMsg}</div>
+      ${state === 'goal' ? `<div style="position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);background:rgba(14,18,28,.92);border:1px solid rgba(201,171,110,.75);border-radius:12px;padding:14px 28px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.4)">
+        <div style="font:600 28px Georgia,serif;color:#ead9ad">${goalMsg}</div>
       </div>` : ''}
     `;
   }
@@ -235,17 +334,19 @@ export function createNeonAirHockey(ctx) {
     p1Goals = 0; p2Goals = 0; score = 0; lives = 5; shotsFired = 0; elapsed = 0;
     goalTimer = 0; goalMsg = '';
     p2Mesh.visible = mode !== 'practice';
+    p1Mesh.position.set(p1.x, 0, p1.z); p2Mesh.position.set(p2.x, 0, p2.z);
     resetPuck(1);
     updateHUD();
   }
 
   function updateHUD() {
+    drawScore(p1Goals, p2Goals);
     const opp = mode === 'practice' ? 'WALL' : (mode === '2p' ? 'P2' : 'BOT');
     ctx.hud({
       score,
       lives: mode === 'practice' ? 5 : Math.max(0, 7 - p2Goals),
       level: `${mode === 'practice' ? 'PRACTICE' : DIFFICULTIES[difficulty].label.toUpperCase()} · ${p1Goals}-${p2Goals} ${opp}`,
-      title: 'NEON AIR HOCKEY',
+      title: 'GRAND AIR HOCKEY',
     });
   }
 
@@ -268,24 +369,32 @@ export function createNeonAirHockey(ctx) {
         pk.vz = (pk.vz / total) * prof.maxPuck;
       }
       shotsFired++;
-      fx.burst(puckGroup.position, 0x3ff6ff, 8);
+      fx.burst(puckGroup.position, 0xf3efe7, 5);
       Audio.sfx('hit', { vol: .4 });
     }
   }
 
+  function poseFigures(dt) {
+    poseFigure(playerFigure, 'p1', p1, 1, dt);
+    if (mode === 'practice') opponentFigure.hide();
+    else poseFigure(opponentFigure, 'p2', p2, -1, dt);
+  }
+
   function update(dt) {
-    if (state === 'menu' || state === 'paused' || state === 'over') return;
+    frameCamera();
+    // Both players are at the table on the mode menu too.
+    if (state === 'menu') { poseFigures(Math.min(dt, .04)); return; }
+    if (state === 'paused' || state === 'over') return;
     dt = Math.min(dt, .04);
     elapsed += dt;
 
     if (state === 'goal') {
       goalTimer -= dt;
-      p1GlowLight.intensity = 1.4 + Math.sin(elapsed * 20) * 0.8;
-      p2GlowLight.intensity = 1.4 + Math.sin(elapsed * 20) * 0.8;
+      scoreFlash = Math.sin(elapsed * 14) > 0 ? 1 : 0; drawScore(p1Goals, p2Goals);
+      poseFigures(dt);
       fx.update(dt, camera);
       if (goalTimer <= 0) {
-        p1GlowLight.intensity = 1.4;
-        p2GlowLight.intensity = 1.4;
+        scoreFlash = 0; drawScore(p1Goals, p2Goals);
         state = 'playing';
         renderUI();
       }
@@ -301,7 +410,7 @@ export function createNeonAirHockey(ctx) {
       raycaster.setFromCamera(new THREE.Vector2(Input.pointer.ndcX, Input.pointer.ndcY), camera);
       if (raycaster.ray.intersectPlane(tablePlane, pointerWorld)) {
         const tx = clamp(pointerWorld.x, -W / 2 + MR, W / 2 - MR);
-        const tz = clamp(pointerWorld.z, .35, D / 2 - MR);
+        const tz = clamp(pointerWorld.z, REACH_Z, D / 2 - MR);
         const s = 1 - Math.exp(-dt * 24);
         p1.x += (tx - p1.x) * s;
         p1.z += (tz - p1.z) * s;
@@ -315,11 +424,11 @@ export function createNeonAirHockey(ctx) {
       const len = Math.hypot(ax, ay) || 1;
       if (ax || ay) {
         p1.x = clamp(p1.x + (ax / len) * dt * 6.8, -W / 2 + MR, W / 2 - MR);
-        p1.z = clamp(p1.z - (ay / len) * dt * 6.8, .35, D / 2 - MR);
+        p1.z = clamp(p1.z - (ay / len) * dt * 6.8, REACH_Z, D / 2 - MR);
       }
     }
     if (Input.pressed('fire')) {
-      p1.z = clamp(p1.z - .42, .35, D / 2 - MR);
+      p1.z = clamp(p1.z - .42, REACH_Z, D / 2 - MR);
       shotsFired++;
     }
     p1.vx = (p1.x - ox) / Math.max(.012, dt);
@@ -336,7 +445,7 @@ export function createNeonAirHockey(ctx) {
       const len = Math.hypot(bx, by) || 1;
       if (bx || by) {
         p2.x = clamp(p2.x + (bx / len) * dt * 6.8, -W / 2 + MR, W / 2 - MR);
-        p2.z = clamp(p2.z - (by / len) * dt * 6.8, -D / 2 + MR, -.35);
+        p2.z = clamp(p2.z - (by / len) * dt * 6.8, -D / 2 + MR, -REACH_Z);
       }
     } else if (mode === 'bot') {
       botClock -= dt;
@@ -344,7 +453,7 @@ export function createNeonAirHockey(ctx) {
         botClock = prof.botReact;
         const err = (Math.random() - .5) * prof.botError;
         botTargetX = pk.z < 0 ? clamp(pk.x + err, -W / 2 + MR, W / 2 - MR) : clamp(pk.x * .35 + err * .5, -1.1, 1.1);
-        botTargetZ = pk.z < -.35 ? clamp(pk.z - .22, -D / 2 + MR, -.45) : -2.65;
+        botTargetZ = pk.z < -REACH_Z ? clamp(pk.z - .22, -D / 2 + MR, -REACH_Z) : -2.65;
       }
       p2.x += clamp(botTargetX - p2.x, -prof.botSpeed * dt, prof.botSpeed * dt);
       p2.z += clamp(botTargetZ - p2.z, -prof.botSpeed * 0.85 * dt, prof.botSpeed * 0.85 * dt);
@@ -367,7 +476,7 @@ export function createNeonAirHockey(ctx) {
       if (pk.z < -D / 2 + PR) {
         if (mode !== 'practice' && Math.abs(pk.x) < GOAL_W / 2) {
           p1Goals++; score += 300;
-          fx.burst(puckGroup.position, 0xffe448, 26);
+          fx.burst(puckGroup.position, 0xd8bd72, 18);
           Audio.sfx('cheer');
           updateHUD();
           if (p1Goals >= prof.winScore) {
@@ -376,7 +485,7 @@ export function createNeonAirHockey(ctx) {
             ctx.gameOver(score + (difficulty === 'expert' ? 800 : difficulty === 'hard' ? 500 : 300));
             return;
           }
-          state = 'goal'; goalTimer = 1.1; goalMsg = 'P1 SCORES! +300';
+          state = 'goal'; goalTimer = 1.1; goalMsg = 'Goal! +300';
           resetPuck(1);
           renderUI();
           break;
@@ -391,7 +500,7 @@ export function createNeonAirHockey(ctx) {
             resetPuck(1);
           } else {
             p2Goals++; lives = Math.max(0, prof.winScore - p2Goals);
-            fx.burst(puckGroup.position, 0xff4fd8, 22);
+            fx.burst(puckGroup.position, 0xc9ab6e, 16);
             Audio.sfx('die');
             updateHUD();
             if (p2Goals >= prof.winScore) {
@@ -399,7 +508,7 @@ export function createNeonAirHockey(ctx) {
               ctx.gameOver(score);
               return;
             }
-            state = 'goal'; goalTimer = 1.1; goalMsg = mode === '2p' ? 'P2 SCORES!' : 'BOT SCORES!';
+            state = 'goal'; goalTimer = 1.1; goalMsg = mode === '2p' ? 'Player 2 scores' : 'The house scores';
             resetPuck(-1);
             renderUI();
             break;
@@ -414,20 +523,16 @@ export function createNeonAirHockey(ctx) {
       if (mode !== 'practice') hitMallet(p2, MR, prof);
     }
 
-    p1GoalStrip.scale.y = 1 + Math.sin(elapsed * 4) * 0.15;
-    p2GoalStrip.scale.y = 1 + Math.cos(elapsed * 4) * 0.15;
     p1Mesh.position.set(p1.x, 0, p1.z);
-    poseTableAvatar(playerFigure, malletGrip.set(p1.x, .23, p1.z), -1.28, D / 2 + .16);
-    if (mode === 'practice') opponentFigure.hide();
-    else poseTableAvatar(opponentFigure, malletGrip.set(p2.x, .23, p2.z), -1.28, D / 2 + .16, -1);
     p2Mesh.position.set(p2.x, 0, p2.z);
+    poseFigures(dt);
     puckGroup.position.set(pk.x, 0, pk.z);
     puckShadow.position.set(pk.x + 0.04, 0.012, pk.z + 0.04);
     fx.update(dt, camera);
   }
 
   return {
-    id, title: 'NEON AIR HOCKEY', scene, camera,
+    id, title: 'GRAND AIR HOCKEY', scene, camera,
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); state = 'menu'; renderUI(); },
     update, render() {},
     pause() { if (state === 'playing' || state === 'goal') state = 'paused'; },
