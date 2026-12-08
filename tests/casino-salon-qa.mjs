@@ -77,7 +77,10 @@ const waitSalon = (page, test, arg, timeout = 30_000) => page.waitForFunction(([
 async function shot(page, name) {
   await page.evaluate(() => { if (window.loungeQA) window.loungeQA.salonFreeze = true; });
   try { await page.screenshot({ path: path.join(outDir, name + '.png') }); }
-  finally { await page.evaluate(() => { if (window.loungeQA) window.loungeQA.salonFreeze = false; }); }
+  finally {
+    // Let two frames run so the loop takes up the stall before anything reads the stage.
+    await page.evaluate(() => new Promise(r => { if (window.loungeQA) window.loungeQA.salonFreeze = false; requestAnimationFrame(() => requestAnimationFrame(r)); }));
+  }
 }
 
 // Play one forced round to the end, driving every gate with a real click, and check settlement.
@@ -108,9 +111,15 @@ async function playFeature(page, id, want, plays) {
       tickets: 'tickets', rspin: 'ride', rwins: 'ride-win', wheelLand: 'wheel-3d', holdIntro: 'hold-intro', voyageEnd: 'voyage-total', courtEnd: 'court-total' }[key];
     if ((key === 'wheelSpin' || key === 'wheelLand') && !log.wheelView) {
       // Read the stage, the DOM and the cabinet in one evaluation, so a slow frame cannot race it.
-      const view = await qa(page, () => ({ segment: window.loungeQA.state().game.salon.segment, see3d: !!document.querySelector('.lounge-salon.salon-see3d'),
-        canvasHidden: getComputedStyle(document.querySelector('.salon-screen')).display === 'none',
-        cabinet: window.loungeQA.salon().find(x => x.id === 'carousel'), camera: window.loungeQA.camera() }));
+      // Read the stage, the DOM and the cabinet together just after a frame has painted, so the
+      // DOM and the clock agree; sample a few frames in case one lands on a stage boundary.
+      let view;
+      for (let k = 0; k < 6; k++) {
+        view = await qa(page, () => new Promise(r => requestAnimationFrame(() => setTimeout(() => r({ segment: window.loungeQA.state().game.salon.segment, see3d: !!document.querySelector('.lounge-salon.salon-see3d'),
+          canvasHidden: getComputedStyle(document.querySelector('.salon-screen')).display === 'none',
+          cabinet: window.loungeQA.salon().find(x => x.id === 'carousel'), camera: window.loungeQA.camera() }), 0))));
+        if (!(view.segment === 'wheelSpin' || view.segment === 'wheelLand') || (view.see3d && view.canvasHidden && view.cabinet.shot === 'topper')) break;
+      }
       if (view.segment === 'wheelSpin' || view.segment === 'wheelLand') {
         assert.ok(view.see3d && view.canvasHidden, 'wheel stage steps aside for the 3D wheel');
         assert.equal(view.cabinet.shot, 'topper', 'camera frames the topper wheel');

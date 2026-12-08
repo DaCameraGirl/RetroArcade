@@ -16,7 +16,7 @@ The Grand entrance opens into the [3D arcade and sports pavilion](arcade/) or th
 
 ## Grand casino
 
-The casino directory opens nine classic slots, the three Grand Salon video slots, Video Poker, Five-Card Draw, Blackjack, Sic Bo, and Roulette. Slots and tables share a practice-credit balance stored in the browser. The Arcade doorway and navigation button return to the 3D arcade.
+The casino directory opens nine classic slots, the three Grand Salon video slots, Video Poker, Five-Card Draw, Blackjack, Sic Bo, Roulette, and the Observatory's Grand Hold'em, Grand Craps and Starfall Peg Board. Every game shares one practice-credit balance stored in the browser. The directory also walks to any casino room (atrium, slot lounge, Grand Salon, table salon, Observatory) and links to every arcade wing. The arcade's Resort Map lists the casino rooms as well, and `?area=` arrivals place the guest in the chosen room. The Arcade doorway returns to the 3D arcade.
 
 The walkable casino uses ivory and Nero Marquina marble, champagne brass, jewel lacquer and velvet under coffered ceilings, crystal chandeliers and warm pooled light. Each slot cabinet has a chasing bulb marquee and an animated topper: a scarab and sun disk, an aquarium dome, a jade mask with fronds, a ringed planet, a coiled dragon, a brilliant-cut diamond, swinging cherries, ruby sevens, and a moonlit gothic arch. Croupiers stand behind the card and dice tables and greet a seated guest. The bartender works the Grand Bar, and the player's avatar reaches to the felt when chips go down. The finishes and lighting are procedural. On the Low graphics preset, the casino uses lighter materials and fewer lights.
 
@@ -39,6 +39,16 @@ Simulated over 400,000 spins per machine, at the default bet:
 | Lucky Carousel | 95.2% | 63% | Wheel 1 in 95, Ride 1 in 580 | 2,500× |
 
 Each machine has a **Show rules & pays** panel. It holds a paytable in practice credits at the current bet, the feature instructions, the maximum win and the practice-credit note: practice credits have no cash value and cannot be bought or redeemed.
+
+### The Observatory
+
+The east wing off the casino atrium holds three original specialty games under a painted night sky, lapis silk walls, gilded sunburst panels and a turning brass orrery. Each game has its own rules module, a 3D station that plays along (cards, dice and puck, a falling star), dealers, sounds and a rules panel with the odds. The seated panel sits to the right, so the table or board stays in view.
+
+- **Grand Hold'em** (`holdem.js`) is heads-up casino hold'em against the house. Post an ante, see two cards and the flop, then fold or call twice the ante. The dealer qualifies with a pair of fours. The ante pays 1:1 up to 100:1 for a royal flush. An unfinished hand is saved and resumes after a reload, and the guest cannot leave the seat until it is folded or called. The panel suggests a play; following it returns about 98%.
+- **Grand Craps** (`craps.js`) has a come-out roll and a point, with Pass, Don't Pass (bar 12), Field (2 pays 2:1, 12 pays 3:1), Any Seven (4:1), Big 6 and Big 8. The puck and chips are on the 3D felt. Chips stay on the table between visits and reloads. Long-run returns: Pass 98.6%, Don't Pass 98.6%, Field 97.2%, Big 6/8 90.9%, Any Seven 83.3%.
+- **Starfall Peg Board** (`starfall.js`) drops a star through twelve rows of brass pegs into thirteen pockets with binomial odds. Three risk tables give an exact return of Calm 95.6% (top 8×), Bright 96.0% (top 26×) and Supernova 94.4% (top 200×). The drop replays on the panel and the 3D board, and Spin or Drop during the fall lands it at once.
+
+Each wager is settled in the same save that takes it. The credit meter holds back the unrevealed amount until the replay ends, so a reload can neither pay twice nor lose a win. `npm run test:observatory` checks hand ranking and settlement, every craps resolution and the returns (simulated for Hold'em and craps, exact for Starfall). `npm run test:observatory:browser` (`tests/casino-observatory-qa.mjs`) walks through the archway, checks that the wall beside it blocks, and plays every game with real clicks against the page's own rules. It also checks reload recovery, the phone layout in emulation, and links between the casino and the arcade.
 
 - `npm run test:salon` checks every rule (clusters and gravity, the voyage ladder and constellation, lines, Hold & Spin and dragons, the chamber, ways, the wheel ladder and the ride), the in-machine paytables, and the returns. It also replays one pinned Lucky Carousel round, a TICKET under an expanding WILD, and checks the payout and the painted screen. Finally it paints every stage of all three machines in Node, at full and reduced effects, passing every gate and the skip path, without a browser.
 - `npm run test:salon:browser` (`tests/casino-salon-qa.mjs`) plays every bonus in the page and passes each wait with a real click: the voyage launch, chest picks and wheel pulls. It checks the 3D wheel stage, credit accounting, reload recovery, each rules panel, the pinned Carousel round, reduced effects and the phone layout in emulation. It saves a screenshot of every stage.
