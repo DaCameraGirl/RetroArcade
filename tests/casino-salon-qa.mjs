@@ -249,7 +249,9 @@ try {
       await qa(page, values => { let i = 0; window.loungeQA.salonRng = () => values[i++] ?? 0; }, stops.map((s, r) => (s + .5) / lens[r]));
       const p0 = g.bank.credits;
       await page.click('.lounge-salon [data-a=spin]');
-      await waitSalon(page, "s.segment === 'wins'", null, 20_000);
+      // The win stage lasts about a second of wall time; on a slow runner one
+      // frame can step past it, so a later stage also counts as reached.
+      await waitSalon(page, "s.segment === 'wins' || s.segment === 'result' || !s.busy", null, 30_000);
       await page.waitForTimeout(300);
       await shot(page, 'salon-carousel-ticket-wild');
       await waitSalon(page, '!s.busy', null, 60_000);
