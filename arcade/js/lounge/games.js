@@ -4,6 +4,7 @@ import { slotSymbolUrl } from './symbols.js';
 import { reelFrame } from './slot-reels.js';
 import { validPendingWin } from './salon-slots.js';
 import { createSalonGame } from './salon-game.js';
+import { createSpecialtyGame, validSpecial } from './specialty-game.js';
 import { POCKETS, DOZENS, COLUMNS, EVEN_MONEY, SPIN_MS, pocketColor, rouletteReturn,
   rouletteMotion, validRouletteBet, focusRoulette } from './roulette.js';
 
@@ -34,6 +35,7 @@ function loadBank() {
           ? Math.min(MAX_CREDITS, Math.max(5000, Math.floor(saved.jackpot))) : 5000,
         pendingSpin: saved.pendingSpin ?? null,
         pendingRoulette: saved.pendingRoulette ?? null,
+        special: validSpecial(saved.special),
         earnedBonuses: Object.fromEntries(STATIONS.flatMap(({ id }) => {
           const value = saved.earnedBonuses?.[id];
           return value && Object.hasOwn(bonusThemes, value.type) && BETS.includes(value.wager) ? [[id, value]] : [];
@@ -41,7 +43,7 @@ function loadBank() {
       };
     }
   } catch {}
-  return { credits: 2000, jackpot: 5000, pendingSpin: null, pendingRoulette: null, earnedBonuses: {} };
+  return { credits: 2000, jackpot: 5000, pendingSpin: null, pendingRoulette: null, earnedBonuses: {}, special: validSpecial(null) };
 }
 const bank = loadBank();
 function save() {
@@ -73,9 +75,12 @@ const SYMBOL_ART = {
   GHOST: { icon: '👻', color: '#e6cfff' }, BAT: { icon: '🦇', color: '#b66aff' }, MOON: { icon: '🌙', color: '#ffe588' }, PUMPKIN: { icon: '🎃', color: '#ff8b45' }, CANDLE: { icon: '🕯', color: '#ffd69a' },
 };
 
+// Credits already paid by a specialty round whose replay has not finished yet.
+let hiddenWin = 0;
+const shownCredits = () => Math.max(0, bank.credits - hiddenWin);
 function meters() {
   const cr = $('#lounge-credits'), jp = $('#lounge-jackpot');
-  if (cr) cr.textContent = fmt(bank.credits);
+  if (cr) cr.textContent = fmt(shownCredits());
   if (jp) jp.textContent = fmt(bank.jackpot);
 }
 function celebrate(text, theme = '') {
@@ -473,8 +478,27 @@ function refill() {
   status(added ? `${fmt(added)} free practice credits added.` : 'Practice credit balance limit reached.');
   render();
 }
+const SPECIAL_KINDS = ['holdem', 'craps', 'starfall'];
+const isSpecial = item => SPECIAL_KINDS.includes(item?.kind);
+const special = createSpecialtyGame({
+  get bank() { return bank; },
+  // Apply one change to the bank and save it; if the save fails the bank is restored unchanged.
+  transact(change) {
+    const before = JSON.stringify(bank);
+    change(bank, credit);
+    if (save()) { meters(); return true; }
+    Object.assign(bank, JSON.parse(before));
+    meters();
+    return false;
+  },
+  hide(amount) { hiddenWin = Math.max(0, amount | 0); meters(); },
+  shownCredits,
+  meters,
+  celebrate: text => celebrate(text),
+});
 function render() {
   if (!active) return;
+  if (isSpecial(active)) { $('#lounge-game-title').textContent = active.station.title; special.render(); return; }
   $('#lounge-game-title').textContent = active.station.title;
   if (active.kind === 'slot') { if (pendingBonus) bonusView(pendingBonus); else slotView(); }
   else if (active.kind === 'grand-slot') salon.render();
@@ -483,18 +507,20 @@ function render() {
 }
 export const LoungeGames = {
   get bank() { return { ...bank }; },
-  get busy() { return busy || salon.busy; },
+  get busy() { return busy || salon.busy || special.busy; },
   enter(item) {
     active = item; lastResult = ''; bet = item.station.bet || 25; lastWinAmount = 0;
     const earned = bank.earnedBonuses[item.station.id];
     pendingBonus = earned?.type ?? null;
     if (item.roulette) item.roulette.apply(wheelPose);
     if (item.kind === 'grand-slot') { salon.enter(item); meters(); return; }
+    if (isSpecial(item)) { special.enter(item); meters(); return; }
     render(); meters();
   },
   leave() {
     const content = $('#lounge-game-content');
     if (active?.kind === 'grand-slot' && !salon.leave()) return false;
+    if (isSpecial(active) && !special.leave()) return false;
     if (busy || content.querySelector('iframe')?.contentDocument?.querySelector('.sic-die.rolling')) return false;
     if (active?.roulette) {
       roulettePreview?.dispose();
@@ -511,6 +537,7 @@ export const LoungeGames = {
   click(action) {
     if (!active || !action) return;
     if (active.kind === 'grand-slot' && action !== 'refill') { salon.click(action); return; }
+    if (isSpecial(active) && action !== 'refill') { special.click(action); return; }
     if (action === 'bet-down' && !busy) { bet = BETS[Math.max(0, BETS.indexOf(bet) - 1)]; Audio.sfx('select'); render(); }
     else if (action === 'bet-up' && !busy) { bet = BETS[Math.min(BETS.length - 1, BETS.indexOf(bet) + 1)]; Audio.sfx('select'); render(); }
     else if (action === 'spin') spin();
@@ -528,6 +555,6 @@ export const LoungeGames = {
     else if (action === 'refill') refill();
   },
   meters,
-  qa() { return { active: active?.station.id || null, busy: busy || salon.busy, salon: salon.qa(), bet, bank: { ...bank }, reels: active?.displayState?.reels || null, bonus: pendingBonus, lastWin: lastWinAmount, lastResult,
+  qa() { return { active: active?.station.id || null, busy: busy || salon.busy || special.busy, salon: salon.qa(), special: special.qa(), shownCredits: shownCredits(), bet, bank: { ...bank }, reels: active?.displayState?.reels || null, bonus: pendingBonus, lastWin: lastWinAmount, lastResult,
     roulette: active?.roulette ? { outcome: lastRoulette?.number, wheel: wheelPose, stake: rouletteWager(rouletteChips) } : null }; },
 };

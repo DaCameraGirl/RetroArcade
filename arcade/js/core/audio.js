@@ -117,6 +117,13 @@ const SFX = {
   lanternChest:   [{ wave: 'sine', f0: 1175, f1: 1175, dur: .45, vol: .16, arp: [0, 4, 7, 12], arpRate: .05, decay: 3 }, { wave: 'noise', f0: 1, f1: 1, dur: .15, vol: .08, decay: 9, lp: .6 }],
   carouselStop:   [{ wave: 'sine', f0: 240, f1: 120, dur: .07, vol: .34, decay: 10 }, { wave: 'square', f0: 1046, f1: 1046, dur: .05, vol: .04, decay: 14 }],
   carouselWin:    [{ wave: 'square', f0: 523, f1: 523, dur: .75, vol: .07, arp: [0, 4, 7, 12, 7, 12, 16], arpRate: .08, decay: 1.8, lp: .35 }, { wave: 'tri', f0: 1046, f1: 1046, dur: .6, vol: .1, arp: [0, 4, 7, 12], arpRate: .08, decay: 2 }],
+  cardDeal:       [{ wave: 'noise', f0: 1, f1: 1, dur: .09, vol: .16, decay: 14, lp: .75 }, { wave: 'sine', f0: 1400, f1: 900, dur: .05, vol: .03, decay: 18 }],
+  cardFlip:       [{ wave: 'noise', f0: 1, f1: 1, dur: .06, vol: .12, decay: 18, lp: .55 }, { wave: 'tri', f0: 880, f1: 1320, dur: .06, vol: .04, decay: 16 }],
+  diceRattle:     [{ wave: 'noise', f0: 1, f1: 1, dur: .5, vol: .1, lp: .35, arp: [0, 5, 0, 7, 0, 3], arpRate: .06, decay: 3 }, { wave: 'sine', f0: 300, f1: 180, dur: .08, vol: .18, decay: 12 }],
+  diceLand:       [{ wave: 'sine', f0: 210, f1: 120, dur: .1, vol: .3, decay: 11 }, { wave: 'noise', f0: 1, f1: 1, dur: .07, vol: .1, decay: 16, lp: .5 }],
+  pegTick:        [{ wave: 'sine', f0: 2349, f1: 2200, dur: .07, vol: .09, decay: 22 }, { wave: 'tri', f0: 4698, f1: 4698, dur: .03, vol: .02, decay: 30 }],
+  starPocket:     [{ wave: 'sine', f0: 784, f1: 784, dur: .7, vol: .16, arp: [0, 4, 7, 12, 16], arpRate: .07, decay: 2.2 }],
+  pokerChips:     [{ wave: 'noise', f0: 1, f1: 1, dur: .14, vol: .14, decay: 12, lp: .9, arp: [0, 3, 0], arpRate: .04 }, { wave: 'sine', f0: 3136, f1: 3136, dur: .05, vol: .04, decay: 20 }],
   carouselOrgan:  [{ wave: 'square', f0: 392, f1: 392, dur: 1.2, vol: .06, arp: [0, 4, 7, 4, 0, 4, 7, 12], arpRate: .14, decay: 1, lp: .3, vib: 5, vibDepth: .01 }, { wave: 'tri', f0: 196, f1: 196, dur: 1.2, vol: .08, arp: [0, 0, 7, 7], arpRate: .28, decay: 1 }],
 };
 

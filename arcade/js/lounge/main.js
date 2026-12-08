@@ -53,6 +53,8 @@ function boot() {
     player = createPlayer(room.scene, room.stations, {
       bounds: { x: 10.45, z: 11.45 },
       sportsRoom: { minX: -20.4, maxX: -10.45, minZ: -8.4, maxZ: 8.4, archMinZ: -2.8, archMaxZ: 2.8 },
+      // East wing: the Observatory specialty games (archway z = -2.6..2.6 in the x = 11 wall).
+      recRoom: { minX: 10.45, maxX: 22.4, minZ: -8.4, maxZ: 8.4, archMinZ: -2.5, archMaxZ: 2.5, jamb: 11.4 },
       extraBoxes: [[0, -10.2, 3.3, .8], ...staff.colliders],
       startZ: 8.2,
     });
@@ -79,6 +81,7 @@ function boot() {
       ['The Grand Salon', room.stations.filter(item => item.kind === 'grand-slot')],
       ['Poker', room.stations.filter(item => ['poker', 'draw'].includes(item.kind))],
       ['Card and table salon', room.stations.filter(item => ['blackjack', 'sicbo', 'roulette'].includes(item.kind))],
+      ['The Observatory', room.stations.filter(item => ['holdem', 'craps', 'starfall'].includes(item.kind))],
     ].map(([label, stations]) => `<section><h3>${label}</h3><div class="lounge-directory-grid">${stations.map(({ station }) =>
       `<button class="pill btn" data-lounge-station="${station.id}">${station.title}</button>`).join('')}</div></section>`).join('');
     $('lounge-directory-btn').addEventListener('click', () => {
@@ -148,6 +151,7 @@ function boot() {
       }),
       camera: () => player.camera.position.toArray().map(v => +v.toFixed(3)),
       enter: id => { const item = room.stations.find(s => s.station.id === id); if (item) sit(item); },
+      teleport: (x, z) => { if (mode === 'walk') player.teleport(x, z); return player.position.toArray(); },
       click: a => LoungeGames.click(a),
       leave: stand,
       input: Input,
@@ -187,12 +191,14 @@ function sit(item) {
   normal.set(0, 0, 1).applyQuaternion(item.group.quaternion);
   side.set(normal.z, 0, -normal.x);
   const slot = isSlot(item);
-  seatPosition.copy(position).addScaledVector(normal, slot ? 1.20 : item.kind === 'poker' ? 1.14 : 1.55);
+  const pose = item.seat;
+  seatPosition.copy(position).addScaledVector(normal, pose?.dist ?? (slot ? 1.20 : item.kind === 'poker' ? 1.14 : 1.55));
   seatLook.copy(position).addScaledVector(side, innerWidth >= 1024 && slot ? .57 : 0);
-  player.camera.position.copy(position).addScaledVector(normal, slot ? 2.40 : 2.65).addScaledVector(side, slot ? 1.06 : 0);
-  player.camera.position.y = slot ? 1.91 : 2.15;
-  player.camera.lookAt(seatLook.x, slot ? 1.40 : 1.27, seatLook.z);
-  seatCam.copy(player.camera.position); seatAim.set(seatLook.x, slot ? 1.40 : 1.27, seatLook.z); lookNow.copy(seatAim);
+  player.camera.position.copy(position).addScaledVector(normal, pose?.camDist ?? (slot ? 2.40 : 2.65)).addScaledVector(side, slot ? 1.06 : 0);
+  player.camera.position.y = pose?.camY ?? (slot ? 1.91 : 2.15);
+  const lookY = pose?.lookY ?? (slot ? 1.40 : 1.27);
+  player.camera.lookAt(seatLook.x, lookY, seatLook.z);
+  seatCam.copy(player.camera.position); seatAim.set(seatLook.x, lookY, seatLook.z); lookNow.copy(seatAim);
   player.sitAt(seatPosition.x, seatPosition.z, item.group.rotation.y + Math.PI, 0);
   $('lounge-game-title').textContent = item.station.title;
   show('lounge-play', true); show('touch', false); show('lounge-hud', false);

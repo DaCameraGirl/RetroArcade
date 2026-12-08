@@ -19,6 +19,14 @@ export function createCasinoStaff(scene, stations, { maxStaff = 5 } = {}) {
   const colliders = [];
   const posts = [];
   for (const item of stations) {
+    if (item.dealerPost) {
+      // Observatory tables: the dealer stands on the far side of the felt (local -z).
+      const { dx, dz } = item.dealerPost, p = item.group.position, r = item.group.rotation.y;
+      const x = p.x + dx * Math.cos(r) + dz * Math.sin(r), z = p.z - dx * Math.sin(r) + dz * Math.cos(r);
+      posts.push({ item, x, z, facing: r, look: DEALER_LOOKS[posts.length % DEALER_LOOKS.length] });
+      colliders.push([x, z, .36, .36]);
+      continue;
+    }
     if (!['draw', 'blackjack', 'sicbo', 'roulette'].includes(item.kind)) continue;
     // Tables face -x; the croupier stands on the far (+x) side of the felt.
     const p = item.group.position;
@@ -26,7 +34,7 @@ export function createCasinoStaff(scene, stations, { maxStaff = 5 } = {}) {
     colliders.push([p.x + 1.12, p.z, .36, .36]);
   }
   posts.push({ item: null, x: 0, z: -11.1, facing: 0, look: BARTENDER });
-  const priority = ['roulette', 'blackjack', null, 'sicbo', 'draw'];
+  const priority = ['roulette', 'blackjack', null, 'holdem', 'sicbo', 'craps', 'draw'];
   posts.sort((a, b) => priority.indexOf(a.item?.kind ?? null) - priority.indexOf(b.item?.kind ?? null));
   const active = posts.slice(0, maxStaff);
   for (const post of active) {

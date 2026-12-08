@@ -10,6 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { reelFrame } from './slot-reels.js';
 import { slotCabinet } from './cabinets.js';
 import { salonCabinet } from './salon-cabinets.js';
+import { buildObservatory, LAYOUT as OBSERVATORY_LAYOUT } from './specialty-room.js';
 import { Finishes, plaque, crystalChandelier, flutedColumn, wallSconce, cofferedCeiling, velvetRope, mouldedPanel } from './interiors.js';
 
 const mat = (color, metalness = .1, roughness = .4) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
@@ -358,7 +359,10 @@ export function createLoungeRoom() {
   const wallMap = wall.map; wallMap.repeat.set(10, 2);
   box(scene, [22, 5.4, .26], [0, 2.7, -12], wall);
   box(scene, [22, 5.4, .26], [0, 2.7, 12], wall);
-  box(scene, [.26, 5.4, 24], [11, 2.7, 0], wall);
+  // East wall with a 5.6 m archway into the Observatory specialty wing.
+  box(scene, [.26, 5.4, 9], [11, 2.7, -7.5], wall);
+  box(scene, [.26, 5.4, 9], [11, 2.7, 7.5], wall);
+  box(scene, [.26, 1.5, 6], [11, 4.65, 0], wall);
   box(scene, [.26, 5.4, 9], [-11, 2.7, -7.5], wall);
   box(scene, [.26, 5.4, 9], [-11, 2.7, 7.5], wall);
   box(scene, [.26, 1.5, 6], [-11, 4.65, 0], wall);
@@ -381,7 +385,7 @@ export function createLoungeRoom() {
       box(scene, [2.76, .044, .105], [x, 3.5, front], frameMetal);
     }
   }
-  for (const z of [-8.4, -4.2, 0, 4.2, 8.4]) {
+  for (const z of [-8.4, -4.2, 4.2, 8.4]) {
     box(scene, [.075, .82, 3.7], [10.8, .44, z], nero);
     const panel = mouldedPanel(3.5, 2.5, z % 8.4 ? '#123f36' : '#152a4e');
     panel.position.set(10.79, 2.44, z); panel.rotation.y = -Math.PI / 2; scene.add(panel);
@@ -472,7 +476,7 @@ export function createLoungeRoom() {
   const chSlots = crystalChandelier(1); chSlots.position.set(-16, 4.75, 0); scene.add(chSlots);
   chandeliers.push(chSlots);
   const slotsSign = plaque('Grand Slot Lounge', { width: 4.6, height: .62 }); slotsSign.position.set(-10.82, 4.45, 0); slotsSign.rotation.y = Math.PI / 2; scene.add(slotsSign);
-  const tablesSign = plaque('Card & Table Salon', { width: 4.2, height: .56 }); tablesSign.position.set(10.82, 4.25, 3.8); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
+  const tablesSign = plaque('Card & Table Salon', { width: 4.2, height: .56 }); tablesSign.position.set(10.82, 4.25, 6.3); tablesSign.rotation.y = -Math.PI / 2; scene.add(tablesSign);
   const pokerSign = plaque('Poker Salon', { width: 3.4, height: .56 }); pokerSign.position.set(10.82, 4.25, -6.3); pokerSign.rotation.y = -Math.PI / 2; scene.add(pokerSign);
   for (const [x, z, angle] of [[-10.82, -3.6, Math.PI / 2], [-10.82, 3.6, Math.PI / 2], [-4.8, -11.81, 0], [4.8, -11.81, 0], [-2.6, 11.81, Math.PI], [2.6, 11.81, Math.PI]]) {
     const fixture = wallSconce(); fixture.position.set(x, 2.75, z); fixture.rotation.y = angle; scene.add(fixture);
@@ -491,8 +495,15 @@ export function createLoungeRoom() {
   const salon = { aurora: [-16.6, 7.55, Math.PI], lantern: [-14.4, 7.55, Math.PI], carousel: [-12.3, 7.55, Math.PI] };
   const salonSign = plaque('The Grand Salon', { width: 3.6, height: .5, sub: 'Aurora · Lantern · Carousel' });
   salonSign.position.set(-14.4, 4.3, 8.8); salonSign.rotation.y = Math.PI; scene.add(salonSign);
+  const observatory = buildObservatory(scene, { wall, nero, brass: goldTrim, polished });
   let tableIndex = 0;
   const stations = STATIONS.map(station => {
+    if (observatory.stations[station.kind]) {
+      const item = observatory.stations[station.kind](station);
+      const [x, z, rotation] = OBSERVATORY_LAYOUT[station.id];
+      item.group.position.set(x, 0, z); item.group.rotation.y = rotation;
+      scene.add(item.group); return item;
+    }
     if (station.kind === 'grand-slot') {
       const item = salonCabinet(station);
       const [x, z, rotation] = salon[station.id];
@@ -535,6 +546,7 @@ export function createLoungeRoom() {
     lite() {
       liteMode = true;
       pools.forEach(spot => { spot.visible = false; }); ambient.intensity = .62;
+      observatory.lights.forEach(spot => { spot.visible = false; });
       // Large additive halos dominate software fill cost; keep small sparkles and flames.
       // Coffer coves overlap the slab (overdraw), and every point light is paid per pixel:
       // keep the atrium and slot lounge chandelier lights and the crystal frames only.
@@ -568,6 +580,7 @@ export function createLoungeRoom() {
       }
       lastPaint = tick;
       for (const c of chandeliers) c.userData.drops.rotation.y = time * .035;
+      observatory.update(time);
     },
   };
 }

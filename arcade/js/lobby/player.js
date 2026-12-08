@@ -136,7 +136,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
   rebuildAvatar();
 
   function walkCollision(next) {
-    if (options.bounds && !(options.sportsRoom && next.x < -bounds.x)) {
+    if (options.bounds && !(options.sportsRoom && next.x < -bounds.x) && !(options.recRoom && next.x > bounds.x)) {
       next.x = THREE.MathUtils.clamp(next.x, -bounds.x, bounds.x);
       next.z = THREE.MathUtils.clamp(next.z, -bounds.z, bounds.z);
     } else if (next.x > bounds.x) {
@@ -145,7 +145,8 @@ export function createPlayer(scene, obstacles = [], options = {}) {
       } else {
         next.x = THREE.MathUtils.clamp(next.x, bounds.x, recRoom.maxX);
         next.z = THREE.MathUtils.clamp(next.z, recRoom.minZ, recRoom.maxZ);
-        if (next.x < 9.3 && (next.z < recRoom.archMinZ || next.z > recRoom.archMaxZ)) next.x = 9.3;
+        const jamb = recRoom.jamb ?? 9.3;
+        if (next.x < jamb && (next.z < recRoom.archMinZ || next.z > recRoom.archMaxZ)) next.x = jamb;
       }
     } else if (next.x < -bounds.x) {
       if (position.x >= -bounds.x && (next.z < sportsRoom.archMinZ || next.z > sportsRoom.archMaxZ)) {
@@ -227,7 +228,7 @@ export function createPlayer(scene, obstacles = [], options = {}) {
 
   function rayBoundsLimit(origin, dir, maxDist) {
     const minX = (options.bounds && !options.sportsRoom ? -bounds.x : sportsRoom.minX) - 0.12;
-    const maxX = (options.bounds ? bounds.x : recRoom.maxX) + 0.12;
+    const maxX = (options.bounds && !options.recRoom ? bounds.x : recRoom.maxX) + 0.12;
     const minZ = -(options.bounds ? bounds.z + 0.12 : 24.5);
     const maxZ = bounds.z + 0.12;
     let t = maxDist;

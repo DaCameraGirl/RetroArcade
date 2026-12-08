@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [bowling, skee-roll, spore-campaign, resort-camera, garden, garden-combat, avatar, sports, pinball, casino, grand-casino, grand-salon, apex]
+        suite: [bowling, skee-roll, spore-campaign, resort-camera, garden, garden-combat, avatar, sports, pinball, casino, grand-casino, grand-salon, observatory, apex]
     env:
       ARCADE_QA_EVIDENCE: qa/ci-focused
       ARCADE_QA_BOWLING_ONLY: ${{ matrix.suite == 'bowling' && '1' || '' }}
@@ -68,7 +68,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - if: matrix.suite == 'grand-salon'
         run: npm run test:salon
-      - run: node tests/${{ matrix.suite == 'casino' && 'arcade3d-luxury-casino-qa.mjs' || matrix.suite == 'grand-casino' && 'casino-grand-expansion-qa.mjs' || matrix.suite == 'grand-salon' && 'casino-salon-qa.mjs' || 'arcade3d-luxury-production-qa.mjs' }}
+      - if: matrix.suite == 'observatory'
+        run: npm run test:observatory
+      - run: node tests/${{ matrix.suite == 'casino' && 'arcade3d-luxury-casino-qa.mjs' || matrix.suite == 'grand-casino' && 'casino-grand-expansion-qa.mjs' || matrix.suite == 'grand-salon' && 'casino-salon-qa.mjs' || matrix.suite == 'observatory' && 'casino-observatory-qa.mjs' || 'arcade3d-luxury-production-qa.mjs' }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:

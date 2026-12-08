@@ -18,4 +18,8 @@ export const STATIONS = [
   { id:'blackjack', title:'BLACKJACK', kind:'blackjack', a:'#48d697', b:'#f2d588' },
   { id:'sicbo', title:'SIC BO', kind:'sicbo', a:'#f389a8', b:'#c1e7f4' },
   { id:'roulette', title:'ROULETTE', kind:'roulette', a:'#ff626d', b:'#f2d588' },
+  // The Observatory (east wing): original specialty games with their own rules modules.
+  { id:'holdem', title:"GRAND HOLD'EM", kind:'holdem', a:'#7fa8ff', b:'#e6cb87', bet:10 },
+  { id:'craps', title:'GRAND CRAPS', kind:'craps', a:'#ff7a7a', b:'#f1dca8', bet:10 },
+  { id:'starfall', title:'STARFALL PEG BOARD', kind:'starfall', a:'#ffd36b', b:'#9fb4ff', bet:20 },
 ];
