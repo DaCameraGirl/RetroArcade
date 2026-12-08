@@ -163,7 +163,8 @@ export function createSalonGame(bankApi) {
     const scene = current();
     if (scene.round && !scene.settled) {
       const gate = holdAtGate(scene, now);
-      if (gate && now - scene.waitingSince > GATE_AUTO_MS) passGate(scene);
+      // QA builds (?qa) may hold gates open so a slow scripted browser can make every choice itself.
+      if (gate && !window.loungeQA?.salonHoldGates && now - scene.waitingSince > GATE_AUTO_MS) passGate(scene);
       const t = now - scene.start;
       fire(scene, t);
       if (t >= scene.tl.duration && !pendingGate(scene)) settle(scene);

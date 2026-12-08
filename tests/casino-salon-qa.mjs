@@ -79,6 +79,8 @@ async function playFeature(page, id, want, plays) {
   const g0 = await game(page);
   const bet = g0.salon.bet, before = g0.bank.credits;
   await forceFeature(page, id, bet, want);
+  // Hold gates open: on software rendering a screenshot can outlast the 9 s automatic pass.
+  await qa(page, () => { window.loungeQA.salonHoldGates = true; });
   await page.click('.lounge-salon [data-a=spin]');
   const during = await game(page);
   assert.equal(during.salon.busy, true, 'round in progress');
@@ -141,7 +143,8 @@ async function playFeature(page, id, want, plays) {
   assert.equal(after.salon.gatesDone, after.salon.gates, 'every gate passed');
   await page.waitForTimeout(500);
   await shot(page, `salon-${id}-${want}-result`);
-  await qa(page, () => { delete window.loungeQA.salonRng; });
+  await qa(page, () => { delete window.loungeQA.salonRng; delete window.loungeQA.salonHoldGates; });
+  assert.equal(log.gates.length, after.salon.gates, 'the guest passed every gate by hand');
   plays[`${id}:${want}`] = { bet, win: after.salon.win, before, after: after.bank.credits, gates: log.gates, stages: [...log.stages], screenshots: log.shots, choices: after.salon.choices, chain: after.salon.chain, wheelView: log.wheelView };
   return plays[`${id}:${want}`];
 }
@@ -188,7 +191,7 @@ try {
     if (id === 'aurora') assert.ok(plays['aurora:voyage'].gates.includes('launch') && plays['aurora:voyage'].stages.some(s => s === 'warp' || s === 'drop'), 'voyage launched and staged');
     if (id === 'lantern') {
       const ch = plays['lantern:chamber'];
-      assert.ok(ch.gates.filter(k => k === 'pick').length >= 5, 'one pick gate per chest');
+      assert.ok(ch.gates.length >= 5 && ch.gates.every(k => k === 'pick') && ch.choices.length === ch.gates.length, 'one pick per chest, each chosen by the guest');
       assert.deepEqual(ch.choices.slice(0, 3), [7, 2, 10], 'the chests the guest chose were the ones opened');
       assert.ok(plays['lantern:hold'].stages.includes('respin'), 'hold & spin court staged');
     }
@@ -295,7 +298,7 @@ try {
   // A wheel bonus on the phone: the stage bar keeps its gate button reachable.
   const bet = (await salonQA(p2)).bet;
   const before = (await game(p2)).bank.credits;
-  await forceFeature(p2, 'carousel', bet, 'wheel');
+  await forceFeature(p2, 'carousel', bet, 'ladder');
   await p2.locator('.lounge-salon [data-a=spin]').tap();
   await waitSalon(p2, "s.gate && s.gate.kind === 'pull'", null, 30_000);
   const gateBtn = await qa(p2, () => { const b = document.querySelector('.lounge-salon [data-a=spin]').getBoundingClientRect(); return { h: b.height, bottom: b.bottom, vh: innerHeight }; });
@@ -305,6 +308,7 @@ try {
   await waitSalon(p2, '!s.busy', null, 90_000);
   const g = await game(p2);
   assert.equal(g.bank.credits, before - g.salon.bet + g.salon.win, 'phone wheel round settled once');
+  assert.ok(g.salon.chain.length >= 2 && g.salon.gatesDone === g.salon.gates, 'later wheel pulls passed on their own (automatic pass after 9 s)');
   await shot(p2, 'salon-phone-carousel-result');
   report.checks.phone = { fits: phoneFits, gateButton: gateBtn, spin: { before, after: g.bank.credits, win: g.salon.win }, note: 'Playwright emulation with reduced motion, not a physical device' };
   assert.deepEqual(e2, [], 'no phone page errors');
