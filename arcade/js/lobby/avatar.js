@@ -422,9 +422,11 @@ function playAvatarFace(animator, root) {
   const tracks = [];
   const blinkTimes = [0, .9, .97, 1.02, 1.12, 3.4, 3.47, 3.52, 3.62, 3.7, 3.77, 3.82, 3.92, 6.8, 6.87, 6.92, 7.02, 8.6];
   const blinkValues = [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0];
+  // Tracks target names, which are unique inside one avatar. UUIDs are not:
+  // some games seed Math.random, which makes three.js generate identical UUIDs.
   root.traverse(node => {
     if (node.morphTargetDictionary?.Blink !== undefined) {
-      tracks.push(new THREE.NumberKeyframeTrack(`${node.uuid}.morphTargetInfluences[Blink]`, blinkTimes, blinkValues));
+      tracks.push(new THREE.NumberKeyframeTrack(`${node.name}.morphTargetInfluences[Blink]`, blinkTimes, blinkValues));
       if (node.morphTargetDictionary.Smile !== undefined) node.morphTargetInfluences[node.morphTargetDictionary.Smile] = .22;
     }
   });
@@ -437,7 +439,7 @@ function playAvatarFace(animator, root) {
     const rest = eye.quaternion.clone();
     const values = gaze.flatMap(([yaw, pitch]) => rest.clone()
       .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, yaw))).toArray());
-    tracks.push(new THREE.QuaternionKeyframeTrack(`${eye.uuid}.quaternion`, times, values));
+    tracks.push(new THREE.QuaternionKeyframeTrack(`${eye.name}.quaternion`, times, values));
   }
   if (!tracks.length) return;
   const action = animator.mixer.clipAction(new THREE.AnimationClip('Face', 8.6, tracks));
