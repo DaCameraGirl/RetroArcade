@@ -38,7 +38,23 @@ export function createSalonGame(bankApi) {
       </div>
       ${!busy && bankApi.bank.credits < BETS[0] ? '<div class="lounge-buttons"><button type="button" data-a="refill">REFILL FREE CREDITS</button></div>' : ''}
       <button type="button" class="salon-rules-toggle" data-a="salon-rules" aria-expanded="${showRules}">${showRules ? 'Hide' : 'Show'} rules &amp; pays</button>
-      ${showRules ? `<p class="salon-rules">${paytable(scene.machine.id)}</p>` : ''}`;
+      ${showRules ? rulesPanel(scene) : '<p class="salon-practice">Practice credits only · no cash value</p>'}`;
+  }
+
+  function rulesPanel(scene) {
+    const p = paytable(scene.machine.id, scene.bet);
+    const n = v => v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    return `<div class="salon-rules" role="region" aria-label="${p.title} rules and pays" tabindex="0">
+      <p class="salon-rules-tag">${p.tagline}</p>
+      <table class="salon-paytable">
+        <caption>Pays at your ${fmt(p.bet)}-credit bet, ${p.unit}</caption>
+        <thead><tr><th scope="col">Symbol</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th></tr></thead>
+        <tbody>${p.rows.map(r => `<tr><th scope="row">${r.symbol}</th>${r.pays.map(v => `<td>${n(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+      <ul>${p.features.map(f => `<li>${f}</li>`).join('')}</ul>
+      <p>${p.maxWin}</p>
+      <p class="salon-practice">${p.note}</p>
+    </div>`;
   }
 
   function render() {

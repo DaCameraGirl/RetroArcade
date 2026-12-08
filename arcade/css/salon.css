@@ -16,11 +16,24 @@
 .lounge-salon [data-a=spin] { font-size: 18px; letter-spacing: .14em; color: #1a0f05; border-color: #fff3d6; background: linear-gradient(#fff1c9, #d9b36a 48%, #9c7633 52%, #f3d999); box-shadow: 0 0 18px color-mix(in srgb, var(--salon-a) 60%, transparent); }
 .lounge-salon [data-a=spin].skip { background: linear-gradient(#3a3242, #221c29); color: #fff4dc; box-shadow: none; }
 .salon-rules-toggle { min-height: 40px !important; background: transparent !important; border-style: dashed !important; font-weight: 600 !important; letter-spacing: .04em !important; }
-.salon-rules { margin: 0; max-height: 34vh; overflow: auto; font: 400 13px/1.55 system-ui, sans-serif; color: #e3d8c2; }
+.salon-rules { margin: 0; max-height: 40vh; overflow: auto; font: 400 13px/1.5 system-ui, sans-serif; color: #e3d8c2; }
+.salon-rules p, .salon-rules ul { margin: 0 0 8px; }
+.salon-rules ul { padding-left: 1.1em; }
+.salon-rules li { margin-bottom: 4px; }
+.salon-rules-tag { font-weight: 600; color: #f0d9a6; }
+.salon-paytable { width: 100%; border-collapse: collapse; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.salon-paytable caption { text-align: left; font-size: 12px; color: #d7b77a; padding-bottom: 4px; }
+.salon-paytable th, .salon-paytable td { padding: 4px 6px; border-bottom: 1px solid rgba(215, 183, 122, .2); }
+.salon-paytable thead th { font-size: 11px; letter-spacing: .12em; color: #d7b77a; }
+.salon-paytable th[scope=row] { text-align: left; font-weight: 600; letter-spacing: .04em; }
+.salon-paytable td, .salon-paytable thead th:not(:first-child) { text-align: right; }
+.salon-practice { margin: 0; font: 500 12px/1.4 system-ui, sans-serif; color: #c9bda4; letter-spacing: .02em; }
 .lounge-salon.salon-aurora .salon-panel { border-color: rgba(125, 242, 208, .5); }
 .lounge-salon.salon-lantern .salon-panel { border-color: rgba(255, 107, 90, .55); }
 .lounge-salon.salon-carousel .salon-panel { border-color: rgba(255, 143, 200, .55); }
 @media (max-width: 800px) {
+  /* Same phone padding as the table games, so the reel screen gets the full width. */
+  #lounge-game-content:has(.lounge-salon) { padding: 8px; }
   .lounge-salon { display: flex; flex-direction: column; gap: 10px; }
   .salon-screen { padding: 6px; width: 100%; box-sizing: border-box; }
   .salon-panel { width: 100%; box-sizing: border-box; padding: 12px; gap: 9px; }

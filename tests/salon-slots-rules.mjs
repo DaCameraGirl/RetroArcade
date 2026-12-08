@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 // The repository package is CommonJS; the browser module is ES, so load it as such.
 const source = await readFile(new URL('../arcade/js/lounge/salon-slots.js', import.meta.url), 'utf8');
 const { MACHINES, LINES, WILD, ROWS, COLS, CASCADE_LADDER, LANTERN_GRAND_X, MAX_WIN_X,
-  evaluateWays, evaluateLines, playRound, windowAt, validPendingWin } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  evaluateWays, evaluateLines, playRound, windowAt, validPendingWin, paytable, PRACTICE_NOTE } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
 const seeded = seed => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 const col = (...rows) => rows;
@@ -104,12 +104,26 @@ assert.equal(new Set(LINES.map(l => l.join())).size, 20, '20 distinct paylines')
   for (let seed = 1; seed < 20000; seed++) {
     const round = playRound('carousel', 20, seeded(seed));
     const step = round.steps[0];
-    for (const reel of step.wildReels) { assert.ok([1, 2, 3].includes(reel)); assert.deepEqual(step.expanded[reel], [WILD, WILD, WILD]); expands++; }
+    for (const reel of step.wildReels) { assert.ok([1, 2, 3].includes(reel)); assert.deepEqual(step.expanded[reel], round.grid[reel].map(s => (s === 'TICKET' ? s : WILD))); expands++; }
     const tickets = round.grid.flat().filter(s => s === 'TICKET').length;
     assert.equal(round.feature === 'wheel', tickets >= 3);
     if (round.wheel) { wheels++; assert.equal(round.wheelWin, round.wheel.x * 20); }
   }
   assert.ok(expands > 100 && wheels > 10);
+}
+
+// In-machine paytable: pays are practice credits at the chosen bet and match the evaluators.
+{
+  const lantern = paytable('lantern', 20);
+  assert.deepEqual(lantern.rows.find(r => r.symbol === 'KOI').pays, [14, 56, 220], 'line pays at a 20-credit bet on 20 lines');
+  assert.deepEqual(paytable('carousel', 20).rows.find(r => r.symbol === 'HORSESHOE').pays, [20, 60, 196]);
+  assert.deepEqual(paytable('aurora', 50).rows.find(r => r.symbol === 'NORTHSTAR').pays, [6.4, 20, 64], 'ways pays scale with the bet');
+  for (const id of Object.keys(MACHINES)) {
+    const p = paytable(id);
+    assert.equal(p.rows.length, Object.keys(MACHINES[id].pays).length);
+    assert.ok(p.features.length >= 3 && p.note === PRACTICE_NOTE && /practice credits/i.test(p.note));
+  }
+  assert.ok(paytable('carousel').features.some(f => /TICKET on that reel stays/.test(f)), 'carousel rules explain the ticket under an expanding wild');
 }
 
 // Pending-round validation.

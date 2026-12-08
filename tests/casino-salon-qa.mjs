@@ -125,6 +125,41 @@ try {
     await page.screenshot({ path: path.join(outDir, `salon-${id}-result.png`) });
     await qa(page, () => { delete window.loungeQA.salonRng; });
 
+    // In-machine rules: readable paytable, feature instructions and the practice-credit note.
+    await page.click('.lounge-salon [data-a=salon-rules]');
+    const rules = await qa(page, () => {
+      const el = document.querySelector('.lounge-salon .salon-rules');
+      return { rows: [...el.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent)), caption: el.querySelector('caption').textContent,
+        items: [...el.querySelectorAll('li')].map(li => li.textContent), text: el.textContent, fits: el.scrollWidth <= el.clientWidth + 1 };
+    });
+    assert.ok(rules.rows.length >= 5 && rules.rows.every(r => r.length === 4), 'paytable lists each symbol with 3/4/5 pays');
+    assert.ok(rules.caption.includes(String(bet)), 'paytable states the current bet');
+    assert.ok(rules.items.length >= 3, 'feature instructions listed');
+    assert.match(rules.text, /Practice credits only\. They have no cash value/);
+    assert.ok(rules.fits, 'rules panel has no sideways scroll');
+    if (id === 'carousel') assert.ok(rules.items.some(t => t.includes('TICKET on that reel stays')));
+    await page.screenshot({ path: path.join(outDir, `salon-${id}-rules.png`) });
+    await page.click('.lounge-salon [data-a=salon-rules]');
+    plays[id + 'Rules'] = { symbols: rules.rows.length, features: rules.items.length };
+
+    if (id === 'carousel') {
+      // Pinned ticket/wild round (see tests/salon-carousel-ticket-regression.mjs): reel 3 shows
+      // CLOVER / TICKET / WILD and must pay 60 at a 20-credit bet, not the old 120.
+      const lens = [34, 32, 35, 32, 34], stops = [0, 3, 9, 7, 11];
+      await qa(page, values => { let i = 0; window.loungeQA.salonRng = () => values[i++] ?? 0; }, stops.map((s, r) => (s + .5) / lens[r]));
+      const p0 = (await qa(page, () => window.loungeQA.state().game)).bank.credits;
+      await page.click('.lounge-salon [data-a=spin]');
+      await page.waitForFunction(() => window.loungeQA.state().game.salon.elapsed > 1800, undefined, { timeout: 20_000 });
+      await page.screenshot({ path: path.join(outDir, 'salon-carousel-ticket-wild.png') });
+      await page.waitForFunction(() => !window.loungeQA.state().game.salon.busy, undefined, { timeout: 60_000 });
+      const pinned = await qa(page, () => window.loungeQA.state().game);
+      assert.deepEqual(pinned.salon.grid[2], ['CLOVER', 'TICKET', 'WILD'], 'pinned round reproduced in the page');
+      assert.equal(pinned.salon.win, 60, 'ticket under an expanding wild does not pay as a wild');
+      assert.equal(pinned.bank.credits, p0 - bet + 60, 'pinned round settled once');
+      plays.carouselTicketWild = { win: 60, before: p0, after: pinned.bank.credits };
+      await qa(page, () => { delete window.loungeQA.salonRng; });
+    }
+
     // 3. Rapid repeated presses: first spins, second skips; only one wager is taken.
     const c0 = (await qa(page, () => window.loungeQA.state().game)).bank.credits;
     await page.click('.lounge-salon [data-a=spin]');

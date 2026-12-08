@@ -60,7 +60,7 @@ export const MACHINES = {
   carousel: {
     id: 'carousel', title: 'LUCKY CAROUSEL', mechanic: 'lines', lines: 10, scatter: 'TICKET', a: '#ff8fc8', b: '#ffe08a', bet: 20,
     tagline: '10 lines · Expanding wilds · 3 tickets spin the prize wheel',
-    pays: { HORSESHOE: [9, 28, 90], CLOVER: [7, 18, 58], BALLOON: [4.6, 14, 37], CHIME: [3.5, 9, 23], RIBBON: [2.3, 7, 18] },
+    pays: { HORSESHOE: [10, 30, 98], CLOVER: [7.6, 20, 63], BALLOON: [5, 15, 40], CHIME: [3.8, 10, 25], RIBBON: [2.5, 7.6, 20] },
     weights: [
       { HORSESHOE: 3, CLOVER: 4, BALLOON: 6, CHIME: 8, RIBBON: 10, TICKET: 3 },
       { HORSESHOE: 3, CLOVER: 4, BALLOON: 6, CHIME: 8, RIBBON: 10, WILD: 1 },
@@ -210,7 +210,8 @@ function lanternRound(machine, grid, bet, rng) {
 }
 
 function carouselRound(machine, grid, bet, rng) {
-  const expanded = grid.map(column => (column.includes(WILD) ? Array(ROWS).fill(WILD) : [...column]));
+  // A wild covers its reel except a ticket, which stays visible and keeps counting.
+  const expanded = grid.map(column => (column.includes(WILD) ? column.map(s => (s === machine.scatter ? s : WILD)) : [...column]));
   const wildReels = grid.map((column, reel) => (column.includes(WILD) ? reel : -1)).filter(r => r >= 0);
   const wins = evaluateLines(machine, expanded, bet);
   const tickets = grid.flat().filter(s => s === machine.scatter).length;
@@ -238,10 +239,29 @@ export function validPendingWin(id, bet, win) {
   return !!MACHINES[id] && Number.isSafeInteger(bet) && bet > 0 && Number.isSafeInteger(win) && win >= 0 && win <= bet * MAX_WIN_X;
 }
 
-export function paytable(id) {
+export const PRACTICE_NOTE = 'Practice credits only. They have no cash value and cannot be bought or redeemed. Free refills are available when you run low.';
+
+// Rules and pays for the in-machine panel. Pays are practice credits at the given bet, so the
+// table always matches what a win credits (the round total is rounded down once, at the end).
+export function paytable(id, bet = MACHINES[id].bet) {
   const m = MACHINES[id];
-  const rows = Object.entries(m.pays).map(([s, p]) => `${s} ${p.join(' / ')}`);
-  if (m.mechanic === 'ways') return `${m.tagline}. Symbols pay on adjacent reels from the left in any row; pays per way at a 25-credit bet (3/4/5 of a kind): ${rows.join(' · ')}. WILD on reels 2–4 substitutes. Each cascade raises the multiplier ×1, ×2, ×3, ×5, then ×8.`;
-  if (m.id === 'lantern') return `${m.tagline}. Line pays are line-bet multiples (3/4/5 of a kind): ${rows.join(' · ')}. Lanterns carry ${LANTERN_VALUES.map(v => v.label || v.x + '×').join(', ')} total-bet values. During Hold & Spin each new lantern resets the respins to 3; filling every position adds the ${LANTERN_GRAND_X}× GRAND.`;
-  return `${m.tagline}. Line pays are line-bet multiples (3/4/5 of a kind): ${rows.join(' · ')}. A WILD on reels 2–4 expands to cover its reel. Tickets land on reels 1, 3 and 5; three spin the prize wheel for ${[...new Set(WHEEL.map(s => s.x))].sort((a, b) => a - b).join(', ')}× the bet.`;
+  const scale = m.mechanic === 'ways' ? bet / 25 : bet / m.lines;
+  const round2 = n => Math.round(n * 100) / 100;
+  const rows = Object.entries(m.pays).map(([symbol, p]) => ({ symbol, pays: p.map(x => round2(x * scale)) }));
+  const wheel = [...new Set(WHEEL.map(s => s.x))].sort((a, b) => a - b);
+  const features = m.mechanic === 'ways' ? [
+    'Pays left to right on adjacent reels, in any row. Each matching symbol in a reel multiplies the ways; table values are per way.',
+    'WILD lands on reels 2–4 and substitutes for every symbol.',
+    `Winning symbols shatter and new ones fall in. Each cascade raises the multiplier ${CASCADE_LADDER.map(x => '×' + x).join(' → ')}.`,
+  ] : m.id === 'lantern' ? [
+    'Pays left to right on 20 lines. WILD lands on reels 2–4 and substitutes for every symbol except LANTERN.',
+    `Six or more LANTERNs start Hold & Spin. Each lantern shows ${LANTERN_VALUES.map(v => v.label ? `${v.label} ${v.x}×` : v.x + '×').join(', ')} the bet.`,
+    `Lanterns lock and you get 3 respins. Every new lantern resets the respins to 3. Filling all 15 positions adds the GRAND, ${LANTERN_GRAND_X}× the bet.`,
+  ] : [
+    'Pays left to right on 10 lines.',
+    'A WILD on reels 2–4 expands to cover its reel. A TICKET on that reel stays in place and still counts toward the wheel.',
+    `TICKETs land on reels 1, 3 and 5. Three of them spin the prize wheel for ${wheel.join(', ')}× the bet. The wheel on top of the cabinet turns with it.`,
+  ];
+  return { title: m.title, tagline: m.tagline, bet, unit: m.mechanic === 'ways' ? 'per way' : 'per line', rows, features,
+    maxWin: `Maximum win per spin: ${MAX_WIN_X}× the bet (${(MAX_WIN_X * bet).toLocaleString('en-US')} credits).`, note: PRACTICE_NOTE };
 }

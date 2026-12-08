@@ -26,12 +26,14 @@ Three 5×3 video slots stand along the slot lounge's north wall. They are a sepa
 
 - **Aurora Cascade** pays 243 ways. Winning symbols shatter, new symbols drop in, and each cascade raises the multiplier ×1, ×2, ×3, ×5, ×8. The cabinet is a pearl-lacquer arched tower with moving aurora ribbons.
 - **Lantern Festival** has 20 lines. Six or more lanterns start Hold & Spin: lanterns lock, three respins reset on every new lantern, and filling all 15 positions adds the 500× Grand. The cabinet is a vermilion pagoda with swaying paper lanterns.
-- **Lucky Carousel** has 10 lines. A wild on reels 2–4 expands to fill its reel, and three tickets spin a prize wheel. The wheel on top of the cabinet turns with the on-screen bonus.
+- **Lucky Carousel** has 10 lines. A wild on reels 2–4 expands to fill its reel, leaving any ticket in place, and three tickets spin a prize wheel. The wheel on top of the cabinet turns with the on-screen bonus.
 
-Each round is decided when the wager is taken. The animation replays the stored result, so pressing Spin again only fast-forwards it, and a reload pays the stored total once. Simulated returns are about 93–96% of practice credits wagered. Symbols, cabinets and sounds are procedural and original.
+Each round is decided when the wager is taken. The animation replays the stored result, so pressing Spin again only fast-forwards it, and a reload pays the stored total once. Simulated returns are about 94–96% of practice credits wagered. Symbols, cabinets and sounds are procedural and original.
 
-- `npm run test:salon` checks the rules and the return to player. It also paints every animation phase in Node, without a browser.
-- `npm run test:salon:browser` (`tests/casino-salon-qa.mjs`) plays each machine's feature in the page on desktop and in phone emulation, and checks credit accounting and reload recovery.
+Each machine has a **Show rules & pays** panel. It holds a paytable in practice credits at the current bet, the feature instructions, the maximum win and the practice-credit note: practice credits have no cash value and cannot be bought or redeemed.
+
+- `npm run test:salon` checks the rules, the in-machine paytable and the return to player. It replays one pinned Lucky Carousel round, a TICKET under an expanding WILD, and checks the payout and the painted screen. It also paints every animation phase in Node, without a browser.
+- `npm run test:salon:browser` (`tests/casino-salon-qa.mjs`) plays each machine's feature in the page on desktop and in phone emulation, and checks credit accounting, reload recovery, each rules panel and the pinned Carousel round.
 - `npm run test:casino` runs the casino regression and the Grand casino expansion check (`tests/casino-grand-expansion-qa.mjs`).
 - `npm run footage:casino` renders deterministic 30 fps development footage of the casino with `tools/capture-casino-footage.mjs`. Set `ARCADE_PREVIEW` to capture a hosted build instead of the local checkout. The footage needs FFmpeg on the `PATH`, or its location in the `FFMPEG` variable.
 

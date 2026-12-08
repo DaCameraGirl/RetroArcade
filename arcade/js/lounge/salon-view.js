@@ -441,7 +441,7 @@ export function paintSalon(g, W, H, scene, now) {
       const curtain = g.createLinearGradient(0, L.top, 0, L.top + L.gh);
       curtain.addColorStop(0, '#ffe3a1'); curtain.addColorStop(1, '#c0397a');
       g.fillStyle = curtain; g.globalAlpha = .85; g.fillRect(x + 3, L.top + (L.gh - h) / 2, L.cw - 6, h); g.globalAlpha = 1;
-      for (let row = 0; row < ROWS; row++) drawSymbol(g, L, machine, WILD, x + L.cw / 2, L.top + (row + .5) * L.ch, ease(p));
+      for (let row = 0; row < ROWS; row++) drawSymbol(g, L, machine, step.expanded[reel][row], x + L.cw / 2, L.top + (row + .5) * L.ch, ease(p));
     }
     g.restore();
     footer(g, W, H, 'WILD EXPANDS!', true);
@@ -453,8 +453,7 @@ export function paintSalon(g, W, H, scene, now) {
   const only = seg.type === 'result' && wins.length ? Math.floor((t - seg.start) / 1100) % wins.length : null;
   const ticketCells = new Set(round.grid.flatMap((c, reel) => c.map((s, row) => (s === 'TICKET' ? reel * ROWS + row : -1))).filter(i => i >= 0));
   const cells = showing ? new Set((only != null ? [wins[only]] : wins).flatMap(w => w.cells)) : wheelPhase ? ticketCells : null;
-  const grid = finalGrid.map((column, reel) => column.map((s, row) => (round.grid[reel][row] === 'TICKET' ? 'TICKET' : s)));
-  paintGrid(g, L, machine, grid, { win: cells, dim: !!cells, now });
+  paintGrid(g, L, machine, finalGrid, { win: cells, dim: !!cells, now });
   if (showing) paintLines(g, L, wins, now, only);
   if (seg.type === 'wheelIntro') banner(g, W, H, 'PRIZE WHEEL', 'THREE TICKETS · ONE RIDE', p);
   if (seg.type === 'wheel' || seg.type === 'wheelWin') {
