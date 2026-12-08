@@ -221,11 +221,12 @@ function findTappedStation(ndcX, ndcY) {
 
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!window.arcadeQA?.skipRender && renderer.skipFrame(now)) return;
   const elapsed = Math.min((now - last) / 1000, .15);
   const dt = Math.min(elapsed, .05); last = now; time += dt;
   Input.poll();
   if (mode === 'lobby' && !UI.open) {
-    player.update(elapsed); room.update(time);
+    player.update(elapsed); room.update(time, player.position);
     const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []);
     const dPrize = player.position.distanceTo(new THREE.Vector3(3.5, 0, 9.2));
     const dJuke = player.position.distanceTo(new THREE.Vector3(-3.6, 0, 9.2));
@@ -307,12 +308,13 @@ function boot() {
     renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
     room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets, { startX: 3.5, startZ: 6.25 });
     ensureHdrEnv();
+    room.setLightBudget(renderer.preset.lights);
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
       updateAvatar(cfg) { player.rebuildAvatar(cfg); },
       enterGame(id) { const c = room.cabinets.find(x => x.game.id === id) || (room.sportsStations || []).find(x => x.game.id === id) || (room.wingStations || []).find(x => x.game.id === id); if (c) enterCabinet(c); },
       onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
       resumeGame, restartGame, exitCabinet,
-      setPreset(v) { renderer.setPreset(v); ensureHdrEnv(); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
+      setPreset(v) { renderer.setPreset(v); room.setLightBudget(renderer.preset.lights); ensureHdrEnv(); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
       viewMode() { return Save.settings.view || 'full'; }, setViewMode(v) { Save.setSetting('view', v); },
       setCamMode(v) { Save.setSetting('cam', v); syncCamBtn(); },
       setEnvMode(v) { Save.setSetting('envMode', v); room.setEnv(v); },
@@ -326,8 +328,18 @@ function boot() {
     Save.onChange(() => UI.tickets(Save.data.tickets)); UI.tickets(Save.data.tickets);
     bindTouch($('touch')); $('boot-bar').firstElementChild.style.width = '100%';
     document.body.classList.toggle('touch', isTouch());
-    $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false;
-    $('boot-avatar').disabled = false;
+    // Compile the lobby's shaders and upload its textures behind the loading
+    // screen, so the first steps on the floor do not freeze.
+    $('boot-status').textContent = 'Preparing the floor…';
+    const warm = (async () => {
+      const r = renderer.renderer, seen = new Set();
+      room.scene.traverse(o => (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach(m => {
+        for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k] && !seen.has(m[k])) { seen.add(m[k]); try { r.initTexture(m[k]); } catch {} }
+      }));
+      try { await r.compileAsync(room.scene, player.camera); } catch {}
+    })();
+    const ready = () => { $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false; $('boot-avatar').disabled = false; };
+    Promise.race([warm, new Promise(ok => setTimeout(ok, 8000))]).then(ready);
     $('boot-start').addEventListener('click', begin);
     $('boot-avatar').addEventListener('click', () => {
       Audio.unlock();
@@ -359,6 +371,7 @@ function boot() {
     }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
       state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      scene: () => (mode === 'playing' && game ? game.scene : room.scene), three: THREE, renderInfo: () => ({ ...renderer.renderer.info.render, programs: renderer.renderer.info.programs?.length, ...renderer.renderer.info.memory }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
       approach: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.recTables || []).find(t => t.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) { const front = new THREE.Vector3(0, 0, 1.25).applyQuaternion(c.group.quaternion).add(c.group.position); player.teleport(front.x, front.z); } },
       enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },

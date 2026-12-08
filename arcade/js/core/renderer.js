@@ -9,11 +9,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // Preset rules follow the After Dark lessons: every preset keeps the same light
 // count (no shader recompiles while moving between areas), Low and Medium skip
 // postprocessing and shadows, and pixel ratio adapts to measured frame time.
+// `lights` is the size of the lobby's point-light pool (the nearest authored
+// lights follow the player), so phones shade 4 lights per pixel instead of 15.
 export const PRESETS = {
-  Low:    { maxDpr: 1.0, minDpr: 0.55, post: false, shadows: false, particles: 0.5, reflect: false, screenRT: 512, glow: 1.0 },
-  Medium: { maxDpr: 1.5, minDpr: 0.7,  post: false, shadows: false, particles: 0.8, reflect: true, screenRT: 768, glow: 1.0 },
-  High:   { maxDpr: 2.0, minDpr: 0.8,  post: true,  shadows: false, particles: 1.0, reflect: true,  screenRT: 1024, glow: 0.55 },
-  Ultra:  { maxDpr: 3.0, minDpr: 1.0,  post: true,  shadows: true,  particles: 1.0, reflect: true,  screenRT: 1280, glow: 0.55 },
+  Low:    { maxDpr: 1.0, minDpr: 0.6,  post: false, shadows: false, particles: 0.5, reflect: false, screenRT: 512, glow: 1.0, lights: 4 },
+  Medium: { maxDpr: 1.5, minDpr: 0.75, post: false, shadows: false, particles: 0.8, reflect: true, screenRT: 768, glow: 1.0, lights: 6 },
+  High:   { maxDpr: 2.0, minDpr: 0.8,  post: true,  shadows: false, particles: 1.0, reflect: true,  screenRT: 1024, glow: 0.55, lights: 10 },
+  Ultra:  { maxDpr: 3.0, minDpr: 1.0,  post: true,  shadows: true,  particles: 1.0, reflect: true,  screenRT: 1280, glow: 0.55, lights: 99 },
 };
 export const PRESET_NAMES = Object.keys(PRESETS);
 
@@ -53,7 +55,7 @@ export function createRenderer(canvas, initialPreset = 'Medium') {
 
   const R = {
     THREE, renderer, envMap, presetName: initialPreset, preset: PRESETS[initialPreset] || PRESETS.Medium,
-    dpr: 1, crt: false, width: 1, height: 1,
+    dpr: 1, crt: false, width: 1, height: 1, fpsCap: 60,
     stats: { fps: 0, frameMs: 0, gpuMs: null, gpuRenderer: gpuInfo ? gl.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), gpuVendor: gpuInfo ? gl.getParameter(gpuInfo.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR), gpuTimerSupported: !!timerExt, samples: [] },
     composer: null, bloom: null, crtPass: null, renderPass: null,
     listeners: new Set(),
@@ -92,6 +94,7 @@ export function createRenderer(canvas, initialPreset = 'Medium') {
     if (!PRESETS[name]) return;
     R.presetName = name; R.preset = PRESETS[name];
     R.dpr = Math.min(window.devicePixelRatio || 1, R.preset.maxDpr);
+    R.fpsCap = 60; misses = 0; calm = 0; cooldown = 2;
     const wantShadows = R.preset.shadows;
     if (renderer.shadowMap.enabled !== wantShadows) {
       renderer.shadowMap.enabled = wantShadows;
@@ -105,21 +108,35 @@ export function createRenderer(canvas, initialPreset = 'Medium') {
   R.onResize = fn => { R.listeners.add(fn); return () => R.listeners.delete(fn); };
   window.addEventListener('resize', resize);
 
-  // Adaptive pixel ratio. Measured over half second windows with hysteresis so
-  // the resolution does not oscillate frame to frame.
-  let acc = 0, frames = 0, cooldown = 0;
+  // Adaptive quality. Every resize reallocates the drawing buffer and costs a
+  // visible hitch, so the controller works on one-second windows, moves in
+  // 0.1 steps, waits between changes, and only climbs back after three calm
+  // windows in a row. If the lowest resolution still misses 60 FPS, frames are
+  // paced at a steady 30 FPS instead of judder between 35 and 55.
+  let acc = 0, frames = 0, cooldown = 2, calm = 0, misses = 0;
   R.measure = (dtMs) => {
     acc += dtMs; frames++;
     R.stats.samples.push(dtMs); if (R.stats.samples.length > 240) R.stats.samples.shift();
-    if (acc < 500) return;
+    if (acc < 1000) return;
     const avg = acc / frames; acc = 0; frames = 0;
     R.stats.frameMs = avg; R.stats.fps = Math.round(1000 / avg);
     if (cooldown > 0) { cooldown--; return; }
+    const budget = 1000 / R.fpsCap;
     const maxD = Math.min(window.devicePixelRatio || 1, R.preset.maxDpr);
+    const slow = avg > budget * 1.25, fast = avg < budget * 0.8;
+    calm = fast ? calm + 1 : 0;
     let next = R.dpr;
-    if (avg > 22 && R.dpr > R.preset.minDpr) next = Math.max(R.preset.minDpr, R.dpr - 0.1);
-    else if (avg < 15.5 && R.dpr < maxD) next = Math.min(maxD, R.dpr + 0.05);
-    if (Math.abs(next - R.dpr) > 0.001) { R.dpr = next; resize(); cooldown = 2; }
+    if (slow && R.dpr > R.preset.minDpr + 0.001) next = Math.max(R.preset.minDpr, R.dpr - 0.1);
+    else if (slow && R.fpsCap > 30 && ++misses >= 2) { R.fpsCap = 30; cooldown = 3; return; }
+    else if (calm >= 3 && R.dpr < maxD - 0.001 && R.fpsCap === 60) { next = Math.min(maxD, R.dpr + 0.1); calm = 0; }
+    if (Math.abs(next - R.dpr) > 0.001) { R.dpr = Math.round(next * 20) / 20; resize(); cooldown = 2; }
+  };
+  // Frame pacing: true when this vsync should be skipped to hold the cap (also
+  // keeps 90/120 Hz phones at 60 FPS, which avoids heat-driven throttling).
+  let lastShown = 0;
+  R.skipFrame = (now) => {
+    if (now - lastShown < 1000 / R.fpsCap - 3) return true;
+    lastShown = now; return false;
   };
 
   // Draw a scene to the screen, through the composer when the preset has one.

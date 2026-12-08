@@ -253,12 +253,28 @@ async function attachPart(root, name, cfg, tag) {
   const gltf = await loadModel(name);
   const body = root.getObjectByName('Body');
   const parts = [];
+  // Parts built on the body's rig reuse the body's skeleton, so the bones are
+  // computed and uploaded once per avatar instead of once per garment.
+  const shared = new Map();
+  const skeletonFor = src => {
+    if (shared.has(src)) return shared.get(src);
+    const bones = src.bones.map(bone => root.getObjectByName(bone.name));
+    let sk = null;
+    if (!bones.some(bone => !bone)) {
+      const bs = body?.skeleton;
+      const same = bs && bs.bones.length === bones.length && bs.bones.every((b, i) => b === bones[i])
+        && bs.boneInverses.every((m, i) => m.elements.every((v, j) => Math.abs(v - src.boneInverses[i].elements[j]) < 1e-4));
+      sk = same ? bs : new THREE.Skeleton(bones, src.boneInverses);
+    }
+    shared.set(src, sk);
+    return sk;
+  };
   gltf.scene.traverse(node => {
     if (!node.isSkinnedMesh) return;
     const mesh = node.clone();
-    const bones = node.skeleton.bones.map(bone => root.getObjectByName(bone.name));
-    if (bones.some(bone => !bone)) return;
-    mesh.bind(new THREE.Skeleton(bones, node.skeleton.boneInverses), node.bindMatrix);
+    const skeleton = skeletonFor(node.skeleton);
+    if (!skeleton) return;
+    mesh.bind(skeleton, node.bindMatrix);
     mesh.userData.avatarPart = tag;
     dress(mesh, cfg);
     parts.push(mesh);

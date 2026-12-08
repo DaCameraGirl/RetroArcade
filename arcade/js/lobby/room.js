@@ -7,6 +7,7 @@ import { glowSprite } from '../core/fx.js';
 import { sideArtTexture, drawAttract } from './art.js';
 import { Save } from '../core/save.js';
 import { loadCustomAvatar } from './avatar.js';
+import { batchStatic, createLightPool, collectPointLights } from '../core/batch.js';
 
 const box = (scene, size, pos, mat) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
@@ -729,7 +730,26 @@ export function createRoom() {
     } catch (err) { console.warn('Prize model unavailable', prize.id, err); }
   };
 
-  let lastT = 0, nextCab = 0, lastVideo = -1;
+  // Performance: merge the static architecture and cabinet bodies by material,
+  // and serve the authored point lights through a pool sized by the preset.
+  const staticCandidates = [];
+  for (const o of scene.children) if (o.isMesh && !o.children.length && o !== secretToken) staticCandidates.push(o);
+  for (const c of cabinets) c.group.traverse(o => { if (o.isMesh && !c.dynamic.has(o)) staticCandidates.push(o); });
+  // Game stations are static too. Each keeps its playfield (the camera's entry
+  // target) and gets an invisible hit box so taps still find it.
+  for (const st of [...sportsStations, ...recTables, ...wingStations]) {
+    const keep = new Set(); st.screen?.traverse(o => keep.add(o));
+    st.group.updateMatrixWorld(true);
+    const inv = st.group.matrixWorld.clone().invert(), bounds = new THREE.Box3();
+    st.group.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv)); } });
+    st.group.traverse(o => { if (o.isMesh && !keep.has(o)) staticCandidates.push(o); });
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(...bounds.getSize(new THREE.Vector3()).toArray()), new THREE.MeshBasicMaterial({ visible: false }));
+    bounds.getCenter(hit.position); hit.name = 'station-hit'; st.group.add(hit);
+  }
+  const batched = batchStatic(scene, staticCandidates);
+  const lightPool = createLightPool(scene, collectPointLights(scene));
+  const viewer = new THREE.Vector3();
+  let lastT = 0, nextCab = 0, lastVideo = -1, frameNo = 0;
   const setEnv = mode => {
     const [color, ambient, direct] = mode === 'day' ? ['#434c60', 1.65, 1.0]
       : mode === 'night' ? ['#101520', .83, .38]
@@ -739,10 +759,23 @@ export function createRoom() {
     hemi.intensity = ambient;
     fill.intensity = direct;
   };
-  return { scene, cabinets, recTables, sportsStations, wingStations, addPrize, setEnv,
-    update(time) {
-      const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
-      for (const n of npcs) n.update(dt);
+  return { scene, cabinets, recTables, sportsStations, wingStations, addPrize, setEnv, batched,
+    setLightBudget(n) { lightPool.setBudget(n); },
+    update(time, viewerPos = null) {
+      const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time; frameNo++;
+      if (viewerPos) viewer.copy(viewerPos);
+      lightPool.update(viewer, dt);
+      // Guests far from the viewer animate at a third of the rate.
+      for (const n of npcs) {
+        n.acc = (n.acc || 0) + dt;
+        const d2 = n.obj.position.distanceToSquared(viewer), far = d2 > 100;
+        // Eyes, brows and lashes are a few pixels beyond 6 m.
+        if (frameNo % 15 === 0) {
+          n.face ??= []; if (!n.face.length) n.obj.traverse(o => { if (o.isMesh && /^(Eyes|Brows|Lashes)/.test(o.name)) n.face.push(o); });
+          for (const f of n.face) f.visible = d2 < 36;
+        }
+        if (!far || (frameNo + (n.slot ??= npcs.indexOf(n))) % 3 === 0) { n.update(n.acc); n.acc = 0; }
+      }
       for (const w of walkers) {
         if (w.pauseTimer > 0) {
           w.pauseTimer -= dt;
@@ -758,16 +791,23 @@ export function createRoom() {
       secretToken.rotation.y = time * 1.8;
       secretToken.position.y = .55 + Math.sin(time * 2.5) * .08;
       secretToken.visible = !Save.hasUnlock('secret-golden-token');
-      // Stagger attract-screen updates (3 cabinets per frame) for smooth 60 FPS.
-      for (let k = 0; k < 3; k++) {
+      // Stagger attract-screen updates (3 cabinets per frame), only for
+      // cabinets near enough to read.
+      for (let k = 0, tries = 0; k < 3 && tries < cabinets.length; tries++) {
         const c = cabinets[nextCab % cabinets.length];
         nextCab = (nextCab + 1) % cabinets.length;
+        if (viewerPos && c.group.position.distanceToSquared(viewer) > 144) continue;
+        k++;
         const g = c.attractCanvas.getContext('2d');
         drawAttract(g, c.game, time, 256, 192, Save.hi(c.game.id));
         c.attractTex.needsUpdate = true;
       }
-      // Subtle animated joystick & video monitor wall.
+      // Subtle animated joystick & video monitor wall. Controls and glass are
+      // only drawn within 7 m, where they are more than a few pixels.
       cabinets.forEach((c, i) => {
+        const near = !viewerPos || c.group.position.distanceToSquared(viewer) < 49;
+        for (const d of c.detail) d.visible = near;
+        if (!near) return;
         c.stick.rotation.z = Math.sin(time * 2.4 + i) * .12;
         c.screenMat.uniforms.time.value = time;
         c.buttons.forEach((button, j) => {
