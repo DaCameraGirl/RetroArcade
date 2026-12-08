@@ -2,6 +2,27 @@
 
 ## Grand casino expansion (PR #8, branch `feat/grand-casino-expansion`)
 
+- **Owner acceptance pass (2026-12-08, after `2443033`).** This pass works through the owner's consolidated arcade feedback. Each game is one commit. The casino, Grand Salon, Observatory, slots, attract-mode ads and arcade↔casino navigation are unchanged.
+  - **Cosmic Pinball:** the table plays like a mechanical machine.
+  - **Rhythm Beatdown:** immersive stage.
+  - **3D Ping Pong:** real proportions.
+  - **Tennis:** a night stadium that is not white-dominant, plus IK strokes.
+  - **Laser Target:** now a Grand Midway carnival gallery, with tin ducks, stars and owls, a golden goose, painted backdrops per wave and streak bonuses.
+  - **Shuffleboard:** a charge meter while the push is held, a ghost stop ring, live scores on pucks, knock-off and hanger callouts and an abacus scoreboard.
+  - **Pool:** absolute mouse aim on the felt, adjustable power, aim lock and left-click shooting; the cue no longer spins away.
+  - **Orbit Siege:** the lower half has a plated deck, a twin-barrel turret, glass hex shields that crack, a chain multiplier and pickups (rapid, spread, shield).
+  - **Swarm Strike:** five sectors with their own species and backdrops (planet, rings, nebula, debris), a Hive Queen boss every third stage and challenge stages.
+  - **Spore Runner:** one garden theme per course, Spore Dash, streak bonuses and clearer frightened and eaten states.
+  - **Championship Bowling:** a pinsetter cycle, STRIKE/SPARE/TURKEY callouts and a bowler who walks the approach and slides.
+  - **Skee-Roll:** a predicted path and landing ring with "On line for N" before the roll.
+  - **Garden of Doom:** each of the six worlds has its own animated skyline (street, cemetery, farm, swamp, carnival, ruined city); the farm and carnival palettes are no longer brown or hot pink.
+  - **Apex Grand Prix:** cockpits built for each car (halo and nose for formula, pillars and bonnet for closed cars) with a live instrument cluster, shift lights and a gloved wheel; circuits have verges, gravel traps, fictional sponsor boards and trees. The Blender car models are unchanged.
+  - Test timing fixes: the bulb-chase check samples over time, the Observatory goto allows 120 s, and the salon carousel check accepts a win stage that a slow frame stepped past.
+  - Focused local checks passed for gallery and input, sports avatars, pool controls, Spore, bowling, Skee aim and Garden.
+  - Still open: avatar reconstruction (faces, hair, hands, locomotion) and a resort-wide art pass to reduce neon and brown.
+  - Not verified: physical phones, real-GPU frame rates, owner visual acceptance.
+  - Nothing has been merged or released.
+
 - **Consolidated release candidate `2443033` (Observatory and resort navigation).** PR #7's tip `afa6bdb` is an ancestor of this branch, so the branch carries both PRs. The casino's east wall opens into **the Observatory**, a new specialty wing (lapis silk, gilded sunbursts, a painted night sky, a turning orrery). It has three original games, each with a pure rules module and a 3D station that mirrors play:
   - **Grand Hold'em** (heads-up casino hold'em; the suggested play returns 97.9% in CI simulation).
   - **Grand Craps** (Pass, Don't Pass, Field, Any Seven, Big 6/8).
