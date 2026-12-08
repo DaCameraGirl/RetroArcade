@@ -2,20 +2,36 @@ import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
-import { Fx } from '../core/fx.js';
-import { Animator, disposeTree, model, pbr } from '../core/assets.js';
+import { Fx, glowSprite } from '../core/fx.js';
+import { Animator, canvasTexture, disposeTree, model, pbr } from '../core/assets.js';
 import { loadCustomAvatar } from '../lobby/avatar.js';
 
 const W = 15, H = 11, TILE = .86;
 const idx = (x, y) => y * W + x;
 const pos = (x, y) => new THREE.Vector3((x - 7) * TILE, .35, (y - 5) * TILE);
 const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+// Each course restages the board: paving, wall planting, caps, light and props.
 const courses = [
-  { name: 'Lantern Garden', loops: .20, sky: 0x302a21, patrols: [[3, 1], [5, 1], [9, 1], [11, 1]] },
-  { name: 'Sapphire Conservatory', loops: .28, sky: 0x17283c, patrols: [[13, 3], [1, 3], [11, 1], [3, 7]] },
-  { name: 'Amethyst Grotto', loops: .13, sky: 0x2c203a, patrols: [[11, 7], [3, 3], [9, 1], [1, 7]] },
-  { name: 'Emerald Labyrinth', loops: .10, sky: 0x162f2b, patrols: [[3, 7], [11, 7], [13, 5], [1, 1]] },
+  { name: 'Lantern Garden', loops: .20, sky: 0x1b2a3c, patrols: [[3, 1], [5, 1], [9, 1], [11, 1]],
+    floor: ['#7d8b98', '#66737f'], wall: ['moss', 0x5fa04a], cap: 0xd9d4c8, spore: 0xffd36a, light: 0xffd9a0, props: 'lanterns' },
+  { name: 'Sapphire Conservatory', loops: .28, sky: 0x0f2236, patrols: [[13, 3], [1, 3], [11, 1], [3, 7]],
+    floor: ['#d8dee6', '#b9c4d2'], wall: ['grass', 0x3f9a74], cap: 0x9fc8e8, spore: 0x8fe0ff, light: 0xcfe8ff, props: 'arches' },
+  { name: 'Amethyst Grotto', loops: .13, sky: 0x1c1230, patrols: [[11, 7], [3, 3], [9, 1], [1, 7]],
+    floor: ['#3a3448', '#2e2a3c'], wall: ['rock', 0x8a68c0], cap: 0xc9a8ff, spore: 0xe0a8ff, light: 0xd8b8ff, props: 'crystals' },
+  { name: 'Emerald Labyrinth', loops: .10, sky: 0x0e2422, patrols: [[3, 7], [11, 7], [13, 5], [1, 1]],
+    floor: ['#e8e4da', '#cfcabd'], wall: ['moss', 0x3f8a4c], cap: 0xf2efe6, spore: 0x7dffb0, light: 0xe8fff0, props: 'topiary' },
 ];
+function pavingTexture([a, b]) {
+  return canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = b; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+      const off = y % 2 ? 32 : 0;
+      g.fillStyle = a; g.globalAlpha = .75 + ((x * 7 + y * 3) % 5) * .05;
+      g.fillRect(x * 64 + off + 3, y * 64 + 3, 58, 58);
+      g.globalAlpha = 1;
+    }
+  });
+}
 const neighbors = (map, x, y) => Object.entries(dirs).map(([d, [dx, dy]]) => {
   let nx = x + dx, ny = y + dy;
   if (y === 5 && nx < 0) nx = W - 1;
@@ -111,10 +127,11 @@ export function createSporeRunner(ctx) {
   scene.fog = new THREE.Fog('#302a21', 24, 49);
   scene.add(new THREE.HemisphereLight(0xffe9c5, 0x56564b, 1.8));
   const sun = new THREE.DirectionalLight(0xffdfaa, 2.05); sun.position.set(-6, 13, 7); scene.add(sun);
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.15, .2, 10.65), pbr('bricks', { repeat: 7, color: 0xad9271, roughness: .86 }));
+  const floorMat = new THREE.MeshStandardMaterial({ roughness: .7, metalness: .05 });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.15, .2, 10.65), floorMat);
   floor.position.y = -.1; scene.add(floor);
-  const masonry = pbr('bricks', { color: 0x99876f, roughness: .8 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0x9d7851, metalness: .55, roughness: .36 });
+  const masonry = new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: .6 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a55a, metalness: .75, roughness: .3 });
   for (const sx of [-1, 1]) {
     for (const z of [-4.9, 4.9]) {
       const base = new THREE.Mesh(roundedWallGeo(.47, .64, .47, .06), masonry);
@@ -164,16 +181,70 @@ export function createSporeRunner(ctx) {
 
   const wallGeo = roundedWallGeo(TILE * .92, .43, TILE * .92);
   const capGeo = roundedWallGeo(TILE * .97, .10, TILE * .97, .07);
-  const wallMat = pbr('moss', { color: 0x798244, roughness: .89 });
+  const wallMats = { moss: null, grass: null, rock: null };
+  let wallMat = null;
   const wallTopMat = masonry;
-  const pelletMat = new THREE.MeshStandardMaterial({ color: 0xf4ca76, emissive: 0x6d411b, emissiveIntensity: .28, metalness: .62, roughness: .31 });
-  const powerMat = new THREE.MeshStandardMaterial({ color: 0xe5bf88, emissive: 0xa86a3b, emissiveIntensity: .65, metalness: .36, roughness: .29 });
+  const pelletMat = new THREE.MeshStandardMaterial({ color: 0xffd36a, emissive: 0xffd36a, emissiveIntensity: .55, roughness: .35 });
+  const powerMat = new THREE.MeshPhysicalMaterial({ color: 0xff8ad8, emissive: 0xff5ac0, emissiveIntensity: .7, roughness: .2, clearcoat: 1 });
+  const keyLight = new THREE.PointLight(0xffd9a0, 0, 14); keyLight.position.set(0, 4, 0); scene.add(keyLight);
+  const themeProps = [];
+  function applyCourseTheme(c) {
+    floorMat.map?.dispose(); floorMat.map = pavingTexture(c.floor); floorMat.map.wrapS = floorMat.map.wrapT = THREE.RepeatWrapping; floorMat.map.repeat.set(4, 3); floorMat.needsUpdate = true;
+    const [set, color] = c.wall;
+    wallMat = wallMats[set] || (wallMats[set] = pbr(set, { repeat: 1, color, map: false, roughness: .8 }));
+    wallMat.color.setHex(color);
+    masonry.color.setHex(c.cap);
+    pelletMat.color.setHex(c.spore); pelletMat.emissive.setHex(c.spore);
+    keyLight.color.setHex(c.light); keyLight.intensity = 18;
+    for (const p of themeProps) scene.remove(p);
+    themeProps.length = 0;
+    const add = o => { scene.add(o); themeProps.push(o); return o; };
+    const ring = [[-6.9, -3], [-6.9, 3], [6.9, -3], [6.9, 3], [-3.5, -5.1], [0, -5.1], [3.5, -5.1], [-3.5, 5.1], [3.5, 5.1]];
+    if (c.props === 'lanterns') {
+      for (const [lx, lz] of ring) {
+        const post = add(new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, 1.1, 8), brass)); post.position.set(lx, .45, lz);
+        const lamp = add(new THREE.Mesh(new THREE.SphereGeometry(.13, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd6a0, toneMapped: false }))); lamp.position.set(lx, 1.05, lz);
+        const glow = add(glowSprite('#ffc878', 1.1, .5)); glow.position.set(lx, 1.05, lz);
+      }
+    } else if (c.props === 'arches') {
+      for (const [lx, lz] of ring) {
+        const arch = add(new THREE.Mesh(new THREE.TorusGeometry(.42, .035, 8, 24, Math.PI), brass));
+        arch.position.set(lx, .55, lz); arch.rotation.y = Math.abs(lx) > 6 ? Math.PI / 2 : 0;
+        for (const side of [-1, 1]) {
+          const leg = add(new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .55, 6), brass));
+          leg.position.set(lx + (Math.abs(lx) > 6 ? 0 : side * .42), .27, lz + (Math.abs(lx) > 6 ? side * .42 : 0));
+        }
+      }
+      for (const [lx, lz] of ring.slice(0, 4)) {
+        const urn = add(new THREE.Mesh(new THREE.CylinderGeometry(.22, .14, .4, 14), masonry)); urn.position.set(lx, .2, lz);
+        const fern = add(new THREE.Mesh(new THREE.ConeGeometry(.32, .6, 7), new THREE.MeshStandardMaterial({ color: 0x3f9a5a, roughness: .8 }))); fern.position.set(lx, .7, lz);
+      }
+    } else if (c.props === 'crystals') {
+      const crystalMat = new THREE.MeshPhysicalMaterial({ color: 0xb48aff, emissive: 0x6a2aff, emissiveIntensity: .45, roughness: .1, clearcoat: 1, transparent: true, opacity: .9 });
+      for (const [lx, lz] of ring) for (let k = 0; k < 3; k++) {
+        const crystal = add(new THREE.Mesh(new THREE.ConeGeometry(.12 + k * .03, .6 + k * .25, 6), crystalMat));
+        crystal.position.set(lx + (k - 1) * .16, .25 + k * .1, lz + (k % 2) * .1); crystal.rotation.z = (k - 1) * .3;
+      }
+    } else {
+      const hedge = new THREE.MeshStandardMaterial({ color: 0x2e6b3a, roughness: .9 });
+      for (const [lx, lz] of ring) {
+        const planter = add(new THREE.Mesh(new THREE.BoxGeometry(.4, .3, .4), masonry)); planter.position.set(lx, .15, lz);
+        const ball = add(new THREE.Mesh(new THREE.SphereGeometry(.3, 14, 10), hedge)); ball.position.set(lx, .55, lz);
+        const top = add(new THREE.Mesh(new THREE.SphereGeometry(.18, 12, 8), hedge)); top.position.set(lx, .9, lz);
+      }
+    }
+  }
 
   let walls, caps, pellets, powers, pelletSlots = new Map(), map, remaining = 0;
   const beetles = [], decor = [];
   const fruit = bonusFruit(); scene.add(fruit); fruit.visible = false;
   let x = 7, y = 9, dirName = 'right', score = 0, lives = 3, level = 1, state = 'ready', time = 0, moveClock = 0, bugClock = 0, power = 0, invuln = 0, chain = 0, disposed = false, generation = 0, fruitNext = 7;
   let queuedTurn = null, lastInput = null, queueUntil = 0, levelStarted = 0, paused = false;
+  // Spore Dash: a short burst of speed on a cooldown. Streak: pellets eaten
+  // back-to-back without a pause add a growing bonus on top of their value.
+  let dash = 0, dashCooldown = 0, streak = 0, lastPelletAt = -9, dashes = 0;
+  const DASH_TIME = 1.1, DASH_COOLDOWN = 6;
+  const trail = [];
   let course = courses[0];
 
   const overlay = document.createElement('div');
@@ -218,6 +289,7 @@ export function createSporeRunner(ctx) {
     course = courses[(level - 1) % courses.length];
     scene.background.setHex(course.sky);
     scene.fog.color.copy(scene.background);
+    applyCourseTheme(course);
     map = maze(1984 + level * 307, course.loops); x = 7; y = 9; dirName = 'right'; power = 0; chain = 0; moveClock = 0; bugClock = 0; invuln = 0;
     queuedTurn = null;
     lastInput = null;
@@ -240,8 +312,8 @@ export function createSporeRunner(ctx) {
     const make = (geometry, material, cells) => ({ mesh: new THREE.InstancedMesh(geometry, material, cells.length), cells });
     walls = make(wallGeo, wallMat, wallCells);
     caps = make(capGeo, wallTopMat, wallCells);
-    pellets = make(new THREE.CylinderGeometry(.081, .081, .031, 12), pelletMat, pelletCells);
-    powers = make(new THREE.IcosahedronGeometry(.14, 1), powerMat, powerCells);
+    pellets = make(new THREE.SphereGeometry(.07, 10, 8), pelletMat, pelletCells);
+    powers = make(new THREE.IcosahedronGeometry(.16, 1), powerMat, powerCells);
     pelletSlots = new Map(); remaining = pelletCells.length + powerCells.length;
     for (const part of [walls, caps, pellets, powers]) {
       part.cells.forEach(([gx, gy], i) => { place(part.mesh, i, gx, gy); if (part === pellets || part === powers) pelletSlots.set(idx(gx, gy), { part, i, power: part === powers }); });
@@ -287,9 +359,11 @@ export function createSporeRunner(ctx) {
     pelletSlots.delete(idx(x, y)); remaining--;
     place(slot.part.mesh, slot.i, x, y, .001); slot.part.mesh.instanceMatrix.needsUpdate = true;
     score += slot.power ? 50 : 10; Audio.sfx(slot.power ? 'power' : 'chomp');
+    streak = time - lastPelletAt < .45 ? streak + 1 : 1; lastPelletAt = time;
+    if (streak >= 10 && streak % 10 === 0) { score += streak * 5; fx.burst(firefly.position, course.spore, 10, { speed: 1.5 }); }
     if (slot.power) { power = Math.max(3.5, 7 - (level - 1) * 0.4); chain = 0; fx.ring(firefly.position, 0xff94e4, .8); }
     if (score >= 10000) ctx.achieve('spore-runner:score');
-    ctx.hud({ score, level: `LEVEL ${level} · ${remaining} DOTS` });
+    hudLine();
     if (remaining === 0) {
       const bonusPts = level * 250;
       const bonusTickets = Math.min(35, 5 + level * 2);
@@ -302,9 +376,13 @@ export function createSporeRunner(ctx) {
       showLevelComplete(bonusPts, bonusTickets);
     }
   }
+  function hudLine() {
+    const dashText = dash > 0 ? 'DASH!' : dashCooldown > 0 ? `DASH ${Math.ceil(dashCooldown)}s` : 'DASH READY';
+    ctx.hud({ score, level: `LEVEL ${level} · ${remaining} DOTS · ${dashText}${streak >= 10 ? ` · STREAK ${streak}` : ''}` });
+  }
   function hurt() {
     if (invuln > 0) return;
-    lives--; invuln = 2; Audio.sfx('die'); fx.explosion(firefly.position, 0x59ff9f, .7);
+    lives--; invuln = 2; dash = 0; streak = 0; Audio.sfx('die'); fx.explosion(firefly.position, 0x59ff9f, .7);
     x = 7; y = 9; firefly.position.copy(pos(x, y));
     moveClock = 0;
     queuedTurn = null;
@@ -341,6 +419,12 @@ export function createSporeRunner(ctx) {
       });
       powers.mesh.instanceMatrix.needsUpdate = true;
     }
+    dash = Math.max(0, dash - dt);
+    if (dashCooldown > 0) { dashCooldown = Math.max(0, dashCooldown - dt); if (dashCooldown === 0) hudLine(); }
+    if (Input.pressed('fire') && dashCooldown <= 0) {
+      dash = DASH_TIME; dashCooldown = DASH_COOLDOWN; dashes++;
+      Audio.sfx('power'); fx.ring(firefly.position, course.spore, .7); hudLine();
+    }
     const direction = Input.dir4();
     const fresh = Object.keys(dirs).find(key => Input.pressed(key));
     const requested = fresh || (direction !== lastInput ? direction : null);
@@ -356,7 +440,7 @@ export function createSporeRunner(ctx) {
         || paths.find(path => path.d === dirName);
       if (n) {
         if (n.d === queuedTurn) queuedTurn = null;
-        dirName = n.d; x = n.x; y = n.y; moveClock = .125 - Math.min(.027, (level - 1) * .003);
+        dirName = n.d; x = n.x; y = n.y; moveClock = (.125 - Math.min(.027, (level - 1) * .003)) * (dash > 0 ? .6 : 1);
         pickup();
         if (state !== 'playing') return;
         collision();
@@ -374,6 +458,8 @@ export function createSporeRunner(ctx) {
     runnerAnimator?.play(moveClock > 0 ? 'Running' : 'Idle', { fade: .08, speed: power > 0 ? 1.36 : 1.13 });
     runnerAnimator?.update(dt);
     firefly.visible = invuln <= 0 || Save.settings.reducedMotion || Math.floor(time * 8) % 2 === 0;
+    if (dash > 0 && Math.floor(time * 30) !== Math.floor((time - dt) * 30)) fx.burst(firefly.position, course.spore, 2, { speed: .4 });
+    if (pellets) pellets.mesh.position.y = Math.sin(time * 3) * .025;
     if (bugClock <= 0) {
       bugClock = power > 0 ? .49 : Math.max(.225, .43 - (level - 1) * .024);
       for (const bug of beetles) if (bug.active) {
@@ -393,7 +479,21 @@ export function createSporeRunner(ctx) {
       else bug.mesh.position.lerp(targetP, Math.min(1, dt * 9));
       bug.animator?.update(dt);
       const blink = power > 0 && power < 2 && Math.floor(time * 8) % 2 === 0;
-      bug.mesh.visible = !bug.eaten && (!blink || Save.settings.reducedMotion);
+      bug.mesh.visible = !blink || Save.settings.reducedMotion;
+      if (!bug.eyes) {
+        bug.eyes = new THREE.Group();
+        for (const ex of [-.08, .08]) {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a2a6a }));
+          eye.position.set(ex, .32, 0); pupil.position.set(ex, .32, .05); bug.eyes.add(eye, pupil);
+        }
+        bug.halo = new THREE.Mesh(new THREE.RingGeometry(.28, .34, 24), new THREE.MeshBasicMaterial({ color: 0x6ab8ff, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
+        bug.halo.rotation.x = -Math.PI / 2; bug.halo.position.y = .03;
+        bug.mesh.add(bug.eyes, bug.halo);
+      }
+      bug.eyes.visible = bug.eaten;
+      bug.halo.visible = power > 0 && !bug.eaten;
+      bug.mesh.children.forEach(child => { if (child !== bug.eyes && child !== bug.halo) child.visible = !bug.eaten; });
       bug.mesh.scale.setScalar(power > 0 && !bug.eaten ? .79 : 1);
       bug.mesh.position.y = bug.role === 3 ? .38 + Math.sin(time * 6) * .07 : 0;
     }
@@ -402,8 +502,8 @@ export function createSporeRunner(ctx) {
   return { id: 'spore-runner', title: 'SPORE RUNNER', scene, camera,
     start() { state = 'playing'; Save.countPlay('spore-runner'); ctx.achieve('spore-runner:play'); build(); },
     update, render() {}, pause() { paused = true; }, resume() { paused = false; },
-    restart() { hideOverlay(); score = 0; lives = 3; level = 1; time = 0; paused = false; state = 'playing'; build(); },
-    dispose() { disposed = true; removeResizeListener?.(); hideOverlay(); overlay.remove(); fx.dispose(); removeLevel(); disposeTree(scene); wallGeo.dispose(); capGeo.dispose(); },
+    restart() { hideOverlay(); score = 0; lives = 3; level = 1; time = 0; paused = false; dash = 0; dashCooldown = 0; streak = 0; state = 'playing'; build(); },
+    dispose() { disposed = true; removeResizeListener?.(); hideOverlay(); overlay.remove(); fx.dispose(); removeLevel(); for (const p of themeProps) scene.remove(p); disposeTree(scene); wallGeo.dispose(); capGeo.dispose(); },
     qaCompleteBoard() {
       if (state !== 'playing') return false;
       for (const cell of [...pelletSlots.keys()]) {
@@ -429,7 +529,7 @@ export function createSporeRunner(ctx) {
         pellets: [...pelletSlots].map(([cell, slot]) => ({ cell, power: slot.power })),
         rivals: beetles.map(bug => ({ cell: idx(bug.x, bug.y), eaten: bug.eaten })),
         remaining, cell: [x, y], direction: dirName, queuedTurn, avatarReady: !!runnerAnimator, fruitVisible: fruit.visible, invuln, shotsFired: 0, bullets: 0,
-        player: firefly.position.toArray(), elapsed: time, power,
+        player: firefly.position.toArray(), elapsed: time, power, dash, dashCooldown, dashes, streak, theme: course.props,
         mapSignature: [...map].map(cell => cell ? '1' : '0').join(''),
         camera: { aspect: camera.aspect, fov: camera.fov, position: camera.position.toArray() },
         boardCorners: [[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]].map(([gx, gy]) =>
