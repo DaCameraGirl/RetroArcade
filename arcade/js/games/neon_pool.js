@@ -30,10 +30,10 @@ const CUE_STICKS = [
 ];
 
 const TABLE_DESIGNS = [
-  { id: 'emerald', name: 'Emerald Classic', felt: 0x205b45, rail: 0x563b2e, rim: 0x392b22, cost: 0 },
-  { id: 'cyber-neon', name: 'Midnight Blue', felt: 0x354c6e, rail: 0x473b38, rim: 0x392b22, cost: 15 },
-  { id: 'royal-blue', name: 'Tournament Blue', felt: 0x326f99, rail: 0x5c3c24, rim: 0x392b22, cost: 25 },
-  { id: 'crimson-velvet', name: 'Crimson Velvet', felt: 0x743443, rail: 0x5c2e20, rim: 0x392b22, cost: 40 },
+  { id: 'emerald', name: 'Emerald Classic', felt: 0x205b45, rail: 0x221b1f, rim: 0x141117, cost: 0 },
+  { id: 'cyber-neon', name: 'Midnight Blue', felt: 0x354c6e, rail: 0x1c2230, rim: 0x12151d, cost: 15 },
+  { id: 'royal-blue', name: 'Tournament Blue', felt: 0x326f99, rail: 0x262a35, rim: 0x14161d, cost: 25 },
+  { id: 'crimson-velvet', name: 'Crimson Velvet', felt: 0x743443, rail: 0x2a161b, rim: 0x150d10, cost: 40 },
 ];
 
 const BOT_PROFILES = {
@@ -111,7 +111,7 @@ export function createNeonPool(ctx) {
   // Billiards Room Environment
   const roomFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(34, 34),
-    pbr('wood', { color: 0x696778, repeat: 6, roughness: .58 })
+    pbr('wood', { color: 0x3c4458, repeat: 6, roughness: .5 })
   );
   roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -1.35; scene.add(roomFloor);
 
@@ -172,9 +172,9 @@ export function createNeonPool(ctx) {
   }
 
   // Table cabinet apron & sculpted legs
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(TW + .68, .55, TD + .68), pbr('wood', { color: 0x3b1f10, roughness: 0.5 }));
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(TW + .68, .55, TD + .68), pbr('wood', { color: 0x1d181d, roughness: 0.42 }));
   apron.position.y = -.42; scene.add(apron);
-  const legMat = pbr('wood', { color: 0x2b160c, roughness: 0.55 });
+  const legMat = pbr('wood', { color: 0x17131a, roughness: 0.45 });
   for (const [lx, lz] of [[-TW / 2 - .05, -TD / 2 - .05], [TW / 2 + .05, -TD / 2 - .05], [-TW / 2 - .05, TD / 2 + .05], [TW / 2 + .05, TD / 2 + .05]]) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(.22, .16, .95, 12), legMat);
     leg.position.set(lx, -.92, lz); scene.add(leg);
@@ -192,7 +192,7 @@ export function createNeonPool(ctx) {
   const footSpot = new THREE.Mesh(new THREE.CircleGeometry(.04, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 }));
   footSpot.rotation.x = -Math.PI / 2; footSpot.position.set(0, .003, -1.8); scene.add(footSpot);
 
-  const railMat = pbr('wood', { color: 0x5c341a });
+  const railMat = pbr('wood', { color: 0x221b1f });
   const rails = [];
   for (const [x, z, w, d] of [[0, -TD / 2 - .22, TW + .88, .44], [0, TD / 2 + .22, TW + .88, .44], [-TW / 2 - .22, 0, .44, TD], [TW / 2 + .22, 0, .44, TD]]) {
     const r = new THREE.Mesh(new THREE.BoxGeometry(w, .38, d), railMat);
@@ -512,7 +512,8 @@ export function createNeonPool(ctx) {
         <button data-assist="1" style="padding:5px 9px;border-radius:8px;background:${assist ? '#0e7490' : '#1e293b'};color:#fff;border:1px solid #334155;cursor:pointer">AIM: ${assist ? 'ON' : 'OFF'}</button>
         <button data-cam="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#3ff6ff;border:1px solid #334155;cursor:pointer">CAM: ${camLbl} (C)</button>
         <button data-menu="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;cursor:pointer">MENU</button>
-      </div>`;
+      </div>
+      <div class="pool-hint" style="position:fixed;top:128px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:11px;color:#cbd5e1;text-shadow:0 1px 3px #000;pointer-events:none">${aimLocked ? 'AIM LOCKED · wheel / W S sets power · left-click shoots · right-click unlocks' : 'Point at the table to aim · Shift for fine aim · wheel / W S power · right-click locks · left-click shoots'}</div>`;
   }
 
   ui.addEventListener('click', e => {
@@ -563,12 +564,30 @@ export function createNeonPool(ctx) {
 
   const canControlCue = () => state === 'playing' && !moving() && !ballInHand &&
     (turn === 1 || mode !== 'bot');
+  // Mouse aiming is absolute: the cue points from the cue ball toward the
+  // spot under the cursor, so it can never keep turning on its own. The
+  // follow camera turns with the aim, so there a damped relative drag is used.
+  const mouseNdc = new THREE.Vector2();
+  const mousePoint = new THREE.Vector3();
+  const aimAtCursor = (clientX, clientY) => {
+    const cue = balls[0];
+    if (!cue) return false;
+    const rect = canvas.getBoundingClientRect();
+    mouseNdc.set((clientX - rect.left) / rect.width * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    camera.updateMatrixWorld();
+    placementRay.setFromCamera(mouseNdc, camera);
+    if (!placementRay.ray.intersectPlane(feltPlane, mousePoint)) return false;
+    const dx = mousePoint.x - cue.mesh.position.x, dz = mousePoint.z - cue.mesh.position.z;
+    if (Math.hypot(dx, dz) < R * 2.5) return true; // too close to the ball to read a direction
+    aimAngle = Math.atan2(-dx, -dz);
+    return true;
+  };
   const onMouseMove = e => {
     if (e.target !== canvas) { lastMouseX = null; return; }
     const dx = lastMouseX === null ? 0 : e.clientX - lastMouseX;
     lastMouseX = e.clientX;
     if (!canControlCue() || aimLocked) return;
-    aimAngle -= clamp(dx, -80, 80) * 0.006;
+    if (camMode === 'cinematic' || !aimAtCursor(e.clientX, e.clientY)) aimAngle -= clamp(dx, -40, 40) * (e.shiftKey ? .0012 : .004);
     computeAimPreview();
   };
   const onMouseDown = e => {
