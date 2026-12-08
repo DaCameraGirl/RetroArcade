@@ -98,17 +98,21 @@ async function playFeature(page, id, want, plays) {
     const key = s.segment;
     const wanted = { comets: 'comets', warp: null, drop: s.stage ? 'voyage' : null, constellation: 'constellation', respin: 'court', chest: 'chamber-open',
       tickets: 'tickets', rspin: 'ride', rwins: 'ride-win', wheelLand: 'wheel-3d', holdIntro: 'hold-intro', voyageEnd: 'voyage-total', courtEnd: 'court-total' }[key];
-    if (wanted && !captured.has(wanted) && s.elapsed > 0) {
-      captured.add(wanted);
-      await page.waitForTimeout(wanted === 'court' ? 900 : 350);
-      await shot(page, `salon-${id}-${wanted}`); log.shots.push(wanted);
-      if (wanted === 'wheel-3d') {
-        const view = await qa(page, () => ({ see3d: !!document.querySelector('.lounge-salon.salon-see3d'), canvasHidden: getComputedStyle(document.querySelector('.salon-screen')).display === 'none',
-          cabinet: window.loungeQA.salon().find(x => x.id === 'carousel'), camera: window.loungeQA.camera() }));
+    if ((key === 'wheelSpin' || key === 'wheelLand') && !log.wheelView) {
+      // Read the stage, the DOM and the cabinet in one evaluation, so a slow frame cannot race it.
+      const view = await qa(page, () => ({ segment: window.loungeQA.state().game.salon.segment, see3d: !!document.querySelector('.lounge-salon.salon-see3d'),
+        canvasHidden: getComputedStyle(document.querySelector('.salon-screen')).display === 'none',
+        cabinet: window.loungeQA.salon().find(x => x.id === 'carousel'), camera: window.loungeQA.camera() }));
+      if (view.segment === 'wheelSpin' || view.segment === 'wheelLand') {
         assert.ok(view.see3d && view.canvasHidden, 'wheel stage steps aside for the 3D wheel');
         assert.equal(view.cabinet.shot, 'topper', 'camera frames the topper wheel');
         log.wheelView = view;
       }
+    }
+    if (wanted && !captured.has(wanted) && s.elapsed > 0) {
+      captured.add(wanted);
+      await page.waitForTimeout(wanted === 'court' ? 900 : 350);
+      await shot(page, `salon-${id}-${wanted}`); log.shots.push(wanted);
     }
     if (s.gate) {
       log.gates.push(s.gate.kind);

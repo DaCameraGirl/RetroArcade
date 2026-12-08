@@ -35,6 +35,14 @@ export function createSalonGame(bankApi) {
     return 'SKIP ▸▸';
   }
 
+  // What is happening right now, for the status line while a round plays.
+  function playingLine(scene) {
+    const seg = stageInfo(scene, performance.now()).segment;
+    const r = scene.round;
+    const bonus = r.voyage ? 'Celestial Voyage' : r.hold && !['chamberIntro', 'chest', 'chamberEnd'].includes(seg) ? 'Hold & Spin' : r.chamber ? 'Treasure Chamber' : r.ride && /^r|ride/.test(seg) ? 'Carousel Ride' : r.chain ? 'Prize wheel' : null;
+    return bonus && seg !== 'spin' && seg !== 'drop' ? `${bonus} in play. Press SKIP to jump to the result.` : 'Spinning. Press SKIP to jump to the result.';
+  }
+
   function controls(scene) {
     const { bank } = bankApi;
     const t = performance.now() - scene.start;
@@ -45,7 +53,7 @@ export function createSalonGame(bankApi) {
         <span>BET <b>${fmt(scene.bet)}</b></span>
         <span>WIN <b data-salon="win">${fmt(win)}</b></span>
       </div>
-      <p id="lounge-status-line" class="salon-status" role="status">${gate ? `${gate.label}. Tap the screen or press ${primaryLabel(scene, gate)}.` : scene.message || 'Choose a bet and spin. Practice credits only.'}</p>
+      <p id="lounge-status-line" class="salon-status" role="status">${gate ? `${gate.label}. Tap the screen or press ${primaryLabel(scene, gate)}.` : busy ? playingLine(scene) : scene.message || 'Choose a bet and spin. Practice credits only.'}</p>
       <div class="lounge-buttons salon-buttons">
         <button type="button" data-a="bet-down" ${busy || scene.bet === BETS[0] ? 'disabled' : ''} aria-label="Lower bet">BET −</button>
         <button type="button" data-a="spin" class="${busy ? (gate ? 'gate' : 'skip') : ''}" ${!busy && bankApi.bank.credits < scene.bet ? 'disabled' : ''}>${primaryLabel(scene, gate)}</button>
@@ -122,7 +130,7 @@ export function createSalonGame(bankApi) {
   // Stage classes and gate prompts follow the timeline; rebuild the panel only when they change.
   function syncStage(scene, now) {
     const info = stageInfo(scene, now);
-    const key = `${info.stage}|${info.see3d}|${info.gate ? info.gate.kind + (scene.gatesDone || 0) : ''}|${busy}`;
+    const key = `${info.stage}|${info.see3d}|${info.gate ? info.gate.kind + (scene.gatesDone || 0) : ''}|${busy}|${busy ? playingLine(scene) : ''}`;
     if (key === stageKey) return info;
     stageKey = key;
     const section = $('.lounge-salon');

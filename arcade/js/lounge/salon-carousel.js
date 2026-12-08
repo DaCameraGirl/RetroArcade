@@ -387,6 +387,6 @@ function footer(g, G, { msg, bet, win, big }) {
   const y = H * .93;
   winPlate(g, W / 2, y, W * .26, H * .1, 'WIN', fmt(win || 0), { tones: GOLD, edge: '#ffe08a', ink: 'rgba(40,6,36,.85)', big });
   winPlate(g, W * .2, y, W * .17, H * .075, 'BET', fmt(bet), { tones: GOLD, edge: 'rgba(255,224,138,.6)', ink: 'rgba(40,6,36,.85)' });
-  winPlate(g, W * .8, y, W * .17, H * .075, '720 WAYS', '3 TICKETS', { tones: GOLD, edge: 'rgba(255,224,138,.6)', ink: 'rgba(40,6,36,.85)' });
+  winPlate(g, W * .8, y, W * .17, H * .075, '3 TICKETS', 'PRIZE WHEEL', { tones: GOLD, edge: 'rgba(255,224,138,.6)', ink: 'rgba(40,6,36,.85)' });
   if (msg) text(g, msg, W / 2, H * .845, { size: H * .032, weight: 700, fill: '#fff0f6', glow: 'rgba(0,0,0,.9)', blur: 6, maxW: W * .7 });
 }
