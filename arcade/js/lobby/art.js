@@ -321,12 +321,22 @@ export function marqueeTexture(game) {
   });
 }
 
+// Resort art direction: game accent colours are muted on cabinet trim so the
+// floor reads as a lounge, while the attract screens keep their full colour.
+function muted(hex, amount = .5) {
+  const c = new THREE.Color(hex);
+  const hsl = {};
+  c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s * (1 - amount), THREE.MathUtils.clamp(hsl.l, .38, .6));
+  return '#' + c.getHexString();
+}
+
 export function sideArtTexture(game) {
   const t = canvasTexture(512, 1024, (g, w, h) => {
-    g.fillStyle = grad(g, w, h, '#0c0420', '#1a0738'); g.fillRect(0, 0, w, h);
+    g.fillStyle = grad(g, w, h, '#10141e', '#1c2232'); g.fillRect(0, 0, w, h);
     // Sweeping color bands
     for (let i = 0; i < 5; i++) {
-      g.strokeStyle = i % 2 ? game.a : game.b; g.globalAlpha = 0.55; g.lineWidth = 26 - i * 4;
+      g.strokeStyle = muted(i % 2 ? game.a : game.b); g.globalAlpha = 0.42; g.lineWidth = 26 - i * 4;
       g.beginPath(); g.moveTo(-40, h * (0.95 - i * 0.05)); g.bezierCurveTo(w * 0.4, h * (0.75 - i * 0.07), w * 0.6, h * (0.45 - i * 0.03), w + 40, h * (0.35 - i * 0.05)); g.stroke();
     }
     g.globalAlpha = 1;
@@ -339,8 +349,8 @@ export function sideArtTexture(game) {
 
 export function panelTexture(game) {
   return canvasTexture(512, 256, (g, w, h) => {
-    g.fillStyle = grad(g, w, h, '#1b0a33', '#0a0318'); g.fillRect(0, 0, w, h);
-    g.strokeStyle = game.a; g.lineWidth = 4; g.globalAlpha = .7;
+    g.fillStyle = grad(g, w, h, '#1a2030', '#0c1018'); g.fillRect(0, 0, w, h);
+    g.strokeStyle = muted(game.a); g.lineWidth = 4; g.globalAlpha = .55;
     for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(0, h * 0.15 + i * 32); g.lineTo(w, h * 0.05 + i * 32 + 30); g.stroke(); }
     g.globalAlpha = 1;
     g.fillStyle = '#05010a'; g.beginPath(); g.arc(w * 0.27, h * 0.52, 56, 0, 7); g.fill();
@@ -353,8 +363,8 @@ export function panelTexture(game) {
 
 export function bezelTexture(game) {
   return canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = '#07030f'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = game.a; g.lineWidth = 5; g.globalAlpha = .8; g.strokeRect(14, 14, w - 28, h - 28); g.globalAlpha = 1;
+    g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = muted(game.a, .35); g.lineWidth = 5; g.globalAlpha = .75; g.strokeRect(14, 14, w - 28, h - 28); g.globalAlpha = 1;
     g.font = `16px ${PX}`; g.fillStyle = game.b; g.textAlign = 'center';
     g.fillText('INSERT COIN', w / 2, h - 26); g.fillText(game.title, w / 2, 38);
   });

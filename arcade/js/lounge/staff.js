@@ -5,12 +5,12 @@ import { loadCustomAvatar, avatarArm, poseAvatarArm } from '../lobby/avatar.js';
 // a croupier behind each card and dice table and a bartender. Staff turn toward
 // a guest who sits at their table and present the layout with an open hand.
 const DEALER_LOOKS = [
-  { gender: 'female', outfit: 'longsleeve', hairStyle: 'ponytail', skinColor: '#c68642', hairColor: '#211510', clothingColor: '#f4f4f6', pantsColor: '#111827', shoesColor: '#1f2937', jewelry: 'earrings' },
-  { gender: 'male', outfit: 'jacket', hairStyle: 'short', skinColor: '#f5cba7', hairColor: '#5a3825', clothingColor: '#1f2937', pantsColor: '#111827', shoesColor: '#1f2937', jewelry: 'watch' },
-  { gender: 'female', outfit: 'jacket', hairStyle: 'long', skinColor: '#8d5524', hairColor: '#211510', clothingColor: '#1f2937', pantsColor: '#111827', shoesColor: '#1f2937', jewelry: 'chain' },
-  { gender: 'male', outfit: 'longsleeve', hairStyle: 'short', skinColor: '#e5a65d', hairColor: '#211510', clothingColor: '#f4f4f6', pantsColor: '#111827', shoesColor: '#1f2937', glasses: 'round' },
+  { gender: 'female', outfit: 'smart', hairStyle: 'ponytail', skinColor: '#9c6446', hairColor: '#17110e', eyeColor: '#4a3022', clothingColor: '#1f2a44', pantsColor: '#1a2033', shoesColor: '#121214', jewelry: 'earrings' },
+  { gender: 'male', outfit: 'smart', hairStyle: 'default', skinColor: '#e6b998', hairColor: '#5c3f2b', eyeColor: '#2f5d86', clothingColor: '#111317', pantsColor: '#111317', shoesColor: '#121214', jewelry: 'watch' },
+  { gender: 'female', outfit: 'smart', hairStyle: 'bob', skinColor: '#573423', hairColor: '#17110e', eyeColor: '#4a3022', clothingColor: '#6e1f36', pantsColor: '#111317', shoesColor: '#121214', jewelry: 'chain' },
+  { gender: 'male', outfit: 'smart', hairStyle: 'short', skinColor: '#d39f7c', hairColor: '#17110e', eyeColor: '#7a5a33', clothingColor: '#1f2a44', pantsColor: '#1a2033', shoesColor: '#121214', glasses: 'round' },
 ];
-const BARTENDER = { gender: 'male', outfit: 'jacket', hairStyle: 'short', skinColor: '#5c3818', hairColor: '#211510', clothingColor: '#f4f4f6', pantsColor: '#111827', shoesColor: '#1f2937' };
+const BARTENDER = { gender: 'male', outfit: 'longsleeve', hairStyle: 'default', skinColor: '#7a4a33', hairColor: '#17110e', eyeColor: '#4a3022', clothingColor: '#f3efe7', pantsColor: '#111317', shoesColor: '#121214' };
 
 const _dir = new THREE.Vector3(), _target = new THREE.Vector3(), _pole = new THREE.Vector3();
 

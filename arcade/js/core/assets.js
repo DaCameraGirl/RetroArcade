@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const BASE = new URL('../../assets/', import.meta.url).href;
 const gltf = new GLTFLoader();
+// Avatar bodies, hair and outfits are Draco-compressed for mobile downloads.
+gltf.setDRACOLoader(new DRACOLoader().setDecoderPath(new URL('../../vendor/three/examples/jsm/libs/draco/gltf/', import.meta.url).href));
 const texLoader = new THREE.TextureLoader();
 const models = new Map();
 const textures = new Map();

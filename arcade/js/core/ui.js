@@ -196,8 +196,13 @@ export const UI = {
         previewGroup.clear();
         previewGroup.add(res.root);
         previewAnim = res.animator;
+        const eyes = ['LeftEye', 'RightEye'].map(n => res.root.getObjectByName(n)).filter(Boolean);
         const head = res.root.getObjectByName('Head');
-        if (head) {
+        if (eyes.length === 2) {
+          res.root.updateMatrixWorld(true);
+          faceCenter.copy(eyes[0].getWorldPosition(new THREE.Vector3())).add(eyes[1].getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
+          faceCenter.y -= .02;
+        } else if (head) {
           head.getWorldPosition(faceCenter);
           faceCenter.y += .065;
         }

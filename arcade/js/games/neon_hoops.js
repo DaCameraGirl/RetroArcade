@@ -100,7 +100,7 @@ export function createNeonHoops(ctx) {
     av.root.rotation.y = Math.PI - 0.18;
     scene.add(av.root);
   }).catch(() => {});
-  loadCustomAvatar({ gender: 'male', outfit: 'cyber', clothingColor: '#ff7a2f', hairStyle: 'short' }).then(def => {
+  loadCustomAvatar({ gender: 'male', outfit: 'sport', clothingColor: '#b8953f', hairStyle: 'short' }).then(def => {
     def.root.position.set(1.65, 0, -4.1);
     def.root.rotation.y = 0.25;
     scene.add(def.root);

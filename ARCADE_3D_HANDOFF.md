@@ -2,6 +2,16 @@
 
 ## Grand casino expansion (PR #8, branch `feat/grand-casino-expansion`)
 
+- **Avatar reconstruction and resort art pass (2026-12-08, after `c4fbd12`).**
+  - **New avatars.** Every person in the resort now uses new bodies built in Blender from the openly licensed MakeHuman CC0 base mesh and system assets. This covers the player, croupiers, the bartender, lobby guests and game participants. Sources, checksums and the rebuild steps are in [PROVENANCE.md](arcade/assets/source/avatars/PROVENANCE.md). Only MakeHuman's CC0 data files are read; its GPL program code is not run or shipped.
+  - **Faces and skin.** Natural faces with real eyes (iris tinted per player, a clear cornea and eye bones that glance), eyebrows, eyelashes, a blink and a resting smile. Eight natural skin tones replace the orange-leaning palette.
+  - **Hair, hands and clothing.** Seven card-based hair styles (bob, short, long, ponytail, braid, afro) replace the helmet-like hair, and gear sits over close-cut hair. Hands have five three-joint fingers that curl toward the palm. There are six tailored outfits (casual, long sleeve, smart, sport, jacket, summer) with shoes and covered-skin hiding. Old saves map `skirt`, `cyber` and `hoodie` onto them.
+  - **Motion.** Idle, walk, run and sit are retargeted from the CC0 Quaternius clips, with arms brought in against the torso. New TurnLeft and TurnRight steps play when the player turns sharply.
+  - **Mobile.** Draco-compressed GLBs with WebP textures (about 1 MB per body, 0.2–0.5 MB per part) load only the chosen hair and outfit.
+  - **Art pass.** Cabinet side art, control panels, bezels and trim use muted accent colours on slate, while the attract screens keep full colour. The feature video wall is champagne and steel blue. Wing floors are smoked oak and ash instead of brown. The raccoon walker is now a human guest. Prize-shop gear names no longer promise neon.
+  - **Retired.** The Grand patchwork avatar models, `grand-avatar.js` and their five build scripts.
+  - Not verified: physical phones, real-GPU frame rates, owner visual acceptance.
+
 - **Owner acceptance pass (2026-12-08, after `2443033`).** This pass works through the owner's consolidated arcade feedback. Each game is one commit. The casino, Grand Salon, Observatory, slots, attract-mode ads and arcade↔casino navigation are unchanged.
   - **Cosmic Pinball:** the table plays like a mechanical machine.
   - **Rhythm Beatdown:** immersive stage.
@@ -19,7 +29,7 @@
   - **Apex Grand Prix:** cockpits built for each car (halo and nose for formula, pillars and bonnet for closed cars) with a live instrument cluster, shift lights and a gloved wheel; circuits have verges, gravel traps, fictional sponsor boards and trees. The Blender car models are unchanged.
   - Test timing fixes: the bulb-chase check samples over time, the Observatory goto allows 120 s, and the salon carousel check accepts a win stage that a slow frame stepped past.
   - Focused local checks passed for gallery and input, sports avatars, pool controls, Spore, bowling, Skee aim and Garden.
-  - Still open: avatar reconstruction (faces, hair, hands, locomotion) and a resort-wide art pass to reduce neon and brown.
+  - Still open at the time: avatar reconstruction and the resort-wide art pass (both done below).
   - Not verified: physical phones, real-GPU frame rates, owner visual acceptance.
   - Nothing has been merged or released.
 
@@ -327,8 +337,8 @@ Branch: `arcade-3d`. The original `main` branch and `spades-online/` have not be
 
 The showroom reference guides the arched entrances, coffered ceiling and chrome details. The sports pavilion uses upholstered banquettes on the existing seating footprint, and the motorsport pavilion uses sapphire wall panels.
 
-The anatomical face uses the body rig around the collar and transitions to the head bone above the neck. Both hands use the MakeHuman study's five three-joint finger chains. Equipment poses set curl per finger. Jacket and hoodie details are separate fitted components and use the selected garment color.
+Avatars (player, staff, guests and game participants) come from `arcade/js/lobby/avatar.js`. Each gender has one body GLB (`human_<gender>.glb`): the rig with five three-joint fingers and eye bones, Blink and Smile morphs, and the Idle, Walking, Running, TurnLeft, TurnRight, Sitting and SitIdle clips. Hair styles (`human_<gender>_hair_<style>.glb`) and outfits (`human_<gender>_outfit_<key>.glb`) share that skeleton. They load only when chosen and are rebound to the body's bones. Skin, hair, eye and clothing textures are neutral detail maps that the runtime tints with the saved colours. The body hides the faces each outfit covers. Saved looks from the previous generation are migrated by `normalizeAvatar` (old outfit keys and the old skin and hair palettes).
 
-To regenerate the wardrobe, run Blender in background mode with `--python tools/build_grand_avatars.py`. To regenerate the rigged hands from the Blender anatomy studies, use `--python tools/export_grand_anatomical_heads.py -- qa/luxury-production/avatar-anatomy-studies`. Run the focused browser suites in `tests/arcade3d-luxury-production-qa.mjs` with `ARCADE_QA_AVATAR_ONLY=1` and `ARCADE_QA_APEX_ONLY=1`.
+To rebuild, follow [the avatar provenance](arcade/assets/source/avatars/PROVENANCE.md): `tools/prepare_human_textures.py`, then `tools/build_human_avatars.py` in Blender. Review renders with `node tools/render-avatar-lab.mjs <dir>` and resort views with `node tools/capture-resort-views.mjs <dir>`. Run the focused browser suites in `tests/arcade3d-luxury-production-qa.mjs` with `ARCADE_QA_AVATAR_ONLY=1` and `ARCADE_QA_APEX_ONLY=1`.
 
 Apex uses separate acceleration, braking, steering and grip values for each chassis in both time trials and races. The vehicle picker describes each car's handling before the player starts a race.

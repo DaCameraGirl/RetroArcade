@@ -83,7 +83,7 @@ export function buildCabinet(game, { trim = null } = {}) {
   const art = sideArtTexture(game);
   art.repeat.set(1 / 0.88, 1 / 1.86); art.offset.set(0.42 / 0.88, 0);
   const artMat = new THREE.MeshStandardMaterial({ map: art, roughness: 0.45, metalness: 0.05, emissive: 0xffffff, emissiveMap: art, emissiveIntensity: 0.08 });
-  const edgeMat = new THREE.MeshStandardMaterial({ color: accent.clone().multiplyScalar(.58), roughness: .43, metalness: .24 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: accent.clone().multiplyScalar(.58).lerp(new THREE.Color(0x2a2f3a), .45), roughness: .38, metalness: .32 });
   for (const sx of [-1, 1]) {
     const side = new THREE.Mesh(sideGeo, [artMat, edgeMat]);
     side.rotation.y = -Math.PI / 2; // shape x (our z) maps onto world z

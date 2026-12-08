@@ -1053,8 +1053,8 @@ try {
     for (const gender of ['female', 'male']) {
       await desktop.locator('#avatar-btn').click();
       await desktop.locator(`[data-av=gender] [data-v=${gender}]`).click();
-      await desktop.locator('[data-av=outfit] [data-v=hoodie]').click();
-      await desktop.locator(`#av-preview[data-avatar=${gender}][data-outfit=hoodie]`).waitFor();
+      await desktop.locator('[data-av=outfit] [data-v=smart]').click();
+      await desktop.locator(`#av-preview[data-avatar=${gender}][data-outfit=smart]`).waitFor();
       await desktop.locator('[data-av=outfit] [data-v=jacket]').click();
       await desktop.locator(`#av-preview[data-avatar=${gender}][data-outfit=jacket]`).waitFor();
       await desktop.locator('#av-pose-seg [data-pose=Walking]').click();
@@ -1081,27 +1081,24 @@ try {
       const participant = () => {
         const game = window.arcadeQA.poolQa();
         const figure = game.scene.getObjectByName('Billiards participant');
-        return figure?.visible && !!figure.getObjectByName('Grand face details');
+        return figure?.visible && !!figure.getObjectByName('Body') && !!figure.getObjectByName('avatar-head-acc');
       };
       await desktop.waitForFunction(participant);
       const avatar = await desktop.evaluate(async currentGender => {
         const figure = window.arcadeQA.poolQa().scene.getObjectByName('Billiards participant');
         const fitted = new Set();
-        const hands = new Set();
         figure.traverse(node => {
-          if (node.userData.avatarPart && node.isSkinnedMesh && node.geometry.getAttribute('skinWeight')) {
-            fitted.add(node.userData.avatarPart);
-            if (node.userData.anatomy) hands.add(node.userData.avatarPart);
-          }
+          if (node.userData.avatarPart && node.isSkinnedMesh && node.geometry.getAttribute('skinWeight')) fitted.add(node.userData.avatarPart);
         });
         const { avatarArm, loadCustomAvatar, poseAvatarFingers } = await import('/arcade/js/lobby/avatar.js');
-        const { root, animator } = await loadCustomAvatar({ gender: currentGender });
-        animator.mixer.setTime(2.25);
-        const anatomy = root.getObjectByName('GrandFacialSkin');
-        const lids = anatomy ? [anatomy] : ['Left', 'Right'].map(side => root.getObjectByName('GrandBlink' + side));
-        const eyes = lids.map(lid => lid?.morphTargetInfluences[lid.morphTargetDictionary.Blink]);
+        const { root, animator } = await loadCustomAvatar({ gender: currentGender, outfit: 'jacket' });
+        animator.mixer.setTime(1.0);
+        const blink = ['Body', 'Lashes'].map(name => {
+          const mesh = root.getObjectByName(name);
+          return mesh?.morphTargetInfluences[mesh.morphTargetDictionary.Blink];
+        });
         const eyeMeshes = [];
-        root.traverse(node => { if (node.isMesh && node.visible && node.name.startsWith('GrandEye')) eyeMeshes.push(node.name); });
+        root.traverse(node => { const name = node.name.replace(/_\d+$/, ''); if (node.isMesh && node.visible && ['Eyes', 'Brows', 'Lashes'].includes(name) && !eyeMeshes.includes(name)) eyeMeshes.push(name); });
         const fingers = ['Left', 'Right'].map(side => {
           const arm = avatarArm(root, side);
           const complete = arm.digits.every(digit => digit.every(({ bone }) => bone?.isBone));
@@ -1115,30 +1112,25 @@ try {
           return index.getWorldPosition(index.position.clone()).distanceTo(indexOpen) > .01
             && middle.getWorldPosition(middle.position.clone()).distanceTo(middleOpen) < .00001;
         });
-        const neckJoints = anatomy?.isSkinnedMesh && anatomy.geometry.getAttribute('skinIndex');
-        const neckWeights = anatomy?.geometry.getAttribute('skinWeight');
-        const headIndex = anatomy?.skeleton?.bones.indexOf(root.getObjectByName('Head'));
-        const neckBlend = neckJoints && neckJoints.array.some((joint, i) => joint !== headIndex && neckWeights.array[i] > .01);
-        animator.mixer.setTime(1.35);
-        const gaze = ['Left', 'Right'].map(side => {
-          const pivot = root.getObjectByName('GrandGaze' + side);
-          return { rotation: pivot?.quaternion.toArray(), attached: pivot?.children.map(node => node.name).sort() };
+        const body = root.getObjectByName('Body');
+        const covered = body.geometry.index.count < body.geometry.getAttribute('position').count * 6 * .9;
+        animator.mixer.setTime(0);
+        const rests = ['Left', 'Right'].map(side => root.getObjectByName(side + 'Eye').quaternion.clone());
+        animator.mixer.setTime(1.9);
+        const gaze = ['Left', 'Right'].map((side, i) => {
+          const pivot = root.getObjectByName(side + 'Eye');
+          return rests[i].clone().invert().multiply(pivot.quaternion).toArray().map(v => Number(v.toFixed(4)));
         });
-        return { parts: [...fitted].sort(), hands: [...hands].sort(), fittedHair: !!figure.getObjectByName('Hair_Default'),
-          eyes, eyeMeshes: eyeMeshes.sort(), gaze, fingers, neckBlend };
+        return { parts: [...fitted].sort(), fittedHair: !!figure.getObjectByName('Hair'), blink, eyeMeshes: eyeMeshes.sort(), gaze, fingers, covered };
       }, gender);
-      const expectedParts = ['Hand_Left', 'Hand_Right', 'Shoe_Left', 'Shoe_Right', 'Tailoring_Jacket'];
-      if (gender === 'female') expectedParts.splice(4, 0, 'Sleeve_Left', 'Sleeve_Right');
-      assert.deepEqual(avatar.parts, expectedParts);
-      assert.deepEqual(avatar.hands, ['Hand_Left', 'Hand_Right']);
+      assert.deepEqual(avatar.parts, ['Hair', 'Outfit']);
       assert.deepEqual(avatar.fingers, [true, true], `${gender} finger chains must curl independently`);
-      assert.ok(avatar.neckBlend, `${gender} neck must follow the body rig as well as the head`);
+      assert.ok(avatar.covered, `${gender} body must hide skin under the outfit`);
       assert.ok(avatar.fittedHair);
-      assert.ok(avatar.eyes.every(influence => influence > .95), JSON.stringify(avatar.eyes));
-      assert.deepEqual(avatar.eyeMeshes, ['GrandEyeLeft', 'GrandEyeRight']);
-      assert.deepEqual(avatar.gaze.map(eye => eye.attached), [['GrandEyeLeft', 'GrandIrisLeft'], ['GrandEyeRight', 'GrandIrisRight']]);
-      assert.deepEqual(avatar.gaze[0].rotation, avatar.gaze[1].rotation);
-      assert.ok(Math.hypot(...avatar.gaze[0].rotation.slice(0, 3)) > .01, `${gender} gaze did not move`);
+      assert.ok(avatar.blink.every(influence => influence > .95), JSON.stringify(avatar.blink));
+      assert.deepEqual(avatar.eyeMeshes, ['Brows', 'Eyes', 'Lashes']);
+      assert.deepEqual(avatar.gaze[0], avatar.gaze[1]);
+      assert.ok(Math.hypot(...avatar.gaze[0].slice(0, 3)) > .01, `${gender} gaze did not move`);
       const hands = await desktop.evaluate(async () => {
         const { Vector3 } = await import('/arcade/vendor/three/build/three.module.js');
         const { avatarBone } = await import('/arcade/js/lobby/avatar.js');

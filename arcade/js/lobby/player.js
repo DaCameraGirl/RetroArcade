@@ -278,15 +278,20 @@ export function createPlayer(scene, obstacles = [], options = {}) {
       moveOnFloor(next, motion, speed * dt);
     }
     const moved = next.distanceToSquared(position) > .000001;
+    let turn = 0;
     if (moved) {
       const targetFacing = Math.atan2(next.x - position.x, next.z - position.z);
-      facing += shortestAngle(facing, targetFacing) * Math.min(1, dt * 14);
+      turn = shortestAngle(facing, targetFacing);
+      facing += turn * Math.min(1, dt * 14);
     }
     position.copy(next);
     avatar.position.copy(position);
     avatar.rotation.y = facing;
     if (animator) {
-      animator.play(moved ? (running ? 'Running' : 'Walking') : 'Idle', { fade: .15, speed: moved && running ? 1.15 : 1 });
+      // A sharp change of heading plays a stepping turn before the walk resumes.
+      const clip = !moved ? 'Idle' : Math.abs(turn) > .9 && !running && animator.find('TurnLeft')
+        ? (turn > 0 ? 'TurnLeft' : 'TurnRight') : running ? 'Running' : 'Walking';
+      animator.play(clip, { fade: .15, speed: moved && running ? 1.15 : 1 });
       animator.update(dt);
     }
 
