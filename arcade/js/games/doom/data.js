@@ -3,9 +3,9 @@
 export const WORLDS = [
   { id: 'backyard', name: 'Suburban Backyard', sky: '#2d70b3', fog: '#2d70b3', lawnA: 0x4cc456, lawnB: 0x3ca446, soil: 0x5c4430, bossName: 'Lawn-Mower Baron', bossColor: 0xe63946 },
   { id: 'cemetery', name: 'Haunted Cemetery', sky: '#111633', fog: '#161b3d', lawnA: 0x2f5e48, lawnB: 0x254c3a, soil: 0x353240, bossName: 'Crypt Necromancer', bossColor: 0x9b5de5 },
-  { id: 'farm', name: 'Abandoned Farm', sky: '#8a4836', fog: '#8a4836', lawnA: 0x859a38, lawnB: 0x6f822d, soil: 0x6b4a2b, bossName: 'Scarecrow Colossus', bossColor: 0xff9f1c },
+  { id: 'farm', name: 'Abandoned Farm', sky: '#e0a060', fog: '#d89a62', lawnA: 0x8aa83e, lawnB: 0x74902f, soil: 0x8a7a48, bossName: 'Scarecrow Colossus', bossColor: 0xff9f1c },
   { id: 'swamp', name: 'Toxic Swamp', sky: '#14382a', fog: '#184432', lawnA: 0x357a4c, lawnB: 0x28623b, soil: 0x2a3b2c, bossName: 'Sludge Gator King', bossColor: 0x52eb64 },
-  { id: 'carnival', name: 'Midnight Carnival', sky: '#220b38', fog: '#2a0e44', lawnA: 0x4c2e7a, lawnB: 0x3a2260, soil: 0x281838, bossName: 'Ringmaster Doom', bossColor: 0xff4fd8 },
+  { id: 'carnival', name: 'Midnight Carnival', sky: '#1a1640', fog: '#211a4a', lawnA: 0x3f8a72, lawnB: 0x33745f, soil: 0x2a2640, bossName: 'Ringmaster Doom', bossColor: 0xff4fd8 },
   { id: 'apocalypse', name: 'Zombie Apocalypse', sky: '#361218', fog: '#44161e', lawnA: 0x4c4a3a, lawnB: 0x3b392c, soil: 0x2a2422, bossName: 'Omega Titan', bossColor: 0xff3b52 },
 ];
 

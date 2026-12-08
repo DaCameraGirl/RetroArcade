@@ -660,6 +660,7 @@ export function createGardenOfDoom(ctx) {
 
     if (state !== 'playing') return;
     dt = Math.min(dt, .05); elapsed += dt; spawnTimer -= dt; skySunTimer -= dt; chorusCd = Math.max(0, chorusCd - dt);
+    worldGroup.userData.animate?.(elapsed);
     for (let i = 0; i < cooldowns.length; i++) cooldowns[i] = Math.max(0, cooldowns[i] - dt);
 
     if (!tutorialActive && lc.missionId === 'mystery') {
