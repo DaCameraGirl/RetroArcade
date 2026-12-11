@@ -1,0 +1,77 @@
+{
+  "stations": {
+    "egypt": {
+      "seated": true,
+      "wager": 20,
+      "jackpot": 5001,
+      "bonus": "scarab",
+      "bonusCredits": 120
+    },
+    "ocean": {
+      "seated": true,
+      "wager": 20,
+      "jackpot": 5001,
+      "bonus": "pearl-dive",
+      "bonusCredits": 100
+    },
+    "wild": {
+      "seated": true,
+      "wager": 20,
+      "jackpot": 5001,
+      "bonus": "jungle-trail",
+      "bonusCredits": 100
+    },
+    "cosmic": {
+      "seated": true,
+      "wager": 25,
+      "jackpot": 5002,
+      "bonus": "orbit-pick",
+      "bonusCredits": 175
+    },
+    "dragon": {
+      "seated": true,
+      "wager": 25,
+      "jackpot": 5002,
+      "bonus": "vault-keys",
+      "bonusCredits": 150
+    },
+    "diamond": {
+      "seated": true,
+      "wager": 25,
+      "jackpot": 5002,
+      "bonus": "jewel-case",
+      "bonusCredits": 200
+    },
+    "fruit": {
+      "seated": true
+    },
+    "neon": {
+      "seated": true
+    },
+    "haunt": {
+      "seated": true
+    },
+    "poker": {
+      "seated": true
+    },
+    "draw": {
+      "seated": true,
+      "ante": 10
+    },
+    "blackjack": {
+      "seated": true
+    },
+    "sicbo": {
+      "seated": true,
+      "netCredits": 750
+    },
+    "roulette": {
+      "seated": true
+    }
+  },
+  "pendingSpinRecoveredOnce": true,
+  "arcadeCasinoRoundTrip": true,
+  "mobileHudReachable": true,
+  "mobileTouchSpin": true,
+  "errors": []
+}

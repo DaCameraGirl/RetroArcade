@@ -4,22 +4,30 @@ import { Audio } from '../core/audio.js';
 import { Fx } from '../core/fx.js';
 import { canvasTexture, disposeTree } from '../core/assets.js';
 
+import { Save } from '../core/save.js';
+import { avatarArm, avatarBone, loadCustomAvatar, poseAvatarArm } from '../lobby/avatar.js';
+
 const clamp = THREE.MathUtils.clamp;
 const POINTS = ['0', '15', '30', '40'];
 
+// Premium hard court: sapphire playing area inside an emerald surround with
+// crisp regulation lines and a painted tournament mark behind each baseline.
 function tennisCourtTexture() {
   return canvasTexture(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#144234';
+    g.fillStyle = '#17473a';
     g.fillRect(0, 0, w, h);
-    // Blue inner court
-    g.fillStyle = '#1a56b8';
+    for (let i = 0; i < 5000; i++) {
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,.018)' : 'rgba(0,0,0,.04)';
+      g.fillRect((i * 131) % w, (i * 241) % h, 2, 2);
+    }
+    const inner = g.createLinearGradient(0, h * .08, 0, h * .92);
+    inner.addColorStop(0, '#1f4f8f'); inner.addColorStop(.5, '#23599d'); inner.addColorStop(1, '#1f4f8f');
+    g.fillStyle = inner;
     g.fillRect(w * 0.14, h * 0.08, w * 0.72, h * 0.84);
-    g.strokeStyle = '#ffffff';
-    g.lineWidth = 8;
-    // Doubles & singles lines
+    g.strokeStyle = '#f4f6f8';
+    g.lineWidth = 7;
     g.strokeRect(w * 0.14, h * 0.08, w * 0.72, h * 0.84);
     g.strokeRect(w * 0.21, h * 0.08, w * 0.58, h * 0.84);
-    // Service lines & center line
     g.beginPath();
     g.moveTo(w * 0.21, h * 0.28); g.lineTo(w * 0.79, h * 0.28);
     g.moveTo(w * 0.21, h * 0.72); g.lineTo(w * 0.79, h * 0.72);
@@ -27,52 +35,236 @@ function tennisCourtTexture() {
     g.moveTo(w * 0.5, h * 0.08); g.lineTo(w * 0.5, h * 0.11);
     g.moveTo(w * 0.5, h * 0.89); g.lineTo(w * 0.5, h * 0.92);
     g.stroke();
+    g.font = 'bold 30px Georgia, serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(244,246,248,.55)';
+    g.fillText('RETROARCADE GRAND', w / 2, h * .965);
+    g.save(); g.translate(w / 2, h * .045); g.rotate(Math.PI); g.fillText('RETROARCADE GRAND', 0, 0); g.restore();
   });
 }
 
-function buildTennisPlayer(shirtColor, visorColor) {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.85, 10), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55 }));
-  body.position.y = 0.9;
-  g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.5 }));
-  head.position.y = 1.52;
-  g.add(head);
-  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), new THREE.MeshStandardMaterial({ color: visorColor }));
-  visor.position.y = 1.62;
-  g.add(visor);
-  for (const sx of [-0.12, 0.12]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-    leg.position.set(sx, 0.28, 0);
-    g.add(leg);
+function buildTennisPlayer(config, racketColor, isDisposed) {
+  const player = new THREE.Group();
+  const racket = new THREE.Group();
+  racket.position.set(.38, 1.0, -.21);
+  player.add(racket);
+  player.userData.arm = racket;
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.027, .031, .29, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1d1f24, roughness: .86 }));
+  grip.rotation.x = Math.PI / 2; grip.position.z = -.12; racket.add(grip);
+  const frameMat = new THREE.MeshStandardMaterial({ color: racketColor, metalness: .45, roughness: .3 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.018, .023, .24, 12), frameMat);
+  shaft.rotation.x = Math.PI / 2; shaft.position.z = -.34; racket.add(shaft);
+  const hoop = new THREE.Mesh(new THREE.TorusGeometry(.196, .019, 10, 36), frameMat);
+  hoop.scale.y = 1.20; hoop.rotation.x = Math.PI / 2; hoop.position.z = -.65; racket.add(hoop);
+  const lines = [];
+  for (let i = -5; i <= 5; i++) {
+    const t = i / 6;
+    const edge = Math.sqrt(1 - t * t);
+    lines.push(t * .18, 0, -.65 - edge * .216, t * .18, 0, -.65 + edge * .216,
+      -edge * .18, 0, -.65 + t * .216, edge * .18, 0, -.65 + t * .216);
   }
-  const armGroup = new THREE.Group();
-  armGroup.position.set(0.32, 1.15, 0);
-  g.add(armGroup);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-  handle.rotation.x = Math.PI / 2;
-  handle.position.set(0, 0, -0.22);
-  armGroup.add(handle);
-  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 8, 18), new THREE.MeshStandardMaterial({ color: visorColor, metalness: 0.5 }));
-  frame.position.set(0, 0, -0.58);
-  armGroup.add(frame);
-  g.userData.arm = armGroup;
-  return g;
+  const strings = new THREE.BufferGeometry();
+  strings.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+  racket.add(new THREE.LineSegments(strings, new THREE.LineBasicMaterial({ color: 0xf0ead8 })));
+  loadCustomAvatar(config).then(avatar => {
+    if (isDisposed()) return;
+    avatar.root.rotation.y = Math.PI;
+    player.add(avatar.root);
+    player.userData.figure = avatar;
+    player.userData.grip = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
+    player.userData.rightArm = avatarArm(avatar.root, 'Right');
+    player.userData.spine = avatarBone(avatar.root, 'Spine1', 'Spine', 'Abdomen');
+    player.userData.spineRest = player.userData.spine?.quaternion.clone();
+    // Seat the racket in the hand at once so it never shows the unposed grip.
+    player.updateMatrixWorld(true);
+    updateAthlete(player, 0, false, 0);
+  }).catch(error => console.warn('Tennis player unavailable', error));
+  return player;
+}
+
+// Stroke model. `swing` runs 1 -> 0; the hand follows an arc around the
+// shoulder from the backswing behind the body, through contact beside the
+// hip, to a high follow-through across the chest. `side` is +1 for a
+// forehand and -1 for a backhand, in the player's own frame (facing -z).
+const gripPosition = new THREE.Vector3();
+const strokeHand = new THREE.Vector3(), strokeShoulder = new THREE.Vector3(), strokePole = new THREE.Vector3();
+const strokeFingers = new THREE.Vector3(), strokeDir = new THREE.Vector3(), headAxis = new THREE.Vector3(0, 0, -1);
+function updateAthlete(player, dt, running, swing, side = 1, serve = false) {
+  const { figure, grip, arm, rightArm, spine, spineRest } = player.userData;
+  if (!figure) { arm.rotation.x = -Math.sin(swing * Math.PI) * 1.4; return; }
+  figure.animator.play(running ? 'Running' : 'Idle', { fade: .12 });
+  figure.animator.update(dt);
+  const t = 1 - swing;
+  const coil = swing > 0 ? side * (.75 * (1 - t) - .55 * t) : 0;
+  figure.root.rotation.y = Math.PI + coil;
+  if (spine && spineRest) {
+    spine.quaternion.copy(spineRest);
+    if (swing > 0) spine.rotateY(coil * .5);
+  }
+  figure.root.updateMatrixWorld(true);
+  if (rightArm) {
+    if (swing > 0) {
+      if (serve) {
+        // Trophy position, then reach up and pronate through the ball.
+        const a = -1.2 + t * 2.6;
+        strokeShoulder.set(.2, 1.42, 0);
+        strokeHand.set(.25 + Math.sin(a) * .15, 1.42 + Math.cos(a * .9) * .62, -Math.sin(a) * .55);
+      } else {
+        const a = -.95 + t * 3.1;
+        strokeShoulder.set(side * .05 + .12, 1.3, 0);
+        const r = .72;
+        strokeHand.set(strokeShoulder.x + side * r * Math.cos(a), .98 + t * .5, -r * Math.sin(a));
+      }
+      player.localToWorld(strokeHand);
+      player.localToWorld(strokeShoulder);
+      strokePole.set(0, -1, 0);
+      strokeDir.subVectors(strokeHand, strokeShoulder).normalize();
+      strokeFingers.copy(strokeHand).addScaledVector(strokeDir, .3);
+      poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers);
+    } else {
+      // Ready position: racket held out in front at waist height.
+      strokeHand.set(.12, 1.02, -.42);
+      player.localToWorld(strokeHand);
+      strokeFingers.copy(strokeHand); strokeFingers.y += .25;
+      player.localToWorld(strokePole.set(.6, -.4, .2)).sub(player.position);
+      poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers);
+    }
+  }
+  if (grip) arm.position.copy(player.worldToLocal(grip.getWorldPosition(gripPosition)));
+  // Racket head points away from the shoulder through the stroke, or up and
+  // forward in the ready position.
+  if (swing > 0) {
+    strokeDir.subVectors(player.worldToLocal(strokeHand.clone()), player.worldToLocal(strokeShoulder.clone())).normalize();
+    strokeDir.y += .25; strokeDir.normalize();
+  } else strokeDir.set(-.15, .75, -.65).normalize();
+  arm.quaternion.setFromUnitVectors(headAxis, strokeDir);
+}
+
+// Night-session stadium bowl around the court.
+function buildStadium(scene) {
+  const add = (geometry, material, x, y, z) => {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(x, y, z);
+    scene.add(object);
+    return object;
+  };
+  const apronMat = new THREE.MeshStandardMaterial({ color: 0x123a2f, roughness: .8 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x0f2a24, roughness: .7 });
+  const standMat = new THREE.MeshStandardMaterial({ color: 0x1a1f2a, roughness: .85 });
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x1f4a3e, roughness: .6 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8b95a3, metalness: .85, roughness: .3 });
+  const darkSteel = new THREE.MeshStandardMaterial({ color: 0x262b33, metalness: .6, roughness: .4 });
+  const apron = add(new THREE.PlaneGeometry(40, 50), apronMat, 0, -.03, 0);
+  apron.rotation.x = -Math.PI / 2;
+
+  // Perimeter sponsor boards
+  const board = canvasTexture(1024, 96, (g, w, h) => {
+    g.fillStyle = '#0d2a52'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c9a95c'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
+    g.font = 'bold 44px Georgia, serif'; g.textAlign = 'center'; g.fillStyle = '#f3efe4';
+    g.fillText('GRAND SLAM', w * .2, h * .68);
+    g.font = '600 32px system-ui, sans-serif'; g.fillStyle = '#c9d6ea';
+    g.fillText('RETROARCADE GRAND RESORT', w * .68, h * .66);
+  });
+  board.wrapS = THREE.RepeatWrapping;
+  const boardMat = new THREE.MeshStandardMaterial({ map: board, roughness: .5, emissive: 0xffffff, emissiveMap: board, emissiveIntensity: .25 });
+  for (const [x, z, w, ry] of [[0, -16.5, 26, 0], [0, 16.5, 26, Math.PI], [-12.5, 0, 33, Math.PI / 2], [12.5, 0, 33, -Math.PI / 2]]) {
+    const m = add(new THREE.PlaneGeometry(w, 1.0), boardMat, x, .5, z);
+    m.rotation.y = ry;
+  }
+
+  // Tiered stands on all four sides with a seated crowd
+  const crowdBody = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.24, .38, 2, 6), new THREE.MeshStandardMaterial({ roughness: .9 }), 900);
+  const crowdHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.15, 7, 5), new THREE.MeshStandardMaterial({ roughness: .7 }), 900);
+  const clothes = [0xe8e4da, 0x2b3a5c, 0x7a2e3a, 0x2f5a4a, 0xc9a95c, 0x3d3f46, 0x6a7fa8, 0xa35b3c];
+  const skin = [0x8d5a3b, 0xc89070, 0xe0b496, 0x6b4029, 0xb27552];
+  const m4 = new THREE.Matrix4(), col = new THREE.Color();
+  let n = 0;
+  const crowdBase = [];
+  const sides = [
+    { axis: 'z', sign: -1, start: 17.6, len: 28 }, { axis: 'z', sign: 1, start: 17.6, len: 28 },
+    { axis: 'x', sign: -1, start: 13.6, len: 36 }, { axis: 'x', sign: 1, start: 13.6, len: 36 },
+  ];
+  for (const side of sides) {
+    for (let tier = 0; tier < 6; tier++) {
+      const depth = side.start + tier * 1.2;
+      const y = .6 + tier * .75;
+      const geom = side.axis === 'z' ? new THREE.BoxGeometry(side.len, .75, 1.2) : new THREE.BoxGeometry(1.2, .75, side.len);
+      add(geom, standMat, side.axis === 'x' ? side.sign * depth : 0, y - .375 + .2, side.axis === 'z' ? side.sign * depth : 0);
+      const seatGeom = side.axis === 'z' ? new THREE.BoxGeometry(side.len, .12, .5) : new THREE.BoxGeometry(.5, .12, side.len);
+      add(seatGeom, seatMat, side.axis === 'x' ? side.sign * depth : 0, y + .26, side.axis === 'z' ? side.sign * depth : 0);
+      const count = Math.floor(side.len / .75);
+      for (let i = 0; i < count && n < 900; i++) {
+        if ((i * 7 + tier * 3) % 9 === 0) continue; // a few empty seats
+        const along = -side.len / 2 + .4 + i * .75;
+        const p = side.axis === 'z' ? new THREE.Vector3(along, y + .62, side.sign * depth) : new THREE.Vector3(side.sign * depth, y + .62, along);
+        crowdBase.push(p);
+        crowdBody.setMatrixAt(n, m4.makeTranslation(p.x, p.y, p.z));
+        crowdBody.setColorAt(n, col.setHex(clothes[(i * 5 + tier) % clothes.length]).multiplyScalar(.75));
+        crowdHead.setMatrixAt(n, m4.makeTranslation(p.x, p.y + .45, p.z));
+        crowdHead.setColorAt(n, col.setHex(skin[(i * 3 + tier) % skin.length]));
+        n++;
+      }
+    }
+    // Back wall of the bowl
+    const back = side.axis === 'z' ? new THREE.BoxGeometry(side.len + 8, 5, .4) : new THREE.BoxGeometry(.4, 5, side.len + 8);
+    add(back, wallMat, side.axis === 'x' ? side.sign * (side.start + 7.4) : 0, 3.5, side.axis === 'z' ? side.sign * (side.start + 7.4) : 0);
+  }
+  crowdBody.count = n; crowdHead.count = n;
+  scene.add(crowdBody, crowdHead);
+
+  // Floodlight towers at the corners
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff6e6, toneMapped: false });
+  for (const [x, z] of [[-15, -20], [15, -20], [-15, 20], [15, 20]]) {
+    add(new THREE.CylinderGeometry(.25, .4, 16, 10), darkSteel, x, 8, z);
+    const head = add(new THREE.BoxGeometry(3.2, 1.6, .4), darkSteel, x, 16.4, z);
+    head.lookAt(0, 0, 0);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+      const lamp = new THREE.Mesh(new THREE.CircleGeometry(.26, 12), lampMat);
+      lamp.position.set(-1.15 + c * .77, -.38 + r * .76, .21);
+      head.add(lamp);
+    }
+  }
+
+  // Umpire chair, benches and net posts in tournament green
+  const chairMat = new THREE.MeshStandardMaterial({ color: 0x1d5a47, roughness: .5 });
+  for (const x of [-6.28, -5.73]) {
+    add(new THREE.CylinderGeometry(.03, .03, 2.25, 10), chairMat, x, 1.10, -.37);
+    add(new THREE.CylinderGeometry(.03, .03, 1.69, 10), chairMat, x, .77, .18).rotation.x = -.42;
+  }
+  for (let i = 1; i < 6; i++) add(new THREE.BoxGeometry(.58, .045, .16), chairMat, -6, i * .26, .50 - i * .115);
+  add(new THREE.BoxGeometry(.66, .10, .62), chairMat, -6, 1.65, -.22);
+  add(new THREE.BoxGeometry(.66, .46, .10), chairMat, -6, 1.90, -.55);
+  for (const z of [-1.6, 1.6]) {
+    add(new THREE.BoxGeometry(.6, .45, 1.8), chairMat, 7.6, .23, z);
+    add(new THREE.BoxGeometry(.12, .5, 1.8), chairMat, 7.85, .6, z);
+    add(new THREE.BoxGeometry(.6, .6, .6), new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: .5 }), 7.6, .3, z + 1.3);
+  }
+  for (const x of [-5.52, 5.52]) add(new THREE.CylinderGeometry(.07, .087, 1.04, 16), chairMat, x, .52, 0);
+  void steel;
+  return { crowdBody, crowdHead, crowdBase };
 }
 
 export function createGrandSlamTennis(ctx) {
   const id = 'grand-slam-tennis';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#0b1628');
-  scene.fog = new THREE.Fog('#0b1628', 24, 65);
-  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x162436, 1.9));
-  const sun = new THREE.DirectionalLight(0xfffbeb, 2.1);
-  sun.position.set(8, 18, 10);
+  // Night session under floodlights.
+  scene.background = canvasTexture(16, 256, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#04070f'); sky.addColorStop(.55, '#0b1730'); sky.addColorStop(1, '#1a2a45');
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  });
+  scene.fog = new THREE.Fog('#0b1426', 40, 90);
+  scene.add(new THREE.HemisphereLight(0xcfdcff, 0x0e1a16, .9));
+  const sun = new THREE.DirectionalLight(0xfff4e2, 1.9);
+  sun.position.set(-10, 20, 14);
   scene.add(sun);
+  const sun2 = new THREE.DirectionalLight(0xe6eeff, 1.1);
+  sun2.position.set(12, 18, -14);
+  scene.add(sun2);
 
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 100);
-  camera.position.set(0, 6.2, 14.5);
-  camera.lookAt(0, 0.8, 0);
+  camera.position.set(0, 6.8, 17.4);
+  camera.lookAt(0, 0.6, .35);
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 240);
 
@@ -80,38 +272,80 @@ export function createGrandSlamTennis(ctx) {
   const courtW = 14, courtL = 24;
   const court = new THREE.Mesh(
     new THREE.PlaneGeometry(courtW, courtL),
-    new THREE.MeshStandardMaterial({ map: tennisCourtTexture(), roughness: 0.62 })
+    new THREE.MeshStandardMaterial({ map: tennisCourtTexture(), roughness: 0.7 })
   );
   court.rotation.x = -Math.PI / 2;
   scene.add(court);
 
-  // Stadium seating & umpire chair
-  for (const sx of [-1, 1]) {
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.2, 26), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
-    stand.position.set(sx * 9.5, 1.1, 0);
-    scene.add(stand);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 26), new THREE.MeshBasicMaterial({ color: sx < 0 ? 0x39ff9a : 0xffe448 }));
-    rail.position.set(sx * 8.2, 2.25, 0);
-    scene.add(rail);
+  const stadium = buildStadium(scene);
+  let crowdExcite = 0, crowdClock = 0;
+  const crowdM = new THREE.Matrix4();
+
+  // Stadium scoreboard above the far stand
+  const boardCanvas = document.createElement('canvas');
+  boardCanvas.width = 768; boardCanvas.height = 256;
+  const boardG = boardCanvas.getContext('2d');
+  const boardTex = new THREE.CanvasTexture(boardCanvas);
+  boardTex.colorSpace = THREE.SRGBColorSpace;
+  const scoreScreen = new THREE.Mesh(new THREE.PlaneGeometry(6, 2), new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false }));
+  scoreScreen.position.set(-12.2, 5.2, -15.8); scoreScreen.rotation.y = .62; scene.add(scoreScreen);
+  const screenBack = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.4, .3), new THREE.MeshStandardMaterial({ color: 0x15181f, roughness: .6 }));
+  screenBack.position.set(-12.33, 5.2, -15.98); screenBack.rotation.y = .62; scene.add(screenBack);
+  let boardKey = '';
+
+  // Bounce marks and ball trail
+  const markTex = canvasTexture(64, 64, (g, w, h) => {
+    const grad = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+    grad.addColorStop(0, 'rgba(240,236,220,.8)'); grad.addColorStop(1, 'rgba(240,236,220,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  });
+  const marks = Array.from({ length: 4 }, () => {
+    const mark = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.MeshBasicMaterial({ map: markTex, transparent: true, opacity: 0, depthWrite: false }));
+    mark.rotation.x = -Math.PI / 2; mark.position.y = .015; scene.add(mark);
+    return mark;
+  });
+  let nextMark = 0;
+  function bounceMark(x, z) {
+    const mark = marks[nextMark++ % marks.length];
+    mark.position.set(x, .015, z); mark.material.opacity = .85;
   }
-  const umpireChair = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.2, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-  umpireChair.position.set(-5.6, 1.1, 0);
-  scene.add(umpireChair);
+  const TRAIL = 14;
+  const trailPos = new Float32Array(TRAIL * 3), trailCol = new Float32Array(TRAIL * 3);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+  const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false }));
+  trail.frustumCulled = false; scene.add(trail);
+  function pushTrail(p, live) {
+    trailPos.copyWithin(3, 0, (TRAIL - 1) * 3);
+    trailPos[0] = p.x; trailPos[1] = p.y; trailPos[2] = p.z;
+    if (!live) for (let i = 1; i < TRAIL; i++) trailPos.set([p.x, p.y, p.z], i * 3);
+    for (let i = 0; i < TRAIL; i++) { const f = (1 - i / TRAIL) * .8; trailCol.set([f * .85, f, f * .3], i * 3); }
+    trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
+  }
 
   // Net
-  const net = new THREE.Mesh(
-    new THREE.BoxGeometry(10.8, 0.92, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72, wireframe: false })
-  );
-  net.position.set(0, 0.46, 0);
+  const weave = [];
+  for (let i = 0; i <= 108; i++) {
+    const x = i / 10 - 5.4;
+    weave.push(x, .05, 0, x, .91, 0);
+  }
+  for (let i = 0; i < 12; i++) {
+    const y = .05 + i * .075;
+    weave.push(-5.4, y, 0, 5.4, y, 0);
+  }
+  const netGeometry = new THREE.BufferGeometry();
+  netGeometry.setAttribute('position', new THREE.Float32BufferAttribute(weave, 3));
+  const net = new THREE.LineSegments(netGeometry, new THREE.LineBasicMaterial({ color: 0x1a1d22, transparent: true, opacity: .85 }));
   scene.add(net);
   const netTape = new THREE.Mesh(new THREE.BoxGeometry(10.85, 0.08, 0.1), new THREE.MeshBasicMaterial({ color: 0xffffff }));
   netTape.position.set(0, 0.92, 0);
   scene.add(netTape);
 
   // Players
-  const playerMesh = buildTennisPlayer(0x2563eb, 0x39ff9a);
-  const aiMesh = buildTennisPlayer(0xe11d48, 0xffe448);
+  let disposed = false;
+  const playerMesh = buildTennisPlayer(Save.settings.avatar, 0x2c5fa8, () => disposed);
+  const aiMesh = buildTennisPlayer({ gender: 'male', clothingColor: '#1f5a49', pantsColor: '#f1efe8', shoesColor: '#f4f4f6' }, 0xb3332e, () => disposed);
   aiMesh.rotation.y = Math.PI;
   scene.add(playerMesh);
   scene.add(aiMesh);
@@ -120,7 +354,7 @@ export function createGrandSlamTennis(ctx) {
   const BALL_R = 0.11;
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(BALL_R, 12, 10),
-    new THREE.MeshStandardMaterial({ color: 0xd4ff2a, emissive: 0x3a4d00, roughness: 0.4 })
+    new THREE.MeshStandardMaterial({ color: 0xd8f030, emissive: 0x2c3a00, roughness: 0.55 })
   );
   scene.add(ball);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38 }));
@@ -132,14 +366,14 @@ export function createGrandSlamTennis(ctx) {
   const ui = document.createElement('div');
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
   ui.innerHTML = `
-    <div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);pointer-events:auto;background:rgba(10,18,34,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(255,228,72,.45);align-items:center;font-size:12px">
-      <button data-gt="mode:match" style="background:#ffe448;color:#0f172a;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:800;cursor:pointer">FULL MATCH</button>
+    <div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);pointer-events:auto;background:rgba(10,18,34,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(216,189,114,.45);align-items:center;font-size:12px">
+      <button data-gt="mode:match" style="background:#d8bd72;color:#0f172a;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:800;cursor:pointer">FULL MATCH</button>
       <button data-gt="mode:practice" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">PRACTICE</button>
       <span style="opacity:.4">|</span>
-      <button data-gt="diff" style="background:#0f172a;color:#39ff9a;border:1px solid #39ff9a;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">AI: EASY</button>
+      <button data-gt="diff" style="background:#0f172a;color:#6fae8c;border:1px solid #6fae8c;border-radius:6px;padding:6px 9px;min-height:34px;font-weight:700;cursor:pointer">AI: EASY</button>
     </div>
-    <div id="gt-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
-    <div id="gt-tut" class="game-tut-bar" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(10,18,34,.9);border:1px solid #ffe448;border-radius:10px;padding:8px 14px;font-size:13px">
+    <div id="gt-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#d8bd72;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
+    <div id="gt-tut" class="game-tut-bar" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(10,18,34,.9);border:1px solid #d8bd72;border-radius:10px;padding:8px 14px;font-size:13px">
       Move: <b>WASD / Arrows</b> · Serve / Forehand: <b>Space / Click</b> · Lob: <b>X</b>
     </div>
   `;
@@ -150,13 +384,14 @@ export function createGrandSlamTennis(ctx) {
   const setScores = [];
   let serving = true, server = 'player', inPlay = false, bounceCount = 0, lastHitter = 'player';
   let calloutTimer = 0, pSwing = 0, aSwing = 0, netPulse = 0, tiePoints = 0, tieStartServer = 'player';
+  let pSide = 1, aSide = 1, pServe = false, aServe = false;
   let matchComplete = false, matchWon = false;
   const pPos = new THREE.Vector3(0, 0, 9.2);
   const aPos = new THREE.Vector3(0, 0, -9.2);
   const ballPos = new THREE.Vector3(0, 1.2, 8.6);
   const ballVel = new THREE.Vector3();
 
-  function setCallout(text, color = '#ffe448') {
+  function setCallout(text, color = '#d8bd72') {
     const el = ui.querySelector('#gt-callout');
     if (!el) return;
     el.textContent = text;
@@ -198,7 +433,7 @@ export function createGrandSlamTennis(ctx) {
     resetPoint();
     ui.querySelectorAll('[data-gt^="mode:"]').forEach(b => {
       const m = b.dataset.gt.split(':')[1];
-      b.style.background = m === mode ? '#ffe448' : '#1e293b';
+      b.style.background = m === mode ? '#d8bd72' : '#1e293b';
       b.style.color = m === mode ? '#0f172a' : '#fff';
     });
     const dBtn = ui.querySelector('[data-gt="diff"]');
@@ -229,12 +464,12 @@ export function createGrandSlamTennis(ctx) {
     if (tut) tut.style.display = 'none';
     if (who === 'player') {
       shotsFired++;
-      pSwing = 1;
+      pSwing = 1; pServe = true;
       ballPos.set(pPos.x, 1.9, pPos.z - 0.5);
       ballVel.set(-pPos.x * 0.45 + Input.axis().x * 2.2, 3.6, -15.5);
-      setCallout('SERVE!', '#39ff9a');
+      setCallout('SERVE!', '#6fae8c');
     } else {
-      aSwing = 1;
+      aSwing = 1; aServe = true;
       ballPos.set(aPos.x, 1.9, aPos.z + 0.5);
       const spd = difficulty === 'easy' ? 12.5 : difficulty === 'medium' ? 14.5 : 16.5;
       ballVel.set(-aPos.x * 0.4, 3.8, spd);
@@ -248,12 +483,13 @@ export function createGrandSlamTennis(ctx) {
       pPts++;
       score += 150 + rally * 25;
       Audio.sfx('cheer');
-      setCallout('POINT PLAYER!', '#39ff9a');
-      fx.burst(ballPos.clone(), 0x39ff9a, 18);
+      crowdExcite = Math.min(1, .4 + rally * .1);
+      setCallout('POINT PLAYER!', '#6fae8c');
+      fx.burst(ballPos.clone(), 0x6fae8c, 18);
     } else {
       aPts++;
       Audio.sfx('lose');
-      setCallout('POINT OPPONENT', '#ff4fd8');
+      setCallout('POINT OPPONENT', '#c48b9f');
     }
 
     if (mode === 'match') {
@@ -275,7 +511,7 @@ export function createGrandSlamTennis(ctx) {
         pPts = 0; aPts = 0;
         score += 400;
         server = server === 'player' ? 'ai' : 'player';
-        setCallout('GAME PLAYER!', '#ffe448');
+        setCallout('GAME PLAYER!', '#d8bd72');
         if (pGames >= 6 && pGames - aGames >= 2) {
           finishSet('player');
           return;
@@ -285,7 +521,7 @@ export function createGrandSlamTennis(ctx) {
         aGames++;
         pPts = 0; aPts = 0;
         server = server === 'player' ? 'ai' : 'player';
-        setCallout('GAME OPPONENT', '#ff4fd8');
+        setCallout('GAME OPPONENT', '#c48b9f');
         if (aGames >= 6 && aGames - pGames >= 2) {
           finishSet('ai');
           return;
@@ -305,7 +541,7 @@ export function createGrandSlamTennis(ctx) {
     setScores.push([pGames, aGames]);
     if (winner === 'player') pSets++;
     else aSets++;
-    setCallout(winner === 'player' ? `SET PLAYER · ${pSets}-${aSets}` : `SET OPPONENT · ${pSets}-${aSets}`, winner === 'player' ? '#39ff9a' : '#ff4fd8');
+    setCallout(winner === 'player' ? `SET PLAYER · ${pSets}-${aSets}` : `SET OPPONENT · ${pSets}-${aSets}`, winner === 'player' ? '#6fae8c' : '#c48b9f');
     if (pSets === 2 || aSets === 2) {
       matchComplete = true;
       matchWon = pSets === 2;
@@ -337,7 +573,7 @@ export function createGrandSlamTennis(ctx) {
     pause() {},
     resume() {},
     restart() { startSession(); updateHud(); },
-    dispose() { ui.remove(); disposeTree(scene); },
+    dispose() { disposed = true; ui.remove(); disposeTree(scene); },
     qaAwardPoint: awardPoint,
     qa: () => ({ id, score, level: pSets + aSets + 1, pSets, aSets, pGames, aGames, setScores: setScores.map(set => [...set]), pPts, aPts, tiePoints, server, shotsFired, rally, mode, difficulty, matchComplete, matchWon }),
     update(dt) {
@@ -348,18 +584,27 @@ export function createGrandSlamTennis(ctx) {
           if (el) el.style.opacity = '0';
         }
       }
-      if (pSwing > 0) { pSwing = Math.max(0, pSwing - dt * 5); playerMesh.userData.arm.rotation.x = -Math.sin(pSwing * Math.PI) * 1.4; }
-      if (aSwing > 0) { aSwing = Math.max(0, aSwing - dt * 5); aiMesh.userData.arm.rotation.x = -Math.sin(aSwing * Math.PI) * 1.4; }
-      if (netPulse > 0) { netPulse = Math.max(0, netPulse - dt * 4); net.scale.z = 1 + Math.sin(netPulse * 12) * 0.5; }
+      // Strokes last about 0.4 s so the full backswing and follow-through read.
+      pSwing = Math.max(0, pSwing - dt * 2.6);
+      aSwing = Math.max(0, aSwing - dt * 2.6);
+      if (!pSwing) pServe = false;
+      if (!aSwing) aServe = false;
+      if (netPulse > 0) { netPulse = Math.max(0, netPulse - dt * 4); net.position.z = Math.sin(netPulse * 12) * netPulse * .09; }
 
       // Player movement
       const ax = Input.axis();
       pPos.x = clamp(pPos.x + ax.x * dt * 7.2, -5.2, 5.2);
       pPos.z = clamp(pPos.z + ax.y * dt * 6.0, 1.4, 11.2);
+      if (!pSwing) pSide = ballPos.x >= pPos.x - .1 ? 1 : -1;
+      if (!aSwing) aSide = ballPos.x <= aPos.x + .1 ? 1 : -1;
+      updateAthlete(playerMesh, dt, playerMesh.position.distanceToSquared(pPos) > .001, pSwing, pSide, pServe);
+      updateAthlete(aiMesh, dt, aiMesh.position.distanceToSquared(aPos) > .001, aSwing, aSide, aServe);
       playerMesh.position.copy(pPos);
 
       const swingPressed = Input.pressed('fire') || Input.pointer.down;
       const lobPressed = Input.pressed('special');
+      // Every swing press animates a stroke, whether or not it reaches the ball.
+      if (!serving && Input.pressed('fire') && pSwing <= 0) pSwing = 1;
 
       if (serving && server === 'player') {
         ballPos.set(pPos.x + 0.3, 1.35 + Math.sin(performance.now() * 0.005) * 0.08, pPos.z - 0.5);
@@ -381,6 +626,7 @@ export function createGrandSlamTennis(ctx) {
           ballPos.y = BALL_R;
           ballVel.y = Math.abs(ballVel.y) * 0.78;
           bounceCount++;
+          bounceMark(ballPos.x, ballPos.z);
           Audio.sfx('hit');
 
           const inBounds = Math.abs(ballPos.x) <= 4.3 && Math.abs(ballPos.z) <= 10.6;
@@ -421,9 +667,9 @@ export function createGrandSlamTennis(ctx) {
                 isLob ? -11.5 : isSmash ? -18.5 : -14.8
               );
               Audio.sfx('hit');
-              fx.burst(ballPos.clone(), 0xffe448, 8);
-              if (isSmash) setCallout('SMASH!', '#ffe448');
-              else if (isLob) setCallout('LOB!', '#3ff6ff');
+              fx.burst(ballPos.clone(), 0xd8bd72, 8);
+              if (isSmash) setCallout('SMASH!', '#d8bd72');
+              else if (isLob) setCallout('LOB!', '#8fb3d9');
             }
           }
         }
@@ -451,8 +697,43 @@ export function createGrandSlamTennis(ctx) {
 
       ball.position.copy(ballPos);
       shadow.position.set(ballPos.x, 0.02, ballPos.z);
-      camera.position.lerp(new THREE.Vector3(pPos.x * 0.45, 6.0, 14.4), clamp(dt * 4, 0, 1));
-      camera.lookAt(pPos.x * 0.25, 0.8, -1.0);
+      pushTrail(ballPos, inPlay);
+      for (const mark of marks) mark.material.opacity = Math.max(0, mark.material.opacity - dt * .45);
+      crowdExcite = Math.max(0, crowdExcite - dt * .5);
+      crowdClock += dt;
+      if (crowdClock > 1 / 20) {
+        crowdClock = 0;
+        const now = performance.now() / 1000;
+        stadium.crowdBase.forEach((base, i) => {
+          const hop = Math.max(0, Math.sin(now * (4 + i % 3) + i * 1.7)) * (.02 + crowdExcite * .25);
+          stadium.crowdBody.setMatrixAt(i, crowdM.makeTranslation(base.x, base.y + hop, base.z));
+          stadium.crowdHead.setMatrixAt(i, crowdM.makeTranslation(base.x, base.y + .45 + hop, base.z));
+        });
+        stadium.crowdBody.instanceMatrix.needsUpdate = true;
+        stadium.crowdHead.instanceMatrix.needsUpdate = true;
+      }
+      const key = `${pSets}${aSets}|${pGames}${aGames}|${formatTennisScore()}|${server}`;
+      if (key !== boardKey) {
+        boardKey = key;
+        boardG.fillStyle = '#081020'; boardG.fillRect(0, 0, 768, 256);
+        boardG.strokeStyle = '#c9a95c'; boardG.lineWidth = 6; boardG.strokeRect(6, 6, 756, 244);
+        boardG.font = '600 30px system-ui, sans-serif'; boardG.fillStyle = '#9fb3d6'; boardG.textAlign = 'center';
+        boardG.fillText('SETS', 420, 52); boardG.fillText('GAMES', 540, 52); boardG.fillText('POINTS', 670, 52);
+        boardG.textAlign = 'left'; boardG.font = '600 38px system-ui, sans-serif'; boardG.fillStyle = '#f2f0ea';
+        boardG.fillText('YOU', 40, 120); boardG.fillText(`AI · ${difficulty.toUpperCase()}`, 40, 205);
+        boardG.fillStyle = '#d8f030';
+        boardG.beginPath(); boardG.arc(24, server === 'player' ? 108 : 193, 8, 0, Math.PI * 2); boardG.fill();
+        boardG.textAlign = 'center'; boardG.font = 'bold 56px ui-monospace, monospace'; boardG.fillStyle = '#ffffff';
+        boardG.fillText(String(pSets), 420, 124); boardG.fillText(String(aSets), 420, 209);
+        boardG.fillText(String(pGames), 540, 124); boardG.fillText(String(aGames), 540, 209);
+        const pts = formatTennisScore();
+        const [pp, ap] = pts.includes(' - ') ? pts.split(' - ') : [pts, ''];
+        boardG.fillStyle = '#ffd36a'; boardG.font = `bold ${pts.includes(' - ') ? 56 : 34}px ui-monospace, monospace`;
+        boardG.fillText(pp, 670, 124); if (ap) boardG.fillText(ap, 670, 209);
+        boardTex.needsUpdate = true;
+      }
+      camera.position.lerp(new THREE.Vector3(pPos.x * .38, 6.8, 17.4), clamp(dt * 4, 0, 1));
+      camera.lookAt(pPos.x * .22, .6, .35);
       fx.update(dt);
       updateHud();
     },

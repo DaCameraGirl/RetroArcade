@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const TW = 4.6, TD = 8.4, R = 0.155, PR = 0.34;
@@ -21,17 +23,17 @@ const BALL_HEX = [
 ];
 
 const CUE_STICKS = [
-  { id: 'classic', name: 'Classic Maple', color: 0xd8a868, tip: 0x3ff6ff, butt: 0x2b1810, cost: 0 },
-  { id: 'neon-cyan', name: 'Neon Cyan', color: 0x16384d, tip: 0x3ff6ff, butt: 0x3ff6ff, cost: 15 },
-  { id: 'carbon-pro', name: 'Carbon Pro', color: 0x1e222d, tip: 0xff4fd8, butt: 0xe2e8f0, cost: 25 },
-  { id: 'gold-dragon', name: 'Gold Dragon', color: 0xd4a024, tip: 0xffe448, butt: 0x6b1426, cost: 40 },
+  { id: 'classic', name: 'Classic Maple', color: 0xd8a868, tip: 0x8fb3d9, butt: 0x2b1810, cost: 0 },
+  { id: 'neon-cyan', name: 'Harbour Blue', color: 0x16384d, tip: 0x8fb3d9, butt: 0x8fb3d9, cost: 15 },
+  { id: 'carbon-pro', name: 'Carbon Pro', color: 0x1e222d, tip: 0xc48b9f, butt: 0xe2e8f0, cost: 25 },
+  { id: 'gold-dragon', name: 'Gold Dragon', color: 0xd4a024, tip: 0xd8bd72, butt: 0x6b1426, cost: 40 },
 ];
 
 const TABLE_DESIGNS = [
-  { id: 'emerald', name: 'Emerald Classic', felt: 0x24a86e, rail: 0x8a4e28, rim: 0x3ff6ff, cost: 0 },
-  { id: 'cyber-neon', name: 'Cyber Neon', felt: 0x2e4cc8, rail: 0x3a325c, rim: 0xff4fd8, cost: 15 },
-  { id: 'royal-blue', name: 'Tournament Blue', felt: 0x2684d4, rail: 0x5c3c24, rim: 0x60efff, cost: 25 },
-  { id: 'crimson-velvet', name: 'Crimson Velvet', felt: 0xb8284a, rail: 0x5c2e20, rim: 0xffe448, cost: 40 },
+  { id: 'emerald', name: 'Emerald Classic', felt: 0x205b45, rail: 0x221b1f, rim: 0x141117, cost: 0 },
+  { id: 'cyber-neon', name: 'Midnight Blue', felt: 0x354c6e, rail: 0x1c2230, rim: 0x12151d, cost: 15 },
+  { id: 'royal-blue', name: 'Tournament Blue', felt: 0x326f99, rail: 0x262a35, rim: 0x14161d, cost: 25 },
+  { id: 'crimson-velvet', name: 'Crimson Velvet', felt: 0x743443, rail: 0x2a161b, rim: 0x150d10, cost: 40 },
 ];
 
 const BOT_PROFILES = {
@@ -89,28 +91,32 @@ function makeBallTexture(num) {
 export function createNeonPool(ctx) {
   const id = 'neon-pool';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#090418');
-  scene.fog = new THREE.Fog('#090418', 16, 42);
-  scene.add(new THREE.HemisphereLight(0xd8e8ff, 0x1a1030, 2.25));
-  const key = new THREE.DirectionalLight(0xfff4d8, 2.1);
+  scene.background = new THREE.Color('#1c2639');
+  scene.fog = new THREE.Fog('#1c2639', 32, 64);
+  scene.add(new THREE.HemisphereLight(0xecf4ff, 0x426151, 2.45));
+  const key = new THREE.DirectionalLight(0xffe5b9, 2.4);
   key.position.set(3, 11, 5);
   scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 70);
-  const camTargetPos = new THREE.Vector3(0, 9.4, 6.2);
-  const camTargetLook = new THREE.Vector3(0, 0, 0.2);
+  const camTargetPos = new THREE.Vector3(5.25, 9.75, 9.8);
+  const camTargetLook = new THREE.Vector3(0, -.3, .55);
+  const placementRay = new THREE.Raycaster();
+  const placementNdc = new THREE.Vector2();
+  const placementPoint = new THREE.Vector3();
+  const feltPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -R);
   camera.position.copy(camTargetPos);
   camera.lookAt(camTargetLook);
 
   // Billiards Room Environment
   const roomFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(34, 34),
-    pbr('wood', { color: 0x2b1d14, roughness: 0.72 })
+    pbr('wood', { color: 0x3c4458, repeat: 6, roughness: .5 })
   );
   roomFloor.rotation.x = -Math.PI / 2; roomFloor.position.y = -1.35; scene.add(roomFloor);
 
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x161224, roughness: 0.85 });
-  const wainscotMat = pbr('wood', { color: 0x2f1b12, roughness: 0.65 });
+  const wallMat = pbr('plaster', { color: 0x486376, repeat: 2, roughness: 0.83 });
+  const wainscotMat = pbr('brushed', { color: 0x263b41, repeat: 2, roughness: .48, metal: true });
   for (const [wx, wz, ww, wd, ry] of [
     [0, -10.5, 24, .3, 0], [-11, 0, .3, 22, 0], [11, 0, .3, 22, 0],
   ]) {
@@ -120,28 +126,55 @@ export function createNeonPool(ctx) {
     wain.position.set(wx, -.6, wz); scene.add(wain);
   }
   // Overhead 3-shade billiards pendant light rig (high enough not to block 3/4 camera)
-  const lightBar = new THREE.Mesh(new THREE.BoxGeometry(2.8, .08, .12), new THREE.MeshStandardMaterial({ color: 0xd4a024, metalness: 0.8, roughness: 0.25 }));
+  const lightBar = new THREE.Mesh(new THREE.BoxGeometry(2.8, .08, .12), new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.8, roughness: 0.3 }));
   lightBar.position.set(0, 6.6, -2.5); scene.add(lightBar);
   for (const lz of [-4.2, -2.5, -.8]) {
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(.48, .36, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.3, side: THREE.DoubleSide }));
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(.48, .36, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.8, roughness: 0.25, side: THREE.DoubleSide }));
     shade.position.set(0, 6.35, lz); scene.add(shade);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false }));
     bulb.position.set(0, 6.26, lz); scene.add(bulb);
   }
-  // Wall cue rack & decorative neon sign on back wall
-  const signBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, .85, .12), new THREE.MeshStandardMaterial({ color: 0x0b1022, roughness: 0.4 }));
+  // Wall cue rack and restrained engraved room sign.
+  const signBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, .85, .12), wainscotMat);
   signBack.position.set(0, 2.8, -10.25); scene.add(signBack);
-  const signRim = new THREE.Mesh(new THREE.BoxGeometry(3.9, .95, .08), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false }));
+  const signRim = new THREE.Mesh(new THREE.BoxGeometry(3.9, .95, .08), new THREE.MeshStandardMaterial({ color: 0xb08a53, metalness: 0.7, roughness: 0.35 }));
   signRim.position.set(0, 2.8, -10.3); scene.add(signRim);
   for (let i = 0; i < 4; i++) {
     const spare = new THREE.Mesh(new THREE.CylinderGeometry(.02, .04, 2.6, 8), pbr('wood', { color: 0xc89050 }));
     spare.position.set(-5.8 + i * .35, .6, -10.18); scene.add(spare);
   }
+  const clubRug = new THREE.Mesh(new THREE.PlaneGeometry(7.68, 11.24),
+    pbr('carpet', { color: 0x454e6b, repeat: 2, roughness: .89 }));
+  clubRug.rotation.x = -Math.PI / 2;
+  clubRug.position.y = -1.343;
+  scene.add(clubRug);
+  const leather = new THREE.MeshStandardMaterial({ color: '#2d455e', roughness: .77 });
+  const metalTrim = new THREE.MeshStandardMaterial({ color: '#809bb3', roughness: .32, metalness: .75 });
+  const signFace = canvasTexture(640, 146, (g, w, h) => {
+    g.fillStyle = '#172638'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#829eb7'; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14);
+    g.font = '600 54px Georgia'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    g.fillStyle = '#e4e9ec'; g.fillText('Grand Billiards', w / 2, h / 2);
+  });
+  const inscription = new THREE.Mesh(new THREE.PlaneGeometry(3.61, .78), new THREE.MeshBasicMaterial({ map: signFace }));
+  inscription.position.set(0, 2.8, -10.172);
+  scene.add(inscription);
+  for (const side of [-1, 1]) {
+    const seat = new THREE.Mesh(new RoundedBoxGeometry(3.18, .34, 1.13, 3, .15), leather);
+    seat.position.set(side * 6.97, -.39, -9.44);
+    const back = new THREE.Mesh(new RoundedBoxGeometry(3.18, .71, .27, 3, .13), leather);
+    back.position.set(side * 6.97, .019, -9.94);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3, .62, .92), wainscotMat);
+    base.position.set(side * 6.97, -.95, -9.44);
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(3.15, .055, 1.13), metalTrim);
+    tread.position.set(side * 6.97, -.60, -9.44);
+    scene.add(seat, back, base, tread);
+  }
 
   // Table cabinet apron & sculpted legs
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(TW + .68, .55, TD + .68), pbr('wood', { color: 0x3b1f10, roughness: 0.5 }));
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(TW + .68, .55, TD + .68), pbr('wood', { color: 0x1d181d, roughness: 0.42 }));
   apron.position.y = -.42; scene.add(apron);
-  const legMat = pbr('wood', { color: 0x2b160c, roughness: 0.55 });
+  const legMat = pbr('wood', { color: 0x17131a, roughness: 0.45 });
   for (const [lx, lz] of [[-TW / 2 - .05, -TD / 2 - .05], [TW / 2 + .05, -TD / 2 - .05], [-TW / 2 - .05, TD / 2 + .05], [TW / 2 + .05, TD / 2 + .05]]) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(.22, .16, .95, 12), legMat);
     leg.position.set(lx, -.92, lz); scene.add(leg);
@@ -149,7 +182,7 @@ export function createNeonPool(ctx) {
 
   // Realistic woven billiard felt
   const feltTex = makeFeltTexture();
-  const feltMat = new THREE.MeshStandardMaterial({ map: feltTex, color: 0x16784e, roughness: .94, metalness: 0.0 });
+  const feltMat = new THREE.MeshStandardMaterial({ map: feltTex, color: 0x205b45, roughness: .94, metalness: 0.0 });
   const felt = new THREE.Mesh(new THREE.BoxGeometry(TW, .2, TD), feltMat);
   felt.position.y = -.1; scene.add(felt);
 
@@ -159,7 +192,7 @@ export function createNeonPool(ctx) {
   const footSpot = new THREE.Mesh(new THREE.CircleGeometry(.04, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 }));
   footSpot.rotation.x = -Math.PI / 2; footSpot.position.set(0, .003, -1.8); scene.add(footSpot);
 
-  const railMat = pbr('wood', { color: 0x5c341a });
+  const railMat = pbr('wood', { color: 0x221b1f });
   const rails = [];
   for (const [x, z, w, d] of [[0, -TD / 2 - .22, TW + .88, .44], [0, TD / 2 + .22, TW + .88, .44], [-TW / 2 - .22, 0, .44, TD], [TW / 2 + .22, 0, .44, TD]]) {
     const r = new THREE.Mesh(new THREE.BoxGeometry(w, .38, d), railMat);
@@ -183,20 +216,21 @@ export function createNeonPool(ctx) {
     collar.rotation.x = Math.PI / 2;
     collar.rotation.z = Math.atan2(pz, px) - Math.PI * 0.67;
     collar.position.set(px, .05, pz); scene.add(collar);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(PR, .028, 6, 20), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false }));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(PR, .028, 6, 20), new THREE.MeshStandardMaterial({ color: 0x392b22, roughness: 0.68 }));
     rim.rotation.x = Math.PI / 2; rim.position.set(px, .02, pz); scene.add(rim);
     pocketRims.push(rim);
   }
-  // Turn accent strip around table
-  const turnRimMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
+  // Brushed trim around the cabinet apron.
+  const turnRimMat = new THREE.MeshStandardMaterial({ color: 0x9ea4a7, metalness: 0.68, roughness: 0.35 });
   const turnStrip = new THREE.Mesh(new THREE.BoxGeometry(TW + .96, .04, TD + .96), turnRimMat);
   turnStrip.position.y = -.09; scene.add(turnStrip);
 
   // Cue stick (tip, ferrule, maple shaft, wrap, butt, bumper) + ghost ball + aim line
   const cueGroup = new THREE.Group();
+  cueGroup.name = 'Pool cue';
   const cueShaftMat = pbr('wood', { color: 0xd8a868 });
   const cueButtMat = new THREE.MeshStandardMaterial({ color: 0x2b1810, roughness: .4 });
-  const cueTipMat = new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false });
+  const cueTipMat = new THREE.MeshBasicMaterial({ color: 0x8fb3d9, toneMapped: false });
   const cueShaft = new THREE.Mesh(new THREE.CylinderGeometry(.020, .038, 2.1, 12), cueShaftMat);
   cueShaft.rotation.x = Math.PI / 2; cueShaft.position.z = 1.45; cueGroup.add(cueShaft);
   const cueFerrule = new THREE.Mesh(new THREE.CylinderGeometry(.021, .021, .07, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: .25 }));
@@ -210,14 +244,14 @@ export function createNeonPool(ctx) {
   scene.add(cueGroup);
 
   const aimLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -2.5)]);
-  const aimLine = new THREE.Line(aimLineGeo, new THREE.LineBasicMaterial({ color: 0xffe448, transparent: true, opacity: .85 }));
+  const aimLine = new THREE.Line(aimLineGeo, new THREE.LineBasicMaterial({ color: 0xd8bd72, transparent: true, opacity: .85 }));
   aimLine.position.y = R * .6; scene.add(aimLine);
 
-  const ghostBall = new THREE.Mesh(new THREE.SphereGeometry(R, 14, 10), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, wireframe: true, transparent: true, opacity: .55 }));
+  const ghostBall = new THREE.Mesh(new THREE.SphereGeometry(R, 14, 10), new THREE.MeshBasicMaterial({ color: 0x8fb3d9, wireframe: true, transparent: true, opacity: .55 }));
   ghostBall.visible = false; scene.add(ghostBall);
 
   const objLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.2)]);
-  const objLine = new THREE.Line(objLineGeo, new THREE.LineBasicMaterial({ color: 0x3ff6ff, transparent: true, opacity: .75 }));
+  const objLine = new THREE.Line(objLineGeo, new THREE.LineBasicMaterial({ color: 0x8fb3d9, transparent: true, opacity: .75 }));
   objLine.visible = false; scene.add(objLine);
 
   const placeRing = new THREE.Mesh(new THREE.RingGeometry(R * 1.15, R * 1.5, 24), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, toneMapped: false }));
@@ -229,19 +263,22 @@ export function createNeonPool(ctx) {
 
   // UI Container
   const ui = document.createElement('div');
-  ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:26;font-family:monospace;color:#fff';
+  ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:26;font-family:system-ui,sans-serif;color:#fff';
   document.body.appendChild(ui);
 
   // State
   let balls = [], mode = 'bot', ruleset = '8ball', difficulty = 'medium', camMode = 'table', assist = true;
-  let turn = 1, state = 'menu', aimAngle = 0, power = 0.65;
+  let turn = 1, state = 'menu', aimAngle = 0, power = 0.65, aimLocked = false;
   let spinX = 0, spinY = 0; // -1..1 side english, -1..1 back/top spin
   let p1Group = null, p2Group = null; // null = open, 'solids', 'stripes'
   let ballInHand = false, isBreak = true, firstHitId = null, sunkThisTurn = [], validIdsAtShotStart = [];
   let foulReason = '', statusMsg = '', winner = 0, matchScore = 0;
   let botTimer = 0, shotsFired = 0, foulsCount = 0, elapsed = 0;
-  let strikeAnim = 0, strikeVel = 0;
-  let dragAim = false, lastDragX = 0;
+  let strikeAnim = 0, strikeVel = 0, strikeAngle = 0;
+  const strikeOrigin = new THREE.Vector3();
+  const participant = createEquipmentAvatar(scene, Save.settings.avatar, 'Billiards participant', 1.65);
+  let touchAimId = null, lastTouchX = 0, lastMouseX = null;
+  const canvas = document.getElementById('gl');
   let selectedCue = Save.settings.poolCue || 'classic';
   let selectedTable = Save.settings.poolTable || 'emerald';
   let winsCount = Save.data.plays[id + '_wins'] || 0;
@@ -337,6 +374,7 @@ export function createNeonPool(ctx) {
   }
 
   function resetRack() {
+    strikeAnim = 0;
     for (const b of balls) scene.remove(b.mesh);
     balls = [];
     const cueMesh = new THREE.Mesh(ballGeo, new THREE.MeshPhysicalMaterial({ map: ballTextures[0], roughness: .14, clearcoat: 1 }));
@@ -377,9 +415,9 @@ export function createNeonPool(ctx) {
     turn = 1; p1Group = null; p2Group = null;
     ballInHand = false; isBreak = true; firstHitId = null; sunkThisTurn = []; validIdsAtShotStart = [];
     foulReason = ''; statusMsg = 'Break shot! Aim and press SPACE or SHOOT.';
-    winner = 0; matchScore = 0; aimAngle = 0; power = 0.72; spinX = 0; spinY = 0;
+    winner = 0; matchScore = 0; aimAngle = 0; power = 0.72; aimLocked = false; spinX = 0; spinY = 0;
     shotsFired = 0; foulsCount = 0;
-    turnRimMat.color.setHex(0x3ff6ff);
+    turnRimMat.color.setHex(0x9ea4a7);
     hud();
   }
 
@@ -397,30 +435,30 @@ export function createNeonPool(ctx) {
       const cueBtns = CUE_STICKS.map(c => {
         const unl = isUnlocked(c);
         const sel = selectedCue === c.id;
-        return `<button data-cue="${c.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#3ff6ff' : '#334155'};background:${sel ? '#0e3a4a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${c.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${c.cost})`}</button>`;
+        return `<button data-cue="${c.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#8fb3d9' : '#334155'};background:${sel ? '#0e3a4a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${c.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${c.cost})`}</button>`;
       }).join('');
       const tblBtns = TABLE_DESIGNS.map(t => {
         const unl = isUnlocked(t);
         const sel = selectedTable === t.id;
-        return `<button data-tbl="${t.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#ffe448' : '#334155'};background:${sel ? '#3b2e0a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${t.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${t.cost})`}</button>`;
+        return `<button data-tbl="${t.id}" style="padding:5px 8px;border-radius:6px;border:1px solid ${sel ? '#d8bd72' : '#334155'};background:${sel ? '#3b2e0a' : '#111827'};color:#fff;cursor:pointer;font-size:11px">${t.name}${unl ? (sel ? ' ✓' : '') : ` (🎟${t.cost})`}</button>`;
       }).join('');
 
       ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,8,18,.78);pointer-events:auto">
-        <div style="max-width:560px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,.96);border:2px solid #3ff6ff;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(63,246,255,.25)">
-          <div style="font-size:20px;font-weight:bold;color:#3ff6ff;margin-bottom:4px">EXECUTIVE BILLIARDS · ${ruleset === '9ball' ? 'OFFICIAL 9-BALL' : 'OFFICIAL 8-BALL'}</div>
+        <div style="max-width:560px;width:100%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(12,18,34,.96);border:2px solid #8fb3d9;border-radius:16px;padding:18px 20px;box-shadow:0 0 32px rgba(143,179,217,.25)">
+          <div style="font-size:20px;font-weight:bold;color:#8fb3d9;margin-bottom:4px">EXECUTIVE BILLIARDS · ${ruleset === '9ball' ? 'OFFICIAL 9-BALL' : 'OFFICIAL 8-BALL'}</div>
           <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">${ruleset === '9ball' ? 'Lowest Ball First · Sink the 9-Ball to Win' : 'Solids &amp; Stripes · Fouls &amp; Ball-in-Hand'} · English Spin · Tickets: ${Save.data.tickets}</div>
           <div style="margin-bottom:10px;font-size:12px">Game Rules:
-            ${[['8ball', '8-BALL'], ['9ball', '9-BALL']].map(([r, lbl]) => `<button data-rule="${r}" style="margin-left:4px;padding:4px 10px;border-radius:6px;border:1px solid ${ruleset === r ? '#3ff6ff' : '#334155'};background:${ruleset === r ? '#3ff6ff' : '#1e293b'};color:${ruleset === r ? '#051018' : '#cbd5e1'};font-weight:bold;cursor:pointer">${lbl}</button>`).join('')}
+            ${[['8ball', '8-BALL'], ['9ball', '9-BALL']].map(([r, lbl]) => `<button data-rule="${r}" style="margin-left:4px;padding:4px 10px;border-radius:6px;border:1px solid ${ruleset === r ? '#8fb3d9' : '#334155'};background:${ruleset === r ? '#8fb3d9' : '#1e293b'};color:${ruleset === r ? '#051018' : '#cbd5e1'};font-weight:bold;cursor:pointer">${lbl}</button>`).join('')}
           </div>
           <div style="margin-bottom:10px;font-size:12px">Bot Difficulty:
-            ${['easy', 'medium', 'hard', 'expert'].map(d => `<button data-diff="${d}" style="margin-left:4px;padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === d ? '#ffe448' : '#334155'};background:${difficulty === d ? '#ffe448' : '#1e293b'};color:${difficulty === d ? '#111' : '#cbd5e1'};font-weight:bold;cursor:pointer">${BOT_PROFILES[d].label}</button>`).join('')}
+            ${['easy', 'medium', 'hard', 'expert'].map(d => `<button data-diff="${d}" style="margin-left:4px;padding:4px 9px;border-radius:6px;border:1px solid ${difficulty === d ? '#d8bd72' : '#334155'};background:${difficulty === d ? '#d8bd72' : '#1e293b'};color:${difficulty === d ? '#111' : '#cbd5e1'};font-weight:bold;cursor:pointer">${BOT_PROFILES[d].label}</button>`).join('')}
           </div>
           <div style="margin-bottom:8px;font-size:11px;color:#cbd5e1">Cue Stick: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cueBtns}</div></div>
           <div style="margin-bottom:14px;font-size:11px;color:#cbd5e1">Table Felt: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${tblBtns}</div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button data-m="bot" style="flex:1;padding:10px;border-radius:10px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:13px">PLAY VS BOT</button>
-            <button data-m="2p" style="flex:1;padding:10px;border-radius:10px;background:#ff4fd8;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:13px">2P LOCAL</button>
-            <button data-m="practice" style="flex:1;padding:10px;border-radius:10px;background:#39ff9a;color:#052e16;font-weight:bold;border:0;cursor:pointer;font-size:13px">PRACTICE</button>
+            <button data-m="bot" style="flex:1;padding:10px;border-radius:10px;background:#8fb3d9;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:13px">PLAY VS BOT</button>
+            <button data-m="2p" style="flex:1;padding:10px;border-radius:10px;background:#c48b9f;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:13px">2P LOCAL</button>
+            <button data-m="practice" style="flex:1;padding:10px;border-radius:10px;background:#6fae8c;color:#052e16;font-weight:bold;border:0;cursor:pointer;font-size:13px">PRACTICE</button>
           </div>
           ${statusMsg ? `<div style="margin-top:8px;font-size:11px;color:#fbbf24">${statusMsg}</div>` : ''}
         </div>
@@ -432,20 +470,20 @@ export function createNeonPool(ctx) {
       const winName = winner === 1 ? 'PLAYER 1 WINS!' : (mode === 'bot' ? 'BOT WINS!' : 'PLAYER 2 WINS!');
       const tix = Math.min(250, Math.floor(matchScore / 350) + 5);
       ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.8);pointer-events:auto">
-        <div style="max-width:420px;width:90%;background:rgba(12,18,34,.97);border:2px solid ${winner === 1 ? '#3ff6ff' : '#ff4fd8'};border-radius:16px;padding:20px;text-align:center">
-          <div style="font-size:22px;font-weight:bold;color:${winner === 1 ? '#3ff6ff' : '#ff4fd8'};margin-bottom:6px">${winName}</div>
+        <div style="max-width:420px;width:90%;background:rgba(12,18,34,.97);border:2px solid ${winner === 1 ? '#8fb3d9' : '#c48b9f'};border-radius:16px;padding:20px;text-align:center">
+          <div style="font-size:22px;font-weight:bold;color:${winner === 1 ? '#8fb3d9' : '#c48b9f'};margin-bottom:6px">${winName}</div>
           <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px">${statusMsg}</div>
-          <div style="font-size:12px;color:#ffe448;margin-bottom:14px">Score: ${matchScore} · Est. Arcade Tickets: +${tix} · Shots: ${shotsFired} · Fouls: ${foulsCount}</div>
+          <div style="font-size:12px;color:#d8bd72;margin-bottom:14px">Score: ${matchScore} · Est. Arcade Tickets: +${tix} · Shots: ${shotsFired} · Fouls: ${foulsCount}</div>
           <div style="display:flex;gap:10px;justify-content:center">
-            <button data-again="1" style="padding:9px 14px;border-radius:8px;background:#3ff6ff;color:#051018;font-weight:bold;border:0;cursor:pointer">PLAY AGAIN</button>
-            <button data-submit="1" style="padding:9px 14px;border-radius:8px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">CLAIM TICKETS</button>
+            <button data-again="1" style="padding:9px 14px;border-radius:8px;background:#8fb3d9;color:#051018;font-weight:bold;border:0;cursor:pointer">PLAY AGAIN</button>
+            <button data-submit="1" style="padding:9px 14px;border-radius:8px;background:#d8bd72;color:#111;font-weight:bold;border:0;cursor:pointer">CLAIM TICKETS</button>
           </div>
         </div>
       </div>`;
       return;
     }
 
-    const turnColor = turn === 1 ? '#3ff6ff' : '#ff4fd8';
+    const turnColor = turn === 1 ? '#8fb3d9' : '#c48b9f';
     const turnLbl = mode === 'practice' ? 'PRACTICE' : (turn === 1 ? 'P1 TURN' : (mode === 'bot' ? 'BOT TURN' : 'P2 TURN'));
     const rem1 = ruleset === '9ball' ? `TARGET: #${lowestBallId()}` : `${p1Lbl}: ${p1Group ? remainingInGroup(p1Group) : 7}`;
     const rem2 = ruleset === '9ball' ? `9-BALL` : `${p2Lbl}: ${p2Group ? remainingInGroup(p2Group) : 7}`;
@@ -454,26 +492,28 @@ export function createNeonPool(ctx) {
 
     ui.innerHTML = `
       <div class="game-top-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(10,16,30,.9);padding:7px 12px;border-radius:12px;border:1px solid ${turnColor};pointer-events:auto;font-size:12px">
-        <span style="color:#3ff6ff;font-weight:bold">${ruleset === '9ball' ? rem1 : `P1 (${rem1})`}</span>
+        <span style="color:#8fb3d9;font-weight:bold">${ruleset === '9ball' ? rem1 : `P1 (${rem1})`}</span>
         <span style="padding:3px 10px;border-radius:8px;background:${turnColor};color:#051018;font-weight:bold">${turnLbl}${ballInHand ? ' · BALL IN HAND' : ''}</span>
-        <span style="color:#ff4fd8;font-weight:bold">${mode === 'practice' ? 'SOLO' : (ruleset === '9ball' ? `${oppName} · ${rem2}` : `${oppName} (${rem2})`)}</span>
+        <span style="color:#c48b9f;font-weight:bold">${mode === 'practice' ? 'SOLO' : (ruleset === '9ball' ? `${oppName} · ${rem2}` : `${oppName} (${rem2})`)}</span>
       </div>
       ${statusMsg ? `<div style="position:fixed;top:98px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);padding:5px 12px;border-radius:8px;border:1px solid ${foulReason ? '#f43f5e' : '#475569'};color:${foulReason ? '#fda4af' : '#e2e8f0'};font-size:12px">${statusMsg}</div>` : ''}
-      <div id="pool-action-bar" class="game-bottom-bar" aria-label="Pool shot controls; swipe sideways for more options" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;align-items:center;background:rgba(10,16,30,.92);padding:8px 12px;border-radius:12px;border:1px solid rgba(63,246,255,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
-        <div title="Click to set cue spin (English)" data-spinpad="1" style="position:relative;width:36px;height:36px;border-radius:50%;background:#f8fafc;border:2px solid #3ff6ff;cursor:crosshair;flex-shrink:0">
+      <div id="pool-action-bar" class="game-bottom-bar" aria-label="Pool shot controls; swipe sideways for more options" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;align-items:center;background:rgba(10,16,30,.92);padding:8px 12px;border-radius:12px;border:1px solid rgba(143,179,217,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
+        <div title="Click to set cue spin (English)" data-spinpad="1" style="position:relative;width:36px;height:36px;border-radius:50%;background:#f8fafc;border:2px solid #8fb3d9;cursor:crosshair;flex-shrink:0">
           <div style="position:absolute;left:${dotX}%;top:${dotY}%;width:8px;height:8px;border-radius:50%;background:#e11d48;transform:translate(-50%,-50%)"></div>
         </div>
         <label style="display:flex;align-items:center;gap:5px;font-size:11px">PWR
-          <input data-pwr="1" type="range" min="20" max="100" value="${Math.round(power * 100)}" style="width:74px;accent-color:#ffe448">
-          <span>${Math.round(power * 100)}%</span>
+          <input data-pwr="1" type="range" min="20" max="100" value="${Math.round(power * 100)}" style="width:74px;accent-color:#d8bd72">
+          <span data-pwr-value="1">${Math.round(power * 100)}%</span>
         </label>
+        <button data-lock="1" aria-pressed="${aimLocked}" style="padding:6px 9px;border-radius:8px;background:${aimLocked ? '#b08a53' : '#334155'};color:#fff;border:0;cursor:pointer">${aimLocked ? 'AIM LOCKED' : 'LOCK AIM'}</button>
         ${ballInHand && (turn === 1 || mode !== 'bot')
-          ? `<button data-place="1" style="padding:6px 12px;border-radius:8px;background:#22c55e;color:#052e16;font-weight:bold;border:0;cursor:pointer">PLACE CUE (SPACE)</button>`
-          : `<button data-shoot="1" style="padding:6px 12px;border-radius:8px;background:#ffe448;color:#111;font-weight:bold;border:0;cursor:pointer">SHOOT (SPACE)</button>`}
+          ? `<button data-place="1" style="padding:6px 12px;border-radius:8px;background:#5f9e7f;color:#052e16;font-weight:bold;border:0;cursor:pointer">PLACE CUE (SPACE)</button>`
+          : `<button data-shoot="1" style="padding:6px 12px;border-radius:8px;background:#d8bd72;color:#111;font-weight:bold;border:0;cursor:pointer">SHOOT (SPACE)</button>`}
         <button data-assist="1" style="padding:5px 9px;border-radius:8px;background:${assist ? '#0e7490' : '#1e293b'};color:#fff;border:1px solid #334155;cursor:pointer">AIM: ${assist ? 'ON' : 'OFF'}</button>
-        <button data-cam="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#3ff6ff;border:1px solid #334155;cursor:pointer">CAM: ${camLbl} (C)</button>
+        <button data-cam="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#8fb3d9;border:1px solid #334155;cursor:pointer">CAM: ${camLbl} (C)</button>
         <button data-menu="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;cursor:pointer">MENU</button>
-      </div>`;
+      </div>
+      <div class="pool-hint" style="position:fixed;top:128px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:11px;color:#cbd5e1;text-shadow:0 1px 3px #000;pointer-events:none">${aimLocked ? 'AIM LOCKED · wheel / W S sets power · left-click shoots · right-click unlocks' : 'Point at the table to aim · Shift for fine aim · wheel / W S power · right-click locks · left-click shoots'}</div>`;
   }
 
   ui.addEventListener('click', e => {
@@ -496,6 +536,7 @@ export function createNeonPool(ctx) {
     const m = e.target.closest('[data-m]')?.dataset.m;
     if (m) { mode = m; state = 'playing'; resetRack(); return; }
     if (e.target.closest('[data-shoot]')) { if (state === 'playing' && !ballInHand && (turn === 1 || mode !== 'bot')) shoot(power); return; }
+    if (e.target.closest('[data-lock]')) { aimLocked = !aimLocked; renderUI(); return; }
     if (e.target.closest('[data-place]')) { if (state === 'playing' && ballInHand && (turn === 1 || mode !== 'bot')) { ballInHand = false; statusMsg = 'Cue placed! Aim and shoot.'; hud(); } return; }
     if (e.target.closest('[data-assist]')) { assist = !assist; renderUI(); return; }
     if (e.target.closest('[data-cam]')) {
@@ -516,9 +557,76 @@ export function createNeonPool(ctx) {
   ui.addEventListener('input', e => {
     if (e.target.matches('[data-pwr]')) {
       power = clamp(Number(e.target.value) / 100, .2, 1);
-      renderUI();
+      const value = ui.querySelector('[data-pwr-value]');
+      if (value) value.textContent = `${Math.round(power * 100)}%`;
     }
   });
+
+  const canControlCue = () => state === 'playing' && !moving() && !ballInHand &&
+    (turn === 1 || mode !== 'bot');
+  // Mouse aiming is absolute: the cue points from the cue ball toward the
+  // spot under the cursor, so it can never keep turning on its own. The
+  // follow camera turns with the aim, so there a damped relative drag is used.
+  const mouseNdc = new THREE.Vector2();
+  const mousePoint = new THREE.Vector3();
+  const aimAtCursor = (clientX, clientY) => {
+    const cue = balls[0];
+    if (!cue) return false;
+    const rect = canvas.getBoundingClientRect();
+    mouseNdc.set((clientX - rect.left) / rect.width * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    camera.updateMatrixWorld();
+    placementRay.setFromCamera(mouseNdc, camera);
+    if (!placementRay.ray.intersectPlane(feltPlane, mousePoint)) return false;
+    const dx = mousePoint.x - cue.mesh.position.x, dz = mousePoint.z - cue.mesh.position.z;
+    if (Math.hypot(dx, dz) < R * 2.5) return true; // too close to the ball to read a direction
+    aimAngle = Math.atan2(-dx, -dz);
+    return true;
+  };
+  const onMouseMove = e => {
+    if (e.target !== canvas) { lastMouseX = null; return; }
+    const dx = lastMouseX === null ? 0 : e.clientX - lastMouseX;
+    lastMouseX = e.clientX;
+    if (!canControlCue() || aimLocked) return;
+    if (camMode === 'cinematic' || !aimAtCursor(e.clientX, e.clientY)) aimAngle -= clamp(dx, -40, 40) * (e.shiftKey ? .0012 : .004);
+    computeAimPreview();
+  };
+  const onMouseDown = e => {
+    if (e.target !== canvas || !canControlCue()) return;
+    if (e.button === 2) {
+      e.preventDefault();
+      aimLocked = !aimLocked;
+      renderUI();
+    } else if (e.button === 0) {
+      shoot(power);
+    }
+  };
+  const onContextMenu = e => { if (e.target === canvas) e.preventDefault(); };
+  const onWheel = e => {
+    if (e.target !== canvas || !canControlCue()) return;
+    e.preventDefault();
+    power = clamp(power - Math.sign(e.deltaY) * 0.04, 0.2, 1);
+    renderUI();
+  };
+  const onTouchDown = e => {
+    if (e.target !== canvas || e.pointerType === 'mouse' || !canControlCue()) return;
+    touchAimId = e.pointerId;
+    lastTouchX = e.clientX;
+  };
+  const onTouchMove = e => {
+    if (e.pointerId !== touchAimId || !canControlCue() || aimLocked) return;
+    aimAngle -= clamp(e.clientX - lastTouchX, -80, 80) * 0.008;
+    lastTouchX = e.clientX;
+    computeAimPreview();
+  };
+  const onTouchEnd = e => { if (e.pointerId === touchAimId) touchAimId = null; };
+  window.addEventListener('mousemove', onMouseMove);
+  window.addEventListener('mousedown', onMouseDown);
+  window.addEventListener('contextmenu', onContextMenu);
+  window.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('pointerdown', onTouchDown);
+  window.addEventListener('pointermove', onTouchMove);
+  window.addEventListener('pointerup', onTouchEnd);
+  window.addEventListener('pointercancel', onTouchEnd);
 
   const onKeyDown = e => {
     if (state !== 'playing') return;
@@ -540,7 +648,7 @@ export function createNeonPool(ctx) {
       hi: Save.hi(id),
       level: `${mode === 'bot' ? BOT_PROFILES[difficulty].label.toUpperCase() : '2P'} · ${turn === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2')}`,
       lives: `P1:${p1Sunk}  ${mode === 'bot' ? 'BOT' : 'P2'}:${p2Sunk}`,
-      title: '3D NEON POOL',
+      title: 'GRAND BILLIARDS',
     });
     renderUI();
   }
@@ -548,6 +656,7 @@ export function createNeonPool(ctx) {
   function shoot(pwr) {
     const cue = balls[0];
     if (!cue || !cue.active || moving() || ballInHand) return;
+    aimLocked = false;
     const spd = 4.5 + pwr * 14.5;
     cue.vx = -Math.sin(aimAngle) * spd;
     cue.vz = -Math.cos(aimAngle) * spd;
@@ -560,9 +669,11 @@ export function createNeonPool(ctx) {
     validIdsAtShotStart = validTargetIds();
     foulReason = '';
     statusMsg = '';
-    strikeAnim = 0.16; strikeVel = pwr;
+    strikeAnim = .16; strikeVel = pwr; strikeAngle = aimAngle;
+    strikeOrigin.copy(cue.mesh.position);
     Audio.sfx('poolCue', { vol: 0.45 + pwr * 0.5 });
     botTimer = BOT_PROFILES[difficulty].think;
+    renderUI();
   }
 
   function computeAimPreview() {
@@ -729,7 +840,7 @@ export function createNeonPool(ctx) {
         statusMsg = `Nice shot! ${turn === 1 ? 'P1' : (mode === 'bot' ? 'BOT' : 'P2')} continues on #${lowestBallId()}.`;
       }
       isBreak = false;
-      turnRimMat.color.setHex(turn === 1 ? 0x3ff6ff : 0xff4fd8);
+      turnRimMat.color.setHex(0x9ea4a7);
       botTimer = BOT_PROFILES[difficulty].think;
       hud();
       return;
@@ -816,7 +927,7 @@ export function createNeonPool(ctx) {
     }
 
     isBreak = false;
-    turnRimMat.color.setHex(turn === 1 ? 0x3ff6ff : 0xff4fd8);
+    turnRimMat.color.setHex(0x9ea4a7);
     botTimer = BOT_PROFILES[difficulty].think;
     hud();
   }
@@ -827,16 +938,50 @@ export function createNeonPool(ctx) {
       camTargetPos.set(0, 11.4, 0.01);
       camTargetLook.set(0, 0, 0);
     } else if (camMode === 'cinematic' && cue && cue.active && !moving()) {
-      const bx = cue.mesh.position.x + Math.sin(aimAngle) * 3.1;
-      const bz = cue.mesh.position.z + Math.cos(aimAngle) * 3.1;
+      const bx = cue.mesh.position.x + Math.sin(aimAngle) * 3.1 - Math.cos(aimAngle) * 1.1;
+      const bz = cue.mesh.position.z + Math.cos(aimAngle) * 3.1 + Math.sin(aimAngle) * 1.1;
       camTargetPos.set(bx, 1.85, bz);
       camTargetLook.set(cue.mesh.position.x - Math.sin(aimAngle) * 2.2, 0.1, cue.mesh.position.z - Math.cos(aimAngle) * 2.2);
     } else {
-      camTargetPos.set(0, 9.4, 6.2);
-      camTargetLook.set(0, 0, 0.2);
+      camTargetPos.set(5.05, camera.aspect < .79 ? 9.9 : 7.7, 10.6);
+      camTargetLook.set(0, -.3, .55);
     }
     camera.position.lerp(camTargetPos, 1 - Math.exp(-dt * 8));
     camera.lookAt(camTargetLook);
+  }
+
+  function placeCue(origin, angle, pullback, human) {
+    cueGroup.visible = true;
+    cueGroup.position.set(origin.x, R + .03, origin.z);
+    cueShaft.position.z = 1.45 + pullback;
+    cueButt.position.z = 3.05 + pullback;
+    cueTip.position.z = .32 + pullback;
+
+    const dx = Math.sin(angle), dz = Math.cos(angle);
+    const railDistance = extra => Math.min(
+      dx ? (Math.sign(dx) * (TW / 2 + extra) - origin.x) / dx : Infinity,
+      dz ? (Math.sign(dz) * (TD / 2 + extra) - origin.z) / dz : Infinity,
+    );
+    const innerRail = railDistance(0);
+    const elevation = Math.min(.46, Math.atan2(.135, Math.max(.18, innerRail)));
+    cueGroup.rotation.set(-elevation, angle, 0, 'YXZ');
+    if (!human) return;
+
+    const handBehind = 2.91 + pullback;
+    const outerRail = railDistance(.44);
+    const stance = Math.max(outerRail + .13, handBehind - .07);
+    const rig = participant.pose(origin.x + dx * stance + dz * .28, -1.35, origin.z + dz * stance - dx * .28,
+      angle + Math.PI - .38, .57, stance - handBehind < .95);
+    if (!rig) return;
+    cueGroup.updateMatrixWorld();
+    const bridgeAt = Math.max(1.7, innerRail + .12);
+    const bridge = cueGroup.localToWorld(new THREE.Vector3(-.07, -.03, bridgeAt));
+    bridge.y = Math.max(.315, bridge.y);
+    const bridgeFingers = cueGroup.localToWorld(new THREE.Vector3(0, -.055, bridgeAt - .27));
+    bridgeFingers.y = Math.max(.29, bridgeFingers.y);
+    const grip = cueGroup.localToWorld(new THREE.Vector3(0, .045, handBehind));
+    poseAvatarArm(rig.left, bridge, new THREE.Vector3(-dz, .44, dx), bridgeFingers, [.20, .18, .22, .28, .33]);
+    poseAvatarArm(rig.right, grip, new THREE.Vector3(dz, .6, -dx), cueGroup.localToWorld(new THREE.Vector3(0, -.1, handBehind - .12)));
   }
 
   function update(dt) {
@@ -846,10 +991,9 @@ export function createNeonPool(ctx) {
 
     const isMoving = moving();
     const cue = balls[0];
+    participant.hide();
 
-    if (strikeAnim > 0) {
-      strikeAnim = Math.max(0, strikeAnim - dt);
-    }
+    strikeAnim = Math.max(0, strikeAnim - dt);
 
     if (!isMoving && cue) {
       if (ballInHand) {
@@ -876,8 +1020,12 @@ export function createNeonPool(ctx) {
             const p = validCuePlacement(cue.mesh.position.x + a.x * dt * 3.5, cue.mesh.position.z - a.y * dt * 3.5);
             if (p) cue.mesh.position.set(p.x, R, p.z);
           } else if (Input.pointer.moved) {
-            const p = validCuePlacement(Input.pointer.ndcX * (TW / 2 - R), -Input.pointer.ndcY * (TD / 2 - R));
-            if (p) cue.mesh.position.set(p.x, R, p.z);
+            camera.updateMatrixWorld();
+            placementRay.setFromCamera(placementNdc.set(Input.pointer.ndcX, Input.pointer.ndcY), camera);
+            if (placementRay.ray.intersectPlane(feltPlane, placementPoint)) {
+              const p = validCuePlacement(placementPoint.x, placementPoint.z);
+              if (p) cue.mesh.position.set(p.x, R, p.z);
+            }
           }
           if (Input.pressed('fire') || Input.pointer.clicked) {
             ballInHand = false; placeRing.visible = false; statusMsg = 'Cue placed! Aim and shoot.'; hud();
@@ -885,13 +1033,7 @@ export function createNeonPool(ctx) {
         }
       } else {
         placeRing.visible = false;
-        cueGroup.visible = true; aimLine.visible = true;
-        const pullback = strikeAnim > 0 ? -0.18 * (1 - strikeAnim / 0.16) : power * 0.45;
-        cueGroup.position.set(cue.mesh.position.x, R + 0.03, cue.mesh.position.z);
-        cueGroup.rotation.y = aimAngle;
-        cueShaft.position.z = 1.45 + pullback;
-        cueButt.position.z = 3.05 + pullback;
-        cueTip.position.z = 0.32 + pullback;
+        aimLine.visible = true;
 
         if (turn === 2 && mode === 'bot') {
           botTimer -= dt;
@@ -901,25 +1043,20 @@ export function createNeonPool(ctx) {
           if (botTimer <= 0) shoot(plan.pwr);
         } else {
           const a = Input.axis();
-          aimAngle -= a.x * dt * 2.1;
+          if (!aimLocked) aimAngle -= a.x * dt * 2.1;
           if (a.y !== 0) { power = clamp(power + a.y * dt * .75, .2, 1.0); }
-          if (Input.pointer.down) {
-            if (!dragAim) { dragAim = true; lastDragX = Input.pointer.ndcX; }
-            else { aimAngle -= (Input.pointer.ndcX - lastDragX) * 2.4; lastDragX = Input.pointer.ndcX; }
-          } else {
-            dragAim = false;
-            if (Input.pointer.moved) {
-              const targetX = Input.pointer.ndcX * (TW / 2 + 0.8);
-              const targetZ = -Input.pointer.ndcY * (TD / 2 + 0.8);
-              aimAngle = Math.atan2(-(targetX - cue.mesh.position.x), -(targetZ - cue.mesh.position.z));
-            }
-          }
           computeAimPreview();
           if (Input.pressed('fire')) shoot(power);
         }
+        placeCue(cue.mesh.position, aimAngle, power * .45, turn === 1 || mode !== 'bot');
       }
     } else {
       cueGroup.visible = false; aimLine.visible = false; ghostBall.visible = false; objLine.visible = false; placeRing.visible = false;
+      if (strikeAnim > 0) {
+        const stroke = 1 - strikeAnim / .16;
+        const pullback = THREE.MathUtils.lerp(strikeVel * .45, -.14, Math.min(1, stroke * 2.6));
+        placeCue(strikeOrigin, strikeAngle, pullback, turn === 1 || mode !== 'bot');
+      }
     }
 
     // Animate balls dropping into recessed pockets
@@ -962,7 +1099,7 @@ export function createNeonPool(ctx) {
           if (Math.hypot(b.mesh.position.x - px, b.mesh.position.z - pz) < PR + .04) {
             b.active = false; b.vx = b.vz = 0;
             b.dropping = { px, pz, t: 0 };
-            fx.burst(b.mesh.position, b.id === 0 ? 0xf43f5e : 0x3ff6ff, 12);
+            fx.burst(b.mesh.position, b.id === 0 ? 0xf43f5e : 0x8fb3d9, 12);
             Audio.sfx('poolPocket', { vol: .55, pan: clamp(b.mesh.position.x / (TW / 2), -1, 1) });
             sunkThisTurn.push(b.id);
             pocketed = true;
@@ -1049,13 +1186,25 @@ export function createNeonPool(ctx) {
   }
 
   return {
-    id, title: '3D NEON POOL', scene, camera,
+    id, title: 'GRAND BILLIARDS', scene, camera,
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); state = 'menu'; resetRack(); },
     update, render() {},
     pause() { if (state === 'playing') state = 'paused'; },
     resume() { if (state === 'paused') state = 'playing'; },
     restart() { state = 'playing'; resetRack(); },
-    dispose() { window.removeEventListener('keydown', onKeyDown); ui.remove(); fx.dispose(); disposeTree(scene); ballGeo.dispose(); aimLineGeo.dispose(); objLineGeo.dispose(); },
+    dispose() {
+      participant.dispose();
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('contextmenu', onContextMenu);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('pointerdown', onTouchDown);
+      window.removeEventListener('pointermove', onTouchMove);
+      window.removeEventListener('pointerup', onTouchEnd);
+      window.removeEventListener('pointercancel', onTouchEnd);
+      ui.remove(); fx.dispose(); disposeTree(scene); ballGeo.dispose(); aimLineGeo.dispose(); objLineGeo.dispose();
+    },
     qaAim(angle, pwr = 0.85) { aimAngle = angle; power = pwr; computeAimPreview(); },
     qaPlaceBall(bid, x, z, active = true) {
       const b = balls.find(ball => ball.id === bid);
@@ -1070,7 +1219,7 @@ export function createNeonPool(ctx) {
         state, mode, ruleset, difficulty, camMode, assist, turn, p1Group, p2Group, isBreak, statusMsg,
         ballInHand, foulReason, winner, shotsFired, foulsCount,
         balls: balls.map(b => ({ id: b.id, active: b.active, x: b.mesh.position.x, z: b.mesh.position.z })),
-        spinX, spinY, power, aimAngle,
+        spinX, spinY, power, aimAngle, aimLocked,
         remainingSolids: remainingInGroup('solids'), remainingStripes: remainingInGroup('stripes'),
         bullets: 0, player: balls[0]?.mesh.position.toArray() || [0, 0, 0], elapsed,
       };

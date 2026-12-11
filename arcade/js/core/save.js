@@ -11,10 +11,10 @@ const DEFAULT = () => ({
   profile: { name: 'GUEST', title: 'Resort Guest', joined: new Date().toISOString().slice(0, 10) },
   stats: { totalTimeSec: 0, tourneyWins: 0, winsByGame: {} },
   settings: {
-    preset: null, cam: 'third', crt: true, view: null, sens: 1, envMode: 'neon', reducedMotion: false,
+    preset: null, cam: 'third', crt: true, view: null, sens: 1, envMode: 'warm', reducedMotion: false,
     volumes: {}, master: 0.9, muted: false, difficulty: 'arcade', track: 'neon-drive', jukeboxOn: true,
     poolCue: 'classic', poolTable: 'emerald', pongPaddle: 'neon-cyan', pongArena: 'neon-arena',
-    avatar: { gender: 'female', outfit: 'casual', hairStyle: 'long', skinColor: '#e5a65d', hairColor: '#3b2417', eyeColor: '#2c5f8a', clothingColor: '#e03c6e', pantsColor: '#1b2238', shoesColor: '#e03c6e', glasses: 'none', jewelry: 'none' },
+    avatar: { gender: 'female', outfit: 'casual', hairStyle: 'default', skinColor: '#d39f7c', hairColor: '#33241b', eyeColor: '#4a3022', clothingColor: '#1f2a44', pantsColor: '#1a2033', shoesColor: '#121214', glasses: 'none', jewelry: 'none' },
   },
 });
 
@@ -92,7 +92,7 @@ function migrate(raw) {
     crt: s.crt !== false,
     view: s.view === 'full' || s.view === 'cabinet' ? s.view : null,
     sens: Math.min(3, Math.max(0.2, num(s.sens, 1))),
-    envMode: ['neon', 'day', 'night', 'party'].includes(s.envMode) ? s.envMode : 'neon',
+    envMode: ['warm', 'day', 'night'].includes(s.envMode) ? s.envMode : 'warm',
     reducedMotion: s.reducedMotion === true,
     master: Math.min(1, Math.max(0, num(s.master, 0.9))),
     muted: s.muted === true,

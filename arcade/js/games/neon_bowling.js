@@ -3,39 +3,45 @@ import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
-import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { pbr, canvasTexture, disposeTree, loadModel } from '../core/assets.js';
+import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
+const BALL_RADIUS = .21;
+const PIN_RADIUS = .12;
+const PIN_MASS = .24;
+const PHYSICS_STEP = 1 / 180;
 
 const BALL_WEIGHTS = [
-  { lb: 8, color: 0x38bdf8, speedMul: 1.12, mass: 0.72, hookMul: 1.25 },
-  { lb: 10, color: 0x39ff9a, speedMul: 1.06, mass: 0.86, hookMul: 1.12 },
-  { lb: 12, color: 0xff4fd8, speedMul: 1.00, mass: 1.00, hookMul: 1.00 },
-  { lb: 14, color: 0xffe448, speedMul: 0.94, mass: 1.18, hookMul: 0.88 },
-  { lb: 16, color: 0xff4a3f, speedMul: 0.88, mass: 1.36, hookMul: 0.78 },
+  { lb: 8, color: 0x28536a, speedMul: 1.12, mass: 0.72, hookMul: 1.25 },
+  { lb: 10, color: 0x4d6958, speedMul: 1.06, mass: 0.86, hookMul: 1.12 },
+  { lb: 12, color: 0x672b3b, speedMul: 1.00, mass: 1.00, hookMul: 1.00 },
+  { lb: 14, color: 0x77603e, speedMul: 0.94, mass: 1.18, hookMul: 0.88 },
+  { lb: 16, color: 0x29384c, speedMul: 0.88, mass: 1.36, hookMul: 0.78 },
 ];
 
 const AI_OPPONENTS = {
-  easy: { name: 'Rookie Riley', skill: 0.45, strikeChance: 0.14, spareChance: 0.38 },
-  medium: { name: 'Pro Vance', skill: 0.72, strikeChance: 0.34, spareChance: 0.65 },
-  hard: { name: 'Champ Sterling', skill: 0.92, strikeChance: 0.58, spareChance: 0.84 },
+  easy: { name: 'Rookie Riley', skill: 0.45 },
+  medium: { name: 'Pro Vance', skill: 0.72 },
+  hard: { name: 'Champ Sterling', skill: 0.92 },
 };
 
 function makeLaneTexture() {
   return canvasTexture(256, 512, (g, w, h) => {
-    g.fillStyle = '#c88b4b';
+    g.fillStyle = '#e2cfae';
     g.fillRect(0, 0, w, h);
     // Polished maple boards
     for (let i = 0; i < 32; i++) {
-      const shade = 182 + ((i * 37) % 28);
-      g.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.66)}, ${Math.floor(shade * 0.34)})`;
+      // Pale natural maple, not orange: the Grand palette avoids brown.
+      const shade = 208 + ((i * 37) % 24);
+      g.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.88)}, ${Math.floor(shade * 0.72)})`;
       g.fillRect((i / 32) * w, 0, w / 32 + 1, h);
     }
     // Foul line
     g.fillStyle = '#111827';
     g.fillRect(0, h * 0.82, w, 6);
     // Targeting arrows
-    g.fillStyle = '#3b200e';
+    g.fillStyle = '#24345a';
     for (let i = -3; i <= 3; i++) {
       const ax = w * 0.5 + i * 26;
       const ay = h * 0.62 - Math.abs(i) * 10;
@@ -117,31 +123,54 @@ function computeBowlingScores(rolls) {
 export function createNeonBowling(ctx) {
   const id = 'neon-bowling';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#090316');
-  scene.fog = new THREE.Fog('#090316', 14, 34);
-  scene.add(new THREE.HemisphereLight(0xffe8d6, 0x1a0e30, 2.0));
-  const key = new THREE.DirectionalLight(0xfff5e4, 1.9);
+  scene.background = new THREE.Color('#364159');
+  scene.fog = new THREE.Fog('#c6b7a4', 28, 55);
+  scene.add(new THREE.HemisphereLight(0xfff4dc, 0x544b42, 2.2));
+  const key = new THREE.DirectionalLight(0xffe8c0, 2.2);
   key.position.set(2.5, 8.5, 5.5);
   scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 60);
-  const baseCamPos = new THREE.Vector3(0, 2.35, 8.2);
+  const baseCamPos = new THREE.Vector3(0, 3.15, 12.3);
   camera.position.copy(baseCamPos);
-  camera.lookAt(0, 0.35, -3.5);
+  camera.lookAt(0, 0.35, -3.0);
   const removeResizeListener = ctx.renderer.onResize?.((width, height) => {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     layoutBowlingOverlay(width);
   });
 
-  // Luxury bowling hall floor & walls
+  // Warm architectural shell around the playable lanes.
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 28),
-    pbr('wood', { color: 0x26152c, roughness: 0.7 })
+    pbr('carpet', { color: 0x2c3a5e, repeat: 4, roughness: 0.92 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.18;
   scene.add(floor);
+  const wallMat = pbr('plaster', { color: 0x3e5280, repeat: 2, roughness: 0.82 });
+  const walnut = pbr('brushed', { color: 0x313942, repeat: 2, roughness: .46, metal: true });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xa68a5d, metalness: 0.72, roughness: 0.32 });
+  for (const x of [-7.2, 7.2]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.2, 25), wallMat);
+    wall.position.set(x, 2.4, -0.3); scene.add(wall);
+    const dado = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.05, 25), walnut);
+    dado.position.set(x - Math.sign(x) * 0.02, 0.4, -0.3); scene.add(dado);
+  }
+  const rearWall = new THREE.Mesh(new THREE.BoxGeometry(15, 5.2, 0.25), wallMat);
+  rearWall.position.set(0, 2.4, -8.1); scene.add(rearWall);
+  const rearPanel = new THREE.Mesh(new THREE.BoxGeometry(15, 1.1, 0.3), walnut);
+  rearPanel.position.set(0, 0.48, -7.95); scene.add(rearPanel);
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(15, 25), pbr('ceiling', { color: 0xf2e9d8, repeat: 3, roughness: 0.8 }));
+  ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, 4.95, -0.3); scene.add(ceiling);
+  for (const x of [-3.4, 0, 3.4]) for (const z of [-5, -1, 3]) {
+    const fixture = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.07, 20), brass);
+    fixture.position.set(x, 4.89, z); scene.add(fixture);
+    if (x === 0) {
+      const lamp = new THREE.PointLight(0xffdfad, 3.2, 8, 2);
+      lamp.position.set(x, 4.7, z); scene.add(lamp);
+    }
+  }
 
   const laneTex = makeLaneTexture();
   const laneMat = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.18, metalness: 0.08 });
@@ -162,7 +191,7 @@ export function createNeonBowling(ctx) {
       scene.add(gutter);
       const rail = new THREE.Mesh(
         new THREE.BoxGeometry(0.06, 0.06, 15.2),
-        new THREE.MeshBasicMaterial({ color: gx < 0 ? 0x3ff6ff : 0xff4fd8, toneMapped: false })
+        brass
       );
       rail.position.set(lx + gx * 1.09, 0.02, -0.4);
       scene.add(rail);
@@ -170,13 +199,13 @@ export function createNeonBowling(ctx) {
     // Overhead masking unit at pin deck
     const mask = new THREE.Mesh(
       new THREE.BoxGeometry(2.7, 1.25, 0.6),
-      new THREE.MeshStandardMaterial({ color: 0x1a1033, roughness: 0.35, metalness: 0.4 })
+      walnut
     );
     mask.position.set(lx, 1.45, -6.2);
     scene.add(mask);
     const maskTrim = new THREE.Mesh(
       new THREE.BoxGeometry(2.6, 0.08, 0.08),
-      new THREE.MeshBasicMaterial({ color: lx === 0 ? 0xffe448 : 0x3ff6ff, toneMapped: false })
+      brass
     );
     maskTrim.position.set(lx, 0.85, -5.88);
     scene.add(maskTrim);
@@ -191,7 +220,7 @@ export function createNeonBowling(ctx) {
   scene.add(returnTrack);
   const returnHood = new THREE.Mesh(
     new THREE.BoxGeometry(0.68, 0.55, 1.15),
-    new THREE.MeshStandardMaterial({ color: 0x1e1038, metalness: 0.5, roughness: 0.25 })
+    new THREE.MeshStandardMaterial({ color: 0x54565a, metalness: 0.6, roughness: 0.3 })
   );
   returnHood.position.set(-1.62, 0.32, 6.2);
   scene.add(returnHood);
@@ -213,16 +242,24 @@ export function createNeonBowling(ctx) {
   sweepBar.position.set(0, 1.25, -4.4);
   scene.add(sweepBar);
 
-  const pinGeo = new THREE.CylinderGeometry(0.055, 0.1, 0.5, 10);
+  const pinGeo = new THREE.LatheGeometry([
+    [0, 0], [.075, 0], [.095, .025], [.102, .09], [.093, .16],
+    [.067, .24], [.055, .31], [.059, .38], [.052, .42], [.035, .47], [0, .48],
+  ].map(([radius, y]) => new THREE.Vector2(radius, y)), 24);
+  pinGeo.translate(0, -0.24, 0);
   const ballMat = new THREE.MeshPhysicalMaterial({ color: BALL_WEIGHTS[2].color, metalness: 0.38, roughness: 0.16, clearcoat: 1 });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), ballMat);
+  const ball = new THREE.Group();
+  ball.name = 'Bowling ball';
+  const ballFallback = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), ballMat);
+  ball.add(ballFallback);
   scene.add(ball);
 
-  const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffe448 }));
+  const aimArrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xd8bd72 }));
+  aimArrow.rotation.order = 'YXZ';
   aimArrow.rotation.x = -Math.PI / 2;
   scene.add(aimArrow);
 
-  const spinArc = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 20), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+  const spinArc = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 20), new THREE.MeshBasicMaterial({ color: 0x8fb3d9, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
   spinArc.rotation.x = -Math.PI / 2;
   scene.add(spinArc);
 
@@ -231,7 +268,7 @@ export function createNeonBowling(ctx) {
   // Overlay UI for 10-frame scoreboard, weight/spin/power, and mode selection
   const overlay = document.createElement('div');
   overlay.id = 'bowling-overlay';
-  overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(63,246,255,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
+  overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(143,179,217,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
   document.body.appendChild(overlay);
   function layoutBowlingOverlay(width = innerWidth) {
     const compact = width <= 600;
@@ -245,7 +282,7 @@ export function createNeonBowling(ctx) {
   }
   layoutBowlingOverlay();
 
-  let mode = 'vs-ai'; // 'solo' | 'vs-ai' | '2p' | 'tournament' | 'practice'
+  let mode = 'solo'; // 'solo' | 'vs-ai' | '2p' | 'tournament' | 'practice'
   let aiDiff = 'medium';
   let tourneyRound = 0; // 0: QF, 1: SF, 2: Final
   let weightIdx = 2; // 12 lb default
@@ -253,7 +290,10 @@ export function createNeonBowling(ctx) {
   let aimX = 0, aimAngle = 0;
   let charging = false, power = 0.78, powerDir = 1;
   let rolling = false, rollTimer = 0, pinsetterTimer = 0;
-  let throwArmed = true;
+  let needsNeutral = false, aiDelay = 0, pinSettle = 0, inPit = false;
+  let gutter = false, releaseSpin = 0, physicsTime = 0;
+  let lastDelivery = null;
+  let playerDeliveries = 0, opponentDeliveries = 0;
   let bx = 0, bz = 5.6, vx = 0, vz = 0;
   let pins = [];
   let players = [];
@@ -263,31 +303,162 @@ export function createNeonBowling(ctx) {
   let standingBeforeRoll = 10;
   let shotsFired = 0, paused = false, over = false, elapsed = 0;
   let consecutiveStrikes = 0;
+  let pinAsset = null, ballAssetLoaded = false, pinAssetLoaded = false;
+  let avatarDisposed = false, bowler = null, releasePose = 1, approachTime = 0;
+  let deliveryX = 0, deliveryByPlayer = false;
+  const heldBall = new THREE.Vector3();
+  // Pinsetter cycle: knocked pins are swept into the pit and a fresh rack is
+  // lowered, all inside the pinsetter window so delivery timing is unchanged.
+  const sweeping = [];
+  let pinsetterDuration = 1, spine = null;
+  const callout = document.createElement('div');
+  callout.className = 'bowling-callout';
+  callout.style.cssText = 'position:fixed;left:50%;top:24%;transform:translate(-50%,-50%) scale(.9);pointer-events:none;z-index:16;font:900 clamp(26px,6vw,58px)/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff4d6;text-shadow:0 3px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .25s,transform .25s;text-align:center';
+  document.body.appendChild(callout);
+  let calloutTimer = 0;
+  function showCallout(text, color = '#fff4d6', sub = '') {
+    callout.innerHTML = `${text}${sub ? `<div style="font-size:.34em;letter-spacing:.12em;margin-top:6px;color:#e2e8f0">${sub}</div>` : ''}`;
+    callout.style.color = color; callout.style.opacity = '1'; callout.style.transform = 'translate(-50%,-50%) scale(1)';
+    calloutTimer = 1.5;
+  }
+  function startPinsetter(duration) { pinsetterTimer = pinsetterDuration = duration; }
+  loadCustomAvatar(Save.settings.avatar).then(avatar => {
+    if (avatarDisposed) return;
+    const arm = avatarBone(avatar.root, 'RightArm', 'UpperArm.R');
+    const hand = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
+    bowler = { ...avatar, arm, hand, armRest: arm?.quaternion.clone() };
+    spine = avatarBone(avatar.root, 'Spine', 'Abdomen');
+    bowler.spineRest = spine?.quaternion.clone();
+    avatar.root.name = 'Bowling participant';
+    avatar.root.rotation.y = Math.PI;
+    avatar.root.position.set(.64, 0, 6.5);
+    avatar.root.scale.setScalar(.91);
+    scene.add(avatar.root);
+  }).catch(error => console.warn('Bowling avatar unavailable', error));
+
+  // Ready stance behind the dots, a four-step approach while the power is
+  // charged, a slide at the foul line on release with the bowling arm swinging
+  // through, then a walk back to the ready spot while the pinsetter cycles.
+  const READY_Z = 6.92, LINE_Z = 6.5;
+  function poseBowler(dt) {
+    if (!bowler) return;
+    const human = rolling || pinsetterTimer > 0 ? deliveryByPlayer : !players[activePlayer]?.isAI;
+    bowler.root.visible = human;
+    if (!bowler.root.visible) return;
+    approachTime = charging ? Math.min(.9, approachTime + dt) : 0;
+    releasePose = Math.min(1, releasePose + dt / .63);
+    const stride = 1 - Math.max(0, 1 - releasePose * 3) ** 2;
+    const approach = THREE.MathUtils.smoothstep(approachTime, 0, .9);
+    let targetZ = READY_Z - (READY_Z - LINE_Z) * approach;
+    if (rolling) targetZ = LINE_Z - .4 * stride;
+    if (pinsetterTimer > 0) targetZ = READY_Z;
+    const walking = (charging && approachTime < .88) || (pinsetterTimer > 0 && Math.abs(bowler.root.position.z - READY_Z) > .08);
+    bowler.root.position.x = THREE.MathUtils.damp(bowler.root.position.x, (rolling ? deliveryX : aimX) + .64, 15, dt);
+    bowler.root.position.z = THREE.MathUtils.damp(bowler.root.position.z, targetZ, rolling ? 17 : 9, dt);
+    // The slide drops the hips a little and recovers through the follow-through.
+    bowler.root.position.y = rolling ? -.09 * Math.sin(Math.PI * Math.min(1, releasePose * 1.2)) : 0;
+    bowler.root.rotation.y = pinsetterTimer > 0 && walking ? 0 : Math.PI;
+    bowler.animator.play(walking ? 'Walking' : 'Idle', { fade: .16, speed: walking ? 1.15 : 1 });
+    bowler.animator.update(dt);
+    if (spine && bowler.spineRest) {
+      spine.quaternion.copy(bowler.spineRest);
+      const lean = rolling ? .38 * Math.sin(Math.PI * Math.min(1, releasePose * 1.1)) : charging ? .12 * approach : 0;
+      spine.rotateX(lean);
+    }
+    if (bowler.arm) {
+      bowler.arm.quaternion.copy(bowler.armRest);
+      // Pendulum: the ball swings back through the approach, then through and up.
+      const swing = rolling ? -.52 + Math.sin(Math.PI * releasePose) * 1.36
+        : -.58 * Math.sin(Math.PI * .5 * approach) - (charging ? .25 * Math.sin(approachTime * 7) * (1 - approach) : 0);
+      bowler.arm.rotateX(swing);
+    }
+  }
+  const assetErrors = [];
+
+  function cloneEquipment(root) {
+    const copy = root.clone(true);
+    copy.traverse(obj => {
+      if (!obj.isMesh) return;
+      obj.geometry = obj.geometry.clone();
+      obj.material = Array.isArray(obj.material)
+        ? obj.material.map(material => material.clone()) : obj.material.clone();
+      obj.castShadow = obj.receiveShadow = true;
+    });
+    return copy;
+  }
+
+  function pinVisual() {
+    if (!pinAsset) return new THREE.Mesh(pinGeo, pinMat);
+    const group = new THREE.Group();
+    const shape = cloneEquipment(pinAsset);
+    shape.position.y = -0.25;
+    group.add(shape);
+    return group;
+  }
+
+  function setBallColor() {
+    const color = players[activePlayer]?.isAI ? 0x266b86 : BALL_WEIGHTS[weightIdx].color;
+    ballMat.color.setHex(color);
+    ball.traverse(obj => {
+      if (obj.isMesh && obj.material?.name === 'Burgundy resin') obj.material.color.setHex(color);
+    });
+  }
+
+  loadModel('bowling_pin').then(gltf => {
+    pinAsset = gltf.scene;
+    pinAssetLoaded = true;
+    for (const pin of pins) {
+      const old = pin.mesh;
+      const replacement = pinVisual();
+      replacement.position.copy(old.position);
+      replacement.rotation.copy(old.rotation);
+      replacement.visible = old.visible;
+      scene.remove(old);
+      scene.add(replacement);
+      pin.mesh = replacement;
+    }
+  }).catch(error => { assetErrors.push(`Bowling pin GLB: ${error.message}`); renderOverlay(); });
+  loadModel('bowling_ball').then(gltf => {
+    ball.remove(ballFallback);
+    ball.add(cloneEquipment(gltf.scene));
+    ballAssetLoaded = true;
+    setBallColor();
+  }).catch(error => { assetErrors.push(`Bowling ball GLB: ${error.message}`); renderOverlay(); });
 
   function setupPins(resetAll = true) {
     if (resetAll) {
-      for (const p of pins) scene.remove(p.mesh);
+      for (const p of pins) {
+        if (p.swept) continue;
+        sweeping.push({ mesh: p.mesh, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z });
+      }
       pins = [];
       for (let row = 0; row < 4; row++) {
         for (let col = 0; col <= row; col++) {
           const px = (col - row * 0.5) * 0.34;
           const pz = -5.0 - row * 0.32;
-          const m = new THREE.Mesh(pinGeo, pinMat);
+          const m = pinVisual();
           m.position.set(px, 0.25, pz);
           scene.add(m);
-          pins.push({ mesh: m, x: px, z: pz, vx: 0, vz: 0, tilt: 0, down: false, scored: false });
+          pins.push({ mesh: m, x: px, z: pz, vx: 0, vz: 0, tilt: 0, fallX: 0, fallZ: 0, down: false, scored: false, fresh: true });
         }
       }
       standingBeforeRoll = 10;
     } else {
       // Clear fallen pins, keep standing pins upright
       for (const p of pins) {
-        if (p.down) {
-          p.mesh.visible = false;
-          p.scored = true;
+        if (p.down && !p.scored) {
+          p.scored = true; p.swept = true;
+          sweeping.push({ mesh: p.mesh, x: p.mesh.position.x, y: p.mesh.position.y, z: p.mesh.position.z });
         }
+        p.fresh = false;
       }
       standingBeforeRoll = pins.filter(p => !p.down).length;
+    }
+    // Outside a pinsetter cycle (new game, next tournament round) clear at once.
+    if (pinsetterTimer <= 0) {
+      for (const item of sweeping) scene.remove(item.mesh);
+      sweeping.length = 0;
+      for (const p of pins) p.fresh = false;
     }
   }
 
@@ -298,8 +469,11 @@ export function createNeonBowling(ctx) {
     bz = 5.6;
     vx = vz = 0;
     charging = false;
-    throwArmed = !Input.down('fire') && !Input.pointer.down;
-    ballMat.color.setHex(BALL_WEIGHTS[weightIdx].color);
+    // A new delivery always needs a press that begins after the lane is ready.
+    needsNeutral = true;
+    aiDelay = 0;
+    ball.visible = false;
+    setBallColor();
   }
 
   function initPlayers() {
@@ -332,29 +506,34 @@ export function createNeonBowling(ctx) {
   function renderOverlay() {
     const p = players[activePlayer];
     const bw = BALL_WEIGHTS[weightIdx];
+    const laneStatus = inPit && rolling ? 'PINS SETTLING'
+      : rolling ? `${p.name} · BALL IN PLAY`
+      : pinsetterTimer > 0 ? 'BALL RETURN'
+      : p.isAI ? `${p.name} · OPPONENT TURN`
+      : `${p.name} · HOLD AND RELEASE OR SELECT BOWL`;
     const modesHtml = [
       ['solo', 'SOLO'],
       ['vs-ai', 'VS AI'],
       ['2p', '2P LOCAL'],
       ['tournament', 'TOURNAMENT'],
       ['practice', 'PRACTICE'],
-    ].map(([m, label]) => `<button data-mode="${m}" style="padding:3px 7px;border-radius:6px;border:1px solid ${mode === m ? '#3ff6ff' : '#334155'};background:${mode === m ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:10px">${label}</button>`).join('');
+    ].map(([m, label]) => `<button data-mode="${m}" style="padding:3px 7px;border-radius:6px;border:1px solid ${mode === m ? '#8fb3d9' : '#334155'};background:${mode === m ? '#0e7490' : '#0f172a'};color:#fff;cursor:pointer;font-size:10px">${label}</button>`).join('');
 
     const rowsHtml = players.map((pl, pi) => {
       const { frames, total } = computeBowlingScores(pl.rolls);
       pl.score = total;
       const cells = frames.map((fr, fi) => {
         const cur = pi === activePlayer && fi === currentFrame;
-        return `<div style="border:1px solid ${cur ? '#ffe448' : '#334155'};padding:2px 3px;text-align:center;min-width:34px;background:${cur ? 'rgba(255,228,72,0.12)' : 'transparent'}">
+        return `<div style="border:1px solid ${cur ? '#d8bd72' : '#334155'};padding:2px 3px;text-align:center;min-width:34px;background:${cur ? 'rgba(216,189,114,0.12)' : 'transparent'}">
           <div style="font-size:9px;color:#94a3b8">${fi + 1}</div>
           <div style="font-size:10px;letter-spacing:1px">${fr.r1 || '&nbsp;'} ${fr.r2 || ''} ${fr.r3 || ''}</div>
-          <div style="font-size:11px;color:#3ff6ff">${fr.total !== null ? fr.total : ''}</div>
+          <div style="font-size:11px;color:#8fb3d9">${fr.total !== null ? fr.total : ''}</div>
         </div>`;
       }).join('');
       return `<div style="display:flex;align-items:center;gap:6px;margin-top:4px">
-        <div style="min-width:92px;font-size:11px;color:${pi === activePlayer ? '#ffe448' : '#cbd5e1'}">${pl.name}</div>
+        <div style="min-width:92px;font-size:11px;color:${pi === activePlayer ? '#d8bd72' : '#cbd5e1'}">${pl.name}</div>
         <div style="display:flex;gap:2px;overflow-x:auto">${cells}</div>
-        <div style="min-width:42px;text-align:right;font-size:13px;color:#39ff9a">${total}</div>
+        <div style="min-width:42px;text-align:right;font-size:13px;color:#6fae8c">${total}</div>
       </div>`;
     }).join('');
 
@@ -363,20 +542,31 @@ export function createNeonBowling(ctx) {
         <div style="display:flex;gap:4px;flex-wrap:wrap">${modesHtml}</div>
         <div style="display:flex;gap:6px;align-items:center;font-size:11px">
           <button data-act="w-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">-</button>
-          <span style="color:#ffe448">${bw.lb} lb</span>
+          <span style="color:#d8bd72">${bw.lb} lb</span>
           <button data-act="w+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">+</button>
           <span style="margin-left:6px">Spin:</span>
           <button data-act="s-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">◀</button>
-          <span style="color:#3ff6ff;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
+          <span style="color:#8fb3d9;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
           <button data-act="s+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">▶</button>
-          <span style="margin-left:6px;color:#ff4fd8">Pwr ${Math.round(power * 100)}%</span>
         </div>
       </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px">
+        <label>Release <input type="range" data-bowl="release" min="-92" max="92" value="${Math.round(aimX * 100)}"></label>
+        <label>Angle <input type="range" data-bowl="angle" min="-14" max="14" value="${Math.round(aimAngle * 100)}"></label>
+        <label>Power <input type="range" data-bowl="power" min="0" max="100" value="${Math.round(power * 100)}"></label>
+        <button type="button" data-bowl-release ${rolling || over || pinsetterTimer > 0 || p.isAI ? 'disabled' : ''}>Bowl</button>
+      </div>
+      <div data-bowling-turn style="color:#b8ddf4;font-size:11px;font-weight:700;letter-spacing:.04em">${laneStatus}</div>
       ${mode === 'practice' ? `<div style="font-size:11px;color:#94a3b8">PRACTICE MODE · Frame reset after 2 rolls · Turn: ${p.name}</div>` : rowsHtml}
+      ${assetErrors.length ? `<div style="color:#fca5a5">Equipment load error: ${assetErrors.join('; ')}</div>` : ''}
     `;
   }
 
   overlay.addEventListener('click', e => {
+    if (e.target.closest('[data-bowl-release]')) {
+      if (!players[activePlayer]?.isAI) launchBall();
+      return;
+    }
     const m = e.target.closest('[data-mode]')?.dataset.mode;
     if (m) {
       mode = m;
@@ -390,58 +580,93 @@ export function createNeonBowling(ctx) {
     if (act === 'w+') weightIdx = Math.min(BALL_WEIGHTS.length - 1, weightIdx + 1);
     if (act === 's-') spin = Math.max(-5, spin - 1);
     if (act === 's+') spin = Math.min(5, spin + 1);
-    ballMat.color.setHex(BALL_WEIGHTS[weightIdx].color);
+    setBallColor();
     renderOverlay();
+  });
+
+  overlay.addEventListener('input', e => {
+    if (rolling || paused || over || players[activePlayer]?.isAI) return;
+    const { bowl } = e.target.dataset;
+    const value = Number(e.target.value) / 100;
+    if (bowl === 'release') aimX = value;
+    if (bowl === 'angle') aimAngle = value;
+    if (bowl === 'power') power = value;
   });
 
   function reset() {
     aimX = 0;
     aimAngle = 0;
     power = 0.82;
+    powerDir = 1;
+    spin = 0;
+    lastDelivery = null;
     over = false;
     paused = false;
     elapsed = 0;
     shotsFired = 0;
+    playerDeliveries = 0;
+    opponentDeliveries = 0;
+    releasePose = 1;
+    inPit = false;
+    approachTime = 0;
     pinsetterTimer = 0;
     sweepBar.position.y = 1.25;
     initPlayers();
     setupPins(true);
     resetBall();
+    needsNeutral = Input.down('fire') || Input.pointer.down;
     renderOverlay();
     ctx.hud({ score: 0, lives: 10, level: mode === 'tournament' ? `R${tourneyRound + 1} · F1/10` : 'FRAME 1/10' });
   }
 
   function launchBall(customAimX, customAngle, customPower, customSpin) {
-    if (rolling || over || pinsetterTimer > 0) return;
+    if (rolling || paused || over || pinsetterTimer > 0) return;
     rolling = true;
-    throwArmed = false;
+    needsNeutral = true;
+    charging = false;
     rollTimer = 0;
+    pinSettle = 0;
+    inPit = false;
+    gutter = false;
+    physicsTime = 0;
+    ball.visible = true;
     shotsFired++;
     const bw = BALL_WEIGHTS[weightIdx];
     const ax = customAimX ?? aimX;
+    deliveryX = ax;
+    deliveryByPlayer = !players[activePlayer]?.isAI;
+    if (deliveryByPlayer) playerDeliveries++;
+    else opponentDeliveries++;
+    releasePose = 0;
     const ang = customAngle ?? aimAngle;
     const pwr = customPower ?? power;
     const sp = customSpin ?? spin;
     bx = ax;
     bz = 5.6;
-    const speed = (9.5 + pwr * 4.5) * bw.speedMul;
-    vx = Math.sin(ang) * speed + ax * 0.12;
+    const speed = (2.1 + pwr * 9.9) * bw.speedMul;
+    vx = Math.sin(ang) * speed;
     vz = -Math.cos(ang) * speed;
-    spin = sp;
+    releaseSpin = sp;
+    lastDelivery = { release: ax, angle: ang, power: pwr, spin: sp, standing: standingBeforeRoll };
     Audio.sfx('jump');
+    renderOverlay();
   }
 
   function finishRoll() {
     const knockedNow = pins.filter(p => p.down && !p.scored).length;
+    if (lastDelivery && rolling) Object.assign(lastDelivery, { gutter, knocked: knockedNow,
+      remaining: pins.flatMap((pin, index) => pin.down ? [] : [index]) });
     const pl = players[activePlayer];
 
     if (mode === 'practice') {
       rollInFrame++;
+      showCallout(knockedNow === 10 && standingBeforeRoll === 10 ? 'STRIKE!' : pins.every(p => p.down) ? 'SPARE' : gutter ? 'GUTTER' : `${knockedNow} PIN${knockedNow === 1 ? '' : 'S'}`);
       if (rollInFrame >= 2 || pins.every(p => p.down)) {
         rollInFrame = 0;
-        pinsetterTimer = 0.55;
+        startPinsetter(1.0);
         setupPins(true);
       } else {
+        startPinsetter(.75);
         setupPins(false);
       }
       resetBall();
@@ -451,13 +676,23 @@ export function createNeonBowling(ctx) {
 
     pl.rolls.push(knockedNow);
     const totalDown = pins.filter(p => p.down).length;
+    {
+      const strike = knockedNow === 10 && standingBeforeRoll === 10;
+      const spare = !strike && totalDown === 10;
+      const who = players.length > 1 ? pl.name : '';
+      const streak = !pl.isAI && strike ? consecutiveStrikes + 1 : 0;
+      if (strike) showCallout(streak >= 3 ? 'TURKEY!' : streak === 2 ? 'DOUBLE!' : 'STRIKE!', '#ffd36a', who);
+      else if (spare) showCallout('SPARE', '#8fe0ff', who);
+      else if (gutter) showCallout('GUTTER', '#cbd5e1', who);
+      else showCallout(knockedNow === 0 ? 'MISS' : `${knockedNow} PIN${knockedNow === 1 ? '' : 'S'}`, '#fff4d6', who);
+    }
 
     if (!pl.isAI && knockedNow === 10 && rollInFrame === 0) {
       consecutiveStrikes++;
       ctx.achieve(`${id}:strike`);
       if (consecutiveStrikes >= 3) ctx.achieve(`${id}:turkey`);
       Audio.sfx('cheer');
-      fx.burst(new THREE.Vector3(0, 0.8, -5.0), 0xffe448, 26);
+      fx.burst(new THREE.Vector3(0, 0.8, -5.0), 0xd8bd72, 26);
     } else if (!pl.isAI && totalDown === 10) {
       consecutiveStrikes = 0;
       Audio.sfx('power');
@@ -536,9 +771,10 @@ export function createNeonBowling(ctx) {
     }
 
     if (resetRack) {
-      pinsetterTimer = 0.6;
+      startPinsetter(1.0);
       setupPins(true);
     } else {
+      startPinsetter(.75);
       setupPins(false);
     }
     resetBall();
@@ -550,15 +786,130 @@ export function createNeonBowling(ctx) {
     });
   }
 
+  function strikePin(pin, ix, iz) {
+    pin.vx += ix / PIN_MASS;
+    pin.vz += iz / PIN_MASS;
+    if (pin.down || Math.hypot(pin.vx, pin.vz) < 1.15) return;
+    pin.down = true;
+    const heading = Math.atan2(pin.vx, pin.vz);
+    pin.fallX = Math.cos(heading);
+    pin.fallZ = -Math.sin(heading);
+    fx.burst(pin.mesh.position, 0xd8bd72, 5);
+    Audio.sfx('hit');
+  }
+
+  function stepLane(dt, weight) {
+    if (!inPit) {
+      const skid = THREE.MathUtils.smoothstep(5.6 - bz, 3.4, 9.5);
+      if (!gutter) vx += releaseSpin * weight.hookMul * skid * .53 * dt;
+      const speed = Math.hypot(vx, vz);
+      const drag = Math.max(0, 1 - (.27 + skid * .12) * dt / Math.max(speed, .001));
+      vx *= drag;
+      vz *= drag;
+      bx += vx * dt;
+      bz += vz * dt;
+      ball.rotation.x += vz * dt / BALL_RADIUS;
+      ball.rotation.z -= vx * dt / BALL_RADIUS;
+      if (!gutter && Math.abs(bx) > 1.12) {
+        gutter = true;
+        bx = Math.sign(bx) * 1.24;
+        vx = 0;
+      }
+      if (!gutter) {
+        for (const pin of pins) {
+          if (pin.scored) continue;
+          const dx = pin.x - bx, dz = pin.z - bz;
+          const distance = Math.hypot(dx, dz);
+          if (distance >= BALL_RADIUS + PIN_RADIUS || distance < .0001) continue;
+          const nx = dx / distance, nz = dz / distance;
+          const closing = (vx - pin.vx) * nx + (vz - pin.vz) * nz;
+          if (closing <= 0) continue;
+          const impulse = 1.42 * closing / (1 / weight.mass + 1 / PIN_MASS);
+          vx -= impulse * nx / weight.mass;
+          vz -= impulse * nz / weight.mass;
+          strikePin(pin, impulse * nx, impulse * nz);
+        }
+      }
+    }
+
+    for (const pin of pins) {
+      if (pin.scored) continue;
+      pin.x += pin.vx * dt;
+      pin.z += pin.vz * dt;
+      const drag = Math.exp(-(pin.down ? 3.4 : 7.3) * dt);
+      pin.vx *= drag;
+      pin.vz *= drag;
+      if (!pin.down) continue;
+      pin.tilt = Math.min(Math.PI / 2, pin.tilt + dt * 6.8);
+    }
+
+    for (let i = 0; i < pins.length; i++) {
+      const a = pins[i];
+      if (a.scored) continue;
+      for (let j = i + 1; j < pins.length; j++) {
+        const b = pins[j];
+        if (b.scored) continue;
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance >= 2 * PIN_RADIUS || distance < .0001) continue;
+        const nx = dx / distance, nz = dz / distance;
+        const overlap = (2 * PIN_RADIUS - distance) * .5;
+        a.x -= nx * overlap;
+        a.z -= nz * overlap;
+        b.x += nx * overlap;
+        b.z += nz * overlap;
+        const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+        if (closing <= 0) continue;
+        const impulse = 1.34 * PIN_MASS * closing / 2;
+        strikePin(a, -impulse * nx, -impulse * nz);
+        strikePin(b, impulse * nx, impulse * nz);
+      }
+    }
+  }
+
   function update(dt) {
     if (paused || over) return;
     dt = Math.min(dt, 0.04);
     elapsed += dt;
+    poseBowler(dt);
 
+    if (calloutTimer > 0) {
+      calloutTimer -= dt;
+      if (calloutTimer <= 0) { callout.style.opacity = '0'; callout.style.transform = 'translate(-50%,-50%) scale(.9)'; }
+    }
     if (pinsetterTimer > 0) {
       pinsetterTimer -= dt;
-      sweepBar.position.y = 0.25 + Math.abs(pinsetterTimer - 0.3) * 3.0;
-      if (pinsetterTimer <= 0) sweepBar.position.y = 1.25;
+      const k = clamp(1 - pinsetterTimer / pinsetterDuration, 0, 1);
+      // Sweep phase: the bar drops and pushes the deadwood back into the pit.
+      const sweep = THREE.MathUtils.smoothstep(k, .05, .5);
+      const drop = THREE.MathUtils.smoothstep(k, .1, .25) * (1 - THREE.MathUtils.smoothstep(k, .55, .75));
+      sweepBar.position.y = 1.25 - drop * 1.0;
+      sweepBar.position.z = -4.4 - sweep * 1.9 * drop;
+      for (const item of sweeping) {
+        item.mesh.position.z = Math.min(item.z, -4.4 - sweep * 1.9) - sweep * .2;
+        item.mesh.position.y = item.y - Math.max(0, -6.2 - item.mesh.position.z) * 1.4;
+        item.mesh.visible = item.mesh.position.y > -.35;
+      }
+      // Rack phase: the deck lowers fresh pins or resets the standing ones.
+      const rack = THREE.MathUtils.smoothstep(k, .5, .95);
+      for (const pin of pins) {
+        if (pin.scored) continue;
+        if (pin.fresh) { pin.mesh.visible = k > .45; pin.mesh.position.y = .25 + (1 - rack) * .9; }
+        else pin.mesh.position.y = .25 + Math.sin(Math.PI * THREE.MathUtils.smoothstep(k, .05, .9)) * .55;
+        pin.mesh.position.x = pin.x; pin.mesh.position.z = pin.z;
+        pin.mesh.rotation.set(0, 0, 0);
+      }
+      // Hold on the pin deck while it clears, then return to the approach.
+      const deckView = k < .55;
+      camera.position.lerp(deckView ? new THREE.Vector3(0, 1.75, -.6) : baseCamPos, dt * (deckView ? 3 : 4));
+      camera.lookAt(0, deckView ? .3 : .35, deckView ? -5.2 : -3.0);
+      if (pinsetterTimer <= 0) {
+        sweepBar.position.set(0, 1.25, -4.4);
+        for (const item of sweeping) scene.remove(item.mesh);
+        sweeping.length = 0;
+        for (const pin of pins) if (!pin.scored) { pin.mesh.visible = true; pin.mesh.position.y = .25; pin.fresh = false; }
+        renderOverlay();
+      }
       fx.update(dt, camera);
       return;
     }
@@ -566,14 +917,16 @@ export function createNeonBowling(ctx) {
     const curPlayer = players[activePlayer];
     if (!rolling && curPlayer?.isAI) {
       // AI aims and bowls automatically after a short beat
-      if (rollTimer === 0) rollTimer = 0.01;
-      rollTimer += dt;
-      if (rollTimer > 0.75) {
+      aiDelay += dt;
+      if (aiDelay > 1.15) {
         const roundDiffs = ['easy', 'medium', 'hard'];
         const prof = AI_OPPONENTS[mode === 'tournament' ? roundDiffs[tourneyRound] : aiDiff];
         const aimSpread = (1 - prof.skill) * 0.48;
         const aiX = (Math.random() - 0.5) * aimSpread;
-        const aiAng = -aiX * 0.06 + (Math.random() - 0.5) * aimSpread * 0.15;
+        const standing = pins.filter(pin => !pin.down);
+        const target = standing[Math.floor((standing.length - 1) / 2)];
+        const aiAng = Math.atan2((target?.x ?? 0) - aiX, 5.6 - (target?.z ?? -5))
+          + (Math.random() - 0.5) * aimSpread * 0.28;
         launchBall(aiX, aiAng, 0.78 + Math.random() * 0.18, (Math.random() - 0.5) * 2);
       }
       fx.update(dt, camera);
@@ -583,104 +936,77 @@ export function createNeonBowling(ctx) {
     if (!rolling) {
       const a = Input.axis();
       aimX = clamp(aimX + a.x * dt * 1.8, -0.92, 0.92);
-      if (Input.pointer.moved) aimX = clamp(Input.pointer.ndcX * 0.95, -0.92, 0.92);
-      aimAngle = clamp(aimX * -0.06, -0.14, 0.14);
+      if (Input.pointer.moved && document.elementFromPoint(
+        Input.pointer.x, Input.pointer.y
+      )?.id === 'gl') aimX = clamp(Input.pointer.ndcX * 0.95, -0.92, 0.92);
+      aimAngle = clamp(aimAngle + a.y * dt * .18, -.14, .14);
       bx = aimX;
 
       const fireDown = Input.down('fire') || Input.pointer.down;
-      if (!fireDown) throwArmed = true;
-      if (throwArmed && fireDown) {
-        charging = true;
-        power = clamp(power + powerDir * dt * 0.85, 0.42, 1.0);
+      const freshPress = Input.pressed('fire') || Input.pointer.clicked;
+      if (needsNeutral) {
+        if (!fireDown) needsNeutral = false;
+      } else if (freshPress && !charging) charging = true;
+      if (charging && fireDown) {
+        power = clamp(power + powerDir * dt * 0.85, 0, 1.0);
         if (power >= 1.0) powerDir = -1;
-        if (power <= 0.42) powerDir = 1;
-      } else if (throwArmed && (charging || Input.pressed('fire') || Input.pointer.clicked)) {
-        charging = false;
-        throwArmed = false;
+        if (power <= 0) powerDir = 1;
+      } else if (charging && !fireDown) {
         launchBall();
       }
+      ball.visible = true;
       aimArrow.visible = true;
       aimArrow.position.set(bx, 0.22, 4.85);
-      aimArrow.rotation.y = aimAngle;
+      aimArrow.rotation.y = -aimAngle;
+      if (a.x || Input.pointer.moved) overlay.querySelector('[data-bowl="release"]').value = Math.round(aimX * 100);
+      if (a.y) overlay.querySelector('[data-bowl="angle"]').value = Math.round(aimAngle * 100);
+      if (charging) overlay.querySelector('[data-bowl="power"]').value = Math.round(power * 100);
       spinArc.visible = true;
       spinArc.position.set(bx, 0.03, 5.6);
       camera.position.lerp(baseCamPos, dt * 5);
-      camera.lookAt(0, 0.35, -3.5);
+      camera.lookAt(0, 0.35, -3.0);
     } else {
       aimArrow.visible = false;
       spinArc.visible = false;
       rollTimer += dt;
 
       const bw = BALL_WEIGHTS[weightIdx];
-      // Hook curve from spin
-      vx += spin * 0.42 * bw.hookMul * dt;
-      bx += vx * dt;
-      bz += vz * dt;
-      ball.rotation.x -= dt * Math.abs(vz) * 1.6;
-      ball.rotation.z -= spin * dt * 2.2;
-
-      // Gutter check
-      if (Math.abs(bx) > 1.12) {
-        bx = Math.sign(bx) * 1.24;
-        vx = 0;
-        spin = 0;
+      physicsTime += dt;
+      while (physicsTime >= PHYSICS_STEP) {
+        stepLane(PHYSICS_STEP, bw);
+        physicsTime -= PHYSICS_STEP;
       }
-
-      // Ball-to-pin collisions
       for (const p of pins) {
-        if (p.down) continue;
-        const dx = p.x - bx;
-        const dz = p.z - bz;
-        const dist = Math.hypot(dx, dz);
-        if (dist < 0.31) {
-          p.down = true;
-          const nx = dx / (dist || 0.01);
-          const nz = dz / (dist || 0.01);
-          const impulse = (6.5 + Math.abs(vz) * 0.35) * bw.mass;
-          p.vx = nx * impulse + (Math.random() - 0.5) * 1.2;
-          p.vz = nz * impulse;
-          vx *= (1 - 0.14 / bw.mass);
-          fx.burst(p.mesh.position, 0xffe448, 8);
-          Audio.sfx('hit');
-        }
-      }
-
-      // Pin-to-pin chain reaction physics
-      for (let i = 0; i < pins.length; i++) {
-        const p = pins[i];
-        if (!p.down || p.scored) continue;
-        p.x += p.vx * dt;
-        p.z += p.vz * dt;
-        p.vx *= 0.94;
-        p.vz *= 0.94;
-        p.tilt = Math.min(Math.PI / 2, p.tilt + dt * 9.5);
+        if (p.scored) continue;
         p.mesh.position.set(p.x, 0.25 - (p.tilt / (Math.PI / 2)) * 0.15, p.z);
-        p.mesh.rotation.x = p.tilt;
-        p.mesh.rotation.z = p.vx * 0.12;
-        for (let j = 0; j < pins.length; j++) {
-          if (i === j) continue;
-          const o = pins[j];
-          if (o.down) continue;
-          if (Math.hypot(p.x - o.x, p.z - o.z) < 0.28) {
-            o.down = true;
-            o.vx = p.vx * 0.85 + (o.x - p.x) * 4.5;
-            o.vz = p.vz * 0.85 + (o.z - p.z) * 4.5;
-            fx.burst(o.mesh.position, 0x3ff6ff, 5);
-            Audio.sfx('hit');
-          }
-        }
+        p.mesh.rotation.set(p.fallX * p.tilt, 0, p.fallZ * p.tilt);
       }
 
       // Dynamic follow camera
       camera.position.lerp(new THREE.Vector3(bx * 0.35, 1.9, clamp(bz + 3.2, -1.2, 8.2)), dt * 4.5);
       camera.lookAt(0, 0.25, -5.2);
 
-      if (bz < -6.4 || rollTimer > 2.6) {
-        finishRoll();
+      if (!inPit && (bz < -6.4 || rollTimer > 5.2 || (rollTimer > .5 && Math.hypot(vx, vz) < .32))) {
+        inPit = true;
+        ball.visible = false;
+        renderOverlay();
+      }
+      if (inPit) {
+        pinSettle += dt;
+        const movingPins = pins.some(p => p.down && !p.scored && Math.hypot(p.vx, p.vz) > .28);
+        if ((pinSettle >= .3 && !movingPins) || pinSettle >= 1.25) finishRoll();
       }
     }
 
-    ball.position.set(bx, 0.21, bz);
+    ball.position.set(bx, gutter && rolling ? .08 : BALL_RADIUS, bz);
+    if (bowler?.hand && bowler.root.visible && pinsetterTimer <= 0) {
+      bowler.hand.getWorldPosition(heldBall);
+      heldBall.y = Math.max(.21, heldBall.y - .12);
+      if (!rolling) ball.position.copy(heldBall);
+      else if (deliveryByPlayer && releasePose < .17) {
+        ball.position.lerp(heldBall, 1 - THREE.MathUtils.smoothstep(releasePose, 0, .17));
+      }
+    }
     fx.update(dt, camera);
   }
 
@@ -692,10 +1018,10 @@ export function createNeonBowling(ctx) {
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update,
     render() {},
-    pause() { paused = true; overlay.style.display = 'none'; },
-    resume() { paused = false; overlay.style.display = 'block'; },
+    pause() { paused = true; charging = false; needsNeutral = true; overlay.style.display = 'none'; callout.hidden = true; },
+    resume() { paused = false; overlay.style.display = 'block'; callout.hidden = false; },
     restart() { reset(); },
-    dispose() { removeResizeListener?.(); overlay.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { avatarDisposed = true; removeResizeListener?.(); overlay.remove(); callout.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       return {
         id,
@@ -705,12 +1031,20 @@ export function createNeonBowling(ctx) {
         level: currentFrame + 1,
         mode,
         shotsFired,
+        playerDeliveries,
+        opponentDeliveries,
+        activePlayer,
+        inPit,
+        ballAssetLoaded,
+        pinAssetLoaded,
+        assetErrors: assetErrors.slice(),
         rolling,
         over,
         currentFrame,
         rollInFrame,
         pinsetterTimer,
         rolls: players[0]?.rolls.slice() || [],
+        lastDelivery,
         cameraAspect: camera.aspect,
         bullets: 0,
         player: [bx, 0.21, bz],

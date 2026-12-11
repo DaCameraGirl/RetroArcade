@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'retroArcadeJacksOrBetterStateV1';
   const BETS = [10, 25, 50, 100, 250, 500];
+  const GRAND_BETS = [1, 2, 3, 4, 5];
 
   const SUITS = [
     { mark: '♠', name: 'spades', color: 'black' },
@@ -13,7 +14,7 @@
   const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
   const RANK_VAL = { 'A':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13 };
 
-  // Jacks or Better paytable (per 1 coin, multiplied by bet/25 for scaling)
+  // Jacks or Better pay per credit. The Grand cabinet plays 1–5 credits.
   const PAYTABLE = [
     { name: 'Royal Flush', test: isRoyalFlush, pay: 800 },
     { name: 'Straight Flush', test: isStraightFlush, pay: 50 },
@@ -43,14 +44,14 @@
     return deck;
   }
 
-  function loadState(){
+  function loadState(bets){
     try{
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       return {
         balance: Number.isFinite(saved.balance) ? saved.balance : 10000,
-        bet: BETS.includes(saved.bet) ? saved.bet : 25,
+        bet: bets.includes(saved.bet) ? saved.bet : (bets === GRAND_BETS ? 1 : 25),
       };
-    }catch(e){ return { balance: 10000, bet: 25 }; }
+    }catch(e){ return { balance: 10000, bet: bets === GRAND_BETS ? 1 : 25 }; }
   }
   function saveBank(s){ localStorage.setItem(STORAGE_KEY, JSON.stringify({ balance: s.balance, bet: s.bet })); }
   function fmt(n){ return Math.round(n).toLocaleString('en-US'); }
@@ -95,16 +96,23 @@
     return null;
   }
 
+  function payoutFor(row, state){
+    const multiplier = state.grand && row.test === isRoyalFlush && state.bet < 5 ? 250 : row.pay;
+    return multiplier * state.bet;
+  }
+
   // --- UI ---
-  function cardHtml(card, index, held, fresh){
+  function cardHtml(card, index, held, fresh, state){
     const holdClass = held ? ' pk-held' : '';
     const freshClass = fresh ? ' deal-new' : '';
-    return '<div class="bj-card pk-card ' + (card.color==='red' ? 'red' : 'black') + holdClass + freshClass + '" data-pk-idx="'+index+'" style="--i:'+index+'">' +
+    const tag = state.grand ? 'button' : 'div';
+    const control = state.grand ? ' type="button" aria-pressed="' + held + '"' + (state.phase === 'hold' ? '' : ' disabled') : '';
+    return '<' + tag + control + ' class="bj-card pk-card ' + (card.color==='red' ? 'red' : 'black') + holdClass + freshClass + '" data-pk-idx="'+index+'" style="--i:'+index+'">' +
       '<span class="bj-corner top">'+card.rank+'<small>'+card.suit+'</small></span>' +
       '<strong class="bj-suit bj-'+card.suitName+'">'+card.suit+'</strong>' +
       '<span class="bj-corner bottom">'+card.rank+'<small>'+card.suit+'</small></span>' +
-      (held ? '<em class="pk-hold-badge">HOLD</em>' : '') +
-    '</div>';
+      (held || (state.grand && state.phase === 'hold') ? '<em class="pk-hold-badge">' + (held ? 'HELD' : 'HOLD') + '</em>' : '') +
+    '</' + tag + '>';
   }
   function chipsHtml(amount){
     const colors = ['blue','red','green','gold'];
@@ -119,10 +127,10 @@
     const canDraw = state.phase === 'hold';
     const freshCards = state.freshCards || [];
     const cards = state.hand.map(function(card,i){
-      return card ? cardHtml(card, i, state.holds[i], freshCards.includes(card.uid)) : '<div class="pk-card-slot"></div>';
+      return card ? cardHtml(card, i, state.holds[i], freshCards.includes(card.uid), state) : '<div class="pk-card-slot"></div>';
     }).join('');
     const payRows = PAYTABLE.map(function(row){
-      const payout = row.pay * (state.bet / 25);
+      const payout = payoutFor(row, state);
       const active = state.lastWin && state.lastWin.name === row.name ? ' active' : '';
       return '<div class="pk-pay-row'+active+'"><span>'+row.name+'</span><strong>'+fmt(payout)+'</strong></div>';
     }).join('');
@@ -135,15 +143,15 @@
       '</div>'+
       '<div class="blackjack-table-felt pk-table-felt">'+
         '<div class="bj-table-rail"></div>'+
-        '<div class="bj-table-title"><span>RETROARCADE</span><strong>DRAW POKER</strong><em>Jacks or Better pays</em></div>'+
-        '<div class="pk-paytable">'+ payRows +'</div>'+
+        '<div class="bj-table-title"><span>RETROARCADE</span><strong>' + (state.grand ? 'VIDEO POKER' : 'DRAW POKER') + '</strong><em>' + (state.grand ? '9/6 Jacks or Better' : 'Jacks or Better pays') + '</em></div>'+
+        '<div class="pk-paytable" aria-label="Credits returned at the selected wager">'+ payRows +'</div>'+
         '<div class="pk-hand-zone">'+
           '<div class="bj-cards pk-cards">'+ cards +'</div>'+
-          '<div class="pk-hand-readout">'+ (state.handResult || 'Place a bet and deal.') +'</div>'+
+          '<div class="pk-hand-readout" role="status">'+ (state.handResult || 'Place a bet and deal.') +'</div>'+
         '</div>'+
       '</div>'+
       '<div class="bj-control-deck pk-controls">'+
-        '<div class="bj-bet-controls"><button id="pkBetDown" class="'+(!canDeal?'is-disabled':'')+'" type="button">-</button>'+chipsHtml(state.bet)+'<button id="pkBetUp" class="'+(!canDeal?'is-disabled':'')+'" type="button">+</button></div>'+
+        '<div class="bj-bet-controls"><button id="pkBetDown" aria-label="Decrease wager" class="'+(!canDeal?'is-disabled':'')+'" type="button">−</button>'+chipsHtml(state.bet)+'<button id="pkBetUp" aria-label="Increase wager" class="'+(!canDeal?'is-disabled':'')+'" type="button">+</button></div>'+
         (canDraw
           ? '<button id="pkDraw" class="bj-primary" type="button">DRAW ('+ state.holds.filter(Boolean).length +' held)</button>'
           : '<button id="pkDeal" class="bj-primary'+(!canDeal?' is-disabled':'')+'" type="button">'+(state.phase==='settled'?'Deal again':'Deal')+'</button>'
@@ -156,8 +164,10 @@
 
   function render(){
     if(!mounted) return;
+    const focused = document.activeElement?.dataset.pkIdx;
     mounted.parent.innerHTML = tableHtml(mounted.state);
     bind();
+    if(focused !== undefined && mounted.state.grand) mounted.parent.querySelector('[data-pk-idx="' + focused + '"]')?.focus({ preventScroll: true });
     mounted.state.freshCards = [];
   }
 
@@ -194,10 +204,11 @@
   function changeBet(dir){
     const state = mounted.state;
     if(state.phase === 'hold'){ state.handResult = 'Finish this hand before changing the bet.'; render(); return; }
-    const idx = BETS.indexOf(state.bet);
-    const next = BETS[Math.max(0, Math.min(BETS.length-1, idx + dir))];
-    state.bet = Math.min(next, state.balance || BETS[0]);
-    if(state.bet > state.balance) state.bet = BETS.reduce(function(b, bet){ return bet <= state.balance ? bet : b; }, BETS[0]);
+    const bets = state.grand ? GRAND_BETS : BETS;
+    const idx = bets.indexOf(state.bet);
+    const next = bets[Math.max(0, Math.min(bets.length-1, idx + dir))];
+    const available = bets.filter(function(bet){ return bet <= state.balance && bet <= next; });
+    state.bet = available.at(-1) || bets[0];
     state.handResult = 'Bet set to ' + fmt(state.bet) + ' Arcade Chips.';
     saveBank(state);
     render();
@@ -240,13 +251,7 @@
     }
     state.freshCards = fresh;
     const win = evalHand(state.hand);
-    let paid = 0;
-    if(win){
-      // paytable is per 25-chip unit, scaled by bet
-      paid = win.pay * (state.bet / 25) * 25;
-      // Actually: pay = multiplier * bet
-      paid = win.pay * state.bet;
-    }
+    const paid = win ? payoutFor(win, state) : 0;
     state.balance += paid;
     state.lastPaid = paid;
     state.lastWin = win;
@@ -262,7 +267,8 @@
     options = options || {};
     const parent = typeof options.parent === 'string' ? document.getElementById(options.parent) : options.parent;
     if(!parent) return null;
-    const bank = loadState();
+    const grand = options.grand === true;
+    const bank = loadState(grand ? GRAND_BETS : BETS);
     mounted = {
       parent: parent,
       onHandComplete: options.onHandComplete,
@@ -277,6 +283,7 @@
         handResult: 'Place a bet and deal.',
         freshCards: [],
         lastWin: null,
+        grand: grand,
       }
     };
     render();

@@ -1,0 +1,103 @@
+{
+  "settings": {},
+  "gameplay": {
+    "resortCamera": {
+      "spawn": {
+        "lobbyPosition": [
+          3.5,
+          0,
+          6.25
+        ],
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": -0.18,
+          "dist": 3.8,
+          "clearDistance": 2.2272770772835173
+        },
+        "cameraPosition": [
+          3.5,
+          1.6587484650471844,
+          8.44129250457695
+        ],
+        "avatarVisible": true
+      },
+      "low": {
+        "lobbyPosition": [
+          3.5,
+          0,
+          6.25
+        ],
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": -0.4799999984457555,
+          "dist": 3.8,
+          "clearDistance": 3.7989893802649064
+        },
+        "cameraPosition": [
+          3.5,
+          3.014294178672264,
+          9.619684294713993
+        ],
+        "avatarVisible": true
+      },
+      "high": {
+        "lobbyPosition": [
+          3.5,
+          0,
+          6.25
+        ],
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": 0.054999999299100544,
+          "dist": 3.8,
+          "clearDistance": 2.193434664501351
+        },
+        "cameraPosition": [
+          3.5,
+          1.13942190790418,
+          8.44011793087557
+        ],
+        "avatarVisible": true
+      },
+      "besideSeat": {
+        "lobbyPosition": [
+          3.4894547426374465,
+          0,
+          7.539921580856932
+        ],
+        "lobbyLook": {
+          "yaw": 6.282409900511787,
+          "pitch": -0.17997099869612612,
+          "dist": 3.8,
+          "clearDistance": 0.9161679372279053
+        },
+        "cameraPosition": [
+          3.4887558137766606,
+          1.4239950141287374,
+          8.441292112904545
+        ],
+        "avatarVisible": true
+      },
+      "returned": {
+        "lobbyPosition": [
+          3.4894547426374465,
+          0,
+          7.539921580856932
+        ],
+        "lobbyLook": {
+          "yaw": 6.283185307179581,
+          "pitch": -0.1799999999999998,
+          "dist": 3.8,
+          "clearDistance": 0.9161728913047384
+        },
+        "cameraPosition": [
+          3.4894547426374465,
+          1.65,
+          7.539921580856932
+        ],
+        "avatarVisible": false
+      }
+    }
+  },
+  "errors": []
+}

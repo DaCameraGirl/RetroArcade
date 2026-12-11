@@ -82,6 +82,49 @@ const SFX = {
   pongSmash: [{ wave: 'saw', f0: 1180, f1: 260, dur: .075, vol: .34, decay: 11 }, { wave: 'noise', f0: 1, f1: 1, dur: .05, vol: .28, decay: 14, lp: .62 }],
   pongBounce:[{ wave: 'sine', f0: 1680, f1: 1120, dur: .028, vol: .24, decay: 20 }],
   pongNet:   [{ wave: 'noise', f0: 1, f1: 1, dur: .048, vol: .22, decay: 14, lp: .3 }],
+  // Grand Salon slots: soft mechanical reel thunks, glassy chimes and warm bells.
+  salonSpin:      [{ wave: 'noise', f0: 1, f1: 1, dur: .18, vol: .16, attack: .06, lp: .12 }, { wave: 'tri', f0: 392, f1: 523, dur: .12, vol: .14, decay: 5 }],
+  salonStop:      [{ wave: 'sine', f0: 190, f1: 70, dur: .07, vol: .38, decay: 10 }, { wave: 'noise', f0: 1, f1: 1, dur: .04, vol: .14, decay: 16, lp: .3 }],
+  salonTeaseRise: [{ wave: 'tri', f0: 330, f1: 990, dur: .9, vol: .13, vib: 9, vibDepth: .03, slide: 'exp' }],
+  salonTease:     [{ wave: 'sine', f0: 160, f1: 60, dur: .1, vol: .42, decay: 8 }, { wave: 'tri', f0: 1319, f1: 1319, dur: .35, vol: .16, decay: 5 }],
+  salonWin:       [{ wave: 'sine', f0: 1047, f1: 1047, dur: .5, vol: .2, arp: [0, 4, 7, 12], arpRate: .07, decay: 2 }],
+  salonCascadeWin:[{ wave: 'sine', f0: 1175, f1: 1175, dur: .42, vol: .2, arp: [0, 7, 12, 16], arpRate: .06, decay: 2.4 }],
+  salonShatter:   [{ wave: 'noise', f0: 1, f1: 1, dur: .22, vol: .2, decay: 7, lp: .85 }, { wave: 'sine', f0: 2637, f1: 3520, dur: .16, vol: .1, decay: 6 }],
+  salonLand:      [{ wave: 'sine', f0: 220, f1: 90, dur: .08, vol: .28, decay: 9 }],
+  salonExpand:    [{ wave: 'tri', f0: 262, f1: 1047, dur: .5, vol: .17, slide: 'exp', vib: 14, vibDepth: .02 }, { wave: 'sine', f0: 1568, f1: 1568, dur: .3, vol: .12, decay: 4 }],
+  salonFeature:   [{ wave: 'tri', f0: 523, f1: 523, dur: 1.0, vol: .2, arp: [0, 4, 7, 11, 12, 16, 19, 24], arpRate: .09, decay: 1.2 }],
+  salonRespin:    [{ wave: 'noise', f0: 1, f1: 1, dur: .3, vol: .1, attack: .1, lp: .15 }],
+  salonLock:      [{ wave: 'sine', f0: 880, f1: 880, dur: .06, vol: .26 }, { wave: 'sine', f0: 1320, f1: 1320, dur: .32, vol: .22, decay: 4 }],
+  salonCollect:   [{ wave: 'sine', f0: 1760, f1: 1760, dur: .09, vol: .16, decay: 6 }],
+  salonClick:     [{ wave: 'tri', f0: 2400, f1: 1800, dur: .018, vol: .2 }],
+  salonResult:    [{ wave: 'sine', f0: 784, f1: 784, dur: .7, vol: .2, arp: [0, 4, 7, 12, 16], arpRate: .09, decay: 1.6 }],
+  salonJackpot:   [{ wave: 'tri', f0: 523, f1: 523, dur: 1.8, vol: .24, arp: [0, 4, 7, 12, 16, 19, 24, 19, 16, 24, 28, 31, 36], arpRate: .11, decay: .9 }],
+  // Grand Salon machine palettes: glass and starlight (Aurora), gongs and temple bells (Lantern),
+  // band-organ pipes and brass (Carousel).
+  auroraDrop:     [{ wave: 'sine', f0: 1568, f1: 2349, dur: .5, vol: .1, arp: [0, 7, 12, 19], arpRate: .08, decay: 3 }, { wave: 'noise', f0: 1, f1: 1, dur: .35, vol: .05, attack: .08, lp: .9 }],
+  auroraLand:     [{ wave: 'sine', f0: 2093, f1: 1976, dur: .12, vol: .14, decay: 9 }, { wave: 'sine', f0: 3136, f1: 3136, dur: .08, vol: .05, decay: 12 }],
+  auroraWin:      [{ wave: 'sine', f0: 1319, f1: 1319, dur: .7, vol: .18, arp: [0, 5, 9, 12, 17], arpRate: .07, decay: 1.8, vib: 6, vibDepth: .01 }],
+  auroraCascade:  [{ wave: 'sine', f0: 1568, f1: 1568, dur: .55, vol: .17, arp: [0, 7, 12, 19], arpRate: .055, decay: 2.2 }],
+  auroraShatter:  [{ wave: 'noise', f0: 1, f1: 1, dur: .3, vol: .16, decay: 6, lp: .95 }, { wave: 'sine', f0: 3520, f1: 4699, dur: .25, vol: .08, decay: 5 }],
+  auroraStar:     [{ wave: 'sine', f0: 2637, f1: 2637, dur: .6, vol: .14, decay: 2.5, vib: 5, vibDepth: .02 }],
+  auroraComets:   [{ wave: 'tri', f0: 392, f1: 1568, dur: 1.1, vol: .14, slide: 'exp', vib: 7, vibDepth: .03 }, { wave: 'sine', f0: 2093, f1: 2093, dur: .9, vol: .08, arp: [0, 4, 7, 11, 14], arpRate: .12, decay: 1.5 }],
+  auroraWarp:     [{ wave: 'noise', f0: 1, f1: 1, dur: 1.3, vol: .14, attack: .7, lp: .5 }, { wave: 'saw', f0: 110, f1: 880, dur: 1.2, vol: .06, slide: 'exp', lp: .25 }],
+  lanternStop:    [{ wave: 'sine', f0: 150, f1: 95, dur: .12, vol: .34, decay: 8 }, { wave: 'tri', f0: 587, f1: 587, dur: .08, vol: .06, decay: 12 }],
+  lanternWin:     [{ wave: 'tri', f0: 587, f1: 587, dur: .8, vol: .18, arp: [0, 2, 4, 7, 9, 12], arpRate: .09, decay: 1.6 }],
+  lanternGong:    [{ wave: 'sine', f0: 98, f1: 92, dur: 1.6, vol: .34, decay: 1.4, vib: 3, vibDepth: .01 }, { wave: 'sine', f0: 247, f1: 233, dur: 1.2, vol: .1, decay: 2 }, { wave: 'noise', f0: 1, f1: 1, dur: .12, vol: .1, decay: 10, lp: .4 }],
+  lanternDragon:  [{ wave: 'saw', f0: 82, f1: 196, dur: 1.0, vol: .1, slide: 'exp', lp: .2, vib: 6, vibDepth: .04 }, { wave: 'tri', f0: 659, f1: 659, dur: 1.0, vol: .12, arp: [0, 2, 4, 7, 9, 12, 14, 16], arpRate: .11, decay: 1.2 }],
+  lanternDoors:   [{ wave: 'noise', f0: 1, f1: 1, dur: .7, vol: .12, attack: .2, lp: .08 }, { wave: 'sine', f0: 73, f1: 65, dur: .9, vol: .3, decay: 2 }],
+  lanternChest:   [{ wave: 'sine', f0: 1175, f1: 1175, dur: .45, vol: .16, arp: [0, 4, 7, 12], arpRate: .05, decay: 3 }, { wave: 'noise', f0: 1, f1: 1, dur: .15, vol: .08, decay: 9, lp: .6 }],
+  carouselStop:   [{ wave: 'sine', f0: 240, f1: 120, dur: .07, vol: .34, decay: 10 }, { wave: 'square', f0: 1046, f1: 1046, dur: .05, vol: .04, decay: 14 }],
+  carouselWin:    [{ wave: 'square', f0: 523, f1: 523, dur: .75, vol: .07, arp: [0, 4, 7, 12, 7, 12, 16], arpRate: .08, decay: 1.8, lp: .35 }, { wave: 'tri', f0: 1046, f1: 1046, dur: .6, vol: .1, arp: [0, 4, 7, 12], arpRate: .08, decay: 2 }],
+  cardDeal:       [{ wave: 'noise', f0: 1, f1: 1, dur: .09, vol: .16, decay: 14, lp: .75 }, { wave: 'sine', f0: 1400, f1: 900, dur: .05, vol: .03, decay: 18 }],
+  cardFlip:       [{ wave: 'noise', f0: 1, f1: 1, dur: .06, vol: .12, decay: 18, lp: .55 }, { wave: 'tri', f0: 880, f1: 1320, dur: .06, vol: .04, decay: 16 }],
+  diceRattle:     [{ wave: 'noise', f0: 1, f1: 1, dur: .5, vol: .1, lp: .35, arp: [0, 5, 0, 7, 0, 3], arpRate: .06, decay: 3 }, { wave: 'sine', f0: 300, f1: 180, dur: .08, vol: .18, decay: 12 }],
+  diceLand:       [{ wave: 'sine', f0: 210, f1: 120, dur: .1, vol: .3, decay: 11 }, { wave: 'noise', f0: 1, f1: 1, dur: .07, vol: .1, decay: 16, lp: .5 }],
+  pegTick:        [{ wave: 'sine', f0: 2349, f1: 2200, dur: .07, vol: .09, decay: 22 }, { wave: 'tri', f0: 4698, f1: 4698, dur: .03, vol: .02, decay: 30 }],
+  starPocket:     [{ wave: 'sine', f0: 784, f1: 784, dur: .7, vol: .16, arp: [0, 4, 7, 12, 16], arpRate: .07, decay: 2.2 }],
+  pokerChips:     [{ wave: 'noise', f0: 1, f1: 1, dur: .14, vol: .14, decay: 12, lp: .9, arp: [0, 3, 0], arpRate: .04 }, { wave: 'sine', f0: 3136, f1: 3136, dur: .05, vol: .04, decay: 20 }],
+  carouselOrgan:  [{ wave: 'square', f0: 392, f1: 392, dur: 1.2, vol: .06, arp: [0, 4, 7, 4, 0, 4, 7, 12], arpRate: .14, decay: 1, lp: .3, vib: 5, vibDepth: .01 }, { wave: 'tri', f0: 196, f1: 196, dur: 1.2, vol: .08, arp: [0, 0, 7, 7], arpRate: .28, decay: 1 }],
 };
 
 function renderSfx(segments) {
@@ -129,7 +172,7 @@ const SCALES = {
 // Original compositions described as generator settings. Melodies come from a
 // seeded phrase builder (AABA phrasing over the progression), so each is unique.
 export const TRACKS = [
-  { id: 'neon-drive', title: 'Neon Drive', bpm: 118, root: 45, scale: 'minor', prog: [0, 5, 2, 6], lead: 'pulse25', bass: 'octave', drum: 'four', seed: 11, jukebox: true },
+  { id: 'neon-drive', title: 'Grand Drive', bpm: 118, root: 45, scale: 'minor', prog: [0, 5, 2, 6], lead: 'pulse25', bass: 'octave', drum: 'four', seed: 11, jukebox: true },
   { id: 'arcade-after-hours', title: 'Arcade After Hours', bpm: 96, root: 43, scale: 'dorian', prog: [0, 3, 0, 4], lead: 'tri', bass: 'walk', drum: 'half', seed: 23, jukebox: true },
   { id: 'token-rush', title: 'Token Rush', bpm: 150, root: 48, scale: 'major', prog: [0, 4, 5, 3], lead: 'square', bass: 'driving', drum: 'fast', seed: 37, jukebox: true },
   { id: 'starlight-carpet', title: 'Starlight Carpet', bpm: 104, root: 41, scale: 'lydian', prog: [0, 1, 4, 0], lead: 'pulse12', bass: 'octave', drum: 'four', seed: 51, jukebox: true },
@@ -369,7 +412,11 @@ export const Audio = {
     g.gain.setValueAtTime(0.001, now);
     g.gain.linearRampToValueAtTime(1, now + Math.max(0.05, fade));
     src.connect(g); g.connect(musicBus); src.start();
-    music = { id, src, gain: g };
+    music = { id, src, gain: g, startedAt: now };
+  },
+  musicTime(id) {
+    return ctx?.state === 'running' && music.src && music.id === id
+      ? Math.max(0, ctx.currentTime - music.startedAt) : null;
   },
   stopMusic(fade = 0.3) {
     if (!music.src) { music.id = null; return; }

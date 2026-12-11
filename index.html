@@ -1,82 +1,25 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>🕹️ RetroArcade</title>
-<link rel="stylesheet" href="style.css?v=controls-audio-cardfix-1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10141d">
+  <meta name="description" content="Explore RetroArcade Grand, a walkable 3D resort with arcade cabinets, sports and a casino lounge with virtual credits.">
+  <title>RetroArcade Grand</title>
+  <link rel="stylesheet" href="arcade/css/grand.css">
 </head>
-<body class="deck-arcade">
-<div class="scanlines"></div>
-
-<header>
-  <h1 id="lobby-title">🎰 RETRO ARCADE 🎰</h1>
-  <p class="tag" id="lobby-subtitle">Pick a floor</p>
-  <div id="breadcrumb" class="breadcrumb hidden"></div>
-</header>
-
-<!-- Lobby / Room floor -->
-<div id="game-grid-wrap">
-  <div id="game-grid" class="cabinet-grid"></div>
-  <a class="arcade-3d-entry" href="arcade/">ENTER THE 3D ARCADE <span>11 neon cabinets · jukebox · prizes</span></a>
-  <p class="arcade-hint">Pick a floor and play</p>
-  <div class="pulse-footer" aria-label="Visitor counts">
-    <span class="pulse-counter" data-pulse="visitors" hidden>Estimated players <b data-pulse-value></b></span>
-    <span class="pulse-counter" data-pulse="visits" hidden>Visits <b data-pulse-value></b></span>
-    <span class="pulse-counter" data-pulse="live" hidden>Playing now <b data-pulse-value></b></span>
-    <a class="pulse-privacy" href="https://cheetah-pulse.dacameragirl-studio.workers.dev/privacy" rel="noopener" target="_blank">counter privacy</a>
-  </div>
-</div>
-
-<!-- Play area -->
-<div id="play-area" class="hidden">
-  <div class="controls">
-    <button id="backBtn">⬅ Back</button>
-    <span id="game-title" class="game-title-label"></span>
-    <label>Theme:
-      <select id="deck">
-        <option value="forest" selected>Forest</option>
-        <option value="ocean">Ocean</option>
-        <option value="meadow">Meadow</option>
-        <option value="sunset">Sunset</option>
-        <option value="classic">Classic</option>
-      </select>
-    </label>
-    <label>Difficulty:
-      <select id="difficulty">
-        <option value="easy">Easy</option>
-        <option value="medium" selected>Medium</option>
-        <option value="hard">Hard</option>
-      </select>
-    </label>
-    <button id="newGame">New Game</button>
-    <button id="undo">Undo</button>
-    <span id="moves">Moves: 0</span>
-    <span id="timer">00:00</span>
-    <button id="pauseBtn">⏸ Pause</button>
-  </div>
-  <main id="board"></main>
-</div>
-
-<!-- Win modal -->
-<div id="win" class="hidden"><div class="win-box">
-  <h2>🎉 YOU WIN!</h2>
-  <p id="win-stats"></p>
-  <button id="playAgain">Play Again</button>
-  <button id="backToArcade" class="secondary">Back</button>
-</div></div>
-
-<footer>RetroArcade by <a href="https://github.com/DaCameraGirl/RetroArcade" target="_blank">DaCameraGirl</a></footer>
-
-<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<script src="games/snake/scene.js?v=controls-audio-cardfix-1"></script>
-<script src="games/slots/retro-reels.js?v=controls-audio-cardfix-1"></script>
-<script src="games/blackjack/table.js?v=controls-audio-cardfix-1"></script>
-<script src="games/sicbo/table.js?v=controls-audio-cardfix-1"></script>
-<script src="games/poker/table.js?v=controls-audio-cardfix-1"></script>
-<script src="games/poker/draw-table.js?v=controls-audio-cardfix-1"></script>
-<script src="games/poker/room.js?v=controls-audio-cardfix-1"></script>
-<script src="games.js?v=controls-audio-cardfix-1"></script>
-<script async src="pulse.js" data-app="retroarcade" data-endpoint="https://cheetah-pulse.dacameragirl-studio.workers.dev"></script>
+<body class="grand-entrance">
+  <main class="grand-hero">
+    <div class="grand-intro">
+      <h1>RetroArcade <span>Grand</span></h1>
+      <p>Explore the 3D arcade, sports pavilion, and casino lounge.</p>
+      <nav class="grand-actions" aria-label="Resort entrances">
+        <a class="grand-button primary" href="arcade/">Enter the arcade</a>
+        <a class="grand-button" href="arcade/lounge.html">Enter the casino</a>
+      </nav>
+      <p class="grand-footnote">Casino games use virtual credits. <a href="classic.html">Classic games</a></p>
+    </div>
+  </main>
+  <script async src="pulse.js" data-app="retroarcade" data-endpoint="https://cheetah-pulse.dacameragirl-studio.workers.dev"></script>
 </body>
 </html>

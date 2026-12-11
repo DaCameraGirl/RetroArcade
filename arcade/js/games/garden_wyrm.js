@@ -24,13 +24,13 @@ function buildGardenFlower(color) {
 
 export function createGardenWyrm(ctx) {
   const id = 'garden-wyrm';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0a1b2b'); scene.fog = new THREE.Fog('#0a1b2b', 18, 38);
-  scene.add(new THREE.HemisphereLight(0xaad6ff, 0x224c28, 2.2));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#34443e'); scene.fog = new THREE.Fog('#34443e', 18, 38);
+  scene.add(new THREE.HemisphereLight(0xe0e3c5, 0x4b593e, 1.72));
   const moon = new THREE.DirectionalLight(0xe4eeff, 1.9); moon.position.set(-6, 10, -5); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 9.4, 14); camera.lookAt(0, 0, 0);
 
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(15.2, .22, 15.2), pbr('grass', { repeat: 5, color: 0x4ca64a }));
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(15.2, .22, 15.2), pbr('grass', { repeat: 6, color: 0x738653, roughness: .97 }));
   ground.position.y = -.16; scene.add(ground);
   // Winding cobblestone garden path (reference: 03-Centipede-3D).
   const pathPts = [new THREE.Vector3(-4, -.03, -6.5), new THREE.Vector3(2.2, -.03, -3), new THREE.Vector3(-2.5, -.03, .5), new THREE.Vector3(1.5, -.03, 4), new THREE.Vector3(0, -.03, 6.4)];
@@ -60,7 +60,7 @@ export function createGardenWyrm(ctx) {
 
   const boltGeo = new THREE.SphereGeometry(.11, 10, 8), boltMat = new THREE.MeshBasicMaterial({ color: 0xecff9c, toneMapped: false });
   const segGeo = new THREE.SphereGeometry(.26, 14, 10);
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xd9325c, emissive: 0x660b24, emissiveIntensity: .5, roughness: .22, clearcoat: 1 });
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xd9325c, emissive: 0x660b24, emissiveIntensity: .15, roughness: .55, clearcoat: .18 });
   const headMat = new THREE.MeshPhysicalMaterial({ color: 0x3ef0a8, emissive: 0x0b6b42, emissiveIntensity: .55, roughness: .2, clearcoat: 1 });
   const legMat = new THREE.MeshStandardMaterial({ color: 0xffd24c, roughness: .4 });
   const mushroomStem = new THREE.CylinderGeometry(.09, .14, .28, 8);

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "project": "retroarcade",
+  "evidence": "release-candidate:netlify-draft-6b1738afa90f3efe0ca07c2e:3c5710cb49d116a71fc7bdd453f6baf742200b0c",
+  "status": "unreleased",
+  "producer": "Claude Code",
+  "publicSafe": false,
+  "publicSafeNote": "Release candidate on a private-review Netlify draft, not a public deployment. Flip to true and replace the evidence and scene URLs with the GitHub Pages deployment only after the owner approves the release.",
+  "credit": "RetroArcade by DaCameraGirl Software Studios. Capture and edit by RepoRoulette Studio.",
+  "problem": "The walkable casino read as a navy room with neon line trim and simple slot boxes.",
+  "change": "Marble, brass, coffered ceilings and crystal chandeliers, nine animated themed slot cabinets with chasing marquees, and croupiers who greet a seated guest.",
+  "result": "RetroArcade's casino is now a lit, furnished salon where every cabinet moves and the tables have staff, still on practice credits.",
+  "resultHook": "The casino got a dress code",
+  "questionHook": "Which cabinet would you sit at first?",
+  "verified": {
+    "commit": "3c5710cb49d116a71fc7bdd453f6baf742200b0c",
+    "hostedDraft": "https://6b1738afa90f3efe0ca07c2e--retroarcade-pr7-review.netlify.app/",
+    "ci": "https://github.com/DaCameraGirl/RetroArcade/actions/runs/47938601360",
+    "pullRequest": "https://github.com/DaCameraGirl/RetroArcade/pull/8",
+    "tests": [
+      "tests/arcade3d-luxury-casino-qa.mjs: pass, errors []",
+      "tests/casino-grand-expansion-qa.mjs: pass locally and against the hosted draft, no external requests",
+      "All 13 Arcade QA CI jobs pass"
+    ],
+    "evidence": "qa/grand-casino-expansion/ (local) and qa/grand-casino-expansion/hosted/ (hosted draft) screenshots and reports",
+    "footage": "pending: tools/capture-casino-footage.mjs render was stopped when the workstation ran low on memory; rerun with ARCADE_PREVIEW set to the draft URL"
+  },
+  "scenes": [
+    {
+      "role": "proof",
+      "url": "https://6b1738afa90f3efe0ca07c2e--retroarcade-pr7-review.netlify.app/arcade/lounge.html",
+      "seconds": 7,
+      "caption": "Marble, brass and crystal",
+      "narration": "Step through the doors. The casino has marble floors, brass trim, and chandeliers overhead now.",
+      "actions": [{"tap":"#lounge-start:not([disabled])"},{"visible":"#lounge-hud"},{"cue":true},{"wait":4000}]
+    },
+    {
+      "role": "build",
+      "url": "https://6b1738afa90f3efe0ca07c2e--retroarcade-pr7-review.netlify.app/arcade/lounge.html",
+      "seconds": 8,
+      "caption": "Every cabinet comes alive",
+      "narration": "Each slot has its own topper, and the marquee lights chase faster while the reels spin.",
+      "actions": [{"tap":"#lounge-start:not([disabled])"},{"visible":"#lounge-directory-btn"},{"tap":"#lounge-directory-btn"},{"tap":"[data-lounge-station=dragon]"},{"visible":"#lounge-play"},{"cue":true},{"tap":"[data-a=spin]"},{"wait":4500}]
+    },
+    {
+      "role": "proof",
+      "url": "https://6b1738afa90f3efe0ca07c2e--retroarcade-pr7-review.netlify.app/arcade/lounge.html",
+      "seconds": 7,
+      "caption": "A croupier who notices you",
+      "narration": "Take a seat at roulette. The croupier greets you, and your avatar reaches out to place the chip.",
+      "actions": [{"tap":"#lounge-start:not([disabled])"},{"visible":"#lounge-directory-btn"},{"tap":"#lounge-directory-btn"},{"tap":"[data-lounge-station=roulette]"},{"visible":".roulette-cell"},{"cue":true},{"tap":".roulette-cell >> nth=17"},{"wait":3000}]
+    }
+  ]
+}

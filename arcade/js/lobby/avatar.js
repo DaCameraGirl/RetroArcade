@@ -1,469 +1,498 @@
 import * as THREE from 'three';
-import { model, Animator } from '../core/assets.js';
+import { model, loadModel, Animator, disposeTree } from '../core/assets.js';
+
+// Resort avatars: MakeHuman CC0 bodies built by tools/build_human_avatars.py.
+// Each gender is one rigged body GLB (clips, blink/smile morphs, eye bones);
+// hair styles and outfits are separate GLBs on the same skeleton, loaded only
+// when chosen and rebound to the body's bones here.
+
+const DIGITS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
+const RELAXED_GRIP = [.12, .10, .16, .22, .27];
+const EQUIPMENT_GRIP = [.40, .57, .69, .76, .80];
+const GAIN = .6; // linear mean of the tint-ready detail textures
+const digitRest = new WeakMap();
 
 export const AVATAR_OPTIONS = {
   genders: ['female', 'male'],
-  outfits: ['casual', 'longsleeve', 'skirt', 'cyber', 'hoodie', 'jacket'],
-  hairStyles: ['default', 'short', 'long', 'ponytail', 'afro', 'cap', 'beanie', 'headphones', 'halo', 'crown'],
-  skinColors: ['#fde2c4', '#f5cba7', '#e5a65d', '#c68642', '#8d5524', '#5c3818'],
-  hairColors: ['#211510', '#5a3825', '#c88a38', '#d94838', '#e8e0d0', '#3ff6ff', '#ff4fd8'],
-  eyeColors: ['#2c5f8a', '#3d7a47', '#5a3825', '#1d1e26', '#7b48b8'],
-  clothingColors: ['#e03c6e', '#2a4bd7', '#22b573', '#ff9f43', '#8b48e8', '#1f2937', '#f4f4f6'],
-  pantsColors: ['#1b2238', '#2c3e50', '#3b2820', '#111827', '#4a5568', '#6b21a8'],
-  shoesColors: ['#e03c6e', '#3ff6ff', '#ffe448', '#1f2937', '#f4f4f6'],
+  outfits: ['casual', 'longsleeve', 'smart', 'sport', 'jacket', 'summer'],
+  hairStyles: ['default', 'short', 'bob', 'long', 'ponytail', 'braid', 'afro', 'cap', 'beanie', 'headphones', 'halo', 'crown'],
+  skinColors: ['#f1d0b8', '#e6b998', '#d39f7c', '#bd8461', '#9c6446', '#7a4a33', '#573423', '#3d251a'],
+  hairColors: ['#17110e', '#33241b', '#5c3f2b', '#8a6142', '#c9a36b', '#e6d5b5', '#7c2f26', '#9ea3aa'],
+  eyeColors: ['#4a3022', '#7a5a33', '#2f5d86', '#3f6f4c', '#6b7682', '#1c1c22'],
+  clothingColors: ['#f3efe7', '#1f2a44', '#1d5c4d', '#6e1f36', '#34383f', '#7fa6cf', '#c98f9e', '#b8953f'],
+  pantsColors: ['#1a2033', '#2e333c', '#3b5674', '#111317', '#d9d3c5', '#4a3555'],
+  shoesColors: ['#121214', '#f2f2f0', '#5e1c27', '#2b3038', '#b8953f'],
   glasses: ['none', 'shades', 'round', 'shutter', 'vr'],
   jewelry: ['none', 'chain', 'earrings', 'watch', 'star'],
 };
 
-function attachFace(head, cfg, k) {
-  const hr = 0.11 * k;
-  const face = new THREE.Group();
-  face.name = 'avatar-face';
+// Saved values from the previous avatar generation map onto today's options.
+const OUTFIT_ALIASES = { skirt: 'smart', cyber: 'jacket', hoodie: 'jacket' };
+const LEGACY_SKIN = { '#fde2c4': '#f1d0b8', '#f5cba7': '#e6b998', '#e5a65d': '#d39f7c', '#c68642': '#9c6446', '#8d5524': '#7a4a33', '#5c3818': '#573423' };
+const LEGACY_HAIR = { '#211510': '#17110e', '#5a3825': '#5c3f2b', '#c88a38': '#c9a36b', '#d94838': '#7c2f26', '#e8e0d0': '#e6d5b5', '#8fb3d9': '#9ea3aa', '#c48b9f': '#c98f9e', '#3b2417': '#33241b' };
+const HAIR_FILES = {
+  female: { default: 'long01', short: 'short03', bob: 'bob02', long: 'long01', ponytail: 'ponytail01', braid: 'braid01', afro: 'afro01', cap: 'short04', beanie: 'short04', headphones: 'long01', halo: 'long01', crown: 'long01' },
+  male: { default: 'short02', short: 'short04', bob: 'bob02', long: 'long01', ponytail: 'ponytail01', braid: 'braid01', afro: 'afro01', cap: 'short04', beanie: 'short04', headphones: 'short02', halo: 'short02', crown: 'short02' },
+};
+const PART_COLORS = {
+  Skin: c => c.skinColor, Hair: c => c.hairColor, Brows: c => c.hairColor, Top: c => c.clothingColor,
+  Bottom: c => c.pantsColor, Shoes: c => c.shoesColor, Lashes: () => '#141110',
+  // Socks only show with shorts; under trousers they take the trouser colour.
+  Socks: c => (c.outfit === 'summer' ? '#ecebe6' : c.pantsColor),
+};
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skinColor, roughness: 0.62 });
-  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfafcff, roughness: 0.25 });
-  const irisMat = new THREE.MeshStandardMaterial({ color: cfg.eyeColor, roughness: 0.2 });
-  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0b0d14 });
-  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const browMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.65 });
-  const lipColor = cfg.gender === 'female' ? 0xd96b7e : 0xb8665e;
-  const mouthMat = new THREE.MeshStandardMaterial({ color: lipColor, roughness: 0.45 });
-  const blushMat = new THREE.MeshBasicMaterial({ color: 0xff7b9c, transparent: true, opacity: cfg.gender === 'female' ? 0.34 : 0.16 });
-
-  const eyeY = hr * 0.14;
-  const eyeZ = hr * 0.86;
-  const eyeSpacing = hr * 0.36;
-  const lids = [];
-  const brows = [];
-
-  for (const sx of [-1, 1]) {
-    const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(sx * eyeSpacing, eyeY, eyeZ);
-
-    const sclera = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.16, 12, 10), eyeWhiteMat);
-    sclera.scale.set(1.05, 0.92, 0.55);
-    eyeGroup.add(sclera);
-
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.105, 10, 8), irisMat);
-    iris.scale.set(1, 1, 0.45);
-    iris.position.set(0, 0, hr * 0.055);
-    eyeGroup.add(iris);
-
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.058, 8, 8), pupilMat);
-    pupil.scale.set(1, 1, 0.45);
-    pupil.position.set(0, 0, hr * 0.078);
-    eyeGroup.add(pupil);
-
-    const shine = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.028, 6, 6), shineMat);
-    shine.position.set(hr * 0.035, hr * 0.035, hr * 0.095);
-    eyeGroup.add(shine);
-
-    // Upper eyelid for natural blinking
-    const lid = new THREE.Mesh(
-      new THREE.SphereGeometry(hr * 0.175, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52),
-      skinMat
-    );
-    lid.scale.set(1.08, 0.95, 0.62);
-    lid.rotation.x = -Math.PI * 0.42;
-    eyeGroup.add(lid);
-    lids.push(lid);
-
-    // Eyelash accent for female avatar
-    if (cfg.gender === 'female') {
-      const lash = new THREE.Mesh(
-        new THREE.BoxGeometry(hr * 0.28, hr * 0.032, hr * 0.08),
-        new THREE.MeshBasicMaterial({ color: 0x16141c })
-      );
-      lash.position.set(sx * hr * 0.02, hr * 0.11, hr * 0.05);
-      lash.rotation.z = sx * -0.14;
-      eyeGroup.add(lash);
-    }
-
-    // Expressive eyebrow
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(hr * 0.28, hr * 0.048, hr * 0.06), browMat);
-    brow.position.set(sx * eyeSpacing, eyeY + hr * 0.23, eyeZ + hr * 0.04);
-    brow.rotation.z = sx * (cfg.gender === 'female' ? -0.1 : -0.06);
-    face.add(brow);
-    brows.push({ mesh: brow, side: sx, baseY: brow.position.y, baseRot: brow.rotation.z });
-
-    // Cheek blush
-    const blush = new THREE.Mesh(new THREE.CircleGeometry(hr * 0.13, 10), blushMat);
-    blush.position.set(sx * hr * 0.48, eyeY - hr * 0.22, eyeZ - hr * 0.03);
-    blush.rotation.y = sx * 0.28;
-    face.add(blush);
-
-    face.add(eyeGroup);
-  }
-
-  // Subtle nose
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.08, hr * 0.18, 6), skinMat);
-  nose.rotation.x = Math.PI * 0.42;
-  nose.position.set(0, eyeY - hr * 0.16, eyeZ + hr * 0.07);
-  face.add(nose);
-
-  // Expressive smiling mouth
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.15, hr * 0.034, 6, 12, Math.PI * 0.85), mouthMat);
-  mouth.rotation.z = Math.PI + Math.PI * 0.075;
-  mouth.position.set(0, eyeY - hr * 0.34, eyeZ - hr * 0.01);
-  face.add(mouth);
-
-  head.add(face);
-
-  let blinkTimer = 1.6 + Math.random() * 2.2;
-  let blinkPhase = 0;
-  let exprClock = 0;
-
+export function normalizeAvatar(raw = {}) {
+  const outfit = OUTFIT_ALIASES[raw.outfit] || raw.outfit;
   return {
-    update(dt, animName = 'Idle') {
-      exprClock += dt;
-      blinkTimer -= dt;
-      if (blinkTimer <= 0) {
-        blinkPhase += dt * 11;
-        if (blinkPhase >= Math.PI) {
-          blinkPhase = 0;
-          blinkTimer = 2.6 + Math.random() * 2.4;
-        }
-      }
-      const blink = Math.sin(blinkPhase);
-      for (const lid of lids) {
-        lid.rotation.x = -Math.PI * 0.42 + blink * 0.95;
-      }
-
-      const n = (animName || '').toLowerCase();
-      const running = n.includes('run');
-      const walking = n.includes('walk');
-      // Subtle happy/focused expression modulation
-      for (const b of brows) {
-        b.mesh.position.y = b.baseY + (running ? -hr * 0.025 : Math.sin(exprClock * 1.8) * hr * 0.012);
-        b.mesh.rotation.z = b.baseRot + (running ? b.side * 0.14 : 0);
-      }
-      mouth.scale.set(
-        running ? 1.15 : 1.0 + Math.sin(exprClock * 2.0) * 0.04,
-        running ? 1.35 : (walking ? 1.1 : 1.0),
-        1
-      );
-    },
-  };
-}
-
-function attachHairAndHeadGear(head, cfg, k) {
-  const hr = 0.11 * k;
-  const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.58, metalness: 0.05 });
-  const acc = new THREE.Group();
-  acc.name = 'avatar-head-acc';
-
-  // Sculpted crown cap shared by hair styles so hair blends naturally with the skull
-  const addCrown = (scale = 1.03) => {
-    const crown = new THREE.Mesh(
-      new THREE.SphereGeometry(hr * scale, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      hairMat
-    );
-    crown.position.set(0, hr * 0.34, -hr * 0.04);
-    crown.rotation.x = -0.18;
-    acc.add(crown);
-  };
-
-  if (cfg.hairStyle === 'short') {
-    addCrown(1.04);
-    const quiff = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.55, 10, 8), hairMat);
-    quiff.scale.set(1.25, 0.58, 0.95);
-    quiff.position.set(0, hr * 0.95, hr * 0.28);
-    acc.add(quiff);
-  } else if (cfg.hairStyle === 'long') {
-    addCrown(1.05);
-    // Parted front bangs + side locks framing the face
-    for (const sx of [-1, 1]) {
-      const bang = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.42, 10, 8), hairMat);
-      bang.scale.set(0.95, 0.55, 0.72);
-      bang.position.set(sx * hr * 0.44, hr * 0.72, hr * 0.58);
-      acc.add(bang);
-
-      const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(hr * 0.24, hr * 1.15, 4, 8), hairMat);
-      sideLock.position.set(sx * hr * 0.86, -hr * 0.18, hr * 0.08);
-      sideLock.rotation.z = sx * 0.08;
-      acc.add(sideLock);
-    }
-    // Flowing layered back hair
-    const backTop = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.98, 12, 10), hairMat);
-    backTop.scale.set(1.02, 1.25, 0.72);
-    backTop.position.set(0, hr * 0.05, -hr * 0.52);
-    acc.add(backTop);
-
-    const backFlow = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.92, hr * 2.0, 12), hairMat);
-    backFlow.scale.set(1.08, 1, 0.56);
-    backFlow.rotation.x = Math.PI;
-    backFlow.position.set(0, -hr * 0.88, -hr * 0.58);
-    acc.add(backFlow);
-  } else if (cfg.hairStyle === 'ponytail') {
-    addCrown(1.04);
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(hr * 0.28, hr * 0.07, 8, 12),
-      new THREE.MeshStandardMaterial({ color: cfg.clothingColor, roughness: 0.4 })
-    );
-    band.rotation.x = Math.PI * 0.35;
-    band.position.set(0, hr * 0.35, -hr * 0.96);
-    acc.add(band);
-
-    const tailUpper = new THREE.Mesh(new THREE.CapsuleGeometry(hr * 0.28, hr * 0.75, 6, 10), hairMat);
-    tailUpper.rotation.x = Math.PI * 0.24;
-    tailUpper.position.set(0, hr * 0.05, -hr * 1.25);
-    acc.add(tailUpper);
-
-    const tailTip = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.28, hr * 0.9, 10), hairMat);
-    tailTip.rotation.x = Math.PI * 0.92;
-    tailTip.position.set(0, -hr * 0.65, -hr * 1.42);
-    acc.add(tailTip);
-  } else if (cfg.hairStyle === 'afro') {
-    const mainPuff = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.32, 16, 12), hairMat);
-    mainPuff.position.set(0, hr * 0.48, -hr * 0.1);
-    acc.add(mainPuff);
-    for (const [ox, oy, oz, r] of [
-      [-0.78, 0.78, 0.1, 0.58], [0.78, 0.78, 0.1, 0.58],
-      [-0.95, 0.22, -0.25, 0.52], [0.95, 0.22, -0.25, 0.52],
-      [0, 1.12, -0.1, 0.62],
-    ]) {
-      const lobe = new THREE.Mesh(new THREE.SphereGeometry(hr * r, 10, 8), hairMat);
-      lobe.position.set(hr * ox, hr * oy, hr * oz);
-      acc.add(lobe);
-    }
-  } else if (cfg.hairStyle === 'cap') {
-    const capMat = new THREE.MeshStandardMaterial({ color: cfg.clothingColor, roughness: 0.45 });
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.07, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
-    dome.position.set(0, hr * 0.42, 0);
-    acc.add(dome);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(hr * 1.06, hr * 1.12, hr * 0.1, 14, 1, false, -Math.PI * 0.35, Math.PI * 0.7), capMat);
-    brim.position.set(0, hr * 0.42, hr * 0.35);
-    brim.rotation.x = 0.12;
-    acc.add(brim);
-  } else if (cfg.hairStyle === 'beanie') {
-    const beanieMat = new THREE.MeshStandardMaterial({ color: cfg.clothingColor, roughness: 0.75 });
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.08, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), beanieMat);
-    dome.position.set(0, hr * 0.42, -hr * 0.03);
-    acc.add(dome);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(hr * 1.02, hr * 0.13, 8, 18), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }));
-    cuff.rotation.x = Math.PI / 2;
-    cuff.position.set(0, hr * 0.42, -hr * 0.03);
-    acc.add(cuff);
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.25, 10, 8), beanieMat);
-    pom.position.set(0, hr * 1.52, -hr * 0.08);
-    acc.add(pom);
-  } else if (cfg.hairStyle === 'headphones') {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(hr * 1.1, hr * 0.08, 8, 18, Math.PI), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.25 }));
-    band.position.set(0, hr * 0.36, 0);
-    acc.add(band);
-    for (const sx of [-1, 1]) {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(hr * 0.32, hr * 0.32, hr * 0.16, 14), new THREE.MeshStandardMaterial({ color: 0x3ff6ff, emissive: 0x186088, roughness: 0.28 }));
-      cup.rotation.z = Math.PI / 2;
-      cup.position.set(sx * hr * 1.08, hr * 0.12, 0);
-      acc.add(cup);
-    }
-  } else if (cfg.hairStyle === 'halo') {
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.88, hr * 0.075, 8, 22), new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false }));
-    halo.rotation.x = Math.PI / 2;
-    halo.position.set(0, hr * 1.42, 0);
-    acc.add(halo);
-  } else if (cfg.hairStyle === 'crown') {
-    const crown = new THREE.Mesh(
-      new THREE.CylinderGeometry(hr * 0.86, hr * 0.72, hr * 0.46, 6),
-      new THREE.MeshStandardMaterial({ color: 0xffd24c, emissive: 0x604000, metalness: 0.9, roughness: 0.2 })
-    );
-    crown.position.set(0, hr * 1.12, 0);
-    acc.add(crown);
-  }
-
-  // Fitted glasses right over the eyes
-  const eyeY = hr * 0.14;
-  const eyeZ = hr * 0.94;
-  if (cfg.glasses === 'vr' || cfg.glasses === 'shutter') {
-    const visorColor = cfg.glasses === 'vr' ? 0x3ff6ff : 0xff4fd8;
-    const visor = new THREE.Mesh(
-      new THREE.BoxGeometry(hr * 1.38, hr * 0.36, hr * 0.22),
-      new THREE.MeshBasicMaterial({ color: visorColor, toneMapped: false })
-    );
-    visor.position.set(0, eyeY, eyeZ);
-    acc.add(visor);
-  } else if (cfg.glasses === 'shades' || cfg.glasses === 'round') {
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x141620, metalness: 0.65, roughness: 0.22 });
-    const lensMat = cfg.glasses === 'shades'
-      ? new THREE.MeshPhysicalMaterial({ color: 0x0e1422, metalness: 0.85, roughness: 0.1, clearcoat: 1 })
-      : new THREE.MeshPhysicalMaterial({ color: 0x99e6ff, transparent: true, opacity: 0.45, roughness: 0.1 });
-    for (const sx of [-1, 1]) {
-      const lens = new THREE.Mesh(
-        cfg.glasses === 'shades' ? new THREE.BoxGeometry(hr * 0.46, hr * 0.28, hr * 0.06) : new THREE.CylinderGeometry(hr * 0.22, hr * 0.22, hr * 0.06, 14),
-        lensMat
-      );
-      if (cfg.glasses === 'round') lens.rotation.x = Math.PI / 2;
-      lens.position.set(sx * hr * 0.36, eyeY, eyeZ);
-      acc.add(lens);
-
-      const temple = new THREE.Mesh(new THREE.BoxGeometry(hr * 0.05, hr * 0.05, hr * 0.72), frameMat);
-      temple.position.set(sx * hr * 0.64, eyeY + hr * 0.03, eyeZ - hr * 0.36);
-      acc.add(temple);
-    }
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(hr * 0.24, hr * 0.06, hr * 0.06), frameMat);
-    bridge.position.set(0, eyeY + hr * 0.03, eyeZ);
-    acc.add(bridge);
-  }
-
-  if (cfg.jewelry === 'earrings') {
-    const gold = new THREE.MeshStandardMaterial({ color: 0xffd24c, metalness: 0.9, roughness: 0.2 });
-    for (const sx of [-1, 1]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.15, hr * 0.035, 6, 12), gold);
-      ring.rotation.y = Math.PI / 2;
-      ring.position.set(sx * hr * 0.96, -hr * 0.08, 0);
-      acc.add(ring);
-    }
-  }
-
-  head.add(acc);
-}
-
-function attachBodyAccessories(root, cfg) {
-  const neck = root.getObjectByName('Neck') || root.getObjectByName('Spine2') || root.getObjectByName('Torso');
-  const hips = root.getObjectByName('Hips');
-  const torso = root.getObjectByName('Spine2') || root.getObjectByName('Spine1') || neck;
-
-  if (neck && (cfg.jewelry === 'chain' || cfg.jewelry === 'star')) {
-    const scaleNorm = neck.getWorldScale(new THREE.Vector3()).y || 1;
-    const k = 1 / scaleNorm;
-    const gold = new THREE.MeshStandardMaterial({ color: cfg.jewelry === 'star' ? 0x3ff6ff : 0xffd24c, emissive: cfg.jewelry === 'star' ? 0x186088 : 0, metalness: 0.9, roughness: 0.2 });
-    const chain = new THREE.Mesh(new THREE.TorusGeometry(0.11 * k, 0.014 * k, 6, 16), gold);
-    chain.rotation.x = Math.PI / 2 + 0.28;
-    chain.position.set(0, 0.03 * k, 0.03 * k);
-    neck.add(chain);
-    if (cfg.jewelry === 'star') {
-      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.036 * k, 0), new THREE.MeshBasicMaterial({ color: 0xffe448, toneMapped: false }));
-      star.position.set(0, -0.02 * k, 0.13 * k);
-      neck.add(star);
-    }
-  }
-
-  if (torso && (cfg.outfit === 'hoodie' || cfg.outfit === 'jacket' || cfg.outfit === 'cyber')) {
-    const scaleNorm = torso.getWorldScale(new THREE.Vector3()).y || 1;
-    const k = 1 / scaleNorm;
-    if (cfg.outfit === 'hoodie') {
-      const hood = new THREE.Mesh(
-        new THREE.TorusGeometry(0.14 * k, 0.045 * k, 8, 16),
-        new THREE.MeshStandardMaterial({ color: cfg.clothingColor, roughness: 0.72 })
-      );
-      hood.rotation.x = Math.PI / 2 + 0.32;
-      hood.position.set(0, 0.12 * k, -0.05 * k);
-      torso.add(hood);
-    } else if (cfg.outfit === 'jacket') {
-      const lapelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45 });
-      for (const sx of [-1, 1]) {
-        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.055 * k, 0.22 * k, 0.04 * k), lapelMat);
-        lapel.position.set(sx * 0.075 * k, 0.02 * k, 0.11 * k);
-        lapel.rotation.z = sx * 0.18;
-        torso.add(lapel);
-      }
-    } else if (cfg.outfit === 'cyber') {
-      const core = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.045 * k, 0),
-        new THREE.MeshBasicMaterial({ color: 0x3ff6ff, toneMapped: false })
-      );
-      core.scale.set(1, 1, 0.45);
-      core.position.set(0, 0.03 * k, 0.13 * k);
-      torso.add(core);
-    }
-  }
-
-  const lHand = root.getObjectByName('LeftHand')
-    || root.getObjectByName('MiddleHand.L')
-    || root.getObjectByName('LeftForeArm')
-    || root.getObjectByName('LowerArm.L');
-  if (lHand && cfg.jewelry === 'watch') {
-    const scaleNorm = lHand.getWorldScale(new THREE.Vector3()).y || 1;
-    const k = 1 / scaleNorm;
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(0.042 * k, 0.011 * k, 6, 12),
-      new THREE.MeshStandardMaterial({ color: 0x3ff6ff, emissive: 0x165e70, metalness: 0.8, roughness: 0.2 })
-    );
-    band.rotation.x = Math.PI / 2;
-    lHand.add(band);
-  }
-
-  if (hips && cfg.outfit === 'skirt') {
-    const scaleNorm = hips.getWorldScale(new THREE.Vector3()).y || 1;
-    const k = 1 / scaleNorm;
-    const skirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.145 * k, 0.245 * k, 0.34 * k, 16),
-      new THREE.MeshStandardMaterial({ color: cfg.clothingColor, roughness: 0.58, side: THREE.DoubleSide })
-    );
-    skirt.position.set(0, -0.05 * k, 0);
-    hips.add(skirt);
-  }
-
-  for (const footName of ['LeftFoot', 'RightFoot', 'Foot.L', 'Foot.R']) {
-    const foot = root.getObjectByName(footName);
-    if (!foot) continue;
-    const scaleNorm = foot.getWorldScale(new THREE.Vector3()).y || 1;
-    const k = 1 / scaleNorm;
-    const shoeMat = new THREE.MeshStandardMaterial({
-      color: cfg.shoesColor,
-      emissive: cfg.shoesColor === '#3ff6ff' ? 0x165e70 : 0x000000,
-      roughness: 0.38,
-    });
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.095 * k, 0.042 * k, 0.19 * k), shoeMat);
-    sole.position.set(0, -0.025 * k, 0.025 * k);
-    foot.add(sole);
-  }
-}
-
-export async function loadCustomAvatar(raw = {}) {
-  const cfg = {
     gender: raw.gender === 'male' ? 'male' : 'female',
-    outfit: AVATAR_OPTIONS.outfits.includes(raw.outfit) ? raw.outfit : 'casual',
+    outfit: AVATAR_OPTIONS.outfits.includes(outfit) ? outfit : 'casual',
     hairStyle: AVATAR_OPTIONS.hairStyles.includes(raw.hairStyle) ? raw.hairStyle : 'default',
-    skinColor: raw.skinColor || '#e5a65d',
-    hairColor: raw.hairColor || '#3b2417',
-    eyeColor: raw.eyeColor || '#2c5f8a',
-    clothingColor: raw.clothingColor || '#e03c6e',
-    pantsColor: raw.pantsColor || '#1b2238',
-    shoesColor: raw.shoesColor || '#e03c6e',
+    skinColor: LEGACY_SKIN[raw.skinColor] || raw.skinColor || '#d39f7c',
+    hairColor: LEGACY_HAIR[raw.hairColor] || raw.hairColor || '#33241b',
+    eyeColor: raw.eyeColor || '#4a3022',
+    clothingColor: raw.clothingColor || '#1f2a44',
+    pantsColor: raw.pantsColor || '#1a2033',
+    shoesColor: raw.shoesColor || '#121214',
     glasses: AVATAR_OPTIONS.glasses.includes(raw.glasses) ? raw.glasses : 'none',
     jewelry: AVATAR_OPTIONS.jewelry.includes(raw.jewelry) ? raw.jewelry : 'none',
   };
+}
 
-  const assetName = cfg.gender === 'male'
-    ? (cfg.outfit === 'longsleeve' || cfg.outfit === 'hoodie' || cfg.outfit === 'jacket' ? 'avatar_male_long' : 'avatar_male')
-    : 'avatar';
+export function avatarBone(root, ...names) {
+  for (const name of names) {
+    const bone = root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
+    if (bone) return bone;
+  }
+  return null;
+}
 
-  const root = await model(assetName, { height: 1.7 });
+export function avatarArm(root, side) {
+  const suffix = side === 'Left' ? '.L' : '.R';
+  const shoulder = avatarBone(root, side + 'Arm', 'UpperArm' + suffix);
+  const elbow = avatarBone(root, side + 'ForeArm', 'LowerArm' + suffix);
+  const wrist = avatarBone(root, side + 'Hand', 'Palm' + suffix);
+  if (!shoulder || !elbow || !wrist) return null;
+  const digits = DIGITS.map(digit => [1, 2, 3].map(joint => {
+    const bone = avatarBone(wrist, `${side}Hand${digit === 'Little' ? 'Pinky' : digit}${joint}`, 'Grand' + side + digit + joint);
+    if (bone && !digitRest.has(bone)) digitRest.set(bone, bone.quaternion.clone());
+    return { bone, rest: digitRest.get(bone) };
+  }));
+  return { shoulder, elbow, wrist, digits, rest: [shoulder, elbow, wrist].map(bone => bone.quaternion.clone()) };
+}
 
-  root.traverse(o => {
-    if (!o.isMesh || !o.material) return;
-    o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of mats) {
-      m.roughness = Math.max(0.42, m.roughness ?? 0.6);
-      const n = (m.name || '').toLowerCase();
-      if (n === 'skin') m.color.set(cfg.skinColor);
-      else if (n === 'hair') m.color.set(cfg.hairColor);
-      else if (n === 'eyes') m.color.set(cfg.eyeColor);
-      else if (n === 'shirt') {
-        m.color.set(cfg.clothingColor);
-        if (cfg.outfit === 'cyber') { m.emissive?.set(cfg.clothingColor); m.emissiveIntensity = 0.28; }
+export function poseAvatarFingers(arm, grip) {
+  const jointFlex = [.67, 1, .68];
+  arm.digits?.forEach((digit, i) => {
+    digit.forEach(({ bone, rest }, j) => {
+      if (!bone) return;
+      bone.quaternion.copy(rest);
+      bone.rotateX(grip[i] * jointFlex[j]);
+    });
+  });
+}
+
+function aimBoneAt(bone, child, target) {
+  const direction = bone.parent.worldToLocal(target.clone()).sub(bone.position).normalize();
+  const current = child.position.clone().normalize().applyQuaternion(bone.quaternion);
+  bone.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(current, direction));
+  bone.updateWorldMatrix(false, true);
+}
+
+export function poseAvatarArm(arm, target, pole, fingers, grip = fingers ? EQUIPMENT_GRIP : RELAXED_GRIP) {
+  if (!arm) return;
+  const { shoulder, elbow, wrist, rest } = arm;
+  [shoulder, elbow, wrist].forEach((bone, i) => bone.quaternion.copy(rest[i]));
+  shoulder.updateWorldMatrix(true, true);
+  const start = shoulder.getWorldPosition(new THREE.Vector3());
+  const elbowStart = elbow.getWorldPosition(new THREE.Vector3());
+  const upper = start.distanceTo(elbowStart);
+  const lower = elbowStart.distanceTo(wrist.getWorldPosition(new THREE.Vector3()));
+  const axis = target.clone().sub(start);
+  const reach = THREE.MathUtils.clamp(axis.length(), Math.abs(upper - lower) + .001, upper + lower - .001);
+  axis.normalize();
+  pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+  const along = (upper * upper - lower * lower + reach * reach) / (2 * reach);
+  const bent = Math.sqrt(Math.max(0, upper * upper - along * along));
+  aimBoneAt(shoulder, elbow, start.clone().addScaledVector(axis, along).addScaledVector(pole, bent));
+  aimBoneAt(elbow, wrist, start.clone().addScaledVector(axis, reach));
+  if (fingers) {
+    const fingerDirection = wrist.parent.worldToLocal(fingers.clone()).sub(wrist.position).normalize();
+    const palmDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(wrist.quaternion);
+    wrist.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(palmDirection, fingerDirection));
+  }
+  poseAvatarFingers(arm, grip);
+}
+
+export function createEquipmentAvatar(scene, config, name, scale = 1) {
+  let disposed = false;
+  let rig;
+  loadCustomAvatar(config).then(({ root }) => {
+    if (disposed) { disposeTree(root); return; }
+    root.name = name;
+    root.scale.setScalar(scale);
+    root.visible = false;
+    const torso = avatarBone(root, 'Spine', 'Abdomen');
+    rig = { root, torso, torsoRest: torso?.quaternion.clone(), left: avatarArm(root, 'Left'), right: avatarArm(root, 'Right') };
+    scene.add(root);
+  }).catch(error => console.warn(`${name} unavailable`, error));
+  return {
+    pose(x, y, z, yaw, lean, visible = true) {
+      if (!rig) return null;
+      const { root, torso, torsoRest } = rig;
+      root.visible = visible;
+      if (!visible) return null;
+      root.position.set(x, y, z);
+      root.rotation.y = yaw;
+      if (torso) { torso.quaternion.copy(torsoRest); torso.rotateX(lean); }
+      root.updateMatrixWorld(true);
+      return rig;
+    },
+    hide() { if (rig) rig.root.visible = false; },
+    dispose() { disposed = true; },
+  };
+}
+
+export function poseTableAvatar(participant, grip, floorY, endZ, side = 1, maxReach = 1.45) {
+  const z = side * Math.max(endZ, Math.abs(grip.z) + .53);
+  const reach = Math.abs(z - grip.z);
+  const lean = THREE.MathUtils.clamp(reach * .64, .24, .96);
+  // Participants never disappear when the equipment moves out of reach: the
+  // arm extends as far as it can and the torso leans (maxReach caps the lean).
+  const rig = participant.pose(grip.x - side * .29, floorY, z, side === 1 ? Math.PI : 0, Math.min(lean, .5 + maxReach * .3), true);
+  if (rig) poseAvatarArm(rig.right, grip, new THREE.Vector3(side, -.35, side * .55),
+    grip.clone().add(new THREE.Vector3(0, -.12, -side * .12)));
+}
+
+// ---------------------------------------------------------------- looks ---
+
+function tint(hex, scale = 1) {
+  return new THREE.Color(hex).multiplyScalar(scale / GAIN);
+}
+
+const irisShader = shader => {
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform vec3 irisTint;')
+    .replace('#include <map_fragment>', `#ifdef USE_MAP
+      vec4 eyeSample = texture2D( map, vMapUv );
+      diffuseColor.rgb *= eyeSample.rgb * mix( vec3( 1.0 ), irisTint * 2.6, eyeSample.a );
+    #endif`);
+};
+
+function dressMaterial(source, cfg) {
+  const m = source.clone();
+  m.metalness = 0;
+  const part = m.name;
+  if (PART_COLORS[part]) m.color.copy(tint(PART_COLORS[part](cfg), part === 'Brows' ? .82 : 1));
+  if (part === 'Skin') { m.roughness = .52; m.color.multiplyScalar(1); }
+  if (part === 'Top' || part === 'Bottom') m.roughness = .86;
+  if (part === 'Shoes') m.roughness = cfg.outfit === 'smart' || cfg.outfit === 'jacket' ? .32 : .6;
+  if (['Hair', 'Brows', 'Lashes'].includes(part)) {
+    m.transparent = false;
+    m.alphaTest = part === 'Hair' ? .42 : .3;
+    m.side = THREE.DoubleSide;
+    m.depthWrite = true;
+    m.roughness = part === 'Hair' ? .72 : .7;
+    m.envMapIntensity = part === 'Hair' ? .35 : .5;
+  }
+  if (part === 'Cornea') {
+    m.color.set(0xffffff);
+    m.transparent = true;
+    m.opacity = .1;
+    m.roughness = .02;
+    m.depthWrite = false;
+  }
+  if (part === 'Eyes') {
+    m.color.setScalar(.86);
+    m.transparent = false;
+    m.alphaTest = 0;
+    m.roughness = .12;
+    const irisTint = { value: new THREE.Color(cfg.eyeColor) };
+    m.onBeforeCompile = shader => { shader.uniforms.irisTint = irisTint; irisShader(shader); };
+    m.customProgramCacheKey = () => 'avatar-iris';
+    m.userData.irisTint = irisTint;
+  }
+  return m;
+}
+
+function dress(mesh, cfg) {
+  mesh.material = Array.isArray(mesh.material) ? mesh.material.map(m => dressMaterial(m, cfg)) : dressMaterial(mesh.material, cfg);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+}
+
+// Body faces under the chosen outfit are dropped from the index buffer so skin
+// never pokes through cloth; geometry attributes stay shared between avatars.
+const coveredBodies = new Map();
+function coverBody(mesh, bit) {
+  const source = mesh.geometry;
+  const key = source.uuid + ':' + bit;
+  if (!coveredBodies.has(key)) {
+    const hide = source.getAttribute('_hide');
+    const index = source.index;
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
+    geometry.morphAttributes = source.morphAttributes;
+    geometry.morphTargetsRelative = source.morphTargetsRelative;
+    if (hide && index && bit >= 0) {
+      const flag = 2 ** bit;
+      const covered = i => Math.floor(Math.round(hide.getX(i)) / flag) % 2 === 1;
+      const keep = [];
+      for (let i = 0; i < index.count; i += 3) {
+        const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+        if (!covered(a) && !covered(b) && !covered(c)) keep.push(a, b, c);
       }
-      else if (n === 'pants') m.color.set(cfg.pantsColor);
-      else if (n === 'shoes') m.color.set(cfg.shoesColor);
-      else if (cfg.gender === 'female') {
-        m.color.set('#ffffff').lerp(new THREE.Color(cfg.clothingColor), 0.24);
+      geometry.setIndex(keep);
+    } else geometry.setIndex(index);
+    geometry.boundingSphere = source.boundingSphere;
+    geometry.boundingBox = source.boundingBox;
+    coveredBodies.set(key, geometry);
+  }
+  mesh.geometry = coveredBodies.get(key);
+}
+
+async function attachPart(root, name, cfg, tag) {
+  const gltf = await loadModel(name);
+  const body = root.getObjectByName('Body');
+  const parts = [];
+  // Parts built on the body's rig reuse the body's skeleton, so the bones are
+  // computed and uploaded once per avatar instead of once per garment.
+  const shared = new Map();
+  const skeletonFor = src => {
+    if (shared.has(src)) return shared.get(src);
+    const bones = src.bones.map(bone => root.getObjectByName(bone.name));
+    let sk = null;
+    if (!bones.some(bone => !bone)) {
+      const bs = body?.skeleton;
+      const same = bs && bs.bones.length === bones.length && bs.bones.every((b, i) => b === bones[i])
+        && bs.boneInverses.every((m, i) => m.elements.every((v, j) => Math.abs(v - src.boneInverses[i].elements[j]) < 1e-4));
+      sk = same ? bs : new THREE.Skeleton(bones, src.boneInverses);
+    }
+    shared.set(src, sk);
+    return sk;
+  };
+  gltf.scene.traverse(node => {
+    if (!node.isSkinnedMesh) return;
+    const mesh = node.clone();
+    const skeleton = skeletonFor(node.skeleton);
+    if (!skeleton) return;
+    mesh.bind(skeleton, node.bindMatrix);
+    mesh.userData.avatarPart = tag;
+    dress(mesh, cfg);
+    parts.push(mesh);
+  });
+  for (const mesh of parts) body.parent.add(mesh);
+  return parts;
+}
+
+// --------------------------------------------------------------- gear -----
+
+function headFrame(root, head) {
+  root.updateMatrixWorld(true);
+  const toHead = new THREE.Matrix4().copy(head.matrixWorld).invert();
+  const eyes = ['LeftEye', 'RightEye'].map(n => root.getObjectByName(n)?.getWorldPosition(new THREE.Vector3()).applyMatrix4(toHead));
+  if (!eyes[0] || !eyes[1]) return { mid: new THREE.Vector3(0, .09, .09), spacing: .031, scale: 1 };
+  const scale = 1 / (head.getWorldScale(new THREE.Vector3()).y || 1);
+  return { mid: eyes[0].clone().add(eyes[1]).multiplyScalar(.5), spacing: eyes[0].distanceTo(eyes[1]) / 2, scale };
+}
+
+function attachHeadGear(root, head, cfg) {
+  const { mid, spacing } = headFrame(root, head);
+  const hr = .1; // skull radius (m); the head bone is unscaled on these rigs
+  const acc = new THREE.Group();
+  acc.name = 'avatar-head-acc';
+  // Skull centre sits above and behind the eye line.
+  acc.position.set(0, mid.y + .02, mid.z - .085);
+  const eyeY = -.02, eyeZ = .085 + .02;
+  const gold = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: .28 });
+  const graphite = new THREE.MeshStandardMaterial({ color: 0x23262d, metalness: .55, roughness: .35 });
+  const fabric = new THREE.MeshStandardMaterial({ color: cfg.clothingColor, roughness: .78 });
+
+  if (cfg.hairStyle === 'cap') {
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.06, 28, 14, 0, Math.PI * 2, 0, Math.PI * .5), fabric);
+    dome.scale.set(1, .82, 1.1);
+    dome.position.set(0, .015, -.005);
+    acc.add(dome);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(hr * .9, hr * .95, .008, 28, 1, false, -Math.PI * .32, Math.PI * .64), fabric);
+    brim.scale.set(1, 1, 1.25);
+    brim.position.set(0, .02, .05);
+    brim.rotation.x = .08;
+    acc.add(brim);
+  } else if (cfg.hairStyle === 'beanie') {
+    const knit = new THREE.MeshStandardMaterial({ color: cfg.clothingColor, roughness: .95 });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.1, 28, 16, 0, Math.PI * 2, 0, Math.PI * .6), knit);
+    dome.scale.set(1, 1.12, 1.14);
+    dome.position.set(0, -.03, -.012);
+    acc.add(dome);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(hr * 1.06, .018, 10, 36), knit);
+    cuff.rotation.x = Math.PI / 2 - .12;
+    cuff.scale.set(1, 1.12, 1);
+    cuff.position.set(0, -.034, -.006);
+    acc.add(cuff);
+  } else if (cfg.hairStyle === 'headphones') {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(hr * 1.12, .008, 10, 36, Math.PI), graphite);
+    band.position.set(0, -.005, -.01);
+    acc.add(band);
+    for (const sx of [-1, 1]) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(.036, .036, .024, 28), graphite);
+      cup.rotation.z = Math.PI / 2;
+      cup.position.set(sx * hr * 1.02, -.05, -.01);
+      acc.add(cup);
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(.033, .003, 8, 28), gold);
+      trim.rotation.y = Math.PI / 2;
+      trim.position.set(sx * (hr * 1.02 + .012), -.05, -.01);
+      acc.add(trim);
+    }
+  } else if (cfg.hairStyle === 'halo') {
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(hr * .7, .006, 10, 48), new THREE.MeshStandardMaterial({ color: 0xf3dfa2, emissive: 0x8a6a2a, emissiveIntensity: .6, metalness: .8, roughness: .25 }));
+    halo.rotation.x = Math.PI / 2;
+    halo.position.set(0, hr * 1.35, 0);
+    acc.add(halo);
+  } else if (cfg.hairStyle === 'crown') {
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(hr * .78, hr * .7, .05, 10, 1, true), gold);
+    crown.position.set(0, hr * .98, -.01);
+    acc.add(crown);
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2;
+      const point = new THREE.Mesh(new THREE.ConeGeometry(.009, .03, 6), gold);
+      point.position.set(Math.sin(a) * hr * .76, hr * .98 + .038, Math.cos(a) * hr * .76 - .01);
+      acc.add(point);
+    }
+  }
+
+  if (cfg.glasses !== 'none') {
+    const z = eyeZ, y = eyeY, lens = spacing;
+    if (cfg.glasses === 'vr' || cfg.glasses === 'shutter') {
+      const visor = new THREE.Mesh(new THREE.CapsuleGeometry(.025, lens * 2.2, 6, 16), new THREE.MeshPhysicalMaterial({
+        color: cfg.glasses === 'vr' ? 0x1d2430 : 0x2a1e28, metalness: .4, roughness: .08, clearcoat: 1 }));
+      visor.rotation.z = Math.PI / 2;
+      visor.scale.set(1, 1, .7);
+      visor.position.set(0, y, z + .004);
+      acc.add(visor);
+    } else {
+      const lensMat = cfg.glasses === 'shades'
+        ? new THREE.MeshPhysicalMaterial({ color: 0x10141b, metalness: .5, roughness: .05, clearcoat: 1 })
+        : new THREE.MeshPhysicalMaterial({ color: 0xdfe9ef, transparent: true, opacity: .22, roughness: .05 });
+      const frameMat = cfg.glasses === 'round' ? gold : graphite;
+      for (const sx of [-1, 1]) {
+        const glass = new THREE.Mesh(new THREE.CircleGeometry(cfg.glasses === 'round' ? .02 : .022, 28), lensMat);
+        if (cfg.glasses === 'shades') glass.scale.set(1.2, .82, 1);
+        glass.position.set(sx * lens, y, z);
+        acc.add(glass);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(cfg.glasses === 'round' ? .02 : .022, .0016, 6, 28), frameMat);
+        rim.scale.copy(glass.scale);
+        rim.position.copy(glass.position);
+        acc.add(rim);
+        const temple = new THREE.Mesh(new THREE.CylinderGeometry(.0014, .0014, .1, 6), frameMat);
+        temple.rotation.x = Math.PI / 2;
+        temple.position.set(sx * (lens + .024), y + .004, z - .05);
+        acc.add(temple);
       }
+      const bridge = new THREE.Mesh(new THREE.TorusGeometry(lens - .02, .0016, 6, 12, Math.PI), frameMat);
+      bridge.position.set(0, y + .002, z);
+      acc.add(bridge);
+    }
+  }
+
+  if (cfg.jewelry === 'earrings') {
+    for (const sx of [-1, 1]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.008, .0016, 8, 20), gold);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(sx * .074, -.068, -.012);
+      acc.add(ring);
+    }
+  }
+  head.add(acc);
+}
+
+function attachBodyJewelry(root, cfg) {
+  const neck = root.getObjectByName('Neck');
+  const gold = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: .26 });
+  if (neck && (cfg.jewelry === 'chain' || cfg.jewelry === 'star')) {
+    const chain = new THREE.Mesh(new THREE.TorusGeometry(.068, .0022, 6, 40), gold);
+    chain.rotation.x = Math.PI / 2 + .45;
+    chain.scale.set(1, 1.15, 1);
+    chain.position.set(0, .0, .018);
+    neck.add(chain);
+    if (cfg.jewelry === 'star') {
+      const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(.011, 0), new THREE.MeshPhysicalMaterial({ color: 0xe9f1ff, metalness: .1, roughness: .02, clearcoat: 1 }));
+      pendant.position.set(0, -.06, .075);
+      neck.add(pendant);
+    }
+  }
+  const wrist = root.getObjectByName('LeftHand');
+  if (wrist && cfg.jewelry === 'watch') {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.03, .006, 8, 24), new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: .4, metalness: .6 }));
+    band.rotation.x = Math.PI / 2;
+    band.scale.set(1, .75, 1);
+    band.position.set(0, -.015, 0);
+    wrist.add(band);
+    const face = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .005, 24), gold);
+    face.position.set(0, -.015, .021);
+    face.rotation.x = Math.PI / 2;
+    wrist.add(face);
+  }
+}
+
+// ---------------------------------------------------------------- face ----
+
+function playAvatarFace(animator, root) {
+  const tracks = [];
+  const blinkTimes = [0, .9, .97, 1.02, 1.12, 3.4, 3.47, 3.52, 3.62, 3.7, 3.77, 3.82, 3.92, 6.8, 6.87, 6.92, 7.02, 8.6];
+  const blinkValues = [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0];
+  // Tracks target names, which are unique inside one avatar. UUIDs are not:
+  // some games seed Math.random, which makes three.js generate identical UUIDs.
+  root.traverse(node => {
+    if (node.morphTargetDictionary?.Blink !== undefined) {
+      tracks.push(new THREE.NumberKeyframeTrack(`${node.name}.morphTargetInfluences[Blink]`, blinkTimes, blinkValues));
+      if (node.morphTargetDictionary.Smile !== undefined) node.morphTargetInfluences[node.morphTargetDictionary.Smile] = .22;
     }
   });
-
-  const head = root.getObjectByName('Head');
-  if (head) {
-    const scaleNorm = head.getWorldScale(new THREE.Vector3()).y || 1;
-    const k = 1 / scaleNorm;
-    root.userData.faceRig = attachFace(head, cfg, k);
-    attachHairAndHeadGear(head, cfg, k);
+  // Small gaze shifts, the same for both eyes.
+  const gaze = [[0, 0], [.08, .02], [.08, .02], [-.06, -.01], [-.06, -.01], [0, .03], [0, .03], [0, 0]];
+  const times = [0, 1.3, 2.6, 2.75, 4.4, 4.55, 7.9, 8.6];
+  for (const side of ['Left', 'Right']) {
+    const eye = root.getObjectByName(side + 'Eye');
+    if (!eye) continue;
+    const rest = eye.quaternion.clone();
+    const values = gaze.flatMap(([yaw, pitch]) => rest.clone()
+      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, yaw))).toArray());
+    tracks.push(new THREE.QuaternionKeyframeTrack(`${eye.name}.quaternion`, times, values));
   }
-  attachBodyAccessories(root, cfg);
+  if (!tracks.length) return;
+  const action = animator.mixer.clipAction(new THREE.AnimationClip('Face', 8.6, tracks));
+  action.time = Math.random() * 2;
+  action.play();
+}
 
+// ---------------------------------------------------------------- load ----
+
+export async function loadCustomAvatar(raw = {}) {
+  const cfg = normalizeAvatar(raw);
+  const base = 'human_' + cfg.gender;
+  const root = await model(base);
+  const armature = root.getObjectByName('Armature');
+  const bits = JSON.parse(armature?.userData.outfitBits || '{}');
+  root.traverse(node => {
+    if (!node.isSkinnedMesh) return;
+    dress(node, cfg);
+    if (node.name === 'Body') coverBody(node, bits[cfg.outfit] ?? -1);
+  });
+  await Promise.all([
+    attachPart(root, `${base}_outfit_${cfg.outfit}`, cfg, 'Outfit'),
+    attachPart(root, `${base}_hair_${HAIR_FILES[cfg.gender][cfg.hairStyle]}`, cfg, 'Hair'),
+  ]);
+  const head = root.getObjectByName('Head');
+  if (head) attachHeadGear(root, head, cfg);
+  attachBodyJewelry(root, cfg);
+
+  for (const side of ['Left', 'Right']) {
+    const arm = avatarArm(root, side);
+    if (arm) poseAvatarFingers(arm, RELAXED_GRIP);
+  }
   const animator = new Animator(root);
   animator.play('Idle', { fade: 0 });
+  playAvatarFace(animator, root);
   animator.update(0.02);
   return { root, animator, cfg };
 }

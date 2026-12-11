@@ -11,7 +11,13 @@
     "test": "node tests/arcade3d-milestone-qa.mjs && node tests/arcade3d-resort-qa.mjs && node tests/arcade3d-sports-qa.mjs && node tests/lounge-credits-qa.mjs",
     "test:production": "node tests/arcade3d-production-qa.mjs",
     "test:gameplay-repair": "node tests/arcade3d-gameplay-repair-qa.mjs",
-    "test:mobile": "node tests/arcade3d-mobile-qa.mjs"
+    "test:mobile": "node tests/arcade3d-mobile-qa.mjs",
+    "test:casino": "node tests/arcade3d-luxury-casino-qa.mjs && node tests/casino-grand-expansion-qa.mjs",
+    "test:salon": "node tests/salon-slots-rules.mjs && node tests/salon-carousel-ticket-regression.mjs && node tests/salon-view-smoke.mjs",
+    "test:salon:browser": "node tests/casino-salon-qa.mjs",
+    "test:observatory": "node tests/observatory-rules.mjs",
+    "test:observatory:browser": "node tests/casino-observatory-qa.mjs",
+    "footage:casino": "node tools/capture-casino-footage.mjs"
   },
   "repository": {
     "type": "git",

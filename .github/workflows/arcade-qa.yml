@@ -4,6 +4,8 @@ on:
     paths:
       - 'arcade/**'
       - 'tests/**'
+      - 'index.html'
+      - 'classic.html'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/arcade-qa.yml'
@@ -12,6 +14,8 @@ on:
     paths:
       - 'arcade/**'
       - 'tests/**'
+      - 'index.html'
+      - 'classic.html'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/arcade-qa.yml'
@@ -33,4 +37,43 @@ jobs:
         with:
           name: arcade-qa-evidence
           path: qa/mobile-evidence/
+          if-no-files-found: ignore
+  focused:
+    name: Gameplay (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [bowling, skee-roll, spore-campaign, resort-camera, garden, garden-combat, avatar, sports, pinball, casino, grand-casino, grand-salon, observatory, apex]
+    env:
+      ARCADE_QA_EVIDENCE: qa/ci-focused
+      ARCADE_QA_BOWLING_ONLY: ${{ matrix.suite == 'bowling' && '1' || '' }}
+      ARCADE_QA_SKEE_AIM_ONLY: ${{ matrix.suite == 'skee-roll' && '1' || '' }}
+      ARCADE_QA_SPORE_CAMPAIGN: ${{ matrix.suite == 'spore-campaign' && '1' || '' }}
+      ARCADE_QA_RESORT_CAMERA: ${{ matrix.suite == 'resort-camera' && '1' || '' }}
+      ARCADE_QA_GARDEN_ONLY: ${{ startsWith(matrix.suite, 'garden') && '1' || '' }}
+      ARCADE_QA_GARDEN_FULL: ${{ matrix.suite == 'garden-combat' && '1' || '' }}
+      ARCADE_QA_AVATAR_ONLY: ${{ matrix.suite == 'avatar' && '1' || '' }}
+      ARCADE_QA_SPORTS_AVATAR_ONLY: ${{ matrix.suite == 'sports' && '1' || '' }}
+      ARCADE_QA_PINBALL_ONLY: ${{ matrix.suite == 'pinball' && '1' || '' }}
+      ARCADE_QA_APEX_ONLY: ${{ matrix.suite == 'apex' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - if: matrix.suite == 'grand-salon'
+        run: npm run test:salon
+      - if: matrix.suite == 'observatory'
+        run: npm run test:observatory
+      - run: node tests/${{ matrix.suite == 'casino' && 'arcade3d-luxury-casino-qa.mjs' || matrix.suite == 'grand-casino' && 'casino-grand-expansion-qa.mjs' || matrix.suite == 'grand-salon' && 'casino-salon-qa.mjs' || matrix.suite == 'observatory' && 'casino-observatory-qa.mjs' || 'arcade3d-luxury-production-qa.mjs' }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-${{ matrix.suite }}-evidence
+          path: qa/ci-focused/
           if-no-files-found: ignore

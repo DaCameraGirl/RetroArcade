@@ -4,7 +4,8 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 
 | Model files | Current use |
 | --- | --- |
-| `avatar.glb` | Third person lobby visitor |
+| `avatar.glb` | Animation source for the resort avatars: its Idle, Walking, Running, Sitting and SitIdle clips are retargeted onto the human rigs. CC0 Quaternius |
+| `human_female.glb`, `human_male.glb`, `human_*_hair_*.glb`, `human_*_outfit_*.glb` | Resort avatars: player, staff, guests and game participants. Built in Blender from the MakeHuman CC0 base mesh and system assets with [build_human_avatars.py](../tools/build_human_avatars.py); see [avatar provenance](assets/source/avatars/PROVENANCE.md). |
 | `ship_a.glb`, `ship_b.glb`, `speeder.glb` | Rock Drift and Swarm Strike ships, the Rock Drift saucer and Orbit Siege craft |
 | `raccoon_static.glb` | Critter Crossing player; Blender baked from the original Quaternius CC0 raccoon with armature removed |
 | `raccoon.glb` | Original animated Quaternius raccoon retained as the documented source |
@@ -19,11 +20,11 @@ The files in `assets/models/` are catalogued individually in [`models.json`](ass
 | `stool.glb`, `plant.glb` | Lobby seating and greenery; [Kenney bar stool](https://poly.pizza/m/2do92chR2k) and [Quaternius plant](https://poly.pizza/m/RptHDDjUGW), both CC0 |
 | `duck.glb`, `chicken.glb`, `cat.glb`, `birb.glb`, `dragon.glb` | Prize counter collectibles; `cat.glb` is also the source for the Girder rescue kitten |
 | `bat.glb`, `car2.glb`, `police.glb`, `pickup.glb`, `slime.glb`, `mushroom.glb`, `mushnub.glb`, `astronaut.glb` | Downloaded CC0 assets held for further scene work |
-| `avatar_male.glb`, `avatar_male_long.glb` | Rigged male human visitors (11 skeletal animations, tintable `Shirt`/`Pants`/`Skin`/`Hair`/`Eyes` materials); CC0 Quaternius/GLB_FACTORY |
 | `gator.glb`, `lionfish.glb`, `monster.glb`, `scorpion.glb` | Procedural rigged creature models exported from `GLB_FACTORY` (animated in-engine via `Animator` node rigs); used in Garden of Doom, Critter Crossing, Burrow Blaster, Swarm Strike |
 | `emperor_scorpion.glb` | Rigged scorpion (`Attack`, `Idle`, `Walk` skeletal clips); used in Garden of Doom and Garden Wyrm |
 
 The static conversions are reproducible with [`tools/build_raccoon_static.py`](../tools/build_raccoon_static.py); they retain the original materials and mesh geometry. The original rigged models were not reliably visible in the browser scene. The static versions are a visual reliability fix; animation polish remains open.
+
 
 The texture sets in `assets/textures/` are catalogued individually in [`textures.json`](assets/textures/textures.json). Each map file (`*_color.jpg`, `*_normal.jpg`, `*_rough.jpg`, `*_metal.jpg`, `*_ao.jpg`) inherits its set's ambientCG source page and CC0 1.0 license. The lobby uses carpet, brick, ceiling, laminate and brushed metal. Game floors use moss, soil, asphalt and rock. The other sets are held for further scene work.
 

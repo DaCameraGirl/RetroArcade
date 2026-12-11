@@ -1,0 +1,178 @@
+/* RetroArcade Grand casino: luxe overlay layer.
+   Loaded after lounge.css and grand.css. Replaces pixel type and neon glows in
+   the walkable casino with serif display type, smoked glass and brass hairlines.
+   Markup and selectors used by the regressions are unchanged. */
+.grand-page.lounge-page {
+  --lx-ink: #0b0d12;
+  --lx-glass: rgba(14, 16, 22, .86);
+  --lx-glass-2: rgba(22, 25, 33, .92);
+  --lx-brass: #d7b77a;
+  --lx-brass-2: #a8844a;
+  --lx-ivory: #f3ede1;
+  --lx-muted: #b8b0a0;
+  --lx-line: rgba(215, 183, 122, .45);
+  --lx-serif: Didot, 'Bodoni MT', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --lx-sans: 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  background: var(--lx-ink);
+}
+
+/* Walking HUD */
+.grand-page.lounge-page #lounge-hud .pill {
+  background: var(--lx-glass);
+  border: 1px solid var(--lx-line);
+  color: var(--lx-ivory);
+  font-family: var(--lx-sans);
+  letter-spacing: .08em;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+.grand-page.lounge-page #lounge-hud .pill b { color: var(--lx-brass); font-family: var(--lx-serif); font-weight: 600; letter-spacing: .02em; }
+.grand-page.lounge-page #lounge-hud .hint { font-family: var(--lx-sans); color: var(--lx-muted); letter-spacing: .06em; font-size: 13px; text-shadow: 0 1px 3px #000; }
+.grand-page.lounge-page .lounge-prompt {
+  font: 600 13px var(--lx-sans);
+  letter-spacing: .14em;
+  color: var(--lx-ivory);
+  background: var(--lx-glass);
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  padding: 11px 22px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  backdrop-filter: blur(10px);
+}
+
+/* Seated panel */
+.grand-page.lounge-page #lounge-play { background: linear-gradient(90deg, rgba(8, 9, 13, .82), rgba(12, 14, 20, .9)); }
+.grand-page.lounge-page #lounge-play header {
+  background: var(--lx-glass-2);
+  border-bottom: 1px solid var(--lx-line);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+}
+.grand-page.lounge-page #lounge-play header small { font: 600 11px var(--lx-sans); letter-spacing: .32em; color: var(--lx-brass); }
+.grand-page.lounge-page #lounge-play h1 { font: 500 clamp(1.4rem, 2.4vw, 2.2rem) var(--lx-serif); letter-spacing: .02em; color: var(--lx-ivory); }
+.grand-page.lounge-page .lounge-head-actions { font: 600 11px var(--lx-sans); letter-spacing: .2em; color: var(--lx-muted); }
+.grand-page.lounge-page :is(.lounge-head-actions, .lounge-control-panel, .lounge-bonus) button,
+.grand-page.lounge-page #lounge-play:has(.lounge-table-wrap) #lounge-leave {
+  min-height: 44px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #23262f, #15171d);
+  color: var(--lx-ivory);
+  font: 600 .82rem var(--lx-sans);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  padding: 11px 22px;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .08), 0 6px 16px rgba(0, 0, 0, .4);
+}
+.grand-page.lounge-page :is(.lounge-head-actions, .lounge-control-panel, .lounge-bonus) button:hover { filter: none; border-color: var(--lx-brass); background: linear-gradient(180deg, #2c2f39, #1a1c23); }
+.grand-page.lounge-page .lounge-buttons [data-a=spin] {
+  min-width: 170px;
+  border-color: #f0d8a6;
+  background: linear-gradient(180deg, #f1dcab, #c59c58 55%, #a47a3d);
+  color: #1b1509;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .6), 0 8px 22px rgba(197, 156, 88, .35);
+}
+.grand-page.lounge-page .lounge-buttons [data-a=spin]:hover { background: linear-gradient(180deg, #f7e6c0, #d0a965 55%, #ad8243); }
+.grand-page.lounge-page .lounge-buttons [data-a=spin]:disabled { opacity: .55; }
+
+/* Slot glass */
+.grand-page.lounge-page .slot-scene {
+  --accent: var(--lx-brass);
+  border: 1px solid var(--lx-line);
+  border-radius: 22px;
+  clip-path: none;
+  transform: none;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--theme, #2a3550) 55%, transparent), transparent 70%), linear-gradient(180deg, #161922, #0b0d12);
+  box-shadow: inset 0 0 0 6px #0b0c10, inset 0 0 0 7px rgba(215, 183, 122, .35), 0 24px 60px rgba(0, 0, 0, .55);
+}
+.grand-page.lounge-page .theme-fruit { --theme: #5d1830; }
+.grand-page.lounge-page .theme-egypt { --theme: #6b5321; }
+.grand-page.lounge-page .theme-ocean { --theme: #0f4a66; }
+.grand-page.lounge-page .theme-wild { --theme: #0f4a3d; }
+.grand-page.lounge-page .theme-cosmic { --theme: #352c70; }
+.grand-page.lounge-page .theme-dragon { --theme: #6a1426; }
+.grand-page.lounge-page .theme-diamond { --theme: #2f4766; }
+.grand-page.lounge-page .theme-neon { --theme: #4a1022; }
+.grand-page.lounge-page .theme-haunt { --theme: #3b2556; }
+.grand-page.lounge-page .slot-scene-art { opacity: .22; }
+.grand-page.lounge-page .lounge-slot-marquee { font: 500 clamp(22px, 3vw, 36px) var(--lx-serif); color: var(--lx-ivory); text-shadow: 0 2px 12px rgba(0, 0, 0, .6); letter-spacing: .04em; }
+.grand-page.lounge-page .lounge-reel {
+  border: 1px solid #b8955a;
+  border-radius: 6px;
+  background: linear-gradient(#bdb6a9, #f7f2e8 22%, #f2ebdd 78%, #aaa396);
+  box-shadow: inset 0 10px 18px rgba(0, 0, 0, .28), inset 0 -10px 18px rgba(0, 0, 0, .28);
+  color: #2a2620;
+  font: 600 clamp(11px, 1.4vw, 16px) var(--lx-sans);
+}
+.grand-page.lounge-page .lounge-reel small { font: 600 10px var(--lx-sans); letter-spacing: .14em; color: #5b5346; }
+.grand-page.lounge-page .lounge-reel.win { border-color: #f2d79b; box-shadow: 0 0 0 2px rgba(242, 215, 155, .65), 0 0 26px rgba(242, 215, 155, .45), inset 0 10px 18px rgba(0, 0, 0, .2); }
+.grand-page.lounge-page .lounge-slot-readout {
+  border: 1px solid var(--lx-line);
+  border-radius: 12px;
+  background: rgba(8, 9, 12, .72);
+  color: var(--lx-muted);
+  font: 600 11px var(--lx-sans);
+  letter-spacing: .24em;
+}
+.grand-page.lounge-page .lounge-slot-readout b { font: 500 26px var(--lx-serif); letter-spacing: .02em; color: var(--lx-ivory); margin-top: 4px; }
+.grand-page.lounge-page .lounge-control-panel {
+  border: 1px solid var(--lx-line);
+  border-radius: 18px;
+  background: var(--lx-glass);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
+}
+.grand-page.lounge-page .lounge-control-panel p { font: 400 clamp(1.05rem, 1.5vw, 1.35rem) var(--lx-serif); color: var(--lx-ivory); min-height: 70px; text-align: center; }
+.grand-page.lounge-page .lounge-rules { font: 400 .9rem var(--lx-sans); color: var(--lx-muted); letter-spacing: .02em; line-height: 1.5; }
+
+/* Bonus */
+.grand-page.lounge-page .lounge-bonus {
+  border: 1px solid var(--lx-line);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--theme, #2a3550) 60%, transparent), transparent 70%), #0f1117;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  color: var(--lx-ivory);
+}
+.grand-page.lounge-page .lounge-bonus h2 { font: 500 clamp(1.6rem, 3vw, 2.4rem) var(--lx-serif); color: var(--lx-brass); }
+.grand-page.lounge-page .lounge-bonus p { font-family: var(--lx-sans); color: var(--lx-muted); }
+.grand-page.lounge-page .lounge-bonus-choices button { width: auto; height: auto; min-width: 150px; min-height: 120px; font-size: .8rem; border-radius: 16px; }
+
+/* Celebration */
+.grand-page.lounge-page #lounge-toast {
+  font: 500 clamp(1.4rem, 3vw, 2.4rem) var(--lx-serif);
+  letter-spacing: .04em;
+  color: #fff4dc;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, .6);
+  border: 1px solid #f0d8a6;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(30, 26, 18, .94), rgba(12, 12, 14, .94));
+  box-shadow: 0 0 0 6px rgba(0, 0, 0, .35), 0 0 60px rgba(215, 183, 122, .45);
+}
+
+/* Directory */
+.grand-page.lounge-page #lounge-directory { background: var(--lx-glass-2); border: 1px solid var(--lx-line); color: var(--lx-ivory); font-family: var(--lx-sans); backdrop-filter: blur(14px); }
+.grand-page.lounge-page #lounge-directory h2 { font: 500 1.9rem var(--lx-serif); }
+.grand-page.lounge-page #lounge-directory h3 { font: 600 .72rem var(--lx-sans); letter-spacing: .3em; text-transform: uppercase; color: var(--lx-brass); }
+.grand-page.lounge-page #lounge-directory .pill { border: 1px solid var(--lx-line); background: rgba(255, 255, 255, .03); color: var(--lx-ivory); font-family: var(--lx-sans); letter-spacing: .06em; }
+.grand-page.lounge-page #lounge-directory .pill:hover { border-color: var(--lx-brass); background: rgba(215, 183, 122, .1); }
+
+/* Roulette, card and dice salons share the same chrome */
+.grand-page.lounge-page #lounge-play:has(.lounge-roulette),
+.grand-page.lounge-page #lounge-play:has(.lounge-table-wrap) { background: linear-gradient(135deg, rgba(10, 12, 17, .94), rgba(14, 16, 22, .94)); }
+.grand-page.lounge-page #lounge-play:has(.lounge-roulette) header,
+.grand-page.lounge-page #lounge-play:has(.lounge-table-wrap) header { background: var(--lx-glass-2); border-color: var(--lx-line); }
+.grand-page.lounge-page #lounge-play:has(.lounge-table-wrap) h1 { font-family: var(--lx-serif); }
+.grand-page.lounge-page .roulette-console, .grand-page.lounge-page .lounge-table-wrap { background: var(--lx-glass); border-color: var(--lx-line); border-radius: 18px; }
+.grand-page.lounge-page .roulette-wheel-slot { border-color: var(--lx-line); border-radius: 18px; background: radial-gradient(ellipse, #23262f, #0d0f14 80%); }
+.grand-page.lounge-page .roulette-denominations button, .grand-page.lounge-page .roulette-actions button { border-color: var(--lx-line); background: #1a1c23; border-radius: 999px; }
+.grand-page.lounge-page .roulette-denominations button[aria-pressed="true"], .grand-page.lounge-page .roulette-actions [data-a=spin-roulette] { background: linear-gradient(180deg, #f1dcab, #c59c58); color: #1b1509; border-color: #f0d8a6; }
+
+@media (min-width: 1024px) {
+  .grand-page.lounge-page #lounge-play:has(.lounge-slot, .lounge-bonus) { background: rgba(10, 11, 15, .93); border-left: 1px solid var(--lx-line); }
+}
+
+/* Keep tall seated content below the header instead of centring it under it. */
+.grand-page.lounge-page #lounge-game-content { align-items: safe center; }
+@media (min-width: 1024px) {
+  .grand-page.lounge-page #lounge-play:has(.lounge-slot, .lounge-bonus) h1 { font-size: clamp(1.2rem, 1.9vw, 1.9rem); white-space: nowrap; }
+  .grand-page.lounge-page #lounge-play:has(.lounge-slot, .lounge-bonus) .lounge-head-actions span { display: none; }
+}

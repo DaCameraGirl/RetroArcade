@@ -1,0 +1,49 @@
+{
+  "preset": "Low",
+  "target": "https://6b1738afa90f3efe0ca07c2e--retroarcade-pr7-review.netlify.app",
+  "checks": {
+    "environment": {
+      "chandeliers": 4,
+      "coffered": 2,
+      "plaques": [
+        "The Grand Bar",
+        "Grand Slot Lounge",
+        "Card & Table Salon",
+        "Poker Salon",
+        "Arcade & Sports Pavilion"
+      ]
+    },
+    "toppersAnimated": [
+      "fruit",
+      "egypt",
+      "ocean",
+      "wild",
+      "cosmic",
+      "dragon",
+      "diamond",
+      "neon",
+      "haunt"
+    ],
+    "slotRound": {
+      "before": 2000,
+      "after": 1975,
+      "wager": 25,
+      "win": 0,
+      "result": "No line win"
+    },
+    "staff": {
+      "greeted": true,
+      "yawBefore": -1.571,
+      "yawAfter": -1.571,
+      "avatarReach": true,
+      "staff": [
+        "Croupier:roulette",
+        "Croupier:blackjack",
+        "Bartender"
+      ]
+    }
+  },
+  "errors": [],
+  "external": [],
+  "pass": true
+}

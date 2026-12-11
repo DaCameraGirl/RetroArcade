@@ -1,0 +1,270 @@
+{
+  "reference_count": 24,
+  "original_board_count": 6,
+  "assets": [
+    {
+      "folder": "00-Showroom",
+      "reference": "00-Showroom/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        475
+      ],
+      "brief": "00-Showroom/ASSET_BRIEF.md",
+      "sha256": "19270a7f3cf915e6355c89ae400c3cca0f1536dbd4f0e507d7c048201bd3d340",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "01-Human-Avatars",
+      "reference": "01-Human-Avatars/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        475
+      ],
+      "brief": "01-Human-Avatars/ASSET_BRIEF.md",
+      "sha256": "a3df6f8b94ce8c264233340a6f8b1f7ec206bee9b321563050debbb0da2bc3dd",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "02-Bowling",
+      "reference": "02-Bowling/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        549
+      ],
+      "brief": "02-Bowling/ASSET_BRIEF.md",
+      "sha256": "ff072de8924fc205f8d6bc2f5c8ec0fcd03b35bc506e06ff257a28877bbf99e4",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "03-Pool",
+      "reference": "03-Pool/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        549
+      ],
+      "brief": "03-Pool/ASSET_BRIEF.md",
+      "sha256": "1ca3b492a278b2ab3a8b54d6858ce93ad8ef0413be7e8d634bd3ac81d8ebb347",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "04-Pinball",
+      "reference": "04-Pinball/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "04-Pinball/ASSET_BRIEF.md",
+      "sha256": "26907958987c253036793efe6c42a3522d3f24fcd276683b7753c8ee07bbbb96",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "05-Skee-Ball",
+      "reference": "05-Skee-Ball/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "05-Skee-Ball/ASSET_BRIEF.md",
+      "sha256": "896b02ac8fd3c65de58872922c9d9f9ad9cd02edf54cc4982770a01b4a65eb18",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "06-Tennis",
+      "reference": "06-Tennis/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "06-Tennis/ASSET_BRIEF.md",
+      "sha256": "fc32c66cc16168a53ecabe0f933463cd434301400ec2949f1ec28a0510b5d059",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "07-Ping-Pong",
+      "reference": "07-Ping-Pong/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "07-Ping-Pong/ASSET_BRIEF.md",
+      "sha256": "fd13f0e957816b8e31083c9ddf7bbb97f790dfffd8e77f93be7ae2052a5bef44",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "08-Shuffleboard",
+      "reference": "08-Shuffleboard/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "08-Shuffleboard/ASSET_BRIEF.md",
+      "sha256": "ec32108c71df892d2c72801585e68ca90371eb2200a1f56ef0ccffa8d9766acb",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "09-Racing",
+      "reference": "09-Racing/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "09-Racing/ASSET_BRIEF.md",
+      "sha256": "16aec2920417f2a35552d80942e00f390d1273727c54c438c2f8f3239a1f12be",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "10-Air-Hockey",
+      "reference": "10-Air-Hockey/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "10-Air-Hockey/ASSET_BRIEF.md",
+      "sha256": "b7b5bdacfd5d10eca1b741a8af501d28c57bad832a8b27325d114d1403adc483",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "11-Golf",
+      "reference": "11-Golf/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "11-Golf/ASSET_BRIEF.md",
+      "sha256": "217e3285b4c5eb074c8669948e4fd0d00ec374532d6dce77050ceaf679e2ab66",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "12-Basketball",
+      "reference": "12-Basketball/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "12-Basketball/ASSET_BRIEF.md",
+      "sha256": "0384828591a099aa57f239d434b234a7aca6d10f0c71b651b1a59c575be85dd1",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "13-Sky-Shield",
+      "reference": "13-Sky-Shield/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "13-Sky-Shield/ASSET_BRIEF.md",
+      "sha256": "b3a1f9326e3d12599c1896cfc2e09b21160a768e07181230fec95ebea25a1f81",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "14-Swarm-Strike",
+      "reference": "14-Swarm-Strike/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "14-Swarm-Strike/ASSET_BRIEF.md",
+      "sha256": "8b4c89d47581298e06d5c2ab9a812965da8e48617f966ddf8131ff915cbb0f3c",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "15-Orbit-Siege",
+      "reference": "15-Orbit-Siege/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "15-Orbit-Siege/ASSET_BRIEF.md",
+      "sha256": "288767b57ce9b1dbfec92448d9ee10d967b27e140fe7f676941201a70f225790",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "16-Pyramid-Jumping",
+      "reference": "16-Pyramid-Jumping/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "16-Pyramid-Jumping/ASSET_BRIEF.md",
+      "sha256": "87648a490d1a34c10ee3e8548896acb9f5f7cff87a1333403b25e2bc7381be46",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "17-Rhythm-Beatdown",
+      "reference": "17-Rhythm-Beatdown/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "17-Rhythm-Beatdown/ASSET_BRIEF.md",
+      "sha256": "b75070b6587552e61d4a11a0fa841fe2504814af82673c015863b27eff04eb11",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "18-Claw-Machine",
+      "reference": "18-Claw-Machine/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "18-Claw-Machine/ASSET_BRIEF.md",
+      "sha256": "19451cf102db21b12db0ac1e3c46b082ace5d9db37a248c0811ca7ad535c688b",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "19-Sport-Runner",
+      "reference": "19-Sport-Runner/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "19-Sport-Runner/ASSET_BRIEF.md",
+      "sha256": "165d4ce007f74c588e39e12acba6c9b9bdeec8bc1f597eb61da3987b8246d70a",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "20-Garden-of-Doom",
+      "reference": "20-Garden-of-Doom/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "20-Garden-of-Doom/ASSET_BRIEF.md",
+      "sha256": "503c4cbeed3ae52cf1d89421797fcbe3ed83b7e96389ce3e4d46ca0d393546b6",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "21-Materials-and-Lighting",
+      "reference": "21-Materials-and-Lighting/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "21-Materials-and-Lighting/ASSET_BRIEF.md",
+      "sha256": "2bdfeb93c9484ca9977b46a3b6ef4a43f04189cb00387f0e1755da6544e99213",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "22-Equipment",
+      "reference": "22-Equipment/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "22-Equipment/ASSET_BRIEF.md",
+      "sha256": "5fd6af9e37855c4596afa4c2f3ec42e2f188c634b698aeea92ec93991b27ce50",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    },
+    {
+      "folder": "23-Cabinet-Design",
+      "reference": "23-Cabinet-Design/CONCEPT_REFERENCE.png",
+      "dimensions": [
+        768,
+        512
+      ],
+      "brief": "23-Cabinet-Design/ASSET_BRIEF.md",
+      "sha256": "d723e195dc582e3c89edccdf08cd42ba2279d466a6a574ddfa2dfbbff62dd75f",
+      "type": "AI-generated visual reference / cropped from original board; not production mesh"
+    }
+  ]
+}

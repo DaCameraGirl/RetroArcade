@@ -92,12 +92,14 @@
   function dieHtml(value, index, rolling){
     let pips = '';
     for(let i = 1; i <= 9; i++) pips += '<i class="pip p' + i + '"></i>';
-    return '<div class="sic-die face-' + value + (rolling ? ' rolling' : '') + '" style="--i:' + index + '" aria-label="Die ' + value + '">' + pips + '</div>';
+    return '<div class="sic-die face-' + value + (rolling ? ' rolling' : '') + '" style="--i:' + index + '" aria-label="' + (rolling ? 'Die rolling' : 'Die ' + value) + '">' + pips + '</div>';
   }
 
   function betButtonHtml(def, state){
-    return '<button class="sic-bet-zone ' + (state.selected === def.id ? 'selected' : '') + '" data-sic-bet="' + def.id + '" type="button">' +
+    const selected = state.selected === def.id;
+    return '<button class="sic-bet-zone ' + (selected ? 'selected' : '') + '" data-sic-bet="' + def.id + '" type="button" aria-pressed="' + selected + '"' + (state.rolling ? ' disabled' : '') + '>' +
       '<span>' + def.label + '</span><small>' + def.sub + '</small><strong>' + def.pay + '</strong>' +
+      (selected && mounted.onDice ? '<i class="sic-wager-marker" aria-hidden="true">' + state.bet + '</i>' : '') +
     '</button>';
   }
 
@@ -112,9 +114,10 @@
       '<div class="sic-table">' +
         '<div class="sic-table-title"><span>RETROARCADE</span><strong>SIC BO</strong><em>Three dice. Pick the board.</em></div>' +
         '<div class="sic-dice-bowl">' + state.dice.map(function(n, i){ return dieHtml(n, i, state.rolling); }).join('') + '</div>' +
-        '<div class="sic-message">' + state.message + '</div>' +
+        '<div class="sic-message" role="status">' + state.message + '</div>' +
         '<div class="sic-bet-board">' + BET_DEFS.map(function(def){ return betButtonHtml(def, state); }).join('') + '</div>' +
         '<div class="sic-active-chip">' + chipsHtml(state.bet) + '</div>' +
+        (mounted.onDice ? '<p class="sic-rules">Select a wager and roll three dice. Small, Big, Odd and Even lose on triples. A Single pays for each matching die. Odds show winnings before the original wager is returned.</p>' : '') +
       '</div>' +
       '<div class="sic-controls">' +
         '<div class="sic-bet-controls"><button id="sicBetDown" type="button" ' + (state.rolling ? 'disabled' : '') + '>-</button>' + chipsHtml(state.bet) + '<button id="sicBetUp" type="button" ' + (state.rolling ? 'disabled' : '') + '>+</button></div>' +
@@ -132,6 +135,11 @@
     if(!mounted) return;
     mounted.parent.innerHTML = tableHtml(mounted.state);
     bindControls();
+    if(mounted.onDice) mounted.onDice({ faces: stateFaces(), rolling: mounted.state.rolling });
+  }
+
+  function stateFaces(){
+    return (mounted.state.targetDice || mounted.state.dice).slice();
   }
 
   function changeBet(dir){
@@ -169,8 +177,18 @@
     state.lastPaid = 0;
     state.rolling = true;
     state.message = 'Dice tumbling...';
+    if(mounted.onDice) state.targetDice = rollDice();
     saveBank(state);
     render();
+    if(mounted.onDice){
+      timers.push(window.setTimeout(function(){
+        if(!mounted || mounted.state !== state) return;
+        state.dice = state.targetDice;
+        state.targetDice = null;
+        finishRoll(state);
+      }, 1650));
+      return;
+    }
     let frames = 0;
     function tumble(){
       if(!mounted || mounted.state !== state) return;
@@ -180,17 +198,21 @@
       if(frames < 7){
         timers.push(window.setTimeout(tumble, 110));
       }else{
-        state.rolling = false;
-        const result = scoreBet(state.selected, state.dice);
-        state.lastPaid = result.paid;
-        state.balance += result.paid;
-        state.message = result.paid ? result.label + ' pays ' + formatChips(result.paid) + ' chips. Total ' + result.total + '.' : 'House wins. Total ' + result.total + '.';
-        saveBank(state);
-        render();
-        if(typeof mounted.onRollComplete === 'function') mounted.onRollComplete(result);
+        finishRoll(state);
       }
     }
     timers.push(window.setTimeout(tumble, 120));
+  }
+
+  function finishRoll(state){
+    state.rolling = false;
+    const result = scoreBet(state.selected, state.dice);
+    state.lastPaid = result.paid;
+    state.balance += result.paid;
+    state.message = result.paid ? result.label + ' pays ' + formatChips(result.paid) + ' chips. Total ' + result.total + '.' : 'House wins. Total ' + result.total + '.';
+    saveBank(state);
+    render();
+    if(typeof mounted.onRollComplete === 'function') mounted.onRollComplete(result);
   }
 
   function bindControls(){
@@ -212,6 +234,7 @@
     mounted = {
       parent: parent,
       onRollComplete: options.onRollComplete,
+      onDice: options.onDice,
       state: {
         balance: bank.balance,
         bet: bank.bet,

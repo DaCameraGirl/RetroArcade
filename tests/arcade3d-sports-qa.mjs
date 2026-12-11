@@ -51,7 +51,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 const base = `http://127.0.0.1:${port}`;
-const outDir = path.join(root, 'qa', 'gameplay-evidence', 'final');
+const outDir = process.env.ARCADE_SPORTS_EVIDENCE || path.join(root, 'qa', 'gameplay-evidence', 'final');
 const vidDir = path.join(outDir, 'videos');
 await fs.mkdir(vidDir, { recursive: true });
 
@@ -135,7 +135,10 @@ try {
       } else if (id === 'royal-greens-golf') {
         await page.waitForTimeout(2800);
       } else {
-        await page.waitForTimeout(4200);
+        await page.waitForFunction(() => {
+          const g = window.arcadeQA.state().game;
+          return g && (g.pPts + g.aPts > 0 || g.pGames + g.aGames > 0);
+        }, undefined, { timeout: 15000 });
       }
       await page.screenshot({ path: path.join(outDir, `${id}.png`) });
       const gState = await page.evaluate(() => window.arcadeQA.state().game);

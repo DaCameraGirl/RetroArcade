@@ -1,0 +1,69 @@
+{
+  "settings": {},
+  "gameplay": {
+    "galleryDesktop": {
+      "shots": 17,
+      "hits": 16,
+      "score": 4350,
+      "wave": 3,
+      "expectedProfile": "lift",
+      "lastShot": {
+        "points": 800,
+        "position": [
+          -1.874436090585827,
+          1.0628603398835654,
+          -3.12777999987185
+        ],
+        "gold": true
+      }
+    },
+    "mazeDesktop": {
+      "first": "up",
+      "next": "right",
+      "before": [
+        7,
+        8
+      ],
+      "resultingCell": [
+        8,
+        7
+      ],
+      "score": 30
+    },
+    "mallet": {
+      "holes": 9,
+      "score": 100,
+      "oneHit": true
+    },
+    "galleryPhone": {
+      "shots": 9,
+      "hits": 8,
+      "score": 1700,
+      "wave": 2,
+      "expectedProfile": "crosser",
+      "lastShot": {
+        "points": 400,
+        "position": [
+          -0.6583889634627343,
+          1.4097162082724237,
+          -3.9677799998718504
+        ],
+        "gold": true
+      }
+    },
+    "mazePhone": {
+      "first": "up",
+      "next": "right",
+      "before": [
+        7,
+        8
+      ],
+      "resultingCell": [
+        8,
+        7
+      ],
+      "score": 30
+    }
+  },
+  "errors": []
+}

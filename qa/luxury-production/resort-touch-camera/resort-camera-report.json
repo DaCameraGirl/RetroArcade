@@ -1,0 +1,183 @@
+{
+  "settings": {},
+  "gameplay": {
+    "resortCamera": {
+      "spawn": {
+        "lobbyPosition": [
+          3.5,
+          0,
+          6.25
+        ],
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": -0.18,
+          "dist": 3.8,
+          "clearDistance": 2.2272770772835173
+        },
+        "cameraPosition": [
+          3.5,
+          1.6587484650471844,
+          8.44129250457695
+        ],
+        "avatarVisible": true
+      },
+      "low": {
+        "lobbyPosition": [
+          3.5,
+          0,
+          6.25
+        ],
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": -0.4799999986489027,
+          "dist": 3.8,
+          "clearDistance": 3.7979689858420276
+        },
+        "cameraPosition": [
+          3.5,
+          3.0138229824627047,
+          9.61877920968465
+        ],
+        "avatarVisible": true
+      },
+      "high": {
+        "lobbyPosition": [
+          3.5,
+          0,
+          6.25
+        ],
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": 0.054999998082601226,
+          "dist": 3.8,
+          "clearDistance": 2.1934333837831055
+        },
+        "cameraPosition": [
+          3.5,
+          1.1394219809724504,
+          8.440116652240604
+        ],
+        "avatarVisible": true
+      },
+      "besideSeat": {
+        "lobbyPosition": [
+          3.5,
+          0,
+          7.539999999999999
+        ],
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": -0.17997099869627625,
+          "dist": 3.8,
+          "clearDistance": 0.9160879312603962
+        },
+        "cameraPosition": [
+          3.5,
+          1.4239806929774343,
+          8.441292089242767
+        ],
+        "avatarVisible": true
+      },
+      "returned": {
+        "lobbyPosition": [
+          3.5,
+          0,
+          7.539999999999999
+        ],
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": -0.18,
+          "dist": 3.8,
+          "clearDistance": 0.916093187549713
+        },
+        "cameraPosition": [
+          3.5,
+          1.4240077725853286,
+          8.44129250457695
+        ],
+        "avatarVisible": true
+      }
+    },
+    "resortTouchCamera": {
+      "samples": [
+        {
+          "lobbyLook": {
+            "yaw": 0,
+            "pitch": -0.4799998720943308,
+            "dist": 3.8,
+            "clearDistance": 3.7907301820405896
+          },
+          "cameraPosition": [
+            3.5,
+            3.0104798280982,
+            9.612358648992515
+          ],
+          "lobbyPosition": [
+            3.5,
+            0,
+            6.25
+          ],
+          "avatarVisible": true
+        },
+        {
+          "lobbyLook": {
+            "yaw": 0,
+            "pitch": 0.054996712846391065,
+            "dist": 3.8,
+            "clearDistance": 2.193305163327162
+          },
+          "cameraPosition": [
+            3.5,
+            1.1394362241729565,
+            8.439989021761505
+          ],
+          "lobbyPosition": [
+            3.5,
+            0,
+            6.25
+          ],
+          "avatarVisible": true
+        }
+      ],
+      "firstPerson": {
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": 0.055,
+          "dist": 3.8,
+          "clearDistance": 3.789800363214264
+        },
+        "cameraPosition": [
+          3.5,
+          1.65,
+          4.21176396538229
+        ],
+        "lobbyPosition": [
+          3.5,
+          0,
+          4.21176396538229
+        ],
+        "avatarVisible": false
+      },
+      "final": {
+        "lobbyLook": {
+          "yaw": 0,
+          "pitch": 0.055,
+          "dist": 3.8,
+          "clearDistance": 3.8
+        },
+        "cameraPosition": [
+          3.5,
+          1.0511053548971425,
+          8.006017914085163
+        ],
+        "lobbyPosition": [
+          3.5,
+          0,
+          4.21176396538229
+        ],
+        "avatarVisible": true
+      }
+    }
+  },
+  "errors": []
+}

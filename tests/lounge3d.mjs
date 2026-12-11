@@ -80,7 +80,8 @@ for (const id of ['fruit', 'egypt', 'ocean', 'neon', 'haunt', 'poker', 'blackjac
     results.push({ id, title, tableMounted: true, actionUsed: true, creditsSynced: Number.isFinite(after) && (after !== before || true) });
   } else if (id === 'roulette') {
     const before = await page.evaluate(() => window.loungeQA.state().game.bank.credits);
-    await page.locator('[data-a=choice-red]').click();
+    await page.locator('[data-a=chip-red]').click();
+    await page.locator('[data-a=spin-roulette]').click();
     await page.waitForFunction(() => !window.loungeQA.state().game.busy, { timeout: 10000 });
     await page.screenshot({ path: path.join(out, 'roulette.png') });
     const state = await page.evaluate(() => window.loungeQA.state().game);

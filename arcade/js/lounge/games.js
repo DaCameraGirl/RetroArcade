@@ -1,10 +1,28 @@
 import { Audio } from '../core/audio.js';
+import { STATIONS } from './data.js';
+import { slotSymbolUrl } from './symbols.js';
+import { reelFrame } from './slot-reels.js';
+import { validPendingWin } from './salon-slots.js';
+import { createSalonGame } from './salon-game.js';
+import { createSpecialtyGame, validSpecial } from './specialty-game.js';
+import { POCKETS, DOZENS, COLUMNS, EVEN_MONEY, SPIN_MS, pocketColor, rouletteReturn,
+  rouletteMotion, validRouletteBet, focusRoulette } from './roulette.js';
 
 const KEY = 'retroarcade3d_lounge_v1';
 const MAX_CREDITS = 1000000000;
 const BETS = [5, 10, 20, 25, 50, 100];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const fmt = n => Math.floor(n).toLocaleString('en-US');
+const bonusThemes = {
+  'fruit-pick': { title: 'Orchard Bonus', choices: ['Red basket', 'Green basket', 'Gold basket'], awards: [4, 8, 12] },
+  scarab: { title: 'Pharaoh’s Treasure Chamber', choices: ['Scarab chest', 'Ankh chest', 'Sun chest'], awards: [6, 12, 20] },
+  'pearl-dive': { title: 'Deep-Sea Dive', choices: ['Coral reef', 'Sunken wreck', 'Pearl bed'], awards: [5, 11, 19] },
+  'jungle-trail': { title: 'Hidden Jungle Trail', choices: ['Canopy', 'Temple', 'Emerald stream'], awards: [5, 10, 18] },
+  'orbit-pick': { title: 'Orbital Expedition', choices: ['Moon base', 'Ring system', 'Nebula'], awards: [7, 12, 24] },
+  'vault-keys': { title: 'Unlock the Dragon’s Vault', choices: ['Ruby key', 'Fire key', 'Obsidian key'], awards: [6, 13, 25] },
+  'jewel-case': { title: 'The Crown Collection', choices: ['Diamond case', 'Sapphire case', 'Crown case'], awards: [8, 14, 22] },
+  sevens: { title: '777 Multiplier', choices: ['Bronze', 'Silver', 'Platinum'], awards: [5, 10, 20] },
+};
 
 function loadBank() {
   try {
@@ -15,10 +33,17 @@ function loadBank() {
           ? Math.min(MAX_CREDITS, Math.max(0, Math.floor(saved.credits))) : 2000,
         jackpot: Number.isFinite(saved.jackpot)
           ? Math.min(MAX_CREDITS, Math.max(5000, Math.floor(saved.jackpot))) : 5000,
+        pendingSpin: saved.pendingSpin ?? null,
+        pendingRoulette: saved.pendingRoulette ?? null,
+        special: validSpecial(saved.special),
+        earnedBonuses: Object.fromEntries(STATIONS.flatMap(({ id }) => {
+          const value = saved.earnedBonuses?.[id];
+          return value && Object.hasOwn(bonusThemes, value.type) && BETS.includes(value.wager) ? [[id, value]] : [];
+        })),
       };
     }
   } catch {}
-  return { credits: 2000, jackpot: 5000 };
+  return { credits: 2000, jackpot: 5000, pendingSpin: null, pendingRoulette: null, earnedBonuses: {}, special: validSpecial(null) };
 }
 const bank = loadBank();
 function save() {
@@ -50,13 +75,17 @@ const SYMBOL_ART = {
   GHOST: { icon: '👻', color: '#e6cfff' }, BAT: { icon: '🦇', color: '#b66aff' }, MOON: { icon: '🌙', color: '#ffe588' }, PUMPKIN: { icon: '🎃', color: '#ff8b45' }, CANDLE: { icon: '🕯', color: '#ffd69a' },
 };
 
+// Credits already paid by a specialty round whose replay has not finished yet.
+let hiddenWin = 0;
+const shownCredits = () => Math.max(0, bank.credits - hiddenWin);
 function meters() {
   const cr = $('#lounge-credits'), jp = $('#lounge-jackpot');
-  if (cr) cr.textContent = fmt(bank.credits);
+  if (cr) cr.textContent = fmt(shownCredits());
   if (jp) jp.textContent = fmt(bank.jackpot);
 }
-function celebrate(text) {
+function celebrate(text, theme = '') {
   const t = $('#lounge-toast'); if (!t) return;
+  t.dataset.slotTheme = theme;
   t.textContent = text; t.classList.remove('hidden');
   t.classList.remove('burst'); void t.offsetWidth; t.classList.add('burst');
   setTimeout(() => t.classList.add('hidden'), 2800);
@@ -78,32 +107,63 @@ function resultFor(s, reels, wager) {
     if (reels.filter(r => r === 'STAR').length >= 2) return { win: wager * 2, label: 'STAR BONUS', bonus: 'sevens' };
     return { win: 0, label: 'No neon line' };
   }
-  const wild = r => r === 'WILD';
+  const target = reels.find(symbol => symbol !== 'WILD') || s.symbols[0];
   let run = 1;
   for (let i = 1; i < n; i++) {
-    if (reels[i] === reels[0] || wild(reels[i]) || wild(reels[0])) run++;
+    if (reels[i] === target || reels[i] === 'WILD') run++;
     else break;
   }
   const base = run >= 5 ? 30 : run === 4 ? 8 : run === 3 ? 3 : 0;
-  const scatter = s.id === 'ocean' ? reels.filter(r => r === 'PEARL').length
-    : s.id === 'haunt' ? reels.filter(r => r === 'GHOST').length
-    : reels.filter(r => r === 'SCARAB').length;
+  const scatter = reels.filter(symbol => symbol === s.scatter).length;
   const bonus = scatter >= 3 ? s.bonus : null;
-  return { win: base * wager, label: base ? `${run} ${reels[0]} IN A ROW` : 'No line win', bonus };
+  const jackpot = reels.every(symbol => symbol === s.scatter);
+  return { win: base * wager, label: base ? `${run} ${target} IN A ROW` : 'No line win', bonus, jackpot };
 }
+
+function creditResult(s, reels, wager) {
+  const result = resultFor(s, reels, wager);
+  const paid = credit(result.win + (result.jackpot ? bank.jackpot : 0));
+  if (result.jackpot) bank.jackpot = 5000;
+  if (bonusThemes[result.bonus]) bank.earnedBonuses[s.id] = { type: result.bonus, wager };
+  bank.pendingSpin = null;
+  save();
+  return { result, paid };
+}
+
+function recoverSpin() {
+  const pending = bank.pendingSpin;
+  if (!pending) return;
+  // Grand Salon rounds are decided when the wager is taken; a reload pays the stored total once.
+  if (pending.salon) {
+    if (validPendingWin(pending.id, pending.wager, pending.win)) credit(pending.win);
+    bank.pendingSpin = null;
+    save();
+    return;
+  }
+  const station = STATIONS.find(s => s.kind === 'slot' && s.id === pending.id);
+  if (station && BETS.includes(pending.wager) && Array.isArray(pending.reels) &&
+      pending.reels.length === station.reels && pending.reels.every(symbol => station.symbols.includes(symbol))) {
+    creditResult(station, pending.reels, pending.wager);
+  } else {
+    bank.pendingSpin = null;
+    save();
+  }
+}
+recoverSpin();
 function status(text) { lastResult = text; const el = $('#lounge-status-line'); if (el) el.textContent = text; }
 
 function symbolTile(sym) {
+  const src = slotSymbolUrl(sym);
+  if (src) return `<img class="reel-symbol" src="${src}" alt=""><small>${sym}</small>`;
   const art = SYMBOL_ART[sym] || { icon: sym[0], color: '#fff' };
   return `<em class="reel-icon" style="--sym:${art.color}">${art.icon}</em><small>${sym}</small>`;
 }
 function slotView() {
-  const s = active.station, state = spinState.get(s.id) || { reels: Array(s.reels).fill(s.symbols[0]), spinning: false, win: 0 };
-  const symbols = state.reels.map((v, i) => `<div class="lounge-reel ${state.win > 0 ? 'win' : ''}" style="--i:${i}">${symbolTile(v)}</div>`).join('');
+  const s = active.station, state = spinState.get(s.id) || { reels: s.symbols.slice(0, s.reels), spinning: false, win: 0 };
+  const symbols = state.reels.map((v, i) => `<div class="lounge-reel ${state.win > 0 ? 'win' : ''}" style="--i:${i}"><div class="reel-film">${symbolTile(v)}</div></div>`).join('');
   const theme = `theme-${s.id}`;
   $('#lounge-game-content').innerHTML = `<section class="lounge-slot ${theme}">
     <div class="slot-scene"><div class="slot-scene-art" aria-hidden="true"></div>
-      <div class="lounge-slot-marquee">${s.title}</div>
       <div class="lounge-reel-row ${state.spinning ? 'spinning' : ''}">${symbols}</div>
       <div class="lounge-slot-readout"><span>CREDITS <b>${fmt(bank.credits)}</b></span><span>BET <b>${fmt(bet)}</b></span><span>JACKPOT <b>${fmt(bank.jackpot)}</b></span></div>
     </div>
@@ -114,29 +174,62 @@ function slotView() {
     <div class="lounge-rules">${rules(s)}</div>
   </section>`;
 }
+function animateSlot(station, state) {
+  const slots = [...document.querySelectorAll('.lounge-reel')];
+  const paint = now => {
+    if (active?.displayState !== state) return;
+    let moving = false;
+    for (const [i, slot] of slots.entries()) {
+      const reel = reelFrame(station, state, i, now);
+      const film = slot.firstElementChild;
+      if (slot.dataset.symbol !== reel.current || !slot.dataset.started) {
+        slot.dataset.started = '1';
+        slot.dataset.symbol = reel.current;
+        film.innerHTML = [reel.before, reel.current, reel.after].map(symbol =>
+          `<div>${symbolTile(symbol)}</div>`).join('');
+      }
+      film.style.setProperty('--roll', `${-(1 + reel.movement) * 100}%`);
+      if (!reel.stopped) moving = true;
+      else if (!slot.classList.contains('stopped')) {
+        slot.classList.add('stopped');
+        Audio.sfx('tick', { vol: .36 });
+      }
+    }
+    if (moving) requestAnimationFrame(paint);
+  };
+  paint(performance.now());
+}
+
+function presentSpin(station, reels, manual) {
+  const state = {
+    reels, manual, spinning: true, win: 0, started: performance.now(),
+    from: spinState.get(station.id)?.reels || station.symbols.slice(0, station.reels),
+    stopAt: reels.map((_, index) => (manual ? 560 : 440) + index * (manual ? 165 : 95)),
+  };
+  spinState.set(station.id, state);
+  active.displayState = state;
+  slotView();
+  animateSlot(station, state);
+  return state.stopAt.at(-1) + 100;
+}
 function rules(s) {
   if (s.id === 'fruit') return 'Three reels · three matching fruit pay 12× · two cherries pay 3× · triple 7 pays 80× plus the virtual jackpot · triple cherry triggers Orchard Bonus.';
   if (s.id === 'egypt') return 'Five reels · adjacent left-to-right symbols + WILD pay · three scarabs open the Treasure Chest bonus.';
   if (s.id === 'ocean') return 'Five reels · adjacent left-to-right symbols + WILD pay · three pearls start a Deep-Sea Bonus Dive.';
   if (s.id === 'neon') return 'Three reels · two sevens pay 4× · triple 7 pays 100× plus the virtual jackpot · 2+ stars trigger the Neon 777 Multiplier.';
-  return 'Five reels · adjacent left-to-right symbols + WILD pay · three ghosts trigger three Haunted Free Spins.';
+  if (s.id === 'haunt') return 'Five reels · adjacent left-to-right symbols + WILD pay · three ghosts trigger three Haunted Free Spins.';
+  return `Three matching symbols pay 3×, four pay 8×, five pay 30×. Three ${s.scatter} symbols open ${bonusThemes[s.bonus].title}. Five pay the shared virtual jackpot.`;
 }
 function bonusView(type) {
-  const title = type === 'scarab' ? 'CHOOSE A TREASURE CHEST'
-    : type === 'pearl-dive' ? 'DIVE FOR A PEARL'
-    : type === 'sevens' ? 'NEON 777 MULTIPLIER PICK'
-    : 'ORCHARD BONUS';
-  const icon = type === 'scarab' ? '✦' : type === 'pearl-dive' ? '◉' : type === 'sevens' ? '⚡' : '✿';
-  $('#lounge-game-content').innerHTML = `<section class="lounge-bonus"><h2>${title}</h2><p>Pick one. Every prize is fictional credits.</p>
-    <div class="lounge-bonus-choices">${[0, 1, 2].map(i => button('bonus-' + i, icon)).join('')}</div></section>`;
+  const theme = bonusThemes[type];
+  $('#lounge-game-content').innerHTML = `<section class="lounge-bonus theme-${active.station.id}"><h2>${theme.title}</h2><p>Choose one reward. All prizes use virtual credits.</p>
+    <div class="lounge-bonus-choices">${theme.choices.map((label, i) => button('bonus-' + i, label)).join('')}</div></section>`;
 }
 function settle(s, reels, wager, free = false) {
-  const result = resultFor(s, reels, wager);
-  let paid = result.win;
-  if (result.jackpot) { paid += bank.jackpot; bank.jackpot = 5000; }
-  paid = credit(paid);
+  if (bank.pendingSpin?.id !== s.id) return;
+  const { result, paid } = creditResult(s, reels, wager);
   lastWinAmount = paid;
-  if (result.jackpot && paid) celebrate(`${s.title} VIRTUAL JACKPOT · +${fmt(paid)} CREDITS!`);
+  if (result.jackpot && paid) celebrate(`${s.title} VIRTUAL JACKPOT · +${fmt(paid)} CREDITS!`, s.id);
   else if (paid) celebrate(`${s.title} · +${fmt(paid)} CREDITS!`);
   save(); meters();
   const state = { reels, spinning: false, win: paid }; spinState.set(s.id, state); active.displayState = state;
@@ -153,7 +246,7 @@ function hauntedFreeSpins(s, count) {
   if (count <= 0) { busy = false; pendingBonus = null; status('Haunted bonus complete.'); slotView(); return; }
   busy = true;
   const reels = Array.from({ length: s.reels }, () => pick(s.symbols));
-  const state = { reels, spinning: true }; spinState.set(s.id, state); active.displayState = state; slotView();
+  const duration = presentSpin(s, reels, false);
   timer = setTimeout(() => {
     const result = resultFor(s, reels, bet);
     const paid = result.win + (reels.filter(r => r === 'GHOST').length >= 2 ? bet * 2 : 0);
@@ -164,49 +257,218 @@ function hauntedFreeSpins(s, count) {
     if (credited) celebrate('HAUNTED FREE SPIN · +' + fmt(credited));
     status(`Haunted free spin ${4 - count}/3 · +${fmt(credited)}`);
     slotView(); timer = setTimeout(() => hauntedFreeSpins(s, count - 1), 650);
-  }, 950);
+  }, duration);
 }
 function spin() {
   if (!active || busy || active.kind !== 'slot' || bank.credits < bet) return;
   const s = active.station; busy = true; pendingBonus = null; lastWinAmount = 0;
-  bank.credits -= bet; bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + Math.max(1, Math.floor(bet * .08))); save(); meters();
+  const wager = bet;
   const reels = Array.from({ length: s.reels }, () => pick(s.symbols));
-  const spinning = { reels, spinning: true, win: 0 }; spinState.set(s.id, spinning); active.displayState = spinning;
-  status('Reels spinning...'); slotView(); Audio.sfx('start');
-  timer = setTimeout(() => { Audio.sfx('tick'); settle(s, reels, bet); }, 1100 + s.reels * 80);
+  const previousJackpot = bank.jackpot;
+  bank.credits -= wager;
+  bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + Math.max(1, Math.floor(wager * .08)));
+  bank.pendingSpin = { id: s.id, reels, wager };
+  if (!save()) {
+    bank.credits += wager; bank.jackpot = previousJackpot; bank.pendingSpin = null;
+    busy = false;
+    status('Credits could not be saved. The wager was returned.');
+    slotView();
+    return;
+  }
+  meters();
+  status('Reels spinning...');
+  const duration = presentSpin(s, reels, true);
+  Audio.sfx('start');
+  timer = setTimeout(() => settle(s, reels, wager), duration);
 }
 
-const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-let lastRoulette = { num: 0, color: 'green' };
+const salon = createSalonGame({
+  get bank() { return bank; },
+  take(id, wager, round) {
+    if (bank.pendingSpin || bank.credits < wager) return false;
+    bank.credits -= wager;
+    bank.pendingSpin = { id, salon: true, wager, win: round.win };
+    if (!save()) { bank.credits += wager; bank.pendingSpin = null; return false; }
+    lastWinAmount = 0; meters();
+    return true;
+  },
+  settle(round) {
+    if (bank.pendingSpin?.id !== round.id || !bank.pendingSpin.salon) return { paid: 0 };
+    const paid = credit(round.win);
+    bank.pendingSpin = null;
+    save(); meters();
+    lastWinAmount = paid;
+    return { paid };
+  },
+  celebrate: text => celebrate(text),
+});
+
+let lastRoulette = null;
+let rouletteCanvas, roulettePreview, wheelPose;
+const rouletteChips = [];
+const rouletteWager = bets => bets.reduce((total, [, chips]) => total + chips, 0);
+
+function settleRoulette() {
+  const pending = bank.pendingRoulette;
+  if (!pending) return null;
+  const balance = bank.credits;
+  const paid = credit(pending.bets.reduce((total, [choice, chips]) => {
+    return total + chips * rouletteReturn(choice, pending.number);
+  }, 0));
+  bank.pendingRoulette = null;
+  if (!save()) {
+    bank.credits = balance;
+    bank.pendingRoulette = pending;
+    return null;
+  }
+  return { number: pending.number, paid, bets: pending.bets };
+}
+
+function recoverRoulette() {
+  const pending = bank.pendingRoulette;
+  if (!pending) return;
+  const valid = POCKETS.includes(pending.number) && Array.isArray(pending.bets) && pending.bets.length
+    && pending.bets.every(pair => Array.isArray(pair) && pair.length === 2 && validRouletteBet(pair[0])
+      && Number.isSafeInteger(pair[1]) && pair[1] > 0)
+    && rouletteWager(pending.bets) <= MAX_CREDITS;
+  if (valid) {
+    lastRoulette = settleRoulette();
+    wheelPose = rouletteMotion({ number: pending.number, rotor: 0, ball: 0, started: 0 }, SPIN_MS);
+  } else {
+    bank.pendingRoulette = null;
+    save();
+  }
+}
+recoverRoulette();
+
+function rouletteResult(result) {
+  return `Ball landed on ${result.number} ${pocketColor(result.number).toUpperCase()} · ${result.paid ? 'RETURN ' + fmt(result.paid) + ' CREDITS' : 'NO WIN'}`;
+}
+
 function rouletteView() {
-  const numColor = lastRoulette.num === 0 ? '#276448' : RED.has(lastRoulette.num) ? '#a32835' : '#161d1a';
+  const focus = document.activeElement?.dataset.a;
+  const awaiting = !!bank.pendingRoulette;
+  const total = rouletteWager(rouletteChips);
+  const settled = !busy && !awaiting && !total ? lastRoulette : null;
+  const chipBets = new Map(settled?.bets || rouletteChips);
+  const locked = busy || awaiting;
+  const layoutScroll = $('.roulette-layout-scroll')?.scrollLeft || 0;
+  const cell = (id, label, classes = '', style = '') => {
+    const staked = chipBets.get(id);
+    const winning = settled && (String(settled.number) === id || (settled.bets.some(([choice]) => choice === id) && rouletteReturn(id, settled.number)));
+    const name = /^\d+$/.test(id) ? `${label} ${pocketColor(Number(id))}` : label;
+    return `<button class="roulette-cell ${classes} ${winning ? 'winning' : ''}" style="${style}" data-a="chip-${id}"
+      aria-label="${name}${staked ? ', ' + fmt(staked) + ' credits placed' : ''}" ${locked ? 'disabled' : ''}>
+      ${label}${staked ? `<span class="roulette-chip" aria-hidden="true">${fmt(staked)}</span>` : ''}</button>`;
+  };
   $('#lounge-game-content').innerHTML = `<section class="lounge-roulette">
-    <div class="roulette-orbit"><div class="roulette-wheel-face"><span style="background:${numColor}">${lastRoulette.num}</span></div><i class="roulette-ball"></i></div>
-    <div class="roulette-console"><p>Choose a wager. Straight number pays 35×; red/black and odd/even pay 1×. Zero wins only a zero wager.</p>
-      <div class="roulette-choices">${['red', 'black', 'odd', 'even', 'zero', '7', '17', '21'].map(x => button('choice-' + x, x.toUpperCase(), busy)).join('')}</div>
-      <p>BET <b>${fmt(bet)}</b> · CREDITS <b>${fmt(bank.credits)}</b> · VIRTUAL JACKPOT <b>${fmt(bank.jackpot)}</b></p>
-      <div class="lounge-buttons">${button('bet-down', 'BET −', busy)}${button('bet-up', 'BET +', busy)}</div>
-      <p id="lounge-status-line">${lastResult || 'Place a fictional-credit wager.'}</p>
-      ${bank.credits < 5 ? button('refill', 'REFILL FREE CREDITS') : ''}
+    <div class="roulette-view">
+      <div class="roulette-wheel-slot"></div>
+      <p id="lounge-status-line" data-pocket="${settled?.number ?? ''}" role="status">${lastResult || (settled ? rouletteResult(settled) : 'Select a chip value and place your bets.')}</p>
+    </div>
+    <div class="roulette-console">
+      <p class="roulette-guide">Single-zero roulette · Practice credits<br><span>Choose a chip, then tap a betting area. Press Spin to place all chips.</span></p>
+      <div class="roulette-layout-scroll" role="group" aria-label="Roulette betting layout" tabindex="0"><div class="roulette-layout">
+        ${cell('0', '0', 'green zero')}
+        ${Array.from({ length: 36 }, (_, i) => {
+          const n = i + 1;
+          return cell(String(n), n, pocketColor(n), `grid-area:${3 - i % 3}/${2 + Math.floor(i / 3)}`);
+        }).join('')}
+        ${COLUMNS.map(([id, name], i) => cell(id, '2:1', 'column', `grid-area:${3 - i}/14`).replace('aria-label="2:1', `aria-label="${name}, pays 2 to 1`)).join('')}
+        ${DOZENS.map(([id, name], i) => cell(id, name, 'dozen', `grid-area:4/${2 + i * 4}/5/span 4`)).join('')}
+        ${EVEN_MONEY.map(([id, name], i) => cell(id, name, id, `grid-area:5/${2 + i * 2}/6/span 2`)).join('')}
+      </div></div>
+      <div class="roulette-wagers"><span>Balance <b>${fmt(bank.credits)}</b></span><span>On layout <b>${fmt(total)}</b></span></div>
+      <div class="roulette-denominations" role="group" aria-label="Chip value">
+        ${BETS.map(amount => `<button data-a="denom-${amount}" aria-pressed="${bet === amount}" ${locked ? 'disabled' : ''}>${amount}</button>`).join('')}
+      </div>
+      <div class="lounge-buttons roulette-actions">
+        ${button('clear-chips', 'Clear', locked || !total)}
+        ${awaiting && !busy ? button('retry-roulette', 'Settle round') : button('spin-roulette', busy ? 'Spinning…' : 'Spin', locked || !total)}
+        ${bank.credits < 5 && !locked ? button('refill', 'Free credits') : ''}
+      </div>
+      <p class="roulette-pays">Single number 35:1 · Dozens and columns 2:1 · Outside even-money bets 1:1. Winning chips are returned with their payout. Zero wins on a straight zero bet.</p>
     </div></section>`;
+  $('.roulette-layout-scroll').scrollLeft = layoutScroll;
+  if (!rouletteCanvas) {
+    rouletteCanvas = document.createElement('canvas');
+    rouletteCanvas.setAttribute('role', 'img');
+    rouletteCanvas.setAttribute('aria-label', 'Three-dimensional single-zero roulette wheel');
+    roulettePreview = focusRoulette(active.roulette, rouletteCanvas);
+  }
+  if (roulettePreview) {
+    $('.roulette-wheel-slot').append(rouletteCanvas);
+    roulettePreview.draw();
+  }
+  if (focus) $('button[data-a="' + focus + '"]')?.focus({ preventScroll: true });
 }
-function roulette(choice) {
-  if (busy || bank.credits < bet) return;
-  busy = true; lastWinAmount = 0; bank.credits -= bet; bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + 1); save(); meters(); Audio.sfx('start');
-  const panel = $('.lounge-roulette'); panel?.classList.add('rolling'); status('Wheel spinning...');
-  timer = setTimeout(() => {
-    const number = Math.floor(Math.random() * 37), red = RED.has(number);
-    lastRoulette = { num: number, color: number === 0 ? 'green' : red ? 'red' : 'black' };
-    const win = choice === 'zero' ? number === 0 : choice === 'red' ? number !== 0 && red : choice === 'black' ? number !== 0 && !red : choice === 'odd' ? number % 2 === 1 : choice === 'even' ? number !== 0 && number % 2 === 0 : Number(choice) === number;
-    const paid = win ? bet * (choice === 'zero' || Number.isFinite(Number(choice)) ? 36 : 2) : 0;
-    lastWinAmount = credit(paid); save(); meters(); busy = false;
-    lastResult = `Ball landed on ${number} ${number === 0 ? 'GREEN' : red ? 'RED' : 'BLACK'} · ${lastWinAmount ? 'PAID ' + fmt(lastWinAmount) : 'NO WIN'}`;
-    rouletteView(); if (lastWinAmount) celebrate('ROULETTE · +' + fmt(lastWinAmount) + ' CREDITS!');
-    else Audio.sfx('tick');
-  }, 1900);
+
+function addRouletteChip(choice) {
+  if (busy || bank.pendingRoulette || !validRouletteBet(choice)) return;
+  if (rouletteWager(rouletteChips) + bet > bank.credits) {
+    status('Choose a smaller chip or clear the layout.');
+    return;
+  }
+  const placed = rouletteChips.find(pair => pair[0] === choice);
+  if (placed) placed[1] += bet;
+  else rouletteChips.push([choice, bet]);
+  lastResult = '';
+  Audio.sfx('select');
+  rouletteView();
 }
-function chooseBonus() {
-  const prize = bet * pick([5, 8, 12, 18]);
+
+function finishRoulette() {
+  busy = false;
+  const result = settleRoulette();
+  if (result) {
+    rouletteChips.length = 0;
+    lastRoulette = result;
+    lastWinAmount = result.paid;
+    lastResult = rouletteResult(result);
+    Audio.sfx(lastWinAmount ? 'cheer' : 'tick');
+  } else {
+    lastResult = 'The round is recorded. Select Settle round to retry saving the payout.';
+  }
+  meters();
+  rouletteView();
+}
+
+function spinRoulette() {
+  const total = rouletteWager(rouletteChips);
+  if (busy || bank.pendingRoulette || !total || total > bank.credits) return;
+  const number = pick(POCKETS);
+  bank.credits -= total;
+  bank.pendingRoulette = { number, bets: rouletteChips.map(pair => [...pair]) };
+  if (!save()) {
+    bank.credits += total;
+    bank.pendingRoulette = null;
+    status('Credits could not be saved. The wager was returned.');
+    return;
+  }
+  busy = true;
+  lastResult = 'No more bets · Wheel spinning';
+  lastWinAmount = 0;
+  meters();
+  rouletteView();
+  Audio.sfx('start');
+  const spin = { number, started: performance.now(), rotor: wheelPose?.rotor || 0, ball: wheelPose?.angle || 0 };
+  const animate = now => {
+    wheelPose = rouletteMotion(spin, now);
+    active.roulette.apply(wheelPose);
+    roulettePreview?.draw();
+    if (now < spin.started + SPIN_MS) requestAnimationFrame(animate);
+    else finishRoulette();
+  };
+  requestAnimationFrame(animate);
+}
+function chooseBonus(index) {
+  const earned = bank.earnedBonuses[active.station.id];
+  if (earned?.type !== pendingBonus || !BETS.includes(earned.wager)) return;
+  const awards = bonusThemes[pendingBonus].awards;
+  if (!Number.isInteger(index) || index < 0 || index >= awards.length) return;
+  const award = awards[index];
+  const prize = earned.wager * (pendingBonus === 'jewel-case' ? award : award + pick([0, 1, 3]));
+  delete bank.earnedBonuses[active.station.id];
   lastWinAmount = credit(prize); save(); meters(); pendingBonus = null; Audio.sfx('cheer');
   status('BONUS PRIZE · +' + fmt(lastWinAmount) + ' fictional credits'); slotView(); celebrate('BONUS · +' + fmt(lastWinAmount) + ' CREDITS!');
 }
@@ -216,18 +478,57 @@ function refill() {
   status(added ? `${fmt(added)} free practice credits added.` : 'Practice credit balance limit reached.');
   render();
 }
+const SPECIAL_KINDS = ['holdem', 'craps', 'starfall'];
+const isSpecial = item => SPECIAL_KINDS.includes(item?.kind);
+const special = createSpecialtyGame({
+  get bank() { return bank; },
+  // Apply one change to the bank and save it; if the save fails the bank is restored unchanged.
+  transact(change) {
+    const before = JSON.stringify(bank);
+    change(bank, credit);
+    if (save()) { meters(); return true; }
+    Object.assign(bank, JSON.parse(before));
+    meters();
+    return false;
+  },
+  hide(amount) { hiddenWin = Math.max(0, amount | 0); meters(); },
+  shownCredits,
+  meters,
+  celebrate: text => celebrate(text),
+});
 function render() {
   if (!active) return;
+  if (isSpecial(active)) { $('#lounge-game-title').textContent = active.station.title; special.render(); return; }
   $('#lounge-game-title').textContent = active.station.title;
   if (active.kind === 'slot') { if (pendingBonus) bonusView(pendingBonus); else slotView(); }
+  else if (active.kind === 'grand-slot') salon.render();
   else if (active.kind === 'roulette') rouletteView();
   else $('#lounge-game-content').innerHTML = `<div class="lounge-table-wrap"><iframe title="${active.station.title}" src="lounge/table.html?game=${active.kind}&credits=${bank.credits}"></iframe><p>Practice Credits synced with Lounge HUD · Local fictional chips only.</p></div>`;
 }
 export const LoungeGames = {
   get bank() { return { ...bank }; },
-  get busy() { return busy; },
-  enter(item) { active = item; lastResult = ''; bet = item.station.bet || 25; pendingBonus = null; lastWinAmount = 0; render(); meters(); },
-  leave() { if (busy) return false; active = null; $('#lounge-game-content').replaceChildren(); return true; },
+  get busy() { return busy || salon.busy || special.busy; },
+  enter(item) {
+    active = item; lastResult = ''; bet = item.station.bet || 25; lastWinAmount = 0;
+    const earned = bank.earnedBonuses[item.station.id];
+    pendingBonus = earned?.type ?? null;
+    if (item.roulette) item.roulette.apply(wheelPose);
+    if (item.kind === 'grand-slot') { salon.enter(item); meters(); return; }
+    if (isSpecial(item)) { special.enter(item); meters(); return; }
+    render(); meters();
+  },
+  leave() {
+    const content = $('#lounge-game-content');
+    if (active?.kind === 'grand-slot' && !salon.leave()) return false;
+    if (isSpecial(active) && !special.leave()) return false;
+    if (busy || content.querySelector('iframe')?.contentDocument?.querySelector('.sic-die.rolling')) return false;
+    if (active?.roulette) {
+      roulettePreview?.dispose();
+      roulettePreview = rouletteCanvas = null;
+      rouletteChips.length = 0;
+    }
+    active = null; content.replaceChildren(); return true;
+  },
   syncCredits(credits) {
     if (!Number.isFinite(credits)) return;
     bank.credits = Math.min(MAX_CREDITS, Math.max(0, Math.floor(credits)));
@@ -235,13 +536,25 @@ export const LoungeGames = {
   },
   click(action) {
     if (!active || !action) return;
+    if (active.kind === 'grand-slot' && action !== 'refill') { salon.click(action); return; }
+    if (isSpecial(active) && action !== 'refill') { special.click(action); return; }
     if (action === 'bet-down' && !busy) { bet = BETS[Math.max(0, BETS.indexOf(bet) - 1)]; Audio.sfx('select'); render(); }
     else if (action === 'bet-up' && !busy) { bet = BETS[Math.min(BETS.length - 1, BETS.indexOf(bet) + 1)]; Audio.sfx('select'); render(); }
     else if (action === 'spin') spin();
-    else if (action.startsWith('choice-')) roulette(action.slice(7));
-    else if (action.startsWith('bonus-') && pendingBonus) chooseBonus();
+    else if (active.kind === 'roulette' && action.startsWith('chip-')) addRouletteChip(action.slice(5));
+    else if (active.kind === 'roulette' && action === 'spin-roulette') spinRoulette();
+    else if (active.kind === 'roulette' && action === 'retry-roulette' && !busy && bank.pendingRoulette) finishRoulette();
+    else if (active.kind === 'roulette' && action === 'clear-chips' && !busy && !bank.pendingRoulette) {
+      rouletteChips.length = 0; lastResult = ''; rouletteView();
+    }
+    else if (active.kind === 'roulette' && action.startsWith('denom-') && !busy && !bank.pendingRoulette) {
+      const amount = Number(action.slice(6));
+      if (BETS.includes(amount)) { bet = amount; rouletteView(); }
+    }
+    else if (action.startsWith('bonus-') && pendingBonus) chooseBonus(Number(action.slice(6)));
     else if (action === 'refill') refill();
   },
   meters,
-  qa() { return { active: active?.station.id || null, busy, bet, bank: { ...bank }, reels: active?.displayState?.reels || null, bonus: pendingBonus, lastWin: lastWinAmount, lastResult }; },
+  qa() { return { active: active?.station.id || null, busy: busy || salon.busy || special.busy, salon: salon.qa(), special: special.qa(), shownCredits: shownCredits(), bet, bank: { ...bank }, reels: active?.displayState?.reels || null, bonus: pendingBonus, lastWin: lastWinAmount, lastResult,
+    roulette: active?.roulette ? { outcome: lastRoulette?.number, wheel: wheelPose, stake: rouletteWager(rouletteChips) } : null }; },
 };

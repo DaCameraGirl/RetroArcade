@@ -38,7 +38,7 @@ function saveProgress(p) {
 function buildBirdMesh(type) {
   const g = new THREE.Group();
   const r = type.radius * 1.25;
-  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshPhysicalMaterial({ color: type.color, roughness: .26, clearcoat: .75 }));
+  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshPhysicalMaterial({ color: type.color, roughness: .58, clearcoat: .12 }));
   g.add(body);
   const belly = new THREE.Mesh(new THREE.SphereGeometry(r * .75, 12, 8), new THREE.MeshStandardMaterial({ color: 0xf6eedc, roughness: .5 }));
   belly.position.set(.05, -r * .25, 0); g.add(belly);
@@ -94,8 +94,8 @@ function levelBlueprint(lv) {
   const baseX = 1.3 + ((lv * 7) % 11) * .16;
 
   if (arch === 0) {
-    // Classic Tower + Side Guard
-    const floors = 1 + Math.min(3, Math.floor((lv + 2) / 6));
+    // Classic Multi-Story Tower + Side Guard Bunker
+    const floors = 2 + Math.min(2, Math.floor((lv + 1) / 6));
     for (let f = 0; f < floors; f++) {
       const y0 = f * 1.15;
       blocks.push({ x: baseX - .65, y: y0 + .45, w: .24, h: .9, mat: f === 0 ? matB : matA });
@@ -103,10 +103,10 @@ function levelBlueprint(lv) {
       blocks.push({ x: baseX, y: y0 + 1.0, w: 1.6, h: .2, mat: matA });
       targets.push({ x: baseX, y: y0 + .32, boss: lv % 5 === 0 && f === floors - 1 });
     }
-    if (lv > 1) {
-      blocks.push({ x: baseX + 2.2, y: .55, w: .32, h: 1.1, mat: 'stone' });
-      targets.push({ x: baseX + 3.0, y: .32, boss: false });
-    }
+    blocks.push({ x: baseX + 2.2, y: .55, w: .32, h: 1.1, mat: 'stone' });
+    blocks.push({ x: baseX + 3.4, y: .55, w: .32, h: 1.1, mat: 'stone' });
+    blocks.push({ x: baseX + 2.8, y: 1.2, w: 1.5, h: .2, mat: 'wood' });
+    targets.push({ x: baseX + 2.8, y: .32, boss: false });
   } else if (arch === 1) {
     // Twin Keeps with Bridge
     for (const dx of [0, 2.6]) {
@@ -215,7 +215,7 @@ function levelBlueprint(lv) {
 
 export function createFeatherFury(ctx) {
   const id = 'feather-fury';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#2c6cb0'); scene.fog = new THREE.Fog('#2c6cb0', 22, 52);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#7f9aa7'); scene.fog = new THREE.Fog('#7f9aa7', 22, 52);
   scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x264422, 2.4));
   const sun = new THREE.DirectionalLight(0xfff0c4, 2.2); sun.position.set(-6, 11, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 80);
@@ -244,7 +244,7 @@ export function createFeatherFury(ctx) {
     crown.position.set(tx, 1.65, tz); scene.add(crown);
   }
 
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(20, .8, 6), pbr('grass', { repeat: 5, color: 0x4bc054 }));
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(20, .8, 6), pbr('grass', { repeat: 6, color: 0x718b54, roughness: .91 }));
   ground.position.set(0, -.4, 0); scene.add(ground);
   const dirt = new THREE.Mesh(new THREE.BoxGeometry(20, 1.4, 6.1), pbr('soil', { repeat: 4, color: 0x6b4628 }));
   dirt.position.set(0, -1.4, 0); scene.add(dirt);
@@ -303,7 +303,7 @@ export function createFeatherFury(ctx) {
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(6,10,18,.88);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:#fff;font-family:monospace';
     const btns = Array.from({ length: 30 }, (_, i) => {
       const lv = i + 1, ok = lv <= progress.unlocked, st = progress.stars[lv] || 0;
-      return `<button data-lv="${lv}" ${ok ? '' : 'disabled'} style="min-width:46px;height:46px;border-radius:8px;border:1px solid ${st ? '#ffe448' : '#456'};background:${lv === currentLevel ? '#2a4a68' : ok ? '#182430' : '#111'};color:${ok ? '#fff' : '#555'};cursor:${ok ? 'pointer' : 'default'};font-weight:bold">${lv}<br><small style="color:#ffe448">${'★'.repeat(st)}</small></button>`;
+      return `<button data-lv="${lv}" ${ok ? '' : 'disabled'} style="min-width:46px;height:46px;border-radius:8px;border:1px solid ${st ? '#d8bd72' : '#456'};background:${lv === currentLevel ? '#2a4a68' : ok ? '#182430' : '#111'};color:${ok ? '#fff' : '#555'};cursor:${ok ? 'pointer' : 'default'};font-weight:bold">${lv}<br><small style="color:#d8bd72">${'★'.repeat(st)}</small></button>`;
     }).join('');
     overlay.innerHTML = `<h2 style="margin:auto 0 12px;text-align:center;font-size:clamp(14px,3.5vw,20px)">FEATHER FURY · SELECT LEVEL (1–30)</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:8px;width:min(380px,92vw)">${btns}</div><button id="ff-close-lv" style="margin:16px 0 auto;padding:10px 20px;min-height:44px;border-radius:8px;background:#62c8ff;color:#08121c;font-weight:bold;border:0;cursor:pointer">RESUME</button>`;
     document.body.appendChild(overlay);
@@ -338,7 +338,7 @@ export function createFeatherFury(ctx) {
     if (readyBird) { scene.remove(readyBird.mesh); readyBird = null; }
 
     const bp = levelBlueprint(currentLevel);
-    const skyColors = ['#2c6cb0', '#8b3e5a', '#1a1842'];
+    const skyColors = ['#7f9aa7', '#ad8575', '#394652'];
     const sc = skyColors[Math.floor((currentLevel - 1) / 10) % 3];
     scene.background.set(sc); scene.fog.color.set(sc);
     const woodMat = pbr('wood', { color: 0xc48248 });

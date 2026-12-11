@@ -1,0 +1,34 @@
+{
+  "settings": {},
+  "gameplay": {
+    "turboDrift": {
+      "id": "turbo-drift-gp",
+      "score": 34,
+      "lives": 3,
+      "level": 1,
+      "shotsFired": 1,
+      "bullets": 0,
+      "player": [
+        0,
+        0,
+        1.4
+      ],
+      "elapsed": 0.508333333333334
+    }
+  },
+  "errors": [],
+  "presentations": [
+    {
+      "cabinet": "grand-slam-tennis",
+      "path": "catalog/grand-slam-tennis.png"
+    },
+    {
+      "cabinet": "turbo-drift-gp",
+      "path": "catalog/turbo-drift-gp.png"
+    },
+    {
+      "cabinet": "cosmic-pinball",
+      "path": "catalog/cosmic-pinball.png"
+    }
+  ]
+}

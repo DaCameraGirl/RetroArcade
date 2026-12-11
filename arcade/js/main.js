@@ -8,7 +8,7 @@ import { createRoom } from './lobby/room.js';
 import { createPlayer } from './lobby/player.js';
 import { createGame } from './games/engine.js';
 import { arcadeHDR, setAnisotropy } from './core/assets.js';
-import { GAMES, PRIZES, ACHIEVEMENTS, getDailyChallenge, getWeeklyChallenge } from './data.js';
+import { GAMES, PRIZES, ACHIEVEMENTS, RESORT_AREAS, getDailyChallenge, getWeeklyChallenge } from './data.js';
 
 const $ = id => document.getElementById(id);
 window.addEventListener('retroarcade3d:save-error', () => {
@@ -58,7 +58,7 @@ function achieve(id, score = 0) {
     const target = ACHIEVEMENTS.find(a => a.id === key)?.val || 8000;
     if (score < target) return;
   }
-  if (Save.unlockAch(key)) UI.toast('ACHIEVEMENT UNLOCKED', key.replace(':', ' · '));
+  if (Save.unlockAch(key) && !key.endsWith(':play')) UI.toast('ACHIEVEMENT UNLOCKED', key.replace(':', ' · '));
 }
 async function finishGame(score) {
   if (!game || mode !== 'playing' || finishingGame) return;
@@ -91,10 +91,10 @@ function updateControlsCard(g) {
   const box = $('gh-controls');
   if (!box || !g) return;
   const c = g.ctrl || {};
-  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#3ff6ff">${g.title} CONTROLS</b><span style="color:#94a3b8;font-size:10px">Press H</span></div>
-    <div><b style="color:#3ff6ff">KB:</b> ${c.kb || g.controls}</div>
-    <div style="margin-top:3px"><b style="color:#ffe448">MOUSE:</b> ${c.mouse || 'N/A'}</div>
-    <div style="margin-top:3px"><b style="color:#ff4fd8">TOUCH:</b> ${c.touch || 'Virtual Stick & A/B'}</div>`;
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#8fb3d9">${g.title} CONTROLS</b><span style="color:#94a3b8;font-size:10px">Press H</span></div>
+    <div><b style="color:#8fb3d9">KB:</b> ${c.kb || g.controls}</div>
+    <div style="margin-top:3px"><b style="color:#d8bd72">MOUSE:</b> ${c.mouse || 'N/A'}</div>
+    <div style="margin-top:3px"><b style="color:#c48b9f">TOUCH:</b> ${c.touch || 'Virtual Stick & A/B'}</div>`;
 }
 function toggleControlsCard(force) {
   const box = $('gh-controls');
@@ -125,7 +125,7 @@ function enterCabinet(cabinet) {
     finishingGame = false;
     game = createGame(cabinet.game.id, { renderer, hud: v => UI.hud(v), achieve, gameOver: finishGame });
     UI.hud({ score: 0, hi: Save.hi(cabinet.game.id), level: '', lives: '', title: cabinet.game.title });
-    game.start(); mode = 'playing'; paused = false;
+    game.start(); mode = 'playing'; paused = false; renderer.resetPacing();
     Audio.unlock(); Audio.resume();
     Audio.setVolumes({ ...Save.volume(game.id), master: Save.settings.master, muted: Save.settings.muted });
     Audio.playMusic(cabinet.game.music);
@@ -148,7 +148,7 @@ function exitCabinet() {
   Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
   const away = player.position.clone().add(new THREE.Vector3(0, 1.65, 0));
   animateTransition({ point: away, look: away.clone().add(new THREE.Vector3(0, 0, -1)) }, .42, () => {
-    mode = 'lobby'; activeCabinet = null; switchHud(); playJukebox();
+    mode = 'lobby'; activeCabinet = null; renderer.resetPacing(); switchHud(); playJukebox();
   });
 }
 function pauseGame() {
@@ -158,6 +158,9 @@ function pauseGame() {
 function resumeGame() { if (!game) return; paused = false; game.resume(); Audio.resume(); }
 function restartGame() { if (!game) return; finishingGame = false; paused = false; game.restart(); Audio.resume(); Audio.playMusic(activeCabinet?.game.music); }
 function begin() {
+  // Arrival from the casino map: ./?area=bowling and so on.
+  const arrival = RESORT_AREAS.find(a => a.page === 'arcade' && a.id === new URLSearchParams(location.search).get('area'));
+  if (arrival && mode === 'boot') player.teleport(arrival.pos[0], arrival.pos[2]);
   Audio.unlock();
   Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
   mode = 'lobby'; switchHud(); playJukebox(); syncMuteBtn(); syncCamBtn();
@@ -184,10 +187,10 @@ function drawMinimap() {
     g.fillStyle = fill; g.fillRect(px, pz, pw, ph);
     if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.strokeRect(px, pz, pw, ph); }
   };
-  rect(-9, -11, 9, 11, 'rgba(63,246,255,0.14)', '#3ff6ff');
-  rect(-25, -8.4, -9, 8.4, 'rgba(57,255,154,0.14)', '#39ff9a');
-  rect(9, -7, 21, 10.5, 'rgba(255,79,216,0.14)', '#ff4fd8');
-  rect(-12.5, -25, -1.5, -11, 'rgba(255,228,72,0.14)', '#ffe448');
+  rect(-9, -11, 9, 11, 'rgba(143,179,217,0.14)', '#8fb3d9');
+  rect(-25, -8.4, -9, 8.4, 'rgba(57,255,154,0.14)', '#6fae8c');
+  rect(9, -7, 21, 10.5, 'rgba(196,139,159,0.14)', '#c48b9f');
+  rect(-12.5, -25, -1.5, -11, 'rgba(216,189,114,0.14)', '#d8bd72');
   rect(1.5, -25, 14.5, -11, 'rgba(239,68,68,0.14)', '#ef4444');
   g.fillStyle = '#cbd5e1'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
   g.fillText('ARCADE', mapX(0), mapZ(0));
@@ -196,7 +199,7 @@ function drawMinimap() {
   g.fillText('BOWL', mapX(-7), mapZ(-18));
   g.fillText('APEX', mapX(8), mapZ(-18));
   const px = mapX(player.position.x), pz = mapZ(player.position.z);
-  g.fillStyle = '#ffe448';
+  g.fillStyle = '#d8bd72';
   g.beginPath(); g.arc(px, pz, 3.8, 0, Math.PI * 2); g.fill();
 }
 const raycaster = new THREE.Raycaster();
@@ -218,11 +221,12 @@ function findTappedStation(ndcX, ndcY) {
 
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!window.arcadeQA?.skipRender && renderer.skipFrame(now)) return;
   const elapsed = Math.min((now - last) / 1000, .15);
   const dt = Math.min(elapsed, .05); last = now; time += dt;
   Input.poll();
   if (mode === 'lobby' && !UI.open) {
-    player.update(elapsed); room.update(time);
+    player.update(elapsed); room.update(time, player.position);
     const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []);
     const dPrize = player.position.distanceTo(new THREE.Vector3(3.5, 0, 9.2));
     const dJuke = player.position.distanceTo(new THREE.Vector3(-3.6, 0, 9.2));
@@ -302,14 +306,15 @@ function boot() {
   try {
     setAnisotropy(isTouch() ? 1 : 4);
     renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
-    room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets, { startX: isTouch() ? 3.5 : 0 });
+    room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets, { startX: 3.5, startZ: 6.25 });
     ensureHdrEnv();
+    room.setLightBudget(renderer.preset.lights);
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
       updateAvatar(cfg) { player.rebuildAvatar(cfg); },
       enterGame(id) { const c = room.cabinets.find(x => x.game.id === id) || (room.sportsStations || []).find(x => x.game.id === id) || (room.wingStations || []).find(x => x.game.id === id); if (c) enterCabinet(c); },
       onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
       resumeGame, restartGame, exitCabinet,
-      setPreset(v) { renderer.setPreset(v); ensureHdrEnv(); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
+      setPreset(v) { renderer.setPreset(v); room.setLightBudget(renderer.preset.lights); ensureHdrEnv(); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
       viewMode() { return Save.settings.view || 'full'; }, setViewMode(v) { Save.setSetting('view', v); },
       setCamMode(v) { Save.setSetting('cam', v); syncCamBtn(); },
       setEnvMode(v) { Save.setSetting('envMode', v); room.setEnv(v); },
@@ -323,8 +328,18 @@ function boot() {
     Save.onChange(() => UI.tickets(Save.data.tickets)); UI.tickets(Save.data.tickets);
     bindTouch($('touch')); $('boot-bar').firstElementChild.style.width = '100%';
     document.body.classList.toggle('touch', isTouch());
-    $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false;
-    $('boot-avatar').disabled = false;
+    // Compile the lobby's shaders and upload its textures behind the loading
+    // screen, so the first steps on the floor do not freeze.
+    $('boot-status').textContent = 'Preparing the floor…';
+    const warm = (async () => {
+      const r = renderer.renderer, seen = new Set();
+      room.scene.traverse(o => (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach(m => {
+        for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k] && !seen.has(m[k])) { seen.add(m[k]); try { r.initTexture(m[k]); } catch {} }
+      }));
+      try { await r.compileAsync(room.scene, player.camera); } catch {}
+    })();
+    const ready = () => { $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false; $('boot-avatar').disabled = false; };
+    Promise.race([warm, new Promise(ok => setTimeout(ok, 8000))]).then(ready);
     $('boot-start').addEventListener('click', begin);
     $('boot-avatar').addEventListener('click', () => {
       Audio.unlock();
@@ -349,11 +364,14 @@ function boot() {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'playing') pauseGame(); });
     window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); });
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); lastMinimap = -1; drawMinimap(); });
-    if (new URLSearchParams(location.search).has('chooseAvatar')) {
-      UI.avatarMenu({ fromBoot: true, onSave: begin });
+    const route = new URLSearchParams(location.search);
+    if (route.has('chooseAvatar')) {
+      const fromCasino = route.get('from') === 'casino';
+      UI.avatarMenu({ fromBoot: true, onSave: fromCasino ? () => { location.href = 'lounge.html'; } : begin });
     }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
       state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      scene: () => (mode === 'playing' && game ? game.scene : room.scene), camera: () => (mode === 'playing' && game ? game.camera : player.camera), three: THREE, renderInfo: () => ({ ...renderer.renderer.info.render, programs: renderer.renderer.info.programs?.length, ...renderer.renderer.info.memory }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
       approach: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.recTables || []).find(t => t.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) { const front = new THREE.Vector3(0, 0, 1.25).applyQuaternion(c.group.quaternion).add(c.group.position); player.teleport(front.x, front.z); } },
       enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },

@@ -86,7 +86,7 @@ async function waitForRack() {
   await page.waitForFunction(() => {
     const game = window.arcadeQA.state().game;
     return game && game.pinsetterTimer <= 0 && !game.over;
-  }, undefined, { timeout: 5000 });
+  }, undefined, { timeout: 12000 });
 }
 
 async function dismissGameOver() {
@@ -116,6 +116,11 @@ try {
     for (let i = 0; i < 10; i++) Save.submitScore('neon-bowling', 100000 - i, 'AAA');
   });
   await enterGame('neon-bowling');
+  await page.waitForFunction(() => {
+    const game = window.arcadeQA.state().game;
+    return game?.ballAssetLoaded && game?.pinAssetLoaded;
+  }, undefined, { timeout: 15000 });
+  assert((await state()).game.assetErrors.length === 0, 'Bowling equipment GLBs did not load cleanly');
   await page.locator('#bowling-overlay [data-mode="solo"]').click();
 
   assert(await page.evaluate(() => window.arcadeQA.bowlingRoll(10)), 'Could not set up pinsetter lock check');
@@ -125,6 +130,21 @@ try {
   assert(game.shotsFired === 0 && game.rolls.length === 1,
     `A throw was accepted or queued while pins were evaluated: ${JSON.stringify(game)}`);
   report.bowling.pinsetterInputLock = { shotsFired: game.shotsFired, recordedRolls: game.rolls.length };
+  await page.locator('#bowling-overlay [data-mode="solo"]').click();
+
+  assert(await page.evaluate(() => window.arcadeQA.bowlingRoll(10)), 'Could not set up held-input lock check');
+  await page.keyboard.down('Space');
+  await waitForRack();
+  await page.waitForTimeout(180);
+  game = (await state()).game;
+  assert(game.shotsFired === 0 && game.rolls.length === 1 && game.pinsetterTimer <= 0,
+    `A held input crossed the pinsetter reset into another delivery: ${JSON.stringify(game)}`);
+  await page.keyboard.up('Space');
+  await page.waitForTimeout(180);
+  game = (await state()).game;
+  assert(game.shotsFired === 0 && game.rolls.length === 1,
+    `Releasing a press started during pinsetter reset launched a ball: ${JSON.stringify(game)}`);
+  report.bowling.heldInputLock = { shotsFired: game.shotsFired, recordedRolls: game.rolls.length };
   await page.locator('#bowling-overlay [data-mode="solo"]').click();
 
   await page.keyboard.down('Space');

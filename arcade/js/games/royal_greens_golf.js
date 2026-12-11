@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { Input } from '../core/input.js';
 import { Audio } from '../core/audio.js';
 import { Fx } from '../core/fx.js';
-import { disposeTree } from '../core/assets.js';
+import { canvasTexture, disposeTree } from '../core/assets.js';
+import { Save } from '../core/save.js';
+import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -26,12 +28,45 @@ const HOLES = [
   { name: 'Hole 9 · Championship Finale', par: 5, tee: [0, 32], cup: [0, -28], dogleg: 2.0, bunkers: [[-5, -2, 2.6], [5, -14, 2.6], [-4, -23, 2.1]], water: [[6.5, -24, 4.5, 5]], trees: [[-9, 14], [9, 14], [-8, -12], [8, -4]] },
 ];
 
+function makeFairwayTexture() {
+  const tex = canvasTexture(256, 512, (g, w, h) => {
+    for (let y = 0; y < h; y += 32) {
+      g.fillStyle = (y / 32) % 2 === 0 ? '#2ea843' : '#259138';
+      g.fillRect(0, y, w, 32);
+    }
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+      g.fillRect((i * 73) % w, (i * 139) % h, 2, 2);
+    }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 5);
+  return tex;
+}
+
+function makeSandTexture() {
+  const tex = canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#ebd08c';
+    g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) {
+      g.fillStyle = 'rgba(180,140,70,0.16)';
+      g.fillRect(0, y, w, 3);
+    }
+    for (let i = 0; i < 400; i++) {
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(140,100,40,0.12)';
+      g.fillRect((i * 53) % w, (i * 97) % h, 2, 2);
+    }
+  });
+  return tex;
+}
+
 export function createRoyalGreensGolf(ctx) {
   const id = 'royal-greens-golf';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#6ec6ff');
+  scene.background = new THREE.Color('#a2b6c1');
   scene.fog = new THREE.Fog('#8bd4ff', 36, 95);
-  scene.add(new THREE.HemisphereLight(0xeef8ff, 0x2d5a27, 1.8));
+  scene.add(new THREE.HemisphereLight(0xf5f1df, 0x596547, 1.65));
   const sun = new THREE.DirectionalLight(0xfff5d6, 2.0);
   sun.position.set(14, 26, 12);
   scene.add(sun);
@@ -45,10 +80,12 @@ export function createRoyalGreensGolf(ctx) {
   // Ball & shadow
   const BALL_R = 0.13;
   const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(BALL_R, 14, 12),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+    new THREE.SphereGeometry(BALL_R, 16, 14),
+    new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.22, clearcoat: 0.85 })
   );
   scene.add(ball);
+  const fairwayTex = makeFairwayTexture();
+  const sandTex = makeSandTexture();
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.16, 12),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
@@ -59,14 +96,14 @@ export function createRoyalGreensGolf(ctx) {
   // Aim arrow & trajectory dots
   const aimArrow = new THREE.Mesh(
     new THREE.ConeGeometry(0.16, 0.7, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffe448 })
+    new THREE.MeshBasicMaterial({ color: 0xd8bd72 })
   );
   aimArrow.rotation.x = -Math.PI / 2;
   scene.add(aimArrow);
 
   const trajDots = [];
   for (let i = 0; i < 12; i++) {
-    const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0x39ff9a, transparent: true, opacity: 0.75 - i * 0.05 }));
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0x6fae8c, transparent: true, opacity: 0.75 - i * 0.05 }));
     scene.add(d);
     trajDots.push(d);
   }
@@ -76,18 +113,18 @@ export function createRoyalGreensGolf(ctx) {
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:20;font-family:system-ui,sans-serif;color:#fff';
   ui.innerHTML = `
     <div class="game-top-bar" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:6px;pointer-events:auto;background:rgba(8,20,14,.9);padding:6px 10px;border-radius:12px;border:1px solid rgba(57,255,154,.45);align-items:center;font-size:12px;flex-wrap:wrap;justify-content:center">
-      <button data-rg="mode:tour" style="background:#39ff9a;color:#052e16;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:800;cursor:pointer">9-HOLE TOUR</button>
+      <button data-rg="mode:tour" style="background:#6fae8c;color:#052e16;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:800;cursor:pointer">9-HOLE TOUR</button>
       <button data-rg="mode:range" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">DRIVING RANGE</button>
       <button data-rg="mode:mini" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">MINI GOLF</button>
       <span style="opacity:.4">|</span>
-      <button data-rg="club" style="background:#0f172a;color:#ffe448;border:1px solid #ffe448;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">CLUB: DRIVER</button>
-      <button data-rg="traj" style="background:#0f172a;color:#3ff6ff;border:1px solid #3ff6ff;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">ARC: ON</button>
+      <button data-rg="club" style="background:#0f172a;color:#d8bd72;border:1px solid #d8bd72;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">CLUB: DRIVER</button>
+      <button data-rg="traj" style="background:#0f172a;color:#8fb3d9;border:1px solid #8fb3d9;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">ARC: ON</button>
       <button data-rg="diff" style="background:#0f172a;color:#fff;border:1px solid #64748b;border-radius:6px;padding:6px 8px;min-height:34px;font-weight:700;cursor:pointer">EASY</button>
     </div>
     <div id="rg-info" style="position:fixed;top:102px;left:16px;background:rgba(8,20,14,.84);padding:8px 12px;border-radius:10px;border:1px solid rgba(57,255,154,.3);font-size:12px;line-height:1.45"></div>
-    <div id="rg-banner" style="position:fixed;top:120px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#ffe448;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .25s"></div>
+    <div id="rg-banner" style="position:fixed;top:120px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#d8bd72;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .25s"></div>
     <div class="game-power-bar" style="position:fixed;bottom:68px;left:50%;transform:translateX(-50%);width:min(260px,calc(100vw - 32px));height:18px;background:rgba(8,20,14,.92);border:2px solid #475569;border-radius:10px;overflow:hidden">
-      <div id="rg-power" style="height:100%;width:0%;background:linear-gradient(90deg,#39ff9a,#ffe448,#ff3b52)"></div>
+      <div id="rg-power" style="height:100%;width:0%;background:linear-gradient(90deg,#6fae8c,#d8bd72,#ff3b52)"></div>
     </div>
   `;
   document.body.appendChild(ui);
@@ -100,10 +137,30 @@ export function createRoyalGreensGolf(ctx) {
   const ballPos = new THREE.Vector3();
   const ballVel = new THREE.Vector3();
   const lastSafe = new THREE.Vector3();
+  const strikeAnchor = new THREE.Vector3();
+  const golfer = createEquipmentAvatar(scene, Save.settings.avatar, 'Royal Greens golfer');
+  const club = new THREE.Group();
+  club.name = 'Golf club';
+  const shaftMat = new THREE.MeshStandardMaterial({ color: 0xb7babe, metalness: .82, roughness: .25 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.016, .012, .93, 12), shaftMat);
+  shaft.position.y = .48;
+  club.add(shaft);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.027, .025, .22, 12),
+    new THREE.MeshStandardMaterial({ color: 0x26282a, roughness: .74 }));
+  grip.position.y = .95;
+  club.add(grip);
+  const clubHead = new THREE.Mesh(new THREE.BoxGeometry(.19, .054, .10), shaftMat);
+  clubHead.position.x = -.06;
+  club.add(clubHead);
+  club.visible = false;
+  scene.add(club);
+  const clubUp = new THREE.Vector3(0, 1, 0);
+  const forward = new THREE.Vector3(), stanceSide = new THREE.Vector3(), shaftAngle = new THREE.Vector3();
+  let strokeAge = Infinity, strokeAim = 0, backswing = 0;
   let curHole = HOLES[0];
   let miniWalls = [];
 
-  function setBanner(text, color = '#ffe448') {
+  function setBanner(text, color = '#d8bd72') {
     const el = ui.querySelector('#rg-banner');
     if (!el) return;
     el.textContent = text;
@@ -136,7 +193,7 @@ export function createRoyalGreensGolf(ctx) {
 
     if (mode === 'range') {
       curHole = { name: 'Driving Range', par: 3, tee: [0, 26], cup: [0, -24], dogleg: 0, bunkers: [], water: [], trees: [[-12, 0], [12, 0], [-12, -16], [12, -16]] };
-      for (const [rz, col, lbl] of [[6, 0x39ff9a], [-6, 0xffe448], [-20, 0xff4fd8]]) {
+      for (const [rz, col, lbl] of [[6, 0x6fae8c], [-6, 0xd8bd72], [-20, 0xc48b9f]]) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.75, 28), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(0, 0.03, rz);
@@ -148,10 +205,10 @@ export function createRoyalGreensGolf(ctx) {
       courseGroup.add(fw);
     } else if (mode === 'mini') {
       curHole = { name: 'Royal Mini Golf', par: 3, tee: [0, 14], cup: [0, -14], dogleg: 0, bunkers: [], water: [], trees: [] };
-      const lane = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.1, 32), new THREE.MeshStandardMaterial({ color: 0x22a34a, roughness: 0.8 }));
+      const lane = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.1, 32), new THREE.MeshStandardMaterial({ color: 0x5b7756, roughness: .91 }));
       lane.position.y = -0.04;
       courseGroup.add(lane);
-      const borderMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, emissive: 0x2e1065, roughness: 0.4 });
+      const borderMat = new THREE.MeshStandardMaterial({ color: 0x9e957a, metalness: .52, roughness: .48 });
       for (const [bx, bz, bw, bd] of [[-2.7, 0, 0.3, 32], [2.7, 0, 0.3, 32], [0, -16.1, 5.7, 0.3], [0, 16.1, 5.7, 0.3], [-1.1, 2, 1.8, 0.4], [1.1, -5, 1.8, 0.4]]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.45, bd), borderMat);
         w.position.set(bx, 0.22, bz);
@@ -160,43 +217,79 @@ export function createRoyalGreensGolf(ctx) {
       }
     } else {
       curHole = HOLES[holeIdx];
-      // Fairway strip
-      const fw = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 56), new THREE.MeshStandardMaterial({ color: 0x35ab49, roughness: 0.85 }));
+      // Mowed striped fairway strip
+      const fw = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 56), new THREE.MeshStandardMaterial({ map: fairwayTex, roughness: 0.78 }));
       fw.rotation.x = -Math.PI / 2;
       fw.position.set(curHole.dogleg * 0.4, 0.01, 0);
       courseGroup.add(fw);
 
-      // Putting green
-      const green = new THREE.Mesh(new THREE.CircleGeometry(5.8, 28), new THREE.MeshStandardMaterial({ color: 0x45d15c, roughness: 0.72 }));
+      // Putting green + darker fringe collar
+      const fringe = new THREE.Mesh(new THREE.CircleGeometry(6.3, 32), new THREE.MeshStandardMaterial({ color: 0x268a39, roughness: 0.8 }));
+      fringe.rotation.x = -Math.PI / 2;
+      fringe.position.set(curHole.cup[0], 0.015, curHole.cup[1]);
+      courseGroup.add(fringe);
+
+      const green = new THREE.Mesh(new THREE.CircleGeometry(5.8, 32), new THREE.MeshStandardMaterial({ color: 0x45d15c, roughness: 0.65 }));
       green.rotation.x = -Math.PI / 2;
       green.position.set(curHole.cup[0], 0.02, curHole.cup[1]);
       courseGroup.add(green);
 
-      // Bunkers
+      // Tee-box markers + parked 3D Golf Cart
+      for (const sx of [-1.4, 1.4]) {
+        const teeMk = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd8bd72, roughness: 0.3 }));
+        teeMk.position.set(curHole.tee[0] + sx, 0.12, curHole.tee[1]);
+        courseGroup.add(teeMk);
+      }
+      const cart = new THREE.Group();
+      cart.position.set(curHole.tee[0] - 4.2, 0, curHole.tee[1] + 1.2);
+      cart.rotation.y = 0.35;
+      const cBody = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 2.2), new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.25, clearcoat: 0.8 }));
+      cBody.position.y = 0.55; cart.add(cBody);
+      const cRoof = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.08, 1.85), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+      cRoof.position.set(0, 1.82, -0.05); cart.add(cRoof);
+      for (const [px, pz] of [[-0.58, 0.72], [0.58, 0.72], [-0.58, -0.82], [0.58, -0.82]]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.05, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
+        post.position.set(px, 1.32, pz); cart.add(post);
+      }
+      for (const [wx, wz] of [[-0.68, 0.72], [0.68, 0.72], [-0.68, -0.75], [0.68, -0.75]]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
+        w.rotation.z = Math.PI / 2; w.position.set(wx, 0.24, wz); cart.add(w);
+      }
+      const bag = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.75, 10), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 }));
+      bag.position.set(0.22, 0.95, -0.95); bag.rotation.x = -0.25; cart.add(bag);
+      courseGroup.add(cart);
+
+      // Bunkers with rippled sand texture & grass lip
       for (const [bx, bz, br] of curHole.bunkers) {
-        const sand = new THREE.Mesh(new THREE.CircleGeometry(br, 20), new THREE.MeshStandardMaterial({ color: 0xf4d898, roughness: 0.95 }));
+        const sand = new THREE.Mesh(new THREE.CircleGeometry(br, 24), new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.95 }));
         sand.rotation.x = -Math.PI / 2;
         sand.position.set(bx, 0.025, bz);
         courseGroup.add(sand);
+        const lip = new THREE.Mesh(new THREE.TorusGeometry(br, 0.14, 6, 24), new THREE.MeshStandardMaterial({ color: 0x2d8a3e, roughness: 0.88 }));
+        lip.rotation.x = Math.PI / 2;
+        lip.position.set(bx, 0.03, bz);
+        courseGroup.add(lip);
       }
 
-      // Water hazards
+      // Water hazards with reflective shimmer
       for (const [wx, wz, ww, wd] of curHole.water) {
-        const pond = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd), new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.85 }));
+        const pond = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd), new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.08, metalness: 0.15, clearcoat: 1.0, transparent: true, opacity: 0.88 }));
         pond.rotation.x = -Math.PI / 2;
         pond.position.set(wx, 0.015, wz);
         courseGroup.add(pond);
       }
     }
 
-    // Trees
+    // Multi-tier lush trees
     for (const [tx, tz] of curHole.trees) {
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
-      trunk.position.set(tx, 0.9, tz);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.9, 10), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
+      trunk.position.set(tx, 0.95, tz);
       courseGroup.add(trunk);
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 }));
-      crown.position.set(tx, 2.9, tz);
-      courseGroup.add(crown);
+      for (const [oy, r, col] of [[2.2, 1.45, 0x15803d], [3.1, 1.15, 0x16a34a], [3.9, 0.8, 0x22c55e]]) {
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.82 }));
+        crown.position.set(tx, oy, tz);
+        courseGroup.add(crown);
+      }
     }
 
     // Cup & Flagstick
@@ -222,6 +315,8 @@ export function createRoyalGreensGolf(ctx) {
   }
 
   function setupHole() {
+    strokeAge = Infinity;
+    backswing = 0;
     buildCourse();
     strokes = 0;
     moving = false;
@@ -239,7 +334,7 @@ export function createRoyalGreensGolf(ctx) {
   function syncButtons() {
     ui.querySelectorAll('[data-rg^="mode:"]').forEach(b => {
       const m = b.dataset.rg.split(':')[1];
-      b.style.background = m === mode ? '#39ff9a' : '#1e293b';
+      b.style.background = m === mode ? '#6fae8c' : '#1e293b';
       b.style.color = m === mode ? '#052e16' : '#fff';
     });
     const cBtn = ui.querySelector('[data-rg="club"]');
@@ -268,10 +363,10 @@ export function createRoyalGreensGolf(ctx) {
     totalPar += curHole.par;
     if (diff <= -1) ctx.achieve('royal-greens-golf:birdie');
     if (score >= 1200) ctx.achieve('royal-greens-golf:score');
-    fx.burst(new THREE.Vector3(curHole.cup[0], 0.4, curHole.cup[1]), 0x39ff9a, 24);
+    fx.burst(new THREE.Vector3(curHole.cup[0], 0.4, curHole.cup[1]), 0x6fae8c, 24);
     Audio.sfx('cheer');
     const label = strokes === 1 ? 'HOLE IN ONE!' : diff <= -2 ? 'EAGLE!' : diff === -1 ? 'BIRDIE!' : diff === 0 ? 'PAR' : `+${diff} BOGEY`;
-    setBanner(`${label} (+${holePts})`, diff <= 0 ? '#39ff9a' : '#ffe448');
+    setBanner(`${label} (+${holePts})`, diff <= 0 ? '#6fae8c' : '#d8bd72');
 
     if (mode === 'tour') {
       holeIdx++;
@@ -326,10 +421,42 @@ export function createRoyalGreensGolf(ctx) {
     strokes++;
     shotsFired++;
     lastSafe.copy(ballPos);
+    strikeAnchor.copy(ballPos);
+    strokeAim = aimAngle;
+    strokeAge = 0;
     const club = CLUBS[clubIdx];
     const spd = club.maxPower * (0.28 + power * 0.72);
     ballVel.set(Math.sin(aimAngle) * spd, spd * club.loft, Math.cos(aimAngle) * spd);
     Audio.sfx('hit');
+  }
+
+  function addressBall(dt) {
+    strokeAge += dt;
+    const visible = !moving || strokeAge < .55;
+    const aim = moving ? strokeAim : aimAngle;
+    const anchor = moving ? strikeAnchor : ballPos;
+    forward.set(Math.sin(aim), 0, Math.cos(aim));
+    stanceSide.set(Math.cos(aim), 0, -Math.sin(aim));
+    const x = anchor.x + stanceSide.x * .72, z = anchor.z + stanceSide.z * .72;
+    const follow = moving ? Math.sin(clamp(strokeAge / .67, 0, 1) * Math.PI / 2) : 0;
+    backswing = THREE.MathUtils.damp(backswing, charging && !moving ? Math.max(.13, power) : 0, 12, dt);
+    const putter = clubIdx === CLUBS.length - 1;
+    const rig = golfer.pose(x, terrainHeight(x, z), z, aim - Math.PI / 2 + follow * .38, .30 - follow * .18, visible);
+    club.visible = !!rig;
+    if (!rig) return;
+    const amplitude = putter ? .34 : 1;
+    clubHead.scale.set(1, putter ? .7 : 1, putter ? .83 : 1);
+    club.position.copy(anchor).addScaledVector(forward, -.15 + amplitude * (follow * .85 - backswing * .66));
+    club.position.addScaledVector(stanceSide, amplitude * follow * .43);
+    club.position.y += -.06 + amplitude * (.86 * follow + .49 * backswing);
+    shaftAngle.copy(stanceSide).multiplyScalar(.42 + follow * .2)
+      .addScaledVector(forward, (backswing - follow) * .48);
+    shaftAngle.y = .83 - amplitude * follow * .45;
+    club.quaternion.setFromUnitVectors(clubUp, shaftAngle.normalize());
+    const rightGrip = club.localToWorld(new THREE.Vector3(0, .91, 0));
+    const leftGrip = club.localToWorld(new THREE.Vector3(0, 1.025, 0));
+    poseAvatarArm(rig.right, rightGrip, forward.clone().multiplyScalar(-1).addScaledVector(clubUp, -.35));
+    poseAvatarArm(rig.left, leftGrip, forward.clone().addScaledVector(clubUp, -.45));
   }
 
   function updateHud() {
@@ -352,7 +479,7 @@ export function createRoyalGreensGolf(ctx) {
     pause() {},
     resume() {},
     restart() { startSession(); updateHud(); },
-    dispose() { ui.remove(); disposeTree(scene); },
+    dispose() { golfer.dispose(); ui.remove(); disposeTree(scene); },
     qaFinishHole,
     qa: () => ({ id, score, level: holeIdx + 1, strokes, totalStrokes, totalPar, shotsFired, mode, difficulty, club: CLUBS[clubIdx].name, power, moving, roundComplete }),
     update(dt) {
@@ -456,7 +583,7 @@ export function createRoyalGreensGolf(ctx) {
           strokes++;
           ballPos.copy(lastSafe);
           ballVel.set(0, 0, 0);
-          setBanner('WATER HAZARD! +1 PENALTY', '#38bdf8');
+          setBanner('WATER HAZARD! +1 PENALTY', '#8fb3d9');
           Audio.sfx('lose');
           if (mode === 'tour' && strokes >= curHole.par + 5) {
             finishHole();
@@ -500,19 +627,22 @@ export function createRoyalGreensGolf(ctx) {
       }
 
       ball.position.copy(ballPos);
+      addressBall(dt);
       shadow.position.set(ballPos.x, terrainHeight(ballPos.x, ballPos.z) + 0.03, ballPos.z);
       const pEl = ui.querySelector('#rg-power');
       if (pEl) pEl.style.width = `${Math.round(power * 100)}%`;
 
       // Smooth ball-following camera
-      const camBack = moving ? 6.5 : 5.2;
+      const followWeight = moving ? THREE.MathUtils.smoothstep(strokeAge, .24, .63) : 1;
+      const subject = moving ? strikeAnchor.clone().lerp(ballPos, followWeight) : ballPos;
+      const camBack = moving ? 5.2 + 1.3 * followWeight : 5.2;
       const targetCam = new THREE.Vector3(
-        ballPos.x - Math.sin(aimAngle) * camBack,
-        ballPos.y + 3.2,
-        ballPos.z - Math.cos(aimAngle) * camBack
+        subject.x - Math.sin(aimAngle) * camBack,
+        subject.y + 3.2,
+        subject.z - Math.cos(aimAngle) * camBack
       );
       camera.position.lerp(targetCam, clamp(dt * 4.5, 0, 1));
-      camera.lookAt(ballPos.x, ballPos.y + 0.4, ballPos.z);
+      camera.lookAt(subject.x, subject.y + 0.4, subject.z);
 
       fx.update(dt);
       updateHud();

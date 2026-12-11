@@ -1,0 +1,183 @@
+{
+  "settings": {},
+  "gameplay": {
+    "pingPong": {
+      "id": "neon-pong",
+      "score": 0,
+      "lives": 1,
+      "level": 1,
+      "state": "playing",
+      "mode": "2p",
+      "difficulty": "easy",
+      "bestOf": 3,
+      "server": 1,
+      "p1Pts": 0,
+      "p2Pts": 0,
+      "p1Games": 0,
+      "p2Games": 0,
+      "winner": 0,
+      "shotsFired": 2,
+      "rally": 2,
+      "spinX": 0,
+      "spinY": 0.8,
+      "bounces": 0,
+      "ball": [
+        0,
+        0.5476695485464119,
+        3.9027450000000163
+      ],
+      "bullets": 0,
+      "player": [
+        0,
+        0.58,
+        4.12
+      ],
+      "elapsed": 1.8367000000000058,
+      "trace": [
+        {
+          "bounces": 0,
+          "ball": [
+            0,
+            0.7627385,
+            3.5755000000000003
+          ],
+          "rally": 0
+        },
+        {
+          "bounces": 0,
+          "ball": [
+            0,
+            0.3260221299999999,
+            1.727850000000009
+          ],
+          "rally": 0
+        },
+        {
+          "bounces": 0,
+          "ball": [
+            0,
+            0.6439511300000003,
+            -0.06714999999999235
+          ],
+          "rally": 0
+        },
+        {
+          "bounces": 1,
+          "ball": [
+            0,
+            0.24850212959999995,
+            -1.851349999999994
+          ],
+          "rally": 0
+        },
+        {
+          "bounces": 1,
+          "ball": [
+            0,
+            0.47316543959999996,
+            -3.578849999999988
+          ],
+          "rally": 0
+        },
+        {
+          "bounces": 0,
+          "ball": [
+            0,
+            0.9905466672805419,
+            -1.6659599999999841
+          ],
+          "rally": 1
+        },
+        {
+          "bounces": 0,
+          "ball": [
+            0,
+            0.7391827427446178,
+            1.0460400000000158
+          ],
+          "rally": 1
+        },
+        {
+          "bounces": 1,
+          "ball": [
+            0,
+            0.5189921095423761,
+            3.7911150000000164
+          ],
+          "rally": 1
+        }
+      ]
+    },
+    "shuffleboard": {
+      "id": "neon-shuffleboard",
+      "score": 0,
+      "botScore": 400,
+      "lives": 2,
+      "level": 2,
+      "turn": 1,
+      "pucksLeft": 8,
+      "ready": true,
+      "shotsFired": 8,
+      "bullets": 0,
+      "player": [
+        -0.6778799999999976,
+        0.05,
+        4.4
+      ],
+      "elapsed": 20.748599999999897
+    },
+    "airHockey": {
+      "id": "neon-air-hockey",
+      "state": "playing",
+      "mode": "practice",
+      "difficulty": "easy",
+      "score": 0,
+      "lives": 5,
+      "level": 1,
+      "p1Goals": 0,
+      "p2Goals": 0,
+      "puckSpeed": 7.39495656238546,
+      "shotsFired": 2,
+      "bullets": 0,
+      "player": [
+        0,
+        0,
+        0.8832
+      ],
+      "elapsed": 0.17600000000000005
+    },
+    "golf": {
+      "drive": {
+        "id": "royal-greens-golf",
+        "score": 0,
+        "level": 1,
+        "strokes": 1,
+        "totalStrokes": 0,
+        "totalPar": 0,
+        "shotsFired": 1,
+        "mode": "tour",
+        "difficulty": "easy",
+        "club": "DRIVER",
+        "power": 0,
+        "moving": true,
+        "roundComplete": false
+      },
+      "putt": {
+        "id": "royal-greens-golf",
+        "score": 0,
+        "level": 1,
+        "strokes": 1,
+        "totalStrokes": 0,
+        "totalPar": 0,
+        "shotsFired": 1,
+        "mode": "mini",
+        "difficulty": "easy",
+        "club": "PUTTER",
+        "power": 0,
+        "moving": true,
+        "roundComplete": false
+      }
+    }
+  },
+  "errors": []
+}

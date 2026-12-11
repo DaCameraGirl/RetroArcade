@@ -1,0 +1,78 @@
+{
+  "settings": {},
+  "gameplay": {
+    "rhythm": {
+      "mobile": {
+        "id": "rhythm-beatdown",
+        "score": 165,
+        "lives": 5,
+        "level": 1,
+        "shotsFired": 1,
+        "combo": 1,
+        "feedback": "PERFECT",
+        "nextNote": 2.8125,
+        "nextLane": 2,
+        "bullets": 0,
+        "player": [
+          0,
+          0,
+          2.2
+        ],
+        "elapsed": 2.3333333333333277,
+        "receivers": [
+          {
+            "x": 8.805371949520424,
+            "y": 423.18298429617477
+          },
+          {
+            "x": 311.1946280504796,
+            "y": 423.18298429617477
+          }
+        ],
+        "receiverBottom": 442.02387968082166,
+        "padsTop": 478
+      },
+      "keyboard": {
+        "id": "rhythm-beatdown",
+        "score": 165,
+        "lives": 5,
+        "level": 1,
+        "shotsFired": 1,
+        "combo": 1,
+        "feedback": "PERFECT",
+        "nextNote": 2.8125,
+        "nextLane": 2,
+        "bullets": 0,
+        "player": [
+          0,
+          0,
+          2.2
+        ],
+        "elapsed": 2.3333333333333277
+      },
+      "desktopFrame": {
+        "receiverBottom": 647.3629497204606,
+        "performer": true
+      },
+      "progression": {
+        "id": "rhythm-beatdown",
+        "score": 24665,
+        "lives": 5,
+        "level": 3,
+        "shotsFired": 74,
+        "combo": 74,
+        "feedback": "PERFECT",
+        "nextNote": 33.515625,
+        "nextLane": 2,
+        "bullets": 0,
+        "player": [
+          0,
+          0,
+          2.2
+        ],
+        "elapsed": 33.333333333332085
+      }
+    }
+  },
+  "errors": []
+}

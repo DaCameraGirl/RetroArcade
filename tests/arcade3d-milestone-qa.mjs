@@ -128,7 +128,7 @@ try {
   report.p1.pacman = { pass: true, hudLevelText };
   console.log('P1 Pac-Man HUD PASS:', hudLevelText);
 
-  // 3. P1 Neon Air Hockey
+  // 3. P1 Grand Air Hockey
   await enterGame('neon-air-hockey');
   await page.waitForTimeout(200);
   const hockeyInit = await page.evaluate(() => window.arcadeQA.state().game);
@@ -155,7 +155,7 @@ try {
   report.p1.pingPong = { pass: true, difficulty: pongInit.difficulty };
   console.log('P1 Ping Pong PASS:', report.p1.pingPong);
 
-  // 5. P1 3D Neon Pool
+  // 5. P1 Grand Billiards
   await enterGame('neon-pool');
   await page.waitForTimeout(200);
   await page.locator('[data-m="bot"]').click();

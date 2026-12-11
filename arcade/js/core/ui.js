@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Save } from './save.js';
 import { Audio, TRACKS } from './audio.js';
-import { GAMES, ACHIEVEMENTS, PRIZES, TOURNAMENTS, gameById, getDailyChallenge, getWeeklyChallenge } from '../data.js';
+import { GAMES, ACHIEVEMENTS, PRIZES, TOURNAMENTS, RESORT_AREAS, areaHref, gameById, getDailyChallenge, getWeeklyChallenge } from '../data.js';
 import { PRESET_NAMES } from './renderer.js';
 import { AVATAR_OPTIONS, loadCustomAvatar } from '../lobby/avatar.js';
 
@@ -14,7 +14,7 @@ export const UI = {
   app: null,
   get open() { return !modal.classList.contains('hidden'); },
   show(html, { onClose = null, keys = null } = {}) {
-    box.innerHTML = html; modal.classList.remove('hidden'); onCloseFn = onClose; keyHandler = keys;
+    box.innerHTML = html; box.scrollTop = 0; modal.classList.remove('hidden'); onCloseFn = onClose; keyHandler = keys;
     const first = box.querySelector('button, input'); if (first) setTimeout(() => first.focus({ preventScroll: true }), 30);
   },
   close(silent = false) {
@@ -45,8 +45,9 @@ export const UI = {
   // ---------- Menus ----------
   settingsHtml(gameId) {
     const s = Save.settings, v = Save.volume(gameId || 'lobby');
-    const seg = (name, opts, cur) => `<div class="seg" data-seg="${name}">${opts.map(o => `<button class="${o === cur ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
+    const seg = (name, opts, cur) => `<div class="seg" data-seg="${name}">${opts.map(o => `<button class="${o === cur ? 'on' : ''}" aria-pressed="${o === cur}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
     return `
+      <section class="settings-controls">
       <h3>${gameId ? 'SOUND FOR THIS GAME' : 'ARCADE SOUND'}</h3>
       <div class="row">Master <input type="range" min="0" max="1" step="0.05" value="${s.master}" data-master></div>
       <div class="row">Music <input type="range" min="0" max="1" step="0.05" value="${v.music}" data-vol="music"></div>
@@ -58,11 +59,11 @@ export const UI = {
       <div class="row">CRT filter ${seg('crt', ['on', 'off'], s.crt ? 'on' : 'off')}</div>
       <div class="row">Game view ${seg('view', ['cabinet', 'full'], this.app.viewMode())}</div>
       <div class="row">Camera ${seg('cam', ['first', 'third'], s.cam)}</div>
-      <div class="row">Atmosphere ${seg('env', ['neon', 'day', 'night', 'party'], s.envMode || 'neon')}</div>
+      <div class="row">Lighting ${seg('env', ['warm', 'day', 'night'], s.envMode)}</div>
       <div class="row">Reduced motion ${seg('motion', ['off', 'on'], s.reducedMotion ? 'on' : 'off')}</div>
       <div class="row">Look speed <input type="range" min="0.3" max="2.5" step="0.1" value="${s.sens}" data-sens></div>
       <div class="row">Fullscreen <button class="mbtn" data-act="fs" style="padding:8px 12px">TOGGLE</button></div>
-      <p class="muted" id="perf-line"></p>`;
+      <p class="muted" id="perf-line"></p></section>`;
   },
   bindSettings(gameId) {
     box.querySelector('[data-master]')?.addEventListener('input', e => {
@@ -83,7 +84,10 @@ export const UI = {
     box.querySelector('[data-sens]')?.addEventListener('input', e => Save.setSetting('sens', parseFloat(e.target.value)));
     box.querySelectorAll('[data-seg]').forEach(seg => seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      seg.querySelectorAll('button').forEach(x => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', x === b);
+      });
       const v = b.dataset.v, name = seg.dataset.seg;
       Audio.sfx('select');
       if (name === 'preset') { Save.setSetting('preset', v); this.app.setPreset(v); }
@@ -117,7 +121,7 @@ export const UI = {
         <button class="mbtn" data-a="jukebox">JUKEBOX</button>
         <button class="mbtn" data-a="settings">SETTINGS</button>
         <button class="mbtn" data-a="help">HOW TO PLAY</button>
-        <button class="mbtn" data-a="casino">GO TO THE CASINO FLOOR</button>
+        <button class="mbtn" data-a="casino">ENTER THE 3D CASINO</button>
       </div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
@@ -134,27 +138,29 @@ export const UI = {
       if (a === 'jukebox') this.jukebox();
       if (a === 'settings') { this.show(`<h2>SETTINGS</h2>${this.settingsHtml(null)}<div class="menu-list" style="margin-top:16px"><button class="mbtn primary" data-a="back">DONE</button></div>`, { onClose: () => this.app.lobbyResume() }); this.bindSettings(null); box.onclick = ev => { if (ev.target.closest('[data-a=back]')) this.lobbyMenu(); }; }
       if (a === 'help') this.help();
-      if (a === 'casino') location.href = '../index.html';
+      if (a === 'casino') location.href = 'lounge.html' + location.search;
     };
   },
   avatarMenu(opts = {}) {
     const cur = { ...Save.settings.avatar };
-    let previewPose = 'Idle';
+    let previewPose = 'Idle', faceView = false, previewVersion = 0;
     const seg = (k, items) => `<div class="seg" data-av="${k}">${items.map(o => `<button class="${o === cur[k] ? 'on' : ''}" data-v="${o}">${o.toUpperCase()}</button>`).join('')}</div>`;
     const swatches = (k, cols) => `<div class="seg" data-av="${k}">${cols.map(c => `<button class="${c === cur[k] ? 'on' : ''}" data-v="${c}" style="background:${c};min-width:24px;height:24px;border:2px solid ${c === cur[k] ? '#fff' : 'transparent'}" aria-label="${c}"></button>`).join('')}</div>`;
-    let previewRaf = 0, previewRen = null, previewScene = null, previewGroup = null, previewAnim = null, rotY = 0.35, dragging = false, lastX = 0;
-    const onUp = () => { dragging = false; const c = box.querySelector('#av-preview'); if (c) c.style.cursor = 'grab'; };
+    let previewRaf = 0, previewRen = null, previewScene = null, previewGroup = null, previewAnim = null, rotation = 0, pointerId = null, lastX = 0;
     const stopPreview = () => {
       cancelAnimationFrame(previewRaf);
-      window.removeEventListener('pointerup', onUp);
       if (previewRen) { previewRen.dispose(); previewRen = null; }
       this.app.lobbyResume?.();
     };
     this.show(`<h2>CHOOSE MY AVATAR</h2>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;justify-content:center">
         <div style="display:flex;flex-direction:column;align-items:center">
-          <canvas id="av-preview" width="210" height="270" style="border-radius:12px;background:radial-gradient(#241344,#0a0616);border:1px solid #3ff6ff66;cursor:grab"></canvas>
-          <small class="muted" style="margin-top:4px">Drag to rotate · Full-body 3D preview</small>
+          <canvas id="av-preview" width="210" height="270"></canvas>
+          <small class="muted" style="margin-top:4px">Drag to rotate</small>
+          <div class="seg" id="av-view-seg" style="margin-top:6px">
+            <button class="on" data-view="body" aria-pressed="true">FULL BODY</button>
+            <button data-view="face" aria-pressed="false">FACE</button>
+          </div>
           <div class="seg" id="av-pose-seg" style="margin-top:6px">
             <button class="on" data-pose="Idle">IDLE</button>
             <button data-pose="Walking">WALK</button>
@@ -181,13 +187,27 @@ export const UI = {
       </div>`, { onClose: stopPreview });
 
     const cv = box.querySelector('#av-preview');
+    const faceCenter = new THREE.Vector3(0, 1.57, 0);
     const refreshModel = () => {
       if (!previewGroup) return;
+      const version = ++previewVersion;
       loadCustomAvatar(cur).then(res => {
-        if (!previewRen) return;
+        if (!previewRen || version !== previewVersion) return;
         previewGroup.clear();
         previewGroup.add(res.root);
         previewAnim = res.animator;
+        const eyes = ['LeftEye', 'RightEye'].map(n => res.root.getObjectByName(n)).filter(Boolean);
+        const head = res.root.getObjectByName('Head');
+        if (eyes.length === 2) {
+          res.root.updateMatrixWorld(true);
+          faceCenter.copy(eyes[0].getWorldPosition(new THREE.Vector3())).add(eyes[1].getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
+          faceCenter.y -= .02;
+        } else if (head) {
+          head.getWorldPosition(faceCenter);
+          faceCenter.y += .065;
+        }
+        cv.dataset.avatar = res.cfg.gender;
+        cv.dataset.outfit = res.cfg.outfit;
         previewAnim?.play(previewPose, { fade: 0.1, speed: previewPose === 'Running' ? 1.15 : 1 });
       }).catch(() => {});
     };
@@ -196,21 +216,38 @@ export const UI = {
         previewRen = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
         previewRen.setSize(210, 270, false);
         previewScene = new THREE.Scene();
-        previewScene.add(new THREE.HemisphereLight(0xd8e8ff, 0x261838, 2.2));
-        const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(2, 4, 3); previewScene.add(key);
+        previewScene.add(new THREE.HemisphereLight(0xf6f8ff, 0x878494, 1.65));
+        const key = new THREE.DirectionalLight(0xfff0e7, 1.7); key.position.set(2, 4, 3); previewScene.add(key);
+        const rim = new THREE.DirectionalLight(0xbdd5ff, .85); rim.position.set(-2, 3, -3); previewScene.add(rim);
         const cam = new THREE.PerspectiveCamera(36, 210 / 270, .1, 20);
         cam.position.set(0, 0.92, 3.35); cam.lookAt(0, .85, 0);
         previewGroup = new THREE.Group(); previewScene.add(previewGroup);
         refreshModel();
-        cv.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; cv.style.cursor = 'grabbing'; });
-        window.addEventListener('pointerup', onUp);
-        cv.addEventListener('pointermove', e => { if (dragging) { rotY += (e.clientX - lastX) * 0.015; lastX = e.clientX; } });
+        cv.addEventListener('pointerdown', e => {
+          if (pointerId !== null) return;
+          pointerId = e.pointerId;
+          cv.setPointerCapture(pointerId);
+          lastX = e.clientX;
+          cv.style.cursor = 'grabbing';
+        });
+        cv.addEventListener('lostpointercapture', () => { pointerId = null; cv.style.cursor = 'grab'; });
+        cv.addEventListener('pointermove', e => {
+          if (e.pointerId !== pointerId) return;
+          rotation += (e.clientX - lastX) * .015;
+          lastX = e.clientX;
+        });
         let prevT = performance.now();
         const tick = now => {
           if (!previewRen) return;
           const dt = Math.min(0.05, (now - prevT) / 1000); prevT = now;
-          if (!dragging) rotY += dt * 0.65;
-          previewGroup.rotation.y = rotY;
+          previewGroup.rotation.y = rotation;
+          const height = faceView ? faceCenter.y : .85;
+          const distance = faceView ? .77 : 3.35;
+          const center = faceView && Math.abs(rotation) < .15 ? faceCenter.x : 0;
+          cam.position.x += (center - cam.position.x) * Math.min(1, dt * 16);
+          cam.position.y += (height - cam.position.y) * Math.min(1, dt * 16);
+          cam.position.z += (distance - cam.position.z) * Math.min(1, dt * 16);
+          cam.lookAt(cam.position.x, cam.position.y, 0);
           previewAnim?.update(dt);
           previewRen.render(previewScene, cam);
           previewRaf = requestAnimationFrame(tick);
@@ -220,6 +257,17 @@ export const UI = {
     }
 
     box.onclick = e => {
+      const viewBtn = e.target.closest('[data-view]');
+      if (viewBtn) {
+        faceView = viewBtn.dataset.view === 'face';
+        rotation = 0;
+        box.querySelectorAll('#av-view-seg button').forEach(btn => {
+          const selected = btn === viewBtn;
+          btn.classList.toggle('on', selected);
+          btn.setAttribute('aria-pressed', String(selected));
+        });
+        return;
+      }
       const poseBtn = e.target.closest('[data-pose]');
       if (poseBtn) {
         previewPose = poseBtn.dataset.pose;
@@ -298,7 +346,7 @@ export const UI = {
       </div>
       <div class="prize" style="flex-direction:column;align-items:flex-start;gap:6px">
         <div style="font-size:11px;color:#94a3b8">WEEKLY (${w.week})</div>
-        <div><b style="color:#ff4fd8">${w.title}</b> · <span>${gw?.title || w.game}</span></div>
+        <div><b style="color:#c48b9f">${w.title}</b> · <span>${gw?.title || w.game}</span></div>
         <div>${w.desc}</div>
         <div style="color:var(--yellow);font-weight:bold">Reward: +${w.reward} Tickets · Status: ${wDone ? 'CLAIMED ✓' : 'OPEN'}</div>
       </div>
@@ -313,11 +361,11 @@ export const UI = {
     this.show(`<h2>PLAYER PROFILE &amp; CAREER</h2>
       <div class="prize" style="flex-direction:column;align-items:stretch;gap:8px">
         <div style="display:flex;gap:8px;align-items:center">
-          <input id="prof-name" maxlength="16" value="${Save.data.profile.name}" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid #3ff6ff;background:#0f172a;color:#fff;font-weight:bold">
+          <input id="prof-name" maxlength="16" value="${Save.data.profile.name}" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid #8fb3d9;background:#0f172a;color:#fff;font-weight:bold">
           <button class="mbtn primary" data-a="save-name">SAVE NAME</button>
         </div>
-        <div style="color:#ffe448;font-weight:bold">${rk.title} · ${rk.xp} XP</div>
-        <div style="height:8px;background:#1e293b;border-radius:4px;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#3ff6ff,#ff4fd8)"></div></div>
+        <div style="color:#d8bd72;font-weight:bold">${rk.title} · ${rk.xp} XP</div>
+        <div style="height:8px;background:#1e293b;border-radius:4px;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#8fb3d9,#c48b9f)"></div></div>
         <div style="font-size:12px;color:#cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:4px">
           <span>Games Played: ${totalPlays}</span>
           <span>Unique Games: ${rk.uniqueGames}/${GAMES.length}</span>
@@ -369,21 +417,19 @@ export const UI = {
     };
   },
   resortDirectory() {
-    const wings = [
-      { id: 'main', name: 'Main Arcade Hall', desc: '30 classic & modern 3D arcade cabinets, Prize Counter & Jukebox', pos: [3.5, 0, 7] },
-      { id: 'bowling', name: 'Championship Bowling Alley', desc: 'Polished hardwood lanes, 10-frame scoring, AI & 2P local', pos: [-6.5, 0, -14.2] },
-      { id: 'motorsport', name: 'Motorsport Pavilion', desc: 'Apex Grand Prix 4-circuit racing simulator & cockpits', pos: [6.5, 0, -14.2] },
-      { id: 'billiards', name: 'Executive Billiards Club', desc: '8-Ball & 9-Ball pool tables, Table Tennis & Lounge', pos: [12.5, 0, 1.5] },
-      { id: 'sports', name: 'Sports Pavilion', desc: 'Neon Hoops Basketball, Royal Greens Golf & Grand Slam Tennis', pos: [-12.5, 0, 4.4] },
-      { id: 'casino', name: 'Luxury Casino & Grand Slots', desc: 'Virtual-credit Blackjack, Poker, Roulette & 5 Slot Rooms', pos: [0, 0, 10.1] },
-    ];
+    const wings = [...RESORT_AREAS.filter(a => a.page === 'arcade'),
+      { id: 'casino', name: 'Casino Doorway', desc: 'Walk through to the casino atrium', pos: [0, 0, 10.1] }];
+    const casino = RESORT_AREAS.filter(a => a.page === 'casino');
     this.show(`<h2>RESORT DIRECTORY &amp; FAST TRAVEL</h2>
       <p class="center muted">Jump directly to any entertainment wing</p>
       ${wings.map(w => `<div class="prize"><div><b>${w.name}</b><span>${w.desc}</span></div>
         <button class="mbtn primary" data-tp="${w.id}">GO</button></div>`).join('')}
-      <h3>PLAY A CABINET</h3>
-      <p class="center muted">Choose any of the ${GAMES.length} games directly.</p>
-      <div class="cabinet-directory">${GAMES.map(g => `<button class="mbtn" data-cabinet="${g.id}">${g.title}</button>`).join('')}</div>
+      <h3>THE GRAND CASINO · PRACTICE CREDITS ONLY</h3>
+      ${casino.map(a => `<div class="prize"><div><b>${a.name}</b><span>${a.desc}</span></div>
+        <a class="mbtn primary" data-area="${a.id}" href="${areaHref(a)}">GO</a></div>`).join('')}
+      <h3>PLAY A CABINET · CAMPAIGN</h3>
+      <p class="center muted">Story Campaign · <b>${GAMES.filter(g => Save.hi(g.id) > 0).length}/${GAMES.length} chapters cleared</b></p>
+      <div class="cabinet-directory">${GAMES.map((g, idx) => `<button class="mbtn" data-cabinet="${g.id}">Ch.${idx + 1} · ${g.title}${Save.hi(g.id) > 0 ? ' ✓' : ''}</button>`).join('')}</div>
       <div class="menu-list" style="margin-top:12px"><button class="mbtn primary" data-a="back">BACK</button></div>`, { onClose: () => this.app.lobbyResume() });
     box.onclick = e => {
       const cabinet = e.target.closest('[data-cabinet]')?.dataset.cabinet;
@@ -412,12 +458,12 @@ export const UI = {
         return `<div class="prize" style="flex-direction:column;align-items:stretch;gap:8px">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <b style="color:var(--cyan)">${t.title}</b>
-            <span style="color:${won ? '#4ade80' : 'var(--yellow)'};font-size:12px">${won ? 'CHAMPION ✓' : `Round ${Math.min(roundsDone + 1, 3)}/3 · +${t.reward} TIX`}</span>
+            <span style="color:${won ? '#7fb894' : 'var(--yellow)'};font-size:12px">${won ? 'CHAMPION ✓' : `Round ${Math.min(roundsDone + 1, 3)}/3 · +${t.reward} TIX`}</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${t.rounds.map((r, i) => {
               const cleared = best >= r.targetScore;
-              return `<span style="font-size:11px;padding:3px 7px;border-radius:6px;background:${cleared ? '#14532d' : '#1e293b'};border:1px solid ${cleared ? '#4ade80' : '#475569'}">${i + 1}. ${r.name} (${r.bot}: ${r.targetScore}+)</span>`;
+              return `<span style="font-size:11px;padding:3px 7px;border-radius:6px;background:${cleared ? '#14532d' : '#1e293b'};border:1px solid ${cleared ? '#7fb894' : '#475569'}">${i + 1}. ${r.name} (${r.bot}: ${r.targetScore}+)</span>`;
             }).join('')}
           </div>
           <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -448,13 +494,13 @@ export const UI = {
   concessionMenu(kind = 'snacks') {
     const items = kind === 'vending'
       ? [
-          { id: 'soda-cyan', name: 'Neon Blue Fizz', desc: 'Refreshing cyber soda · Speed boost feel!', cost: 10 },
+          { id: 'soda-cyan', name: 'Blue Crystal Fizz', desc: 'Refreshing cyber soda · Speed boost feel!', cost: 10 },
           { id: 'soda-pink', name: 'Synthwave Berry', desc: 'Sparkling arcade energy drink', cost: 12 },
           { id: 'soda-gold', name: 'Golden Token Cola', desc: 'Limited-edition collector can', cost: 18 },
         ]
       : [
           { id: 'popcorn', name: 'Pixel Butter Popcorn', desc: 'Freshly popped by our arcade attendant', cost: 10 },
-          { id: 'pretzel', name: 'Neon Salt Pretzel', desc: 'Warm & crispy between cabinet runs', cost: 14 },
+          { id: 'pretzel', name: 'Sea Salt Pretzel', desc: 'Warm & crispy between cabinet runs', cost: 14 },
           { id: 'combo', name: 'VIP Gamer Combo', desc: 'Popcorn + Soda + Lucky High-Five!', cost: 20 },
         ];
     this.show(`<h2>${kind === 'vending' ? 'VENDING MACHINE' : 'CONCESSION STAND'}</h2>
@@ -498,7 +544,7 @@ export const UI = {
   jukebox() {
     const cur = Save.settings.track, on = Save.settings.jukeboxOn;
     const tracks = TRACKS.filter(t => t.jukebox);
-    this.show(`<h2>JUKEBOX</h2><p class="center muted">Original chiptune songs made for Neon Nights</p>
+    this.show(`<h2>JUKEBOX</h2><p class="center muted">Original RetroArcade Grand chiptunes</p>
       ${tracks.map(t => {
         const locked = t.prize && !Save.ownsPrize(t.prize);
         return `<div class="track ${t.id === cur && on ? 'on' : ''} ${locked ? 'locked' : ''}" data-t="${locked ? '' : t.id}"><b>${t.title}</b><span>${locked ? 'Prize counter' : t.bpm + ' bpm'}</span></div>`;
@@ -565,7 +611,7 @@ export const UI = {
     const g = gameById(game.id);
     const c = g.ctrl || {};
     this.show(`<h2>PAUSED</h2><p class="center muted">${g.title}</p>
-      <div style="background:rgba(15,23,42,.8);border:1px solid rgba(63,246,255,.35);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12px;line-height:1.5">
+      <div style="background:rgba(15,23,42,.8);border:1px solid rgba(143,179,217,.35);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12px;line-height:1.5">
         <div><b style="color:var(--cyan)">KEYBOARD:</b> ${c.kb || g.controls}</div>
         <div><b style="color:var(--yellow)">MOUSE:</b> ${c.mouse || 'N/A'}</div>
         <div><b style="color:var(--pink)">TOUCH:</b> ${c.touch || 'Virtual Stick &amp; A/B Buttons'}</div>

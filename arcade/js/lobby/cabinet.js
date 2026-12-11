@@ -83,13 +83,22 @@ export function buildCabinet(game, { trim = null } = {}) {
   const art = sideArtTexture(game);
   art.repeat.set(1 / 0.88, 1 / 1.86); art.offset.set(0.42 / 0.88, 0);
   const artMat = new THREE.MeshStandardMaterial({ map: art, roughness: 0.45, metalness: 0.05, emissive: 0xffffff, emissiveMap: art, emissiveIntensity: 0.08 });
-  const edgeMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.6, roughness: 0.4 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: accent.clone().multiplyScalar(.58).lerp(new THREE.Color(0x2a2f3a), .45), roughness: .38, metalness: .32 });
+  // Each side is split into its art faces and its trim edge, so the room's
+  // static batching can draw both sides of a cabinet with one call per material.
+  const sideParts = sideGeo.groups.map(gr => {
+    const g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(sideGeo.attributes)) g.setAttribute(k, new THREE.BufferAttribute(a.array.slice(gr.start * a.itemSize, (gr.start + gr.count) * a.itemSize), a.itemSize));
+    return { g, mat: gr.materialIndex === 0 ? artMat : edgeMat };
+  });
+  sideGeo.dispose();
   for (const sx of [-1, 1]) {
-    const side = new THREE.Mesh(sideGeo, [artMat, edgeMat]);
-    side.rotation.y = -Math.PI / 2; // shape x (our z) maps onto world z
-    side.position.x = sx > 0 ? HALF : -HALF + SIDE_T;
-    side.scale.z = 1;
-    group.add(side);
+    for (const part of sideParts) {
+      const side = new THREE.Mesh(part.g, part.mat);
+      side.rotation.y = -Math.PI / 2; // shape x (our z) maps onto world z
+      side.position.x = sx > 0 ? HALF : -HALF + SIDE_T;
+      group.add(side);
+    }
   }
 
   const inner = W - SIDE_T * 2;
@@ -109,8 +118,8 @@ export function buildCabinet(game, { trim = null } = {}) {
   }
   const ret = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.03), S.black);
   ret.position.set(0, 0.32, P.frontBot[0] + 0.02); group.add(ret);
-  const price = canvasTexture(128, 32, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.font = "14px 'Pixel', monospace"; g.fillStyle = '#ff5a4a'; g.textAlign = 'center'; g.fillText('1 TOKEN', w / 2, 22); });
-  const priceM = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.04), new THREE.MeshBasicMaterial({ map: price, toneMapped: false }));
+  S.price ??= new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTexture(128, 32, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.font = "14px 'Pixel', monospace"; g.fillStyle = '#e8d6a8'; g.textAlign = 'center'; g.fillText('1 TOKEN', w / 2, 22); }) });
+  const priceM = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.04), S.price);
   priceM.position.set(0, 0.58, P.frontBot[0] + 0.024); group.add(priceM);
 
   // Control panel: lip and angled top with art.
@@ -167,7 +176,7 @@ export function buildCabinet(game, { trim = null } = {}) {
 
   // Marquee: lit sign box.
   const marqTex = marqueeTexture(game);
-  const marqMat = new THREE.MeshBasicMaterial({ map: marqTex, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false });
+  const marqMat = new THREE.MeshBasicMaterial({ map: marqTex, toneMapped: false });
   const marq = planeBetween(P.marqBot, P.marqTop, inner, marqMat, 0.002); group.add(marq);
   const marqTopPiece = planeBetween(P.screenTop, P.marqBot, inner, S.black); group.add(marqTopPiece);
   const cap = planeBetween(P.marqTop, P.capFront, inner, S.black); group.add(cap);
@@ -175,16 +184,23 @@ export function buildCabinet(game, { trim = null } = {}) {
   top.position.set(0, P.backTop[1] - 0.01, (P.capFront[0] + P.backTop[0]) / 2); group.add(top);
   const back = new THREE.Mesh(new THREE.BoxGeometry(inner, P.backTop[1], 0.02), S.laminate);
   back.position.set(0, P.backTop[1] / 2, P.backBot[0] + 0.01); group.add(back);
-  // Marquee glow and screen spill on the carpet (cheap fake lighting, all presets).
-  const marqGlow = glowSprite(game.a, 1.3, 0.35); marqGlow.position.set(0, 1.7, 0.4); group.add(marqGlow);
-  const spillMat = new THREE.MeshBasicMaterial({ map: marqGlow.material.map, color: new THREE.Color(game.a), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
-  const spill = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.4), spillMat);
-  spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.012, 0.75); group.add(spill);
+  // A small glow at the marquee keeps its backlit appearance.
+  const marqGlow = glowSprite(game.a, .72, .08); marqGlow.position.set(0, 1.7, .30); group.add(marqGlow);
+
+  // Invisible hit box: taps still find the cabinet after its static panels
+  // are merged into the room's batches.
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(W, 1.86, 0.8), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(0, 0.93, 0); hit.name = 'cabinet-hit'; group.add(hit);
+  // Animated or per-frame parts stay as their own meshes.
+  const dynamic = new Set([hit, screen, glass]);
+  // Close-up detail, hidden on cabinets far from the viewer.
+  const detail = [controls, glass];
+  controls.traverse(o => dynamic.add(o));
 
   // Screen pose helpers for camera transitions.
   const screenNormal = new THREE.Vector3(0, 0, 1).applyEuler(screen.rotation);
   return {
-    group, game, screen, screenMat, attractCanvas, attractTex, stick, buttons, marqGlow, spill, edgeMat,
+    group, game, screen, screenMat, attractCanvas, attractTex, stick, buttons, marqGlow, edgeMat, dynamic, detail,
     screenW, screenH, screenNormal,
     setTrim(color) { edgeMat.color.set(color); edgeMat.emissive.set(color); },
   };

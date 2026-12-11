@@ -1,0 +1,79 @@
+{
+  "settings": {},
+  "gameplay": {
+    "pinball": {
+      "id": "cosmic-pinball",
+      "score": 10700,
+      "lives": 3,
+      "level": 3,
+      "shotsFired": 1,
+      "inPlunger": false,
+      "ballSaveTimer": 4.033333333333186,
+      "bumperHits": 9,
+      "chargeHits": 1,
+      "chargeGoal": 7,
+      "flippers": [
+        -0.4199999999999985,
+        0.4199999999999985
+      ],
+      "ballsInPlay": 3,
+      "multiballCount": 1,
+      "routeHits": 2,
+      "activeRoutes": [],
+      "operatorReady": true,
+      "velocity": [
+        -6.258116040883283,
+        4.282289838972046
+      ],
+      "bullets": 0,
+      "player": [
+        0.6541387289303513,
+        0.15,
+        -1.9030576883957817
+      ],
+      "elapsed": 3.2350333333333214,
+      "attempts": 1,
+      "peaks": [
+        0.5102430324923108,
+        -0.5102430324923108
+      ],
+      "routes": [
+        "COMET RAMP",
+        "ORBIT LOOP"
+      ],
+      "unlocked": {
+        "id": "cosmic-pinball",
+        "score": 3100,
+        "lives": 3,
+        "level": 2,
+        "shotsFired": 1,
+        "inPlunger": false,
+        "ballSaveTimer": 5.366666666666585,
+        "bumperHits": 5,
+        "chargeHits": 0,
+        "chargeGoal": 6,
+        "flippers": [
+          -0.42,
+          0.42
+        ],
+        "ballsInPlay": 3,
+        "multiballCount": 1,
+        "routeHits": 0,
+        "activeRoutes": [],
+        "operatorReady": true,
+        "velocity": [
+          -1.6424310140926295,
+          -8.22286503676448
+        ],
+        "bullets": 0,
+        "player": [
+          0.7507697928985703,
+          0.15,
+          -1.7476730959711873
+        ],
+        "elapsed": 1.9016999999999928
+      }
+    }
+  },
+  "errors": []
+}

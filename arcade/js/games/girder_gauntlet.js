@@ -80,9 +80,9 @@ const STAGE_CONFIGS = [
 export function createGirderGauntlet(ctx) {
   const id = 'girder-gauntlet';
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#09071a');
-  scene.fog = new THREE.Fog('#09071a', 18, 42);
-  scene.add(new THREE.HemisphereLight(0xc2c8ef, 0x2a1426, 2.2));
+  scene.background = new THREE.Color('#45454b');
+  scene.fog = new THREE.Fog('#45454b', 18, 42);
+  scene.add(new THREE.HemisphereLight(0xf7e5d1, 0x545153, 1.77));
   const key = new THREE.DirectionalLight(0xffcb8c, 2.2); key.position.set(-5, 12, 8); scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 70);
@@ -95,7 +95,7 @@ export function createGirderGauntlet(ctx) {
     vent.position.set(fxPos[0], fxPos[1], -3.05); scene.add(vent);
     const vg = glowSprite('#ff6b28', 2.4, .22); vg.position.set(fxPos[0], fxPos[1], -2.8); scene.add(vg);
   }
-  const ground = new THREE.Mesh(new THREE.BoxGeometry(16, .3, 8), pbr('asphalt', { repeat: 4, color: 0x38364a }));
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(16, .3, 8), pbr('asphalt', { repeat: 5, color: 0x6f6a65, roughness: .9 }));
   ground.position.set(0, -.17, 0); scene.add(ground);
   const hazardTrim = new THREE.Mesh(new THREE.BoxGeometry(15.2, .04, .25), new THREE.MeshBasicMaterial({ color: 0xffc838 }));
   hazardTrim.position.set(0, .01, 3.6); scene.add(hazardTrim);

@@ -1,0 +1,24 @@
+01-venue-and-avatars
+upper left: expansive luxurious real arcade showroom with individually illustrated arcade cabinets and warm lighting, walnut architecture, no neon strips; upper right: realistic original adult female and male playable character full-body models in casual clothing, natural faces, proportionate limbs; lower left: elegant authentic bowling alley, selected female avatar holding a bowling ball mid-approach, polished maple lanes; lower right: upscale billiards lounge, same female avatar leaning naturally and aiming cue at pool table, green felt, brass pendant lights
+Style: original 2x2 equal-quadrant concept board, luxury authentic 3D game art, no neon outlines, no recognizable commercial game assets.
+
+02-table-sports
+upper left: realistic tennis gameplay view, full-body adult player with racket in proper forehand pose, blue hardcourt and net, authentic stadium; upper right: table tennis arena scene with realistic player holding a proper red rubber paddle and competition table; lower left: polished long hardwood shuffleboard table with metal weighted pucks and visible scoring zones, adult player releasing puck; lower right: regulation air hockey table with perforated playing surface, two detailed mallets, puck and adult player playing
+Style: original 2x2 equal-quadrant concept board, luxury authentic 3D game art, no neon outlines, no recognizable commercial game assets.
+
+03-sports-and-racing
+upper left: realistic professional golf course gameplay, human golfer swinging driver on rolling fairway with lake, sand bunker and trees; upper right: basketball player mid jump shot on authentic hardwood indoor court, hoop and net; lower left: original teal sports racing car viewed from chase camera on a real racing circuit, curved aerodynamic detailed body and wheels; lower right: close-up studio asset board showing realistic golf clubs, tennis racket, table tennis paddle, bowling ball, billiard cue and weighted shuffleboard puck on neutral backdrop
+Style: original 2x2 equal-quadrant concept board, luxury authentic 3D game art, no neon outlines, no recognizable commercial game assets.
+
+04-physical-arcade
+upper left: gorgeous detailed real cosmic-themed pinball playfield from playable overhead oblique angle, chrome ball, ramps, wire rails, flippers and planets, tasteful mechanical lamps; upper right: real Skee-Ball style rolling arcade lane with wooden ramp and circular scoring rings, full lane visible; lower left: authentic claw crane machine interior with recognizable plush teddy bears, dinosaurs, toys and articulated three-prong chrome claw, glass enclosure and chute; lower right: rhythm arcade gameplay design, clear four lanes and hit targets, human dancer on elegant performance stage, amber theatrical lighting, no neon decoration
+Style: original 2x2 equal-quadrant concept board, luxury authentic 3D game art, no neon outlines, no recognizable commercial game assets.
+
+05-action-arcade
+upper left: original Sky Shield defense game concept, detailed tactical aircraft and ground defense, incoming enemies over layered coastal landscape, clear game camera; upper right: original Swarm Strike top-down arcade shooter concept, intricate small spacecraft and distinct enemy formations, powerups and readable layered space battlefield; lower left: original Orbit Siege space game interface, impressive orbital station and planet in upper area, detailed player spacecraft with visible thrusters in lower area, clean readable gameplay; lower right: original stylized isometric pyramid-jumping game, whimsical character on richly dimensional stepped stone platforms, crafted shadows, distinct enemies, readable layout
+Style: original 2x2 equal-quadrant concept board, luxury authentic 3D game art, no neon outlines, no recognizable commercial game assets.
+
+06-mazes-and-materials
+upper left: original Sport Runner stylized maze-runner gameplay concept, readable maze corridors, distinct running character, collectible tokens and whimsical rivals, overhead perspective, not any existing famous game; upper right: original Garden of Doom game concept, full readable grid board, crafted garden tiles, botanical obstacles and stylized characters, overhead view; lower left: physical material swatches laid out flat, rich dark walnut, oak, brushed steel, brass, warm leather, dark carpet, stone, clear glass; lower right: handsome luxury game cabinet design close-up, illustrated individual game-specific marquee and side art, real buttons, joystick, wood and metal trim, warm ambient lighting
+Style: original 2x2 equal-quadrant concept board, luxury authentic 3D game art, no neon outlines, no recognizable commercial game assets.
+
