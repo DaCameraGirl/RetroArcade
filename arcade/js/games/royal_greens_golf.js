@@ -490,7 +490,7 @@ export function createRoyalGreensGolf(ctx) {
           if (el) el.style.opacity = '0';
         }
       }
-      if (Input.pressed('special')) {
+      if (Input.pressed('special') || Input.pressed('alt')) {
         clubIdx = (clubIdx + 1) % CLUBS.length;
         syncButtons();
       }

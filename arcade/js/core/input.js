@@ -3,7 +3,7 @@
 // cleared by Input.endFrame()).
 const KEYMAP = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-  fire: ['Space', 'KeyZ', 'KeyJ'], alt: ['KeyX', 'ShiftLeft', 'ShiftRight', 'KeyK'],
+  fire: ['Space', 'KeyZ', 'KeyJ'], alt: ['KeyX', 'ShiftLeft', 'ShiftRight', 'KeyK'], special: ['KeyX', 'KeyK', 'KeyQ'],
   pause: ['KeyP', 'Escape'], interact: ['KeyE', 'Enter'], view: ['KeyV'], camReset: ['KeyC'], fullscreen: ['KeyF'], run: ['ShiftLeft', 'ShiftRight'],
   zoomIn: ['Equal', 'NumpadAdd'], zoomOut: ['Minus', 'NumpadSubtract'],
 };
@@ -71,6 +71,7 @@ window.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' || e.button !== 0) return;
   suppressSyntheticMouseUntil = performance.now() + 700;
   if (e.target.id !== 'gl' || activeTouchPointerId !== null) return;
+  if (document.body.classList.contains('game-mode')) e.preventDefault();
   activeTouchPointerId = e.pointerId;
   try { e.target.setPointerCapture(e.pointerId); } catch {}
   updatePointer(e);
@@ -78,8 +79,12 @@ window.addEventListener('pointerdown', e => {
 });
 window.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' || e.pointerId !== activeTouchPointerId) return;
+  if (document.body.classList.contains('game-mode')) e.preventDefault();
   updatePointer(e);
 });
+window.addEventListener('touchmove', e => {
+  if (document.body.classList.contains('game-mode') && e.target?.id === 'gl') e.preventDefault();
+}, { passive: false });
 const endTouchPointer = e => {
   if (e.pointerType === 'mouse' || e.pointerId !== activeTouchPointerId) return;
   activeTouchPointerId = null;

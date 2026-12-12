@@ -374,8 +374,9 @@ export function createGrandSlamTennis(ctx) {
     </div>
     <div id="gt-callout" style="position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:24px;font-weight:900;color:#d8bd72;text-shadow:0 2px 12px rgba(0,0,0,.9);opacity:0;transition:opacity .2s"></div>
     <div id="gt-tut" class="game-tut-bar" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;background:rgba(10,18,34,.9);border:1px solid #d8bd72;border-radius:10px;padding:8px 14px;font-size:13px">
-      Move: <b>WASD / Arrows</b> · Serve / Forehand: <b>Space / Click</b> · Lob: <b>X</b>
+      Move: <b>WASD / Arrows / Stick</b> · Serve / Swing: <b>Space / Click</b> · Lob: <b>X</b>
     </div>
+    <button id="gt-lob-btn" data-gt="lob" type="button" style="display:none;position:fixed;right:18px;bottom:150px;pointer-events:auto;background:rgba(143,179,217,.9);color:#0f172a;border:2px solid #f8f5ee;border-radius:999px;padding:10px 16px;font-weight:900;font-size:12px;cursor:pointer">LOB</button>
   `;
   document.body.appendChild(ui);
 
@@ -386,10 +387,20 @@ export function createGrandSlamTennis(ctx) {
   let calloutTimer = 0, pSwing = 0, aSwing = 0, netPulse = 0, tiePoints = 0, tieStartServer = 'player';
   let pSide = 1, aSide = 1, pServe = false, aServe = false;
   let matchComplete = false, matchWon = false;
+  let aiServeTimer = null, lastShotType = '', pSpin = 0, ballSpinX = 0;
+  let paused = false, isMoving = false;
   const pPos = new THREE.Vector3(0, 0, 9.2);
+  const pVel = new THREE.Vector3();
   const aPos = new THREE.Vector3(0, 0, -9.2);
   const ballPos = new THREE.Vector3(0, 1.2, 8.6);
   const ballVel = new THREE.Vector3();
+  function clearAiServe() {
+    if (aiServeTimer !== null) { clearTimeout(aiServeTimer); aiServeTimer = null; }
+  }
+  const lobBtn = ui.querySelector('#gt-lob-btn');
+  if (lobBtn && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)) {
+    lobBtn.style.display = 'block';
+  }
 
   function setCallout(text, color = '#d8bd72') {
     const el = ui.querySelector('#gt-callout');
@@ -410,17 +421,21 @@ export function createGrandSlamTennis(ctx) {
   }
 
   function resetPoint() {
+    clearAiServe();
     inPlay = false;
     serving = true;
     bounceCount = 0;
     rally = 0;
+    ballSpinX = 0;
+    pVel.set(0, 0, 0);
     pPos.set(server === 'player' ? 1.2 : 0, 0, 9.2);
     aPos.set(server === 'ai' ? -1.2 : 0, 0, -9.2);
     ballPos.set(pPos.x, 1.3, pPos.z - 0.5);
     ballVel.set(0, 0, 0);
     if (server === 'ai' && mode === 'match') {
-      setTimeout(() => {
-        if (!inPlay && serving && server === 'ai') serveBall('ai');
+      aiServeTimer = setTimeout(() => {
+        aiServeTimer = null;
+        if (!disposed && !paused && !inPlay && serving && server === 'ai') serveBall('ai');
       }, 650);
     }
   }
@@ -451,6 +466,9 @@ export function createGrandSlamTennis(ctx) {
     } else if (act === 'diff') {
       difficulty = difficulty === 'easy' ? 'medium' : difficulty === 'medium' ? 'hard' : 'easy';
       startSession();
+    } else if (act === 'lob') {
+      Input.tap('special');
+      return;
     }
     Audio.sfx('select');
   });
@@ -570,13 +588,15 @@ export function createGrandSlamTennis(ctx) {
   return {
     id, scene, camera,
     start() { startSession(); updateHud(); },
-    pause() {},
-    resume() {},
-    restart() { startSession(); updateHud(); },
-    dispose() { disposed = true; ui.remove(); disposeTree(scene); },
+    pause() { paused = true; clearAiServe(); },
+    resume() { paused = false; },
+    restart() { clearAiServe(); startSession(); updateHud(); },
+    dispose() { disposed = true; clearAiServe(); ui.remove(); fx.dispose(); disposeTree(scene); },
     qaAwardPoint: awardPoint,
-    qa: () => ({ id, score, level: pSets + aSets + 1, pSets, aSets, pGames, aGames, setScores: setScores.map(set => [...set]), pPts, aPts, tiePoints, server, shotsFired, rally, mode, difficulty, matchComplete, matchWon }),
+    qa: () => ({ id, score, level: pSets + aSets + 1, pSets, aSets, pGames, aGames, setScores: setScores.map(set => [...set]), pPts, aPts, tiePoints, server, shotsFired, rally, mode, difficulty, matchComplete, matchWon, player: pPos.toArray(), isMoving, serving, inPlay, lastShotType }),
     update(dt) {
+      if (paused || matchComplete) return;
+      dt = Math.min(dt, 0.04);
       if (calloutTimer > 0) {
         calloutTimer -= dt;
         if (calloutTimer <= 0) {
@@ -591,20 +611,25 @@ export function createGrandSlamTennis(ctx) {
       if (!aSwing) aServe = false;
       if (netPulse > 0) { netPulse = Math.max(0, netPulse - dt * 4); net.position.z = Math.sin(netPulse * 12) * netPulse * .09; }
 
-      // Player movement
+      // Player movement (W/Up moves forward toward the net, -Z)
       const ax = Input.axis();
-      pPos.x = clamp(pPos.x + ax.x * dt * 7.2, -5.2, 5.2);
-      pPos.z = clamp(pPos.z + ax.y * dt * 6.0, 1.4, 11.2);
+      const targetVx = ax.x * 7.4;
+      const targetVz = -ax.y * 6.4;
+      pVel.x = THREE.MathUtils.damp(pVel.x, targetVx, 12, dt);
+      pVel.z = THREE.MathUtils.damp(pVel.z, targetVz, 12, dt);
+      pPos.x = clamp(pPos.x + pVel.x * dt, -5.2, 5.2);
+      pPos.z = clamp(pPos.z + pVel.z * dt, 1.35, 11.2);
+      isMoving = Math.hypot(pVel.x, pVel.z) > 0.25;
       if (!pSwing) pSide = ballPos.x >= pPos.x - .1 ? 1 : -1;
       if (!aSwing) aSide = ballPos.x <= aPos.x + .1 ? 1 : -1;
-      updateAthlete(playerMesh, dt, playerMesh.position.distanceToSquared(pPos) > .001, pSwing, pSide, pServe);
+      updateAthlete(playerMesh, dt, isMoving, pSwing, pSide, pServe);
       updateAthlete(aiMesh, dt, aiMesh.position.distanceToSquared(aPos) > .001, aSwing, aSide, aServe);
       playerMesh.position.copy(pPos);
 
-      const swingPressed = Input.pressed('fire') || Input.pointer.down;
-      const lobPressed = Input.pressed('special');
+      const swingPressed = Input.pressed('fire') || Input.pointer.clicked;
+      const lobPressed = Input.pressed('special') || Input.pressed('alt');
       // Every swing press animates a stroke, whether or not it reaches the ball.
-      if (!serving && Input.pressed('fire') && pSwing <= 0) pSwing = 1;
+      if (!serving && (swingPressed || lobPressed) && pSwing <= 0) pSwing = 1;
 
       if (serving && server === 'player') {
         ballPos.set(pPos.x + 0.3, 1.35 + Math.sin(performance.now() * 0.005) * 0.08, pPos.z - 0.5);
@@ -617,8 +642,9 @@ export function createGrandSlamTennis(ctx) {
         aPos.z = clamp(aPos.z + ((ballVel.z < 0 && ballPos.z > -7 ? -7.5 : -9.2) - aPos.z) * dt * 2.5, -11.2, -1.4);
         aiMesh.position.copy(aPos);
 
-        // Ball flight
+        // Ball flight with gravity & gentle spin curve
         ballVel.y -= 11.5 * dt;
+        ballVel.x += ballSpinX * dt;
         ballPos.addScaledVector(ballVel, dt);
 
         // Court bounce
@@ -648,29 +674,33 @@ export function createGrandSlamTennis(ctx) {
           Audio.sfx('hit');
         }
 
-        // Player racket hit
-        if (ballVel.z > 0 && ballPos.distanceTo(new THREE.Vector3(pPos.x, 1.0, pPos.z)) < 1.55) {
-          if (swingPressed || lobPressed || difficulty === 'easy') {
-            if (swingPressed || lobPressed) {
-              pSwing = 1;
-              shotsFired++;
-              rally++;
-              score += 35;
-              lastHitter = 'player';
-              bounceCount = 0;
-              const isLob = lobPressed;
-              const isSmash = ballPos.y > 1.7 && pPos.z < 5.0;
-              const aimDir = ax.x * 3.8 + (Math.random() - 0.5) * 0.8;
-              ballVel.set(
-                clamp(aimDir, -4.5, 4.5),
-                isLob ? 8.2 : isSmash ? 2.2 : 5.2,
-                isLob ? -11.5 : isSmash ? -18.5 : -14.8
-              );
-              Audio.sfx('hit');
-              fx.burst(ballPos.clone(), 0xd8bd72, 8);
-              if (isSmash) setCallout('SMASH!', '#d8bd72');
-              else if (isLob) setCallout('LOB!', '#8fb3d9');
-            }
+        // Player racket hit (contact distance + swing/lob)
+        const playerDist = Math.hypot(ballPos.x - pPos.x, ballPos.z - pPos.z);
+        if (ballVel.z > 0 && playerDist < 1.85 && ballPos.y < 2.65) {
+          if (swingPressed || lobPressed) {
+            pSwing = 1;
+            shotsFired++;
+            rally++;
+            score += 35;
+            lastHitter = 'player';
+            bounceCount = 0;
+            const isLob = lobPressed;
+            const isVolley = pPos.z < 4.4 && ballPos.y > 0.7 && ballPos.y <= 1.65;
+            const isSmash = ballPos.y > 1.65 && pPos.z < 5.6;
+            const aimDir = ax.x * 4.1 + (Math.random() - 0.5) * 0.45;
+            pSpin = ax.x * 1.4;
+            ballSpinX = pSpin * 0.45;
+            lastShotType = isLob ? 'LOB' : isSmash ? 'SMASH' : isVolley ? 'VOLLEY' : (pSide > 0 ? 'FOREHAND' : 'BACKHAND');
+            ballVel.set(
+              clamp(aimDir, -4.6, 4.6),
+              isLob ? 8.3 : isSmash ? 2.1 : isVolley ? 3.8 : 5.3,
+              isLob ? -11.4 : isSmash ? -18.8 : isVolley ? -15.6 : -14.8
+            );
+            Audio.sfx('hit');
+            fx.burst(ballPos.clone(), 0xd8bd72, 10);
+            if (isSmash) setCallout('SMASH!', '#d8bd72');
+            else if (isLob) setCallout('LOB!', '#8fb3d9');
+            else if (isVolley) setCallout('VOLLEY!', '#6fae8c');
           }
         }
 
