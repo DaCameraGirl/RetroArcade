@@ -38,17 +38,42 @@ function animateTransition(to, duration, done) {
   transition = { fromPos, fromQ, toPos: to.point, toQ: dummy.quaternion, start: time, duration, done };
 }
 const TOUCH_LABELS = {
+  // Initial 5 overhauled games
   'neon-hoops':        { a: 'SHOOT', b: 'SPRINT', stick: true },
   'grand-slam-tennis': { a: 'SWING', b: 'LOB', stick: true },
   'neon-bowling':      { a: 'BOWL', b: 'ALT', stick: true },
   'claw-crane-mania':  { a: 'DROP', b: 'CAM', stick: true },
   'rhythm-beatdown':   { a: '', b: '', stick: false },
-  'sky-shield':        { a: 'FIRE', b: 'BOMB', stick: false },
+  // Batch 1 (sports & table)
   'royal-greens-golf': { a: 'SWING', b: 'CLUB', stick: true },
   'neon-pool':         { a: 'SHOOT', b: 'SPIN', stick: true },
   'neon-air-hockey':   { a: 'STRIKE', b: '', stick: true },
   'neon-pong':         { a: 'SERVE', b: '', stick: true },
   'neon-shuffleboard': { a: 'SLIDE', b: '', stick: true },
+  // Batch 2 (motorsport, pinball, gallery, skee)
+  'skee-roll-blitz':   { a: 'ROLL', b: 'FINE', stick: true },
+  'cosmic-pinball':    { a: 'LAUNCH', b: 'NUDGE', stick: true },
+  'turbo-drift-gp':    { a: 'BOOST', b: '', stick: true },
+  'apex-gp':           { a: 'GAS', b: 'BRAKE', stick: true },
+  'target-gallery':    { a: 'FIRE', b: '', stick: true },
+  // Batch 3 (classic arcade & shooters)
+  'spore-runner':      { a: 'DASH', b: '', stick: true },
+  'brick-blitz':       { a: 'LAUNCH', b: '', stick: true },
+  'rock-drift':        { a: 'FIRE', b: 'HYPR', stick: true },
+  'orbit-siege':       { a: 'FIRE', b: '', stick: true },
+  'swarm-strike':      { a: 'FIRE', b: '', stick: true },
+  'sky-shield':        { a: 'FIRE', b: 'BOMB', stick: false },
+  // Batch 4 (grid & platformers)
+  'critter-crossing':  { a: 'HOP', b: '', stick: true },
+  'garden-wyrm':       { a: 'FIRE', b: '', stick: true },
+  'pyramid-pogo':      { a: 'HOP', b: 'PAUSE', stick: true },
+  'burrow-blaster':    { a: 'PUMP', b: '', stick: true },
+  'girder-gauntlet':   { a: 'JUMP', b: '', stick: true },
+  // Batch 5 (action & defense)
+  'feather-fury':      { a: 'FIRE', b: '', stick: true },
+  'sky-joust':         { a: 'FLAP', b: '', stick: true },
+  'garden-of-doom':    { a: 'FIRE', b: 'SHOVEL', stick: true },
+  'whack-a-bot':       { a: 'WHACK', b: '', stick: true },
 };
 function applyTouchLabels(gameId) {
   const cfg = TOUCH_LABELS[gameId] || { a: 'ACT', b: 'ALT', stick: true };
