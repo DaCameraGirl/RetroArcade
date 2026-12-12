@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const palette = ['#b86a82', '#ff6d8b', '#ffa65f', '#ffe65c', '#6af6ff', '#7979ff'];
@@ -15,6 +16,7 @@ export function createBrickBlitz(ctx) {
   const spot = new THREE.DirectionalLight(0xffe7c9, 1.86); spot.position.set(0, 8, 5); scene.add(spot);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 16.8); camera.lookAt(0, 0, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Brick Blitz player', position: [-6.8, -0.5, 9.2], rotationY: Math.PI - 0.5, scale: 1.45 });
 
   const floor = new THREE.Mesh(new THREE.BoxGeometry(14.8, .24, 14.8), pbr('plaster', { repeat: 4, color: 0x6e6960, roughness: .79 }));
   floor.position.y = -.15; scene.add(floor);
@@ -179,13 +181,14 @@ export function createBrickBlitz(ctx) {
       else if (p.mesh.position.z > 7) { scene.remove(p.mesh); powerups.splice(i, 1); }
     }
     if (bricks.every(b => !b.alive)) { ctx.achieve('brick-blitz:clear'); level++; Audio.sfx('levelup'); build(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera);
   }
   return { id, title: 'BRICK BLITZ', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); build(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; shotsFired = 0; state = 'playing'; build(); },
-    dispose() { fx.dispose(); disposeTree(scene); ballGeo.dispose(); ballMat.dispose(); laserBoltGeo.dispose(); laserBoltMat.dispose(); },
+    dispose() { playerAv.dispose(); fx.dispose(); disposeTree(scene); ballGeo.dispose(); ballMat.dispose(); laserBoltGeo.dispose(); laserBoltMat.dispose(); },
     qa() { return { id, score, lives, level, state, bricks: bricks.filter(b => b.alive).length, balls: balls.length, shotsFired, bullets: balls.length, player: paddle.position.toArray(), elapsed: time }; },
   };
 }

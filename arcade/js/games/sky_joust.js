@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -113,7 +114,8 @@ export function createSkyJoust(ctx) {
   scene.add(new THREE.HemisphereLight(0xe6d7c9, 0x574e50, 1.9));
   const sun = new THREE.DirectionalLight(0xffcb8c, 2.2); sun.position.set(-6, 12, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
-  camera.position.set(0, 4.5, 15.6); camera.lookAt(0, 1.5, 0);
+  camera.position.set(0, 4.5, 15.6);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Sky Joust player', position: [-7.6, -0.5, 7.8], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 1.5, 0);
 
   // Sunset backdrop & castle skyline + clouds
   const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 16), new THREE.MeshBasicMaterial({ color: 0xff9b54 }));
@@ -259,13 +261,14 @@ export function createSkyJoust(ctx) {
     }
     lavaFloor.material.emissiveIntensity = .75 + Math.sin(elapsed * 3) * .15;
     if (enemies.every(e => !e.alive) && eggs.length === 0) { level++; build(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera);
   }
   return { id, title: 'SKY JOUST', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); build(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = 0; eggsCollected = 0; hx = -4; hy = 2; vy = 0; state = 'playing'; build(); },
-    dispose() { fx.dispose(); disposeTree(scene); },
+    dispose() { playerAv.dispose(); fx.dispose(); disposeTree(scene); },
     qa() { return { id, score, lives, level, state, enemies: enemies.filter(e => e.alive).length, eggs: eggs.length, shotsFired, bullets: 0, player: hero.position.toArray(), elapsed }; },
   };
 }

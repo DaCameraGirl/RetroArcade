@@ -5,6 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { model, pbr, canvasTexture, disposeTree, Animator } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -93,7 +94,8 @@ export function createWhackABot(ctx) {
   scene.add(new THREE.HemisphereLight(0xffe9cf, 0x56534c, 1.8));
   const key = new THREE.DirectionalLight(0xffeee0, 1.9); key.position.set(-5, 11, 7); scene.add(key);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 9.8, 10.6); camera.lookAt(0, .2, 0);
+  camera.position.set(0, 9.8, 10.6);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Whack-a-Bot player', position: [-4.6, -0.4, 5.6], rotationY: Math.PI - 0.55, scale: 1.35 }); camera.lookAt(0, .2, 0);
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const playfield = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -299,6 +301,7 @@ export function createWhackABot(ctx) {
       round++;
       buildBoard();
     }
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera);
     hud();
   }
@@ -307,7 +310,7 @@ export function createWhackABot(ctx) {
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); buildBoard(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; round = 1; combo = 0; elapsed = 0; shotsFired = whacks = 0; state = 'playing'; buildBoard(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); ringGeo.dispose(); ringMat.dispose(); pitGeo.dispose(); pitMat.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); ringGeo.dispose(); ringMat.dispose(); pitGeo.dispose(); pitMat.dispose(); },
     qa() { return { id, score, lives, level: round, state, holes: holes.length, activeBots: holes.filter(h => h.active).length, lastSwing, swingReady: swing <= 0,
       retracting: holes.filter(h => h.retract > 0).length, shotsFired, whacks, bullets: 0, player: [cursorX, 0, cursorZ], elapsed }; },
   };

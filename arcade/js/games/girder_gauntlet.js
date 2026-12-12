@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, pbr, disposeTree, Animator } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const BASE_Y = [.25, 1.72, 3.19, 4.66, 6.13];
@@ -86,7 +87,8 @@ export function createGirderGauntlet(ctx) {
   const key = new THREE.DirectionalLight(0xffcb8c, 2.2); key.position.set(-5, 12, 8); scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 7.6, 15.2); camera.lookAt(0, 3.1, 0);
+  camera.position.set(0, 7.6, 15.2);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Girder Gauntlet player', position: [-7.4, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 3.1, 0);
 
   const back = new THREE.Mesh(new THREE.BoxGeometry(15.5, 9.8, .2), pbr('bricks', { repeat: 3, color: 0x4b2f58 }));
   back.position.set(0, 4.3, -3.2); scene.add(back);
@@ -343,13 +345,14 @@ export function createGirderGauntlet(ctx) {
       score += 1500; ctx.achieve(`${id}:rescue`); Audio.sfx('cheer'); fx.explosion(rescue.position, 0x87edff, .75);
       level++; buildStage(); resetPlayer(); hud();
     }
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera);
   }
   return { id, title: 'GIRDER GAUNTLET', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); buildStage(); hud(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = jumpCount = climbDistance = hammerHits = 0; state = 'playing'; buildStage(); resetPlayer(); hud(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); barrelGeo.dispose(); barrelMat.dispose(); rimBandGeo.dispose(); rimBandMat.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); barrelGeo.dispose(); barrelMat.dispose(); rimBandGeo.dispose(); rimBandMat.dispose(); },
     qaHammer() { return collectHammer(); },
     qaBarrel() { const grp = new THREE.Group(); grp.add(new THREE.Mesh(barrelGeo, barrelMat)); grp.position.set(player.position.x, player.position.y + .34, player.position.z); scene.add(grp); barrels.push({ mesh: grp, floor: 0, dir: 0 }); },
     qaSetFloor(lv) { level = lv; buildStage(); resetPlayer(); hud(); },

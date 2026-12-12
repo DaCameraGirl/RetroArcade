@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { model, pbr, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -17,6 +18,7 @@ export function createTurboDriftGP(ctx) {
 
   const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 2.4, 4.6);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Turbo Drift driver', position: [-2.4, -0.2, 2.2], rotationY: Math.PI - 0.45, scale: 1.05 });
   camera.lookAt(0, .5, -4);
 
   const road = new THREE.Mesh(new THREE.BoxGeometry(7.6, .2, 80), pbr('asphalt', { repeat: 12, color: 0x6a6c6d, roughness: .72 }));
@@ -121,6 +123,7 @@ export function createTurboDriftGP(ctx) {
     kart.position.x = kx;
     kart.rotation.z = -a.x * .16;
     camera.position.x = kx * .35;
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera);
     const lap = 1 + Math.floor(elapsed / 18);
     ctx.hud({ score, lives, level: `LAP ${lap} · ${Math.round(curSpeed * 7)} MPH` });
@@ -131,7 +134,7 @@ export function createTurboDriftGP(ctx) {
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update, render() {},
     pause() { paused = true; }, resume() { paused = false; }, restart() { reset(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); },
     qa() { return { id, score, lives, level: 1 + Math.floor(elapsed / 18), shotsFired, bullets: 0, player: [kx, 0, 1.4], elapsed }; },
   };
 }

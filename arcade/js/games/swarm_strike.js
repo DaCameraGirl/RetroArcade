@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, disposeTree, canvasTexture, Animator } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -109,6 +110,7 @@ export function createSwarmStrike(ctx) {
   const sun = new THREE.DirectionalLight(0xffe1c2, 1.85); sun.position.set(-6, 10, 5); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(53, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.8, 15.8); camera.lookAt(0, .2, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Swarm Strike player', position: [-7.8, -0.5, 8.0], rotationY: Math.PI - 0.5, scale: 1.45 });
 
   // Sector backdrop: planet with ring, nebula clouds, starfield and a debris field.
   const planetMat = new THREE.MeshStandardMaterial({ roughness: .9, fog: false });
@@ -437,6 +439,7 @@ export function createSwarmStrike(ctx) {
       }
       level++; newWave();
     }
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera);
   }
   return { id, title: 'SWARM STRIKE', scene, camera,
@@ -444,7 +447,7 @@ export function createSwarmStrike(ctx) {
     update, render() {}, pause() { state = 'paused'; banner.hidden = true; }, resume() { if (state === 'paused') state = 'playing'; banner.hidden = false; },
     restart() { score = 0; lives = 3; level = 1; shotsFired = 0; twin = false; captured = false; state = 'playing'; newWave(); },
     dispose() {
-      disposed = true; waveToken++; banner.remove(); fx.dispose(); disposeTree(scene); clearArray(drones); clearArray(shots); clearArray(enemyShots);
+      disposed = true; waveToken++; banner.remove(); playerAv.dispose(); fx.dispose(); disposeTree(scene); clearArray(drones); clearArray(shots); clearArray(enemyShots);
       boltGeo.dispose(); boltMat.dispose(); enemyBoltMat.dispose(); beamGeo.dispose(); beamMat.dispose();
       Object.values(debrisGeos).forEach(g => g.dispose()); Object.values(debrisMats).forEach(m => m.dispose());
     },

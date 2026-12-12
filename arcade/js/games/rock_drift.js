@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { canvasTexture, model, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 export function createRockDrift(ctx) {
   const id = 'rock-drift';
@@ -13,6 +14,7 @@ export function createRockDrift(ctx) {
   const sun = new THREE.DirectionalLight(0xffdfb8, 2.1); sun.position.set(-5, 9, 7); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 11.4, 13.8); camera.lookAt(0, 0, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Rock Drift player', position: [-8.2, -0.5, 6.8], rotationY: Math.PI - 0.55, scale: 1.5 });
 
   // Deep-space nebula backdrop & glowing wrap arena frame (no solid table floor).
   const stars = new Float32Array(1400 * 3);
@@ -185,13 +187,14 @@ export function createRockDrift(ctx) {
       if (r.mesh.position.distanceTo(ship.position) < r.size + .3) hurt();
     }
     if (!rocks.some(r => !r.saucer)) { level++; Audio.sfx('levelup'); buildLevel(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera);
   }
   return { id, title: 'ROCK DRIFT', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); buildLevel(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = saucerShotsFired = 0; state = 'playing'; buildLevel(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); boltGeo.dispose(); boltMat.dispose(); enemyBoltMat.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); boltGeo.dispose(); boltMat.dispose(); enemyBoltMat.dispose(); },
     qa() { return { id, score, lives, level, state, enemies: rocks.length, bullets: bullets.length, enemyBolts: enemyBolts.length, shotsFired, saucers: rocks.filter(r => r.saucer).length, saucerShotsFired, player: ship.position.toArray(), elapsed }; },
   };
 }

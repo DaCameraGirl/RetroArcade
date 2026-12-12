@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, pbr, disposeTree, Animator } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -47,7 +48,8 @@ export function createCritterCrossing(ctx) {
   scene.add(new THREE.HemisphereLight(0xd6dfdf, 0x475651, 1.62));
   const moon = new THREE.DirectionalLight(0xd2e7ff, 1.9); moon.position.set(-5, 10, 4); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 10.6, 14.5); camera.lookAt(0, 0, 0);
+  camera.position.set(0, 10.6, 14.5);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Critter Crossing player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 0, 0);
   const fx = new Fx(scene, ctx.renderer.preset.particles, 500);
 
   const roadMat = pbr('asphalt', { repeat: 3, color: 0x627494 });
@@ -199,13 +201,14 @@ export function createCritterCrossing(ctx) {
     }
     if (hero.position.z < -5.35) home();
     if (roundTimer <= 0) hurt();
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera); hud();
   }
   return { id, title: 'CRITTER CROSSING', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); hud(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; elapsed = 0; homes = 0; rides = 0; dens.forEach(d => { d.occupied = false; d.ring.material.color.set('#80ffbc'); d.seatedFrog.visible = false; }); state = 'playing'; resetHero(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); },
     qa() { return { id, score, lives, level, state, player: hero.position.toArray(), modelLoaded: true, frogLoaded: true, homes, roundTimer, rides, shotsFired, occupiedDens: dens.filter(d => d.occupied).length, traffic: traffic.length, logs: platforms.length, elapsed }; },
   };
 }

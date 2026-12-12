@@ -498,3 +498,61 @@ export async function loadCustomAvatar(raw = {}) {
   animator.update(0.02);
   return { root, animator, cfg };
 }
+
+// Reusable reactive arcade player avatar helper for cabinet/shooter games.
+// Places the player's selected avatar without obstructing gameplay and drives
+// torso lean + arm gestures directly from real Input axis / fire / alt actions.
+export function attachArcadePlayerAvatar(scene, config, opts = {}) {
+  const {
+    name = 'Arcade player avatar',
+    position = [0, 0, 0],
+    rotationY = Math.PI,
+    scale = 1,
+    leanAmount = 0.16,
+  } = opts;
+  let disposed = false, av = null, rightArm = null, rightRest = null, leftArm = null, leftRest = null, spine = null, spineRest = null;
+  let gesture = 0, lx = 0, ly = 0;
+
+  loadCustomAvatar(config).then(loaded => {
+    if (disposed) { disposeTree(loaded.root); return; }
+    av = loaded;
+    av.root.name = name;
+    av.root.position.set(position[0], position[1], position[2]);
+    av.root.rotation.y = rotationY;
+    av.root.scale.setScalar(scale);
+    rightArm = avatarBone(av.root, 'RightArm', 'UpperArm.R');
+    rightRest = rightArm?.quaternion.clone() || null;
+    leftArm = avatarBone(av.root, 'LeftArm', 'UpperArm.L');
+    leftRest = leftArm?.quaternion.clone() || null;
+    spine = avatarBone(av.root, 'Spine1', 'Spine', 'Abdomen');
+    spineRest = spine?.quaternion.clone() || null;
+    scene.add(av.root);
+  }).catch(() => {});
+
+  return {
+    update(dt, inputAxis = { x: 0, y: 0 }, actionActive = false) {
+      if (!av || disposed) return;
+      av.animator.update(dt);
+      lx = THREE.MathUtils.damp(lx, inputAxis?.x || 0, 10, dt);
+      ly = THREE.MathUtils.damp(ly, inputAxis?.y || 0, 10, dt);
+      gesture = THREE.MathUtils.damp(gesture, actionActive ? 1 : 0, 14, dt);
+      av.root.rotation.y = rotationY - lx * 0.22;
+      if (spine && spineRest) {
+        spine.quaternion.copy(spineRest);
+        spine.rotateZ(-lx * leanAmount);
+        spine.rotateX(ly * leanAmount * 0.7 + gesture * 0.12);
+      }
+      if (rightArm && rightRest) {
+        rightArm.quaternion.copy(rightRest);
+        rightArm.rotateX(-0.25 - gesture * 0.45);
+      }
+      if (leftArm && leftRest) {
+        leftArm.quaternion.copy(leftRest);
+        leftArm.rotateX(-0.20 + lx * 0.25);
+      }
+    },
+    get visible() { return Boolean(av?.root?.visible); },
+    get ready() { return Boolean(av); },
+    dispose() { disposed = true; },
+  };
+}

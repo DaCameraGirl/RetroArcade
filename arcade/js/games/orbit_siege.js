@@ -5,6 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -47,6 +48,7 @@ export function createOrbitSiege(ctx) {
   const moon = new THREE.DirectionalLight(0xc5e8ff, 2.2); moon.position.set(-6, 10, 4); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(53, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 15.8); camera.lookAt(0, .3, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Orbit Siege player', position: [-7.8, -0.5, 8.2], rotationY: Math.PI - 0.5, scale: 1.45 });
 
   // Lunar regolith beyond the base, and a plated defence deck under the cannon.
   const ground = new THREE.Mesh(new THREE.BoxGeometry(30, .25, 30), pbr('rock', { repeat: 10, color: 0x8a90a0, roughness: .95 }));
@@ -333,6 +335,7 @@ export function createOrbitSiege(ctx) {
       if (shot.mesh.position.distanceTo(tank.position) < .48) { hurt(); scene.remove(shot.mesh); enemyShots.splice(i, 1); }
     }
     if (drones.every(d => !d.alive)) { level++; newWave(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'));
     fx.update(dt, camera);
   }
   return { id, title: 'ORBIT SIEGE', scene, camera,
@@ -340,7 +343,7 @@ export function createOrbitSiege(ctx) {
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; shotsFired = 0; combo = 0; power = null; shield = false; state = 'playing'; newWave(); },
     dispose() {
-      disposed = true; fx.dispose(); disposeTree(scene);
+      disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene);
       clearArray(drones); clearArray(shots); clearArray(enemyShots); clearArray(bunkers); clearArray(pickups); pickupGeo.dispose(); crackedMat.dispose();
       if (mystery) scene.remove(mystery.mesh);
       invaderGeos.flat().forEach(g => g.dispose()); rowMats.forEach(m => m.dispose());

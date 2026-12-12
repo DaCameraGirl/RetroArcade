@@ -1,6 +1,6 @@
 {
   "pass": true,
-  "timestamp": "2026-12-12T16:35:02.551Z",
+  "timestamp": "2026-12-12T16:50:56.006Z",
   "viewports": [
     "390x844",
     "844x390"
@@ -13,7 +13,7 @@
       "endScore": 0,
       "calls": 75,
       "triangles": 66568,
-      "geometries": 691,
+      "geometries": 693,
       "textures": 310
     },
     "grand-slam-tennis": {
@@ -23,8 +23,8 @@
       "endScore": 0,
       "calls": 124,
       "triangles": 212652,
-      "geometries": 814,
-      "textures": 323
+      "geometries": 880,
+      "textures": 328
     },
     "neon-bowling": {
       "pass": true,
@@ -41,9 +41,9 @@
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 91,
-      "triangles": 34710,
-      "geometries": 851,
+      "calls": 89,
+      "triangles": 34662,
+      "geometries": 853,
       "textures": 345
     },
     "claw-crane-mania": {
@@ -51,10 +51,10 @@
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 208,
-      "triangles": 38450,
-      "geometries": 1177,
-      "textures": 346
+      "calls": 219,
+      "triangles": 53646,
+      "geometries": 839,
+      "textures": 351
     },
     "royal-greens-golf": {
       "pass": true,
@@ -63,8 +63,8 @@
       "endScore": 0,
       "calls": 39,
       "triangles": 33684,
-      "geometries": 1050,
-      "textures": 352
+      "geometries": 859,
+      "textures": 356
     },
     "neon-pool": {
       "pass": true,
@@ -73,8 +73,8 @@
       "endScore": 0,
       "calls": 98,
       "triangles": 47396,
-      "geometries": 1094,
-      "textures": 379
+      "geometries": 915,
+      "textures": 384
     },
     "neon-air-hockey": {
       "pass": true,
@@ -83,8 +83,8 @@
       "endScore": 0,
       "calls": 86,
       "triangles": 73438,
-      "geometries": 1080,
-      "textures": 380
+      "geometries": 901,
+      "textures": 385
     },
     "neon-pong": {
       "pass": true,
@@ -93,8 +93,8 @@
       "endScore": 0,
       "calls": 86,
       "triangles": 119016,
-      "geometries": 1076,
-      "textures": 395
+      "geometries": 897,
+      "textures": 400
     },
     "neon-shuffleboard": {
       "pass": true,
@@ -103,18 +103,18 @@
       "endScore": 0,
       "calls": 102,
       "triangles": 44090,
-      "geometries": 1068,
-      "textures": 394
+      "geometries": 889,
+      "textures": 399
     },
     "skee-roll-blitz": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 73,
-      "triangles": 39722,
-      "geometries": 1078,
-      "textures": 405
+      "calls": 71,
+      "triangles": 39678,
+      "geometries": 897,
+      "textures": 410
     },
     "cosmic-pinball": {
       "pass": true,
@@ -123,18 +123,18 @@
       "endScore": 0,
       "calls": 178,
       "triangles": 65198,
-      "geometries": 1166,
-      "textures": 409
+      "geometries": 989,
+      "textures": 414
     },
     "turbo-drift-gp": {
       "pass": true,
       "landscapeSize": "844x390",
-      "startScore": 7,
-      "endScore": 4,
-      "calls": 40,
-      "triangles": 392,
-      "geometries": 1066,
-      "textures": 406
+      "startScore": 5,
+      "endScore": 3,
+      "calls": 51,
+      "triangles": 32228,
+      "geometries": 889,
+      "textures": 416
     },
     "apex-gp": {
       "pass": true,
@@ -143,18 +143,18 @@
       "endScore": 0,
       "calls": 181,
       "triangles": 176762,
-      "geometries": 1190,
-      "textures": 417
+      "geometries": 1013,
+      "textures": 427
     },
     "target-gallery": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 93,
-      "triangles": 12604,
-      "geometries": 1076,
-      "textures": 417
+      "calls": 104,
+      "triangles": 44440,
+      "geometries": 899,
+      "textures": 432
     },
     "spore-runner": {
       "pass": true,
@@ -163,148 +163,148 @@
       "endScore": 0,
       "calls": 86,
       "triangles": 170113,
-      "geometries": 1091,
-      "textures": 442
+      "geometries": 912,
+      "textures": 457
     },
     "brick-blitz": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 23,
-      "triangles": 1732,
-      "geometries": 1095,
-      "textures": 445
+      "calls": 34,
+      "triangles": 33568,
+      "geometries": 915,
+      "textures": 464
     },
     "rock-drift": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 22,
-      "triangles": 7858,
-      "geometries": 1099,
-      "textures": 449
+      "calls": 35,
+      "triangles": 39886,
+      "geometries": 922,
+      "textures": 473
     },
     "orbit-siege": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 190,
-      "triangles": 34068,
-      "geometries": 1174,
-      "textures": 455
+      "calls": 201,
+      "triangles": 65904,
+      "geometries": 997,
+      "textures": 485
     },
     "swarm-strike": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 469,
-      "triangles": 98368,
-      "geometries": 1344,
-      "textures": 458
+      "calls": 480,
+      "triangles": 130204,
+      "geometries": 1167,
+      "textures": 493
     },
     "sky-shield": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 55,
-      "triangles": 2996,
-      "geometries": 1245,
-      "textures": 463
+      "calls": 66,
+      "triangles": 34832,
+      "geometries": 1068,
+      "textures": 503
     },
     "critter-crossing": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 280,
-      "triangles": 71408,
-      "geometries": 1402,
-      "textures": 476
+      "calls": 291,
+      "triangles": 103244,
+      "geometries": 1225,
+      "textures": 521
     },
     "garden-wyrm": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 224,
-      "triangles": 19284,
-      "geometries": 1566,
-      "textures": 481
+      "calls": 235,
+      "triangles": 51120,
+      "geometries": 1389,
+      "textures": 531
     },
     "pyramid-pogo": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 50,
       "endScore": 50,
-      "calls": 70,
-      "triangles": 4306,
-      "geometries": 1414,
-      "textures": 483
+      "calls": 81,
+      "triangles": 36142,
+      "geometries": 1237,
+      "textures": 538
     },
     "burrow-blaster": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 399,
-      "triangles": 55209,
-      "geometries": 1545,
-      "textures": 505
+      "calls": 410,
+      "triangles": 87045,
+      "geometries": 1368,
+      "textures": 565
     },
     "girder-gauntlet": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 69,
-      "triangles": 9900,
-      "geometries": 1640,
-      "textures": 519
+      "calls": 80,
+      "triangles": 41736,
+      "geometries": 1463,
+      "textures": 584
     },
     "feather-fury": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 88,
-      "triangles": 7320,
-      "geometries": 1700,
-      "textures": 519
+      "calls": 99,
+      "triangles": 39156,
+      "geometries": 1523,
+      "textures": 589
     },
     "sky-joust": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 106,
-      "triangles": 5928,
-      "geometries": 1825,
-      "textures": 528
+      "calls": 117,
+      "triangles": 37764,
+      "geometries": 1675,
+      "textures": 603
     },
     "garden-of-doom": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 262,
-      "triangles": 10870,
-      "geometries": 1951,
-      "textures": 534
+      "calls": 273,
+      "triangles": 42706,
+      "geometries": 1801,
+      "textures": 614
     },
     "whack-a-bot": {
       "pass": true,
       "landscapeSize": "844x390",
       "startScore": 0,
       "endScore": 0,
-      "calls": 30,
-      "triangles": 6258,
-      "geometries": 1739,
-      "textures": 535
+      "calls": 41,
+      "triangles": 38094,
+      "geometries": 1589,
+      "textures": 620
     }
   },
   "errors": []
