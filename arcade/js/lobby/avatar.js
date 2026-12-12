@@ -487,6 +487,8 @@ export async function loadCustomAvatar(raw = {}) {
   attachBodyJewelry(root, cfg);
 
   for (const side of ['Left', 'Right']) {
+    const hand = avatarBone(root, side + 'Hand', 'Palm' + (side === 'Left' ? '.L' : '.R'));
+    if (hand) hand.scale.setScalar(0.86);
     const arm = avatarArm(root, side);
     if (arm) poseAvatarFingers(arm, RELAXED_GRIP);
   }

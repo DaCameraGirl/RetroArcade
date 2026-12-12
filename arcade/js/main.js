@@ -37,13 +37,31 @@ function animateTransition(to, duration, done) {
   const dummy = new THREE.Object3D(); dummy.position.copy(to.point); dummy.lookAt(to.look);
   transition = { fromPos, fromQ, toPos: to.point, toQ: dummy.quaternion, start: time, duration, done };
 }
+const TOUCH_LABELS = {
+  'neon-hoops':        { a: 'SHOOT', b: 'SPRINT', stick: true },
+  'grand-slam-tennis': { a: 'SWING', b: 'LOB', stick: true },
+  'neon-bowling':      { a: 'BOWL', b: 'ALT', stick: true },
+  'claw-crane-mania':  { a: 'DROP', b: 'CAM', stick: true },
+  'rhythm-beatdown':   { a: '', b: '', stick: false },
+  'sky-shield':        { a: 'FIRE', b: 'BOMB', stick: false },
+};
+function applyTouchLabels(gameId) {
+  const cfg = TOUCH_LABELS[gameId] || { a: 'ACT', b: 'ALT', stick: true };
+  const btnA = $('btn-a'), btnB = $('btn-b'), stick = $('stick');
+  if (btnA) { btnA.textContent = cfg.a || 'A'; btnA.style.display = cfg.a ? '' : 'none'; }
+  if (btnB) { btnB.textContent = cfg.b || 'B'; btnB.style.display = cfg.b ? '' : 'none'; }
+  if (stick) stick.style.display = cfg.stick === false ? 'none' : '';
+}
 function switchHud() {
   show('boot', mode === 'boot'); show('lobby-hud', mode === 'lobby'); show('game-hud', mode === 'playing');
   document.body.classList.toggle('game-mode', mode === 'playing');
   document.body.classList.toggle('lobby-mode', mode === 'lobby');
-  show('touch', isTouch() && (mode === 'lobby' || mode === 'playing'));
+  const touchOn = isTouch() && (mode === 'lobby' || mode === 'playing');
+  show('touch', touchOn);
   show('btn-use', mode === 'lobby');
   $('touch').classList.toggle('sky', game?.id === 'sky-shield');
+  if (mode === 'playing' && game) applyTouchLabels(game.id);
+  else if (mode === 'lobby') applyTouchLabels(null);
 }
 function playJukebox() {
   if (mode === 'playing' && game) return;

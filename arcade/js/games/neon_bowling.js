@@ -132,8 +132,11 @@ export function createNeonBowling(ctx) {
 
   const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 60);
   const baseCamPos = new THREE.Vector3(0, 3.15, 12.3);
+  const camLook = new THREE.Vector3(0, 0.35, -3.0);
+  const camLookTarget = new THREE.Vector3(0, 0.35, -3.0);
+  const camPosTarget = new THREE.Vector3();
   camera.position.copy(baseCamPos);
-  camera.lookAt(0, 0.35, -3.0);
+  camera.lookAt(camLook);
   const removeResizeListener = ctx.renderer.onResize?.((width, height) => {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -250,7 +253,7 @@ export function createNeonBowling(ctx) {
   const ballMat = new THREE.MeshPhysicalMaterial({ color: BALL_WEIGHTS[2].color, metalness: 0.38, roughness: 0.16, clearcoat: 1 });
   const ball = new THREE.Group();
   ball.name = 'Bowling ball';
-  const ballFallback = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 14), ballMat);
+  const ballFallback = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), ballMat);
   ball.add(ballFallback);
   scene.add(ball);
 
@@ -420,7 +423,9 @@ export function createNeonBowling(ctx) {
   }).catch(error => { assetErrors.push(`Bowling pin GLB: ${error.message}`); renderOverlay(); });
   loadModel('bowling_ball').then(gltf => {
     ball.remove(ballFallback);
-    ball.add(cloneEquipment(gltf.scene));
+    const modelBall = cloneEquipment(gltf.scene);
+    modelBall.scale.setScalar(0.76);
+    ball.add(modelBall);
     ballAssetLoaded = true;
     setBallColor();
   }).catch(error => { assetErrors.push(`Bowling ball GLB: ${error.message}`); renderOverlay(); });
@@ -899,10 +904,13 @@ export function createNeonBowling(ctx) {
         pin.mesh.position.x = pin.x; pin.mesh.position.z = pin.z;
         pin.mesh.rotation.set(0, 0, 0);
       }
-      // Hold on the pin deck while it clears, then return to the approach.
+      // Hold on the pin deck while it clears, then smoothly return to the approach.
       const deckView = k < .55;
-      camera.position.lerp(deckView ? new THREE.Vector3(0, 1.75, -.6) : baseCamPos, dt * (deckView ? 3 : 4));
-      camera.lookAt(0, deckView ? .3 : .35, deckView ? -5.2 : -3.0);
+      camPosTarget.set(0, deckView ? 1.75 : baseCamPos.y, deckView ? -.6 : baseCamPos.z);
+      camLookTarget.set(0, deckView ? .3 : .35, deckView ? -5.2 : -3.0);
+      camera.position.lerp(camPosTarget, clamp(dt * (deckView ? 2.8 : 3.4), 0, 1));
+      camLook.lerp(camLookTarget, clamp(dt * (deckView ? 3.2 : 3.6), 0, 1));
+      camera.lookAt(camLook);
       if (pinsetterTimer <= 0) {
         sweepBar.position.set(0, 1.25, -4.4);
         for (const item of sweeping) scene.remove(item.mesh);
@@ -963,8 +971,10 @@ export function createNeonBowling(ctx) {
       if (charging) overlay.querySelector('[data-bowl="power"]').value = Math.round(power * 100);
       spinArc.visible = true;
       spinArc.position.set(bx, 0.03, 5.6);
-      camera.position.lerp(baseCamPos, dt * 5);
-      camera.lookAt(0, 0.35, -3.0);
+      camera.position.lerp(baseCamPos, clamp(dt * 4.2, 0, 1));
+      camLookTarget.set(0, 0.35, -3.0);
+      camLook.lerp(camLookTarget, clamp(dt * 4.5, 0, 1));
+      camera.lookAt(camLook);
     } else {
       aimArrow.visible = false;
       spinArc.visible = false;
@@ -982,9 +992,12 @@ export function createNeonBowling(ctx) {
         p.mesh.rotation.set(p.fallX * p.tilt, 0, p.fallZ * p.tilt);
       }
 
-      // Dynamic follow camera
-      camera.position.lerp(new THREE.Vector3(bx * 0.35, 1.9, clamp(bz + 3.2, -1.2, 8.2)), dt * 4.5);
-      camera.lookAt(0, 0.25, -5.2);
+      // Dynamic smooth follow camera
+      camPosTarget.set(bx * 0.35, 1.9, clamp(bz + 3.2, -1.2, 8.2));
+      camLookTarget.set(bx * 0.15, 0.25, -5.2);
+      camera.position.lerp(camPosTarget, clamp(dt * 4.0, 0, 1));
+      camLook.lerp(camLookTarget, clamp(dt * 4.5, 0, 1));
+      camera.lookAt(camLook);
 
       if (!inPit && (bz < -6.4 || rollTimer > 5.2 || (rollTimer > .5 && Math.hypot(vx, vz) < .32))) {
         inPit = true;
@@ -993,18 +1006,18 @@ export function createNeonBowling(ctx) {
       }
       if (inPit) {
         pinSettle += dt;
-        const movingPins = pins.some(p => p.down && !p.scored && Math.hypot(p.vx, p.vz) > .28);
-        if ((pinSettle >= .3 && !movingPins) || pinSettle >= 1.25) finishRoll();
+        const movingPins = pins.some(p => p.down && !p.scored && Math.hypot(p.vx, p.vz) > .18);
+        if ((pinSettle >= .55 && !movingPins) || pinSettle >= 1.65) finishRoll();
       }
     }
 
-    ball.position.set(bx, gutter && rolling ? .08 : BALL_RADIUS, bz);
+    ball.position.set(bx, gutter && rolling ? .08 : 0.155, bz);
     if (bowler?.hand && bowler.root.visible && pinsetterTimer <= 0) {
       bowler.hand.getWorldPosition(heldBall);
-      heldBall.y = Math.max(.21, heldBall.y - .12);
+      heldBall.y = Math.max(.155, heldBall.y - .10);
       if (!rolling) ball.position.copy(heldBall);
-      else if (deliveryByPlayer && releasePose < .17) {
-        ball.position.lerp(heldBall, 1 - THREE.MathUtils.smoothstep(releasePose, 0, .17));
+      else if (deliveryByPlayer && releasePose < .22) {
+        ball.position.lerp(heldBall, 1 - THREE.MathUtils.smoothstep(releasePose, 0, .22));
       }
     }
     fx.update(dt, camera);
