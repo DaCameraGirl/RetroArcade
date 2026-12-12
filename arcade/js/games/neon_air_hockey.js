@@ -416,13 +416,16 @@ export function createNeonAirHockey(ctx) {
         p1.z += (tz - p1.z) * s;
       }
     } else {
-      let ax = 0, ay = 0;
-      if (keys.has('KeyA') || (mode !== '2p' && keys.has('ArrowLeft'))) ax -= 1;
-      if (keys.has('KeyD') || (mode !== '2p' && keys.has('ArrowRight'))) ax += 1;
-      if (keys.has('KeyW') || (mode !== '2p' && keys.has('ArrowUp'))) ay += 1;
-      if (keys.has('KeyS') || (mode !== '2p' && keys.has('ArrowDown'))) ay -= 1;
-      const len = Math.hypot(ax, ay) || 1;
-      if (ax || ay) {
+      const stickAxis = Input.axis();
+      let ax = stickAxis.x, ay = stickAxis.y;
+      if (Math.abs(ax) < 0.05 && Math.abs(ay) < 0.05) {
+        if (keys.has('KeyA') || (mode !== '2p' && keys.has('ArrowLeft'))) ax -= 1;
+        if (keys.has('KeyD') || (mode !== '2p' && keys.has('ArrowRight'))) ax += 1;
+        if (keys.has('KeyW') || (mode !== '2p' && keys.has('ArrowUp'))) ay += 1;
+        if (keys.has('KeyS') || (mode !== '2p' && keys.has('ArrowDown'))) ay -= 1;
+      }
+      const len = Math.max(1, Math.hypot(ax, ay));
+      if (Math.abs(ax) > 0.02 || Math.abs(ay) > 0.02) {
         p1.x = clamp(p1.x + (ax / len) * dt * 6.8, -W / 2 + MR, W / 2 - MR);
         p1.z = clamp(p1.z - (ay / len) * dt * 6.8, REACH_Z, D / 2 - MR);
       }

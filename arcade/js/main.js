@@ -44,6 +44,11 @@ const TOUCH_LABELS = {
   'claw-crane-mania':  { a: 'DROP', b: 'CAM', stick: true },
   'rhythm-beatdown':   { a: '', b: '', stick: false },
   'sky-shield':        { a: 'FIRE', b: 'BOMB', stick: false },
+  'royal-greens-golf': { a: 'SWING', b: 'CLUB', stick: true },
+  'neon-pool':         { a: 'SHOOT', b: 'SPIN', stick: true },
+  'neon-air-hockey':   { a: 'STRIKE', b: '', stick: true },
+  'neon-pong':         { a: 'SERVE', b: '', stick: true },
+  'neon-shuffleboard': { a: 'SLIDE', b: '', stick: true },
 };
 function applyTouchLabels(gameId) {
   const cfg = TOUCH_LABELS[gameId] || { a: 'ACT', b: 'ALT', stick: true };
