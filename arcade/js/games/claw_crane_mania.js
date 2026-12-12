@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { canvasTexture, disposeTree } from '../core/assets.js';
+import { loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const damp = THREE.MathUtils.damp;
@@ -62,129 +63,107 @@ function marqueeTexture() {
   });
 }
 
-function buildPlushMesh(def, cheetahTex) {
+function createPlushGeometries() {
+  return {
+    torso: new THREE.SphereGeometry(0.21, 12, 10),
+    belly: new THREE.SphereGeometry(0.13, 10, 8),
+    head: new THREE.SphereGeometry(0.175, 12, 10),
+    snout: new THREE.SphereGeometry(0.068, 8, 6),
+    nose: new THREE.SphereGeometry(0.024, 6, 6),
+    patch: new THREE.SphereGeometry(0.045, 6, 6),
+    eye: new THREE.SphereGeometry(0.022, 6, 6),
+    glint: new THREE.SphereGeometry(0.008, 4, 4),
+    bunnyEar: new THREE.CapsuleGeometry(0.042, 0.19, 4, 8),
+    bunnyInner: new THREE.CapsuleGeometry(0.024, 0.14, 4, 6),
+    ear: new THREE.SphereGeometry(0.06, 8, 6),
+    earInner: new THREE.SphereGeometry(0.032, 6, 6),
+    arm: new THREE.CapsuleGeometry(0.052, 0.12, 4, 6),
+    leg: new THREE.CapsuleGeometry(0.06, 0.11, 4, 6),
+    tail: new THREE.CapsuleGeometry(0.03, 0.26, 4, 6),
+    tailTip: new THREE.SphereGeometry(0.034, 6, 6),
+    crown: new THREE.CylinderGeometry(0.085, 0.072, 0.08, 8),
+    collar: new THREE.TorusGeometry(0.12, 0.018, 6, 16),
+  };
+}
+
+function buildPlushMesh(def, cheetahTex, geos, sharedMats) {
   const g = new THREE.Group();
   const isCheetah = def.id === 'cheetah-plush';
   const isPanda = def.id === 'panda-plush';
   const isBunny = def.id === 'bunny-plush';
   const isCrown = def.id === 'crown-bear';
 
-  const bodyMat = isCheetah
-    ? new THREE.MeshStandardMaterial({ map: cheetahTex, roughness: 0.88 })
-    : new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.86, metalness: 0.02 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1d1917, roughness: 0.72 });
-  const bellyMat = new THREE.MeshStandardMaterial({ color: isPanda ? 0x1f2328 : 0xf4ece0, roughness: 0.9 });
-  const pinkMat = new THREE.MeshStandardMaterial({ color: 0xdba0ab, roughness: 0.85 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b86c, metalness: 0.85, roughness: 0.22 });
+  if (!sharedMats.bodies[def.id]) {
+    sharedMats.bodies[def.id] = isCheetah
+      ? new THREE.MeshStandardMaterial({ map: cheetahTex, roughness: 0.88 })
+      : new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.86, metalness: 0.02 });
+  }
+  const bodyMat = sharedMats.bodies[def.id];
+  const { darkMat, bellyLight, bellyDark, pinkMat, goldMat, glintMat } = sharedMats;
+  const bellyMat = isPanda ? bellyDark : bellyLight;
 
-  // Torso
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), bodyMat);
-  torso.scale.set(0.95, 1.08, 0.85);
-  torso.position.y = 0.21;
-  g.add(torso);
+  const torso = new THREE.Mesh(geos.torso, bodyMat);
+  torso.scale.set(0.95, 1.08, 0.85); torso.position.y = 0.21; g.add(torso);
+  const belly = new THREE.Mesh(geos.belly, bellyMat);
+  belly.scale.set(0.9, 1.05, 0.45); belly.position.set(0, 0.20, 0.14); g.add(belly);
+  const head = new THREE.Mesh(geos.head, bodyMat);
+  head.position.set(0, 0.46, 0.02); g.add(head);
+  const snout = new THREE.Mesh(geos.snout, isPanda ? bellyLight : bellyMat);
+  snout.scale.set(1.2, 0.85, 0.95); snout.position.set(0, 0.42, 0.16); g.add(snout);
+  const nose = new THREE.Mesh(geos.nose, darkMat);
+  nose.position.set(0, 0.445, 0.215); g.add(nose);
 
-  // Belly patch
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), bellyMat);
-  belly.scale.set(0.9, 1.05, 0.45);
-  belly.position.set(0, 0.20, 0.14);
-  g.add(belly);
-
-  // Head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 12), bodyMat);
-  head.position.set(0, 0.46, 0.02);
-  g.add(head);
-
-  // Snout / muzzle
-  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), isPanda ? new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.85 }) : bellyMat);
-  snout.scale.set(1.2, 0.85, 0.95);
-  snout.position.set(0, 0.42, 0.16);
-  g.add(snout);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), darkMat);
-  nose.position.set(0, 0.445, 0.215);
-  g.add(nose);
-
-  // Eyes (+ panda patches)
   for (const sx of [-1, 1]) {
     if (isPanda) {
-      const patch = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), darkMat);
-      patch.scale.set(1.0, 1.15, 0.4);
-      patch.position.set(sx * 0.062, 0.485, 0.162);
-      g.add(patch);
+      const patch = new THREE.Mesh(geos.patch, darkMat);
+      patch.scale.set(1.0, 1.15, 0.4); patch.position.set(sx * 0.062, 0.485, 0.162); g.add(patch);
     }
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), darkMat);
-    eye.position.set(sx * 0.062, 0.49, 0.175);
-    g.add(eye);
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    glint.position.set(sx * 0.062 + 0.007, 0.498, 0.193);
-    g.add(glint);
+    const eye = new THREE.Mesh(geos.eye, darkMat);
+    eye.position.set(sx * 0.062, 0.49, 0.175); g.add(eye);
+    const glint = new THREE.Mesh(geos.glint, glintMat);
+    glint.position.set(sx * 0.062 + 0.007, 0.498, 0.193); g.add(glint);
   }
 
-  // Ears
   if (isBunny) {
     for (const sx of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.19, 6, 10), bodyMat);
-      ear.position.set(sx * 0.085, 0.68, -0.02);
-      ear.rotation.z = sx * 0.14;
-      g.add(ear);
-      const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.14, 4, 8), pinkMat);
-      inner.position.set(sx * 0.085, 0.68, 0.01);
-      inner.rotation.z = sx * 0.14;
-      g.add(inner);
+      const ear = new THREE.Mesh(geos.bunnyEar, bodyMat);
+      ear.position.set(sx * 0.085, 0.68, -0.02); ear.rotation.z = sx * 0.14; g.add(ear);
+      const inner = new THREE.Mesh(geos.bunnyInner, pinkMat);
+      inner.position.set(sx * 0.085, 0.68, 0.01); inner.rotation.z = sx * 0.14; g.add(inner);
     }
   } else {
     const earMat = isPanda ? darkMat : bodyMat;
     for (const sx of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(isCheetah ? 0.056 : 0.062, 10, 8), earMat);
-      ear.scale.set(1, 1, 0.65);
-      ear.position.set(sx * 0.125, 0.60, 0.0);
-      g.add(ear);
-      const inner = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), isCheetah ? darkMat : pinkMat);
-      inner.position.set(sx * 0.125, 0.60, 0.032);
-      g.add(inner);
+      const ear = new THREE.Mesh(geos.ear, earMat);
+      ear.scale.set(isCheetah ? 0.93 : 1, isCheetah ? 0.93 : 1, 0.65); ear.position.set(sx * 0.125, 0.60, 0.0); g.add(ear);
+      const inner = new THREE.Mesh(geos.earInner, isCheetah ? darkMat : pinkMat);
+      inner.position.set(sx * 0.125, 0.60, 0.032); g.add(inner);
     }
   }
 
-  // Arms & legs
   const limbMat = isPanda ? darkMat : bodyMat;
   for (const sx of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.12, 6, 8), limbMat);
-    arm.position.set(sx * 0.21, 0.26, 0.06);
-    arm.rotation.z = sx * 0.45;
-    arm.rotation.x = -0.3;
-    g.add(arm);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.11, 6, 8), limbMat);
-    leg.position.set(sx * 0.11, 0.08, 0.14);
-    leg.rotation.x = Math.PI / 2 - 0.15;
-    g.add(leg);
+    const arm = new THREE.Mesh(geos.arm, limbMat);
+    arm.position.set(sx * 0.21, 0.26, 0.06); arm.rotation.z = sx * 0.45; arm.rotation.x = -0.3; g.add(arm);
+    const leg = new THREE.Mesh(geos.leg, limbMat);
+    leg.position.set(sx * 0.11, 0.08, 0.14); leg.rotation.x = Math.PI / 2 - 0.15; g.add(leg);
   }
 
-  // Cheetah tail
   if (isCheetah) {
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.26, 6, 8), bodyMat);
-    tail.position.set(0.08, 0.18, -0.22);
-    tail.rotation.x = -0.85;
-    tail.rotation.z = -0.35;
-    g.add(tail);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), darkMat);
-    tip.position.set(0.16, 0.29, -0.34);
-    g.add(tip);
+    const tail = new THREE.Mesh(geos.tail, bodyMat);
+    tail.position.set(0.08, 0.18, -0.22); tail.rotation.x = -0.85; tail.rotation.z = -0.35; g.add(tail);
+    const tip = new THREE.Mesh(geos.tailTip, darkMat);
+    tip.position.set(0.16, 0.29, -0.34); g.add(tip);
   }
-
-  // Crown for Royal Crown Bear
   if (isCrown) {
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.08, 8), goldMat);
-    crown.position.set(0, 0.66, 0.01);
-    g.add(crown);
+    const crown = new THREE.Mesh(geos.crown, goldMat);
+    crown.position.set(0, 0.66, 0.01); g.add(crown);
   }
-
-  // Rarity halo ribbon / collar for rare prizes
   if (def.rarity === 'rare') {
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 8, 20), goldMat);
-    collar.rotation.x = Math.PI / 2;
-    collar.position.set(0, 0.34, 0.02);
-    g.add(collar);
+    const collar = new THREE.Mesh(geos.collar, goldMat);
+    collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.34, 0.02); g.add(collar);
   }
-
+  g.traverse(o => { if (o.isMesh) o.userData.sharedAsset = true; });
   return g;
 }
 
@@ -335,6 +314,25 @@ export function createClawCraneMania(ctx) {
   document.body.appendChild(ui);
 
   const cheetahTex = cheetahTexture();
+  const plushGeos = createPlushGeometries();
+  const plushMats = {
+    bodies: {},
+    darkMat: new THREE.MeshStandardMaterial({ color: 0x1d1917, roughness: 0.72 }),
+    bellyLight: new THREE.MeshStandardMaterial({ color: 0xf4ece0, roughness: 0.9 }),
+    bellyDark: new THREE.MeshStandardMaterial({ color: 0x1f2328, roughness: 0.9 }),
+    pinkMat: new THREE.MeshStandardMaterial({ color: 0xdba0ab, roughness: 0.85 }),
+    goldMat: new THREE.MeshStandardMaterial({ color: 0xd9b86c, metalness: 0.85, roughness: 0.22 }),
+    glintMat: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  };
+  let disposed = false, operatorAv = null;
+  loadCustomAvatar(Save.settings.avatar).then(av => {
+    if (disposed) { disposeTree(av.root); return; }
+    av.root.name = 'Claw machine operator';
+    av.root.position.set(-2.35, -1.2, 2.0);
+    av.root.rotation.y = Math.PI - 0.55;
+    operatorAv = av;
+    scene.add(av.root);
+  }).catch(() => {});
   const fx = new Fx(scene, ctx.renderer.preset.particles, 200);
   let prizes = [], cx = 0, cy = REST_Y, cz = 0, phase = 'aim', grabTarget = null, grabOffset = new THREE.Vector3();
   let clawOpen = 0.72, gripSlipped = false, gripQuality = 0, calloutTimer = 0, flapAngle = 0;
@@ -413,7 +411,7 @@ export function createClawCraneMania(ctx) {
         // Keep prize chute clear
         if (Math.hypot(px - CHUTE_X, pz - CHUTE_Z) < CHUTE_R + 0.32) continue;
         const def = layout[placed++];
-        const mesh = buildPlushMesh(def, cheetahTex);
+        const mesh = buildPlushMesh(def, cheetahTex, plushGeos, plushMats);
         mesh.position.set(px, 0, pz);
         mesh.rotation.y = (Math.random() - 0.5) * 1.4;
         scene.add(mesh);
@@ -452,7 +450,11 @@ export function createClawCraneMania(ctx) {
       }
     }
 
-    // Smooth camera view transition
+    // Smooth camera view transition & operator avatar reaction
+    if (operatorAv) {
+      operatorAv.animator.update(dt);
+      operatorAv.root.rotation.y = damp(operatorAv.root.rotation.y, Math.PI - 0.55 - cx * 0.14, 5, dt);
+    }
     const cv = camViews[camView] || camViews.front;
     camera.position.lerp(cv.pos, clamp(dt * 4.5, 0, 1));
     camera.lookAt(cv.look);
@@ -605,7 +607,16 @@ export function createClawCraneMania(ctx) {
     pause() { paused = true; },
     resume() { paused = false; },
     restart() { reset(); },
-    dispose() { ui.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() {
+      disposed = true;
+      ui.remove();
+      Object.values(plushGeos).forEach(g => g.dispose());
+      Object.values(plushMats.bodies).forEach(m => m.dispose());
+      for (const k of ['darkMat', 'bellyLight', 'bellyDark', 'pinkMat', 'goldMat', 'glintMat']) plushMats[k].dispose();
+      cheetahTex.dispose();
+      fx.dispose();
+      disposeTree(scene);
+    },
     qa() {
       return {
         id, score, lives: tries, level: pitLevel, shotsFired, phase, camView,

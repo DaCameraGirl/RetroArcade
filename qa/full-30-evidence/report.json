@@ -1,0 +1,311 @@
+{
+  "pass": true,
+  "timestamp": "2026-12-12T16:35:02.551Z",
+  "viewports": [
+    "390x844",
+    "844x390"
+  ],
+  "games": {
+    "neon-hoops": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 75,
+      "triangles": 66568,
+      "geometries": 691,
+      "textures": 310
+    },
+    "grand-slam-tennis": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 124,
+      "triangles": 212652,
+      "geometries": 814,
+      "textures": 323
+    },
+    "neon-bowling": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 92,
+      "triangles": 56650,
+      "geometries": 871,
+      "textures": 340
+    },
+    "rhythm-beatdown": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 91,
+      "triangles": 34710,
+      "geometries": 851,
+      "textures": 345
+    },
+    "claw-crane-mania": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 208,
+      "triangles": 38450,
+      "geometries": 1177,
+      "textures": 346
+    },
+    "royal-greens-golf": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 39,
+      "triangles": 33684,
+      "geometries": 1050,
+      "textures": 352
+    },
+    "neon-pool": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 98,
+      "triangles": 47396,
+      "geometries": 1094,
+      "textures": 379
+    },
+    "neon-air-hockey": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 86,
+      "triangles": 73438,
+      "geometries": 1080,
+      "textures": 380
+    },
+    "neon-pong": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 86,
+      "triangles": 119016,
+      "geometries": 1076,
+      "textures": 395
+    },
+    "neon-shuffleboard": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 102,
+      "triangles": 44090,
+      "geometries": 1068,
+      "textures": 394
+    },
+    "skee-roll-blitz": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 73,
+      "triangles": 39722,
+      "geometries": 1078,
+      "textures": 405
+    },
+    "cosmic-pinball": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 178,
+      "triangles": 65198,
+      "geometries": 1166,
+      "textures": 409
+    },
+    "turbo-drift-gp": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 7,
+      "endScore": 4,
+      "calls": 40,
+      "triangles": 392,
+      "geometries": 1066,
+      "textures": 406
+    },
+    "apex-gp": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 181,
+      "triangles": 176762,
+      "geometries": 1190,
+      "textures": 417
+    },
+    "target-gallery": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 93,
+      "triangles": 12604,
+      "geometries": 1076,
+      "textures": 417
+    },
+    "spore-runner": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 86,
+      "triangles": 170113,
+      "geometries": 1091,
+      "textures": 442
+    },
+    "brick-blitz": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 23,
+      "triangles": 1732,
+      "geometries": 1095,
+      "textures": 445
+    },
+    "rock-drift": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 22,
+      "triangles": 7858,
+      "geometries": 1099,
+      "textures": 449
+    },
+    "orbit-siege": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 190,
+      "triangles": 34068,
+      "geometries": 1174,
+      "textures": 455
+    },
+    "swarm-strike": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 469,
+      "triangles": 98368,
+      "geometries": 1344,
+      "textures": 458
+    },
+    "sky-shield": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 55,
+      "triangles": 2996,
+      "geometries": 1245,
+      "textures": 463
+    },
+    "critter-crossing": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 280,
+      "triangles": 71408,
+      "geometries": 1402,
+      "textures": 476
+    },
+    "garden-wyrm": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 224,
+      "triangles": 19284,
+      "geometries": 1566,
+      "textures": 481
+    },
+    "pyramid-pogo": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 50,
+      "endScore": 50,
+      "calls": 70,
+      "triangles": 4306,
+      "geometries": 1414,
+      "textures": 483
+    },
+    "burrow-blaster": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 399,
+      "triangles": 55209,
+      "geometries": 1545,
+      "textures": 505
+    },
+    "girder-gauntlet": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 69,
+      "triangles": 9900,
+      "geometries": 1640,
+      "textures": 519
+    },
+    "feather-fury": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 88,
+      "triangles": 7320,
+      "geometries": 1700,
+      "textures": 519
+    },
+    "sky-joust": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 106,
+      "triangles": 5928,
+      "geometries": 1825,
+      "textures": 528
+    },
+    "garden-of-doom": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 262,
+      "triangles": 10870,
+      "geometries": 1951,
+      "textures": 534
+    },
+    "whack-a-bot": {
+      "pass": true,
+      "landscapeSize": "844x390",
+      "startScore": 0,
+      "endScore": 0,
+      "calls": 30,
+      "triangles": 6258,
+      "geometries": 1739,
+      "textures": 535
+    }
+  },
+  "errors": []
+}
