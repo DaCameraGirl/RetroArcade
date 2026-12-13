@@ -67,7 +67,7 @@ export function createBurrowBlaster(ctx) {
   let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, facing = 0, invuln = 0, tunnelsDug = 0, shotsFired = 0, pumpTarget = null, hoseLen = 0, pumpCooldown = 0;
 
   function build() {
-    if (digSoil) { scene.remove(digSoil); digSoil.geometry.dispose(); digSoil = null; }
+    if (digSoil) { scene.remove(digSoil); digSoil.dispose(); digSoil = null; }
     for (const r of fallingRocks) scene.remove(r.mesh); fallingRocks = [];
     for (const e of enemies) scene.remove(e.mesh); enemies = [];
     digCells.clear(); pumpTarget = null; hose.visible = false;

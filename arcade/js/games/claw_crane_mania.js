@@ -587,7 +587,8 @@ export function createClawCraneMania(ctx) {
       }
     }
 
-    // Update gantry rails, cable & claw prongs
+    // Update gantry rails, cable, lighting feedback & claw prongs
+    cabLight.intensity = damp(cabLight.intensity, grabTarget ? 9.5 : phase === 'drop' ? 7.8 : 6.5, 6, dt);
     xRail.position.z = cz;
     trolley.position.set(cx, RAIL_Y, cz);
     clawGroup.position.set(cx, cy, cz);

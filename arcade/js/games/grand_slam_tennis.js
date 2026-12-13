@@ -361,6 +361,15 @@ export function createGrandSlamTennis(ctx) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.02;
   scene.add(shadow);
+  // Incoming ball bounce reticle so players can read depth cleanly on phones & desktop
+  const bounceReticle = new THREE.Mesh(
+    new THREE.RingGeometry(0.24, 0.34, 24),
+    new THREE.MeshBasicMaterial({ color: 0xd8bd72, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+  );
+  bounceReticle.rotation.x = -Math.PI / 2;
+  bounceReticle.position.y = 0.025;
+  bounceReticle.visible = false;
+  scene.add(bounceReticle);
 
   // UI Overlay
   const ui = document.createElement('div');
@@ -727,6 +736,19 @@ export function createGrandSlamTennis(ctx) {
 
       ball.position.copy(ballPos);
       shadow.position.set(ballPos.x, 0.02, ballPos.z);
+      if (inPlay && ballVel.z > 0 && ballPos.z < 10.5 && bounceCount === 0) {
+        // Solve y(t) = ballPos.y + ballVel.y*t - 0.5*11.5*t^2 = BALL_R
+        const g = 11.5, dy = Math.max(0, ballPos.y - BALL_R);
+        const disc = Math.max(0, ballVel.y * ballVel.y + 2 * g * dy);
+        const tHit = (ballVel.y + Math.sqrt(disc)) / g;
+        const bx = ballPos.x + ballVel.x * tHit;
+        const bz = ballPos.z + ballVel.z * tHit;
+        bounceReticle.visible = bz > 0 && bz < 12.2 && Math.abs(bx) < 6.4;
+        bounceReticle.position.set(bx, 0.025, bz);
+        bounceReticle.scale.setScalar(clamp(0.75 + tHit * 0.45, 0.75, 1.55));
+      } else {
+        bounceReticle.visible = false;
+      }
       pushTrail(ballPos, inPlay);
       for (const mark of marks) mark.material.opacity = Math.max(0, mark.material.opacity - dt * .45);
       crowdExcite = Math.max(0, crowdExcite - dt * .5);

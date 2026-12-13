@@ -24,11 +24,23 @@ const stageKind = level => {
   return k === 2 ? 'boss' : k === 1 && sector % 2 === 1 ? 'challenge' : 'swarm';
 };
 
+const _alienMatCache = new Map();
+function alienMats(species, tier, color, accent) {
+  const key = `${species}:${tier}`;
+  if (!_alienMatCache.has(key)) {
+    const body = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .12, metalness: .45, roughness: .32, clearcoat: .4 });
+    const wing = new THREE.MeshPhysicalMaterial({ color: accent, emissive: accent, emissiveIntensity: .35, metalness: .2, roughness: .25, transparent: species === 'mantis' || species === 'wraith', opacity: .8, side: THREE.DoubleSide });
+    body.userData.shared = true;
+    wing.userData.shared = true;
+    _alienMatCache.set(key, { body, wing });
+  }
+  return _alienMatCache.get(key);
+}
+
 function buildAlien(tier, species, palette) {
   const g = new THREE.Group();
   const [color, accent] = palette[tier];
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .12, metalness: .45, roughness: .32, clearcoat: .4 });
-  const wingMat = new THREE.MeshPhysicalMaterial({ color: accent, emissive: accent, emissiveIntensity: .35, metalness: .2, roughness: .25, transparent: species === 'mantis' || species === 'wraith', opacity: .8, side: THREE.DoubleSide });
+  const { body: bodyMat, wing: wingMat } = alienMats(species, tier, color, accent);
   g.userData.bodyMat = bodyMat; g.userData.baseColor = color;
   const size = tier === 0 ? 1.2 : 1;
   const wings = [];

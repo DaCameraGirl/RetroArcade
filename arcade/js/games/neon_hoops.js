@@ -495,7 +495,7 @@ export function createNeonHoops(ctx) {
     bCtx.strokeStyle = '#d4b36a';
     bCtx.lineWidth = 6;
     bCtx.strokeRect(4, 4, 504, 120);
-    bCtx.fillStyle = '#d4b36a';
+    bCtx.fillStyle = mode === 'arcade' && timer <= 10 ? '#df5252' : '#d4b36a';
     bCtx.font = 'bold 20px system-ui, sans-serif';
     bCtx.textAlign = 'center';
     bCtx.fillText(`GRAND HOOPS · ${tStr}`, 256, 36);
