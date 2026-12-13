@@ -349,7 +349,7 @@ export function createWhackABot(ctx) {
       round++;
       buildBoard();
     }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
     hud();
   }

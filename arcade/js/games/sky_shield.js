@@ -171,7 +171,7 @@ export function createSkyShield(ctx) {
       score += intact * 100 + batteries.reduce((s, b) => s + b.ammo, 0) * 5;
       level++; newWave();
     }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'SKY SHIELD', scene, camera,

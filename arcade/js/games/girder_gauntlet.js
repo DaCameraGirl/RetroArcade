@@ -345,7 +345,7 @@ export function createGirderGauntlet(ctx) {
       score += 1500; ctx.achieve(`${id}:rescue`); Audio.sfx('cheer'); fx.explosion(rescue.position, 0x87edff, .75);
       level++; buildStage(); resetPlayer(); hud();
     }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'GIRDER GAUNTLET', scene, camera,

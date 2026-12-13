@@ -221,7 +221,7 @@ export function createBurrowBlaster(ctx) {
       }
     }
     if (!enemies.length) { level++; Audio.sfx('levelup'); build(); }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'BURROW BLASTER', scene, camera,

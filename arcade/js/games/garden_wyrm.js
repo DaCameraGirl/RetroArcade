@@ -214,7 +214,7 @@ export function createGardenWyrm(ctx) {
     }
     for (const w of worms) if (w.pieces.some(p => p.position.distanceTo(player.position) < .44)) hurt();
     if (!worms.length) { level++; build(); }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'GARDEN WYRM', scene, camera,

@@ -201,7 +201,7 @@ export function createCritterCrossing(ctx) {
     }
     if (hero.position.z < -5.35) home();
     if (roundTimer <= 0) hurt();
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera); hud();
   }
   return { id, title: 'CRITTER CROSSING', scene, camera,

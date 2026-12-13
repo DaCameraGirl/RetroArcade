@@ -181,7 +181,7 @@ export function createBrickBlitz(ctx) {
       else if (p.mesh.position.z > 7) { scene.remove(p.mesh); powerups.splice(i, 1); }
     }
     if (bricks.every(b => !b.alive)) { ctx.achieve('brick-blitz:clear'); level++; Audio.sfx('levelup'); build(); }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'BRICK BLITZ', scene, camera,
