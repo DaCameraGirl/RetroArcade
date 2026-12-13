@@ -328,8 +328,9 @@ export function createNeonBowling(ctx) {
   loadCustomAvatar(Save.settings.avatar).then(avatar => {
     if (avatarDisposed) return;
     const arm = avatarBone(avatar.root, 'RightArm', 'UpperArm.R');
+    const leftArm = avatarBone(avatar.root, 'LeftArm', 'UpperArm.L');
     const hand = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
-    bowler = { ...avatar, arm, hand, armRest: arm?.quaternion.clone() };
+    bowler = { ...avatar, arm, leftArm, hand, armRest: arm?.quaternion.clone(), leftArmRest: leftArm?.quaternion.clone() };
     spine = avatarBone(avatar.root, 'Spine', 'Abdomen');
     bowler.spineRest = spine?.quaternion.clone();
     avatar.root.name = 'Bowling participant';
@@ -374,6 +375,12 @@ export function createNeonBowling(ctx) {
       const swing = rolling ? -.52 + Math.sin(Math.PI * releasePose) * 1.36
         : -.58 * Math.sin(Math.PI * .5 * approach) - (charging ? .25 * Math.sin(approachTime * 7) * (1 - approach) : 0);
       bowler.arm.rotateX(swing);
+    }
+    if (bowler.leftArm && bowler.leftArmRest) {
+      bowler.leftArm.quaternion.copy(bowler.leftArmRest);
+      const balance = rolling ? Math.sin(Math.PI * Math.min(1, releasePose * 1.1)) : charging ? approach * .7 : 0;
+      bowler.leftArm.rotateZ(-balance * .55);
+      bowler.leftArm.rotateX(balance * .28);
     }
   }
   const assetErrors = [];

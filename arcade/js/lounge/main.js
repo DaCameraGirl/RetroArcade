@@ -56,7 +56,9 @@ function boot() {
       sportsRoom: { minX: -20.4, maxX: -10.45, minZ: -8.4, maxZ: 8.4, archMinZ: -2.8, archMaxZ: 2.8 },
       // East wing: the Observatory specialty games (archway z = -2.6..2.6 in the x = 11 wall).
       recRoom: { minX: 10.45, maxX: 22.4, minZ: -8.4, maxZ: 8.4, archMinZ: -2.5, archMaxZ: 2.5, jamb: 11.4 },
-      extraBoxes: [[0, -10.2, 3.3, .8], ...staff.colliders],
+      // North wing: Dedicated Exotic 3D Slot Salon (archway x = -7.6..-3.8 in the z = -12 wall).
+      exoticRoom: { minX: -10.4, maxX: 10.4, minZ: -27.4, maxZ: -11.45, archMinX: -7.4, archMaxX: -4.0, jamb: -12.35 },
+      extraBoxes: [[0, -10.2, 3.3, .8], [0, -19.2, 1.9, 1.9], ...staff.colliders],
       startZ: 8.2,
     });
     bindTouch($('touch'));
@@ -81,7 +83,8 @@ function boot() {
     $('lounge-cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCam(); });
     const directory = $('lounge-directory');
     $('lounge-directory-stations').innerHTML = [
-      ['Slot lounge', room.stations.filter(item => item.kind === 'slot')],
+      ['Slot lounge', room.stations.filter(item => item.kind === 'slot' && item.station.wing !== 'exotic')],
+      ['Exotic 3D Slot Salon', room.stations.filter(item => item.station.wing === 'exotic')],
       ['The Grand Salon', room.stations.filter(item => item.kind === 'grand-slot')],
       ['Poker', room.stations.filter(item => ['poker', 'draw'].includes(item.kind))],
       ['Card and table salon', room.stations.filter(item => ['blackjack', 'sicbo', 'roulette'].includes(item.kind))],
@@ -277,7 +280,7 @@ function frame(now) {
     if (selected.kind === 'grand-slot') salonCamera(dt);
     if (Input.pressed('pause')) stand();
   }
-  room.update(time);
+  room.update(time, player?.position);
   staff.update(dt, mode === 'seated' ? selected : null, seatPosition);
   if (qaView) { player.camera.position.set(qaView[0], qaView[1], qaView[2]); player.camera.lookAt(qaView[3], qaView[4], qaView[5]); }
   player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix();

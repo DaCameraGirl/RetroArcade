@@ -75,8 +75,23 @@
 - [x] **Luxury Casino Header Spacing** (`arcade/css/casino-luxe.css`): refined padding/font sizing so long slot titles (`EMERALD CONSERVATORY`) clear `STAND UP / ESC`
 - [x] Functional Playwright verification (`tests/exotic-slots-and-avatar-qa.mjs`) **PASS (`errs=0`)** for all 3 new exotic slots (credits debited & verified individually) + Skee-Roll + Ping Pong
 
+### Batch 7 — Dedicated Exotic 3D Slot Salon (24 Total Slot Machines) & Bowling Balance (Verified)
+- [x] **Dedicated Exotic 3D Slot Salon Wing** (`room.js`, `player.js`, `main.js`, `data.js`):
+  - Spacious 22m × 16m luxury north wing (`x = -11..11, z = -28..-12`) with 3.8m brass-cased promenade archway (`x = -7.6..-3.8`) and `Exotic Slot Salon` plaque
+  - Coffered ceiling, ivory marble perimeter, emerald/champagne royal carpet, moulded silk boiserie, central octagonal velvet banquette & urn pedestal, crystal chandelier, focused light pools (culled in `lite()`)
+  - Seamless walk collision (`exoticRoom` bounds + jambs + `rayBoundsLimit` camera bounds), central ottoman collider, `casino-exotic` directory & resort map navigation
+  - Proximity-based cabinet animation culling (`room.update(time, viewerPos)`) for mobile performance
+- [x] **9 New Unique Exotic 3D Slot Machines** (`exotic-cabinets.js`, `data.js`, `symbols.js`, `cabinets.js`, `games.js`) — **24 total unique playable slot machines**:
+  - `pharaoh` (**ROYAL ANUBIS**), `atlantis` (**ATLANTIS ABYSS**), `nebula` (**CELESTIAL ORRERY**), `caldera` (**OBSIDIAN CALDERA**), `imperial` (**IMPERIAL DYNASTY**), `glacier` (**ARCTIC AURORA**), `rainforest` (**EMERALD CANOPY**), `crown` (**IMPERIAL TREASURY**), `deco` (**GATSBY GRAND**)
+  - Each has custom cabinet silhouette, lacquer/trim finish, sculpted animated 3D topper, custom vector symbols, velvet stool color, and virtual-credit bonus game
+- [x] **Championship Bowling** (`neon_bowling.js`): added natural counterweight left-arm balance swing synchronized with approach, slide, and release follow-through
+- [x] **Header Spacing Tightening** (`arcade/css/casino-luxe.css`): sized `h1` clamp & `STAND UP / ESC` button padding so even 20-char titles like `EMERALD CONSERVATORY` display cleanly without clipping
+- [x] Functional Playwright verification (`tests/exotic-salon-24-qa.mjs`) **PASS (`errs=0`)**: all 24 slots & `casino-exotic` verified in directory, all 9 new machines spun/debited/settled individually, frame timing inside salon measured (`avg=44.8ms, p95=50.2ms` in software WebGL)
+
 ### Remaining Production Backlog
-- [ ] Dedicated standalone exotic-slot salon wing (expanding beyond the West Wing Grand Slot Lounge)
-- [ ] Physical-device mobile browser QA (browser emulation only verified so far)
+- [ ] Re-verify `garden-header-fix.png` after the final CSS `clamp(0.95rem, 1.25vw, 1.2rem)` edit
+- [ ] Re-capture `pharaoh-settled.png` with an extra camera-slew settle delay
+- [ ] Verify distinct per-theme Web Audio sound signatures across the 9 new exotic slot machines
+- [ ] Physical-device mobile browser QA (only headless browser emulation run so far)
 - [ ] Deeper equipment-attached IK participation in remaining non-sports arcade games
-- [ ] Draft preview deployment verification excluding temporary QA recordings and `.netlify/`/`debug.log`
+- [ ] Full 30-game functional regression sweep + GitHub CI & refreshed Netlify draft preview deployment (excluding temporary recordings, `.netlify/`, and `debug.log`)

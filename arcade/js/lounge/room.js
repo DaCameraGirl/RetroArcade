@@ -357,7 +357,15 @@ export function createLoungeRoom() {
   for (const [w, d, x, z] of [[3.36, .06, 0, -9], [3.36, .06, 0, 10], [.06, 19, -1.68, .5], [.06, 19, 1.68, .5]]) box(scene, [w, .03, d], [x, .02, z], polished);
   const wall = Finishes.silk('#1f2638');
   const wallMap = wall.map; wallMap.repeat.set(10, 2);
-  box(scene, [22, 5.4, .26], [0, 2.7, -12], wall);
+  // North wall with 3.8 m grand promenade archway (x = -7.6..-3.8) into the Exotic Slot Salon.
+  box(scene, [3.4, 5.4, .26], [-9.3, 2.7, -12], wall);
+  box(scene, [14.8, 5.4, .26], [3.6, 2.7, -12], wall);
+  box(scene, [3.8, 1.5, .26], [-5.7, 4.65, -12], wall);
+  box(scene, [.26, 3.9, .42], [-7.6, 1.95, -12], polished);
+  box(scene, [.26, 3.9, .42], [-3.8, 1.95, -12], polished);
+  box(scene, [4.06, .26, .42], [-5.7, 3.9, -12], polished);
+  const exoticArchSign = plaque('Exotic Slot Salon', { width: 3.9, height: .54, sub: 'Nine Signature 3D Worlds' });
+  exoticArchSign.position.set(-5.7, 4.55, -11.82); scene.add(exoticArchSign);
   box(scene, [22, 5.4, .26], [0, 2.7, 12], wall);
   // East wall with a 5.6 m archway into the Observatory specialty wing.
   box(scene, [.26, 5.4, 9], [11, 2.7, -7.5], wall);
@@ -486,12 +494,74 @@ export function createLoungeRoom() {
   for (const [a, b] of [[[3.2, -7.5], [3.2, -2.5]], [[3.2, -2.5], [3.2, 2.5]], [[3.2, 2.5], [3.2, 7.5]]]) scene.add(velvetRope(a, b));
 
   const slots = {
-    fruit: [-7.7, -5.6, Math.PI / 2], neon: [-7.7, 5.6, Math.PI / 2], haunt: [-6.4, -9.0, 0], sovereign: [-6.4, 9.0, Math.PI],
+    fruit: [-7.7, -5.6, Math.PI / 2], neon: [-7.7, 5.6, Math.PI / 2], haunt: [-9.1, -8.8, Math.PI / 2], sovereign: [-6.4, 9.0, Math.PI],
     egypt: [-18.9, -5.7, Math.PI / 2], ocean: [-18.9, -2.8, Math.PI / 2],
     wild: [-18.9, .1, Math.PI / 2], cosmic: [-18.9, 3.0, Math.PI / 2],
     dragon: [-18.9, 5.9, Math.PI / 2], diamond: [-14.4, -6.8, 0],
     garden: [-16.9, -7.1, 0], paradise: [-12.1, -7.1, 0],
+    // Dedicated Exotic 3D Slot Salon (North Wing: x = -11..11, z = -28..-12).
+    pharaoh: [-9.1, -15.6, Math.PI / 2], atlantis: [-9.1, -19.2, Math.PI / 2], nebula: [-9.1, -22.8, Math.PI / 2],
+    caldera: [-4.8, -25.9, 0], imperial: [0, -25.9, 0], glacier: [4.8, -25.9, 0],
+    rainforest: [9.1, -22.8, -Math.PI / 2], crown: [9.1, -19.2, -Math.PI / 2], deco: [9.1, -15.6, -Math.PI / 2],
   };
+
+  // Build Dedicated Exotic 3D Slot Salon architecture (x = -11..11, z = -28..-12).
+  box(scene, [22, .18, 16], [0, -.09, -20], Finishes.ivoryMarble(5, 4));
+  const exoticCarpet = royalCarpet.clone(); exoticCarpet.map = royalCarpet.map.clone(); exoticCarpet.map.repeat.set(5, 3); exoticCarpet.map.needsUpdate = true;
+  box(scene, [15.5, .02, 11.2], [0, .012, -19.6], exoticCarpet);
+  for (const [w, d, x, z] of [[15.7, .06, 0, -14.0], [15.7, .06, 0, -25.2], [.06, 11.2, -7.8, -19.6], [.06, 11.2, 7.8, -19.6]]) box(scene, [w, .03, d], [x, .02, z], polished);
+  // Entry promenade runner from Atrium through the archway into the Exotic Salon.
+  box(scene, [3.0, .02, 4.2], [-5.7, .012, -12.1], royalCarpet);
+  const exoticCeiling = cofferedCeiling(22, 16, 2.75, 5.4);
+  exoticCeiling.name = 'Exotic salon ceiling';
+  exoticCeiling.position.set(0, 0, -20);
+  scene.add(exoticCeiling);
+  box(scene, [22, 5.4, .26], [0, 2.7, -28], wall);
+  box(scene, [.26, 5.4, 16], [-11, 2.7, -20], wall);
+  box(scene, [.26, 5.4, 16], [11, 2.7, -20], wall);
+  // Boiserie wainscot & silk wall panels in the Exotic Salon.
+  for (const x of [-7.5, -2.5, 2.5, 7.5]) {
+    box(scene, [4.6, .82, .07], [x, .44, -27.84], nero);
+    const panel = mouldedPanel(4.2, 2.4, Math.abs(x) > 5 ? '#152a4e' : '#123f36');
+    panel.position.set(x, 2.35, -27.84); scene.add(panel);
+    box(scene, [4.6, .05, .08], [x, 3.6, -27.8], frameMetal);
+  }
+  for (const side of [-1, 1]) {
+    for (const z of [-15.6, -19.2, -22.8]) {
+      const wx = side * 10.84;
+      box(scene, [.07, .82, 3.3], [wx, .44, z], nero);
+      const panel = mouldedPanel(3.0, 2.4, z === -19.2 ? '#123f36' : '#2a1d45');
+      panel.position.set(wx, 2.35, z); panel.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(panel);
+      box(scene, [.08, .05, 3.3], [wx, 3.6, z], frameMetal);
+    }
+    const sconce = wallSconce(); sconce.position.set(side * 10.78, 2.85, -17.4); sconce.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(sconce);
+  }
+  // Centerpiece octagonal velvet banquette + sculptural urn & chandelier.
+  const ottBase = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.88, .12, 8), polished);
+  ottBase.position.set(0, .06, -19.2); scene.add(ottBase);
+  const ottSeat = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.72, .42, 8), Finishes.velvet('#123f36'));
+  ottSeat.position.set(0, .33, -19.2); scene.add(ottSeat);
+  const ottCap = new THREE.Mesh(new THREE.CylinderGeometry(.56, .64, .88, 8), Finishes.blackMarble(1, 1));
+  ottCap.position.set(0, .82, -19.2); scene.add(ottCap);
+  const centerUrn = new THREE.Mesh(new THREE.CylinderGeometry(.38, .26, .64, 24), polished);
+  centerUrn.position.set(0, 1.56, -19.2); scene.add(centerUrn);
+  scene.add(topiary(0, -19.2));
+  const chExotic = crystalChandelier(1.15); chExotic.position.set(0, 4.75, -19.2); scene.add(chExotic);
+  chandeliers.push(chExotic);
+  const northShowcaseSign = plaque('Imperial Showcase', { width: 4.2, height: .54, sub: 'Caldera · Dynasty · Aurora' });
+  northShowcaseSign.position.set(0, 4.25, -27.8); scene.add(northShowcaseSign);
+  // Focused warm light pools over each exotic cabinet bank (skipped on mobile lite()).
+  pool(-7.4, -19.2, -9.1, -19.2, 36, .75);
+  pool(7.4, -19.2, 9.1, -19.2, 36, .75);
+  pool(0, -24.2, 0, -25.9, 40, .85);
+  pool(-5.7, -13.6, -5.7, -12, 28, .65);
+  // Decorative corner topiaries framing the Exotic Salon.
+  for (const [x, z] of [[-9.6, -26.4], [9.6, -26.4], [9.6, -13.2]]) {
+    const urn = new THREE.Mesh(new THREE.CylinderGeometry(.34, .24, .62, 24), Finishes.lacquer('#0f141c', .25));
+    urn.position.set(x, .31, z); scene.add(urn);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(.34, .025, 8, 24), polished); lip.rotation.x = Math.PI / 2; lip.position.set(x, .62, z); scene.add(lip);
+    scene.add(topiary(x, z));
+  }
   // Grand Salon collection: three 5×3 video slots along the slot lounge's north wall.
   const salon = { aurora: [-16.6, 7.55, Math.PI], lantern: [-14.4, 7.55, Math.PI], carousel: [-12.3, 7.55, Math.PI] };
   const salonSign = plaque('The Grand Salon', { width: 3.6, height: .5, sub: 'Aurora · Lantern · Carousel' });
@@ -560,9 +630,10 @@ export function createLoungeRoom() {
       });
       ambient.intensity = .75;
     },
-    update(time) {
+    update(time, viewerPos = null) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       const tick = Math.floor(time * 24);
+      const maxDistSq = liteMode ? 18 * 18 : 30 * 30;
       for (const item of stations) {
         item.dice?.update();
         if (item.kind === 'grand-slot') { item.update(time, liteMode); continue; }
@@ -576,7 +647,8 @@ export function createLoungeRoom() {
             ? Math.max(0, Math.sin(Math.PI * Math.min(1, (performance.now() - item.displayState.started) / 510))) : 0;
           item.leverArm.rotation.x = .22 + pulling * .88;
           item.leverBall.position.set(.84, 1.38 + Math.cos(item.leverArm.rotation.x) * .36, .18 + Math.sin(item.leverArm.rotation.x) * .36);
-          item.animate?.(time, item.displayState);
+          const near = !viewerPos || item.displayState?.spinning || item.group.position.distanceToSquared(viewerPos) <= maxDistSq;
+          if (near) item.animate?.(time, item.displayState);
         }
       }
       lastPaint = tick;

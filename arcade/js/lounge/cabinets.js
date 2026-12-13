@@ -4,6 +4,7 @@ import { canvasTexture } from '../core/assets.js';
 import { glowSprite } from '../core/fx.js';
 import { paintSlotSymbol } from './symbols.js';
 import { Finishes } from './interiors.js';
+import { EXOTIC_PROFILES, EXOTIC_CHROME, EXOTIC_TOPPERS, EXOTIC_STOOL_VELVET } from './exotic-cabinets.js';
 
 // Each slot keeps its individually measured housing outline (the regression
 // compares these), finished in jewel lacquer with metal trim, a chasing bulb
@@ -21,8 +22,9 @@ export const cabinetProfiles = {
   garden: ['#0c3a2c', 'LOTUS', [[.04, .78], [.34, .74], [.80, .68], [1.20, .77], [1.88, .80], [2.24, .68], [2.52, .48], [2.64, .24]]],
   paradise: ['#13444b', 'PALM', [[.04, .72], [.38, .69], [.84, .76], [1.22, .81], [1.84, .79], [2.20, .69], [2.48, .50], [2.58, .30]]],
   sovereign: ['#101c34', 'CHRONO', [[.04, .82], [.28, .78], [.78, .66], [1.18, .74], [1.90, .78], [2.26, .84], [2.48, .64], [2.56, .38]]],
+  ...EXOTIC_PROFILES,
 };
-const CHROME_TRIM = new Set(['diamond', 'cosmic', 'neon']);
+const CHROME_TRIM = new Set(['diamond', 'cosmic', 'neon', ...EXOTIC_CHROME]);
 
 function fasciaEngraving(g, id, width, height) {
   for (let i = 0; i < 6; i++) {
@@ -538,7 +540,7 @@ function sovereignTopper(group, station, trim) {
   };
 }
 
-const TOPPERS = { egypt: egyptTopper, ocean: oceanTopper, wild: wildTopper, cosmic: cosmicTopper, dragon: dragonTopper, diamond: diamondTopper, fruit: fruitTopper, neon: sevensTopper, haunt: hauntTopper, garden: gardenTopper, paradise: paradiseTopper, sovereign: sovereignTopper };
+const TOPPERS = { egypt: egyptTopper, ocean: oceanTopper, wild: wildTopper, cosmic: cosmicTopper, dragon: dragonTopper, diamond: diamondTopper, fruit: fruitTopper, neon: sevensTopper, haunt: hauntTopper, garden: gardenTopper, paradise: paradiseTopper, sovereign: sovereignTopper, ...EXOTIC_TOPPERS };
 
 export function display() {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 320;
@@ -627,7 +629,7 @@ export function slotCabinet(station) {
   }
   const animateTopper = (TOPPERS[station.id] || fruitTopper)(group, station, trim);
   // Tufted velvet stool with a metal column and foot ring.
-  const velvet = Finishes.velvet(station.id === 'dragon' || station.id === 'fruit' ? '#5d1830' : station.id === 'ocean' || station.id === 'diamond' || station.id === 'sovereign' ? '#16325e' : station.id === 'haunt' || station.id === 'cosmic' ? '#33224f' : station.id === 'paradise' ? '#104a4f' : '#123f36');
+  const velvet = Finishes.velvet(EXOTIC_STOOL_VELVET[station.id] || (station.id === 'dragon' || station.id === 'fruit' ? '#5d1830' : station.id === 'ocean' || station.id === 'diamond' || station.id === 'sovereign' ? '#16325e' : station.id === 'haunt' || station.id === 'cosmic' ? '#33224f' : station.id === 'paradise' ? '#104a4f' : '#123f36'));
   const seat = mesh(group, new THREE.CylinderGeometry(.27, .25, .13, 32), velvet, 0, .54, 1.2);
   const tufts = new THREE.InstancedMesh(new THREE.SphereGeometry(.012, 8, 6), trim, 7);
   for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI * 2; tufts.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i === 6 ? 0 : Math.cos(a) * .15, .61, 1.2 + (i === 6 ? 0 : Math.sin(a) * .15))); }
