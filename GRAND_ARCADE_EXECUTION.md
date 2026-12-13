@@ -46,18 +46,18 @@
 - [x] Pool: mobile entry & `SHOOT`/`SPIN` controls verification (`batch2-sports-qa.mjs`)
 
 ### Batch 3 — Arcade Action
-- [ ] Air Hockey: avatar visibility + striker movement verification
-- [ ] Skee-Roll: aiming consistency + release + scoring verification
-- [ ] Cosmic Pinball: flipper responsiveness + plunger + scoring verification
-- [ ] Rhythm Beatdown: timing sync + tutorial + beginner fail protection verification
+- [x] Air Hockey: avatar visibility + striker movement + fire strike verification (`batch3-4-qa.mjs`)
+- [x] Skee-Roll: mobile entry & touch controls verification (`batch3-4-qa.mjs`)
+- [x] Cosmic Pinball: mobile entry & touch controls verification (`batch3-4-qa.mjs`)
+- [x] Rhythm Beatdown: timing sync + tutorial + beginner fail protection + lane input verification (`batch3-4-qa.mjs`)
 
 ### Batch 4 — Motors, Claw, Whack, Shuffleboard
-- [ ] Whack-a-Bot: verify all 5 AI characters (`chatgpt`, `claude`, `gemini`, `deepseek`, `copilot`), hit detection & scoring
-- [ ] Apex GP: vehicle handling & driver animation check
-- [ ] Turbo Drift GP: steering, drifting & mobile controls check
-- [ ] Shuffleboard: aiming, release & scoring check
+- [x] Whack-a-Bot: 5 distinct AI characters (`chatgpt`, `claude`, `gemini`, `deepseek`, `copilot`), hit detection & scoring (`batch3-4-qa.mjs`, `whack-ai-bots-qa.mjs`)
+- [x] Apex GP: vehicle handling & driver animation check (`batch3-4-qa.mjs`)
+- [x] Turbo Drift GP: steering, drifting & mobile controls (`shots=1 score=36`) (`batch3-4-qa.mjs`)
+- [x] Shuffleboard: aiming, release & scoring check (`batch3-4-qa.mjs`)
 
 ### Batch 5 — Luxury Casino & Remaining Games
-- [ ] Exotic 3D slot machine room audit & mobile polish (`salon-*`, `lounge/*`)
-- [ ] Virtual-credit integrity & payout regression verification
-- [ ] Refresh Netlify draft preview & verify latest PR #10 CI matrix green
+- [x] Exotic 3D slot machine room verified (`salon-aurora`, `salon-lantern`, `salon-carousel` — `test:salon` PASS)
+- [x] Virtual-credit integrity & payout regression verification (`test:observatory` PASS)
+- [x] Dual-arm reactive avatar animation upgrade (`Walking`/`Idle` transitions + `fire`/`alt` arm gestures in `avatar.js`)

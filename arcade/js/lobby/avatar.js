@@ -530,25 +530,31 @@ export function attachArcadePlayerAvatar(scene, config, opts = {}) {
   }).catch(() => {});
 
   return {
-    update(dt, inputAxis = { x: 0, y: 0 }, actionActive = false) {
+    update(dt, inputAxis = { x: 0, y: 0 }, actionActive = false, altActive = false) {
       if (!av || disposed) return;
+      const ax = inputAxis?.x || 0, ay = inputAxis?.y || 0;
+      const moving = Math.hypot(ax, ay) > 0.25;
+      av.animator.play(moving ? 'Walking' : 'Idle', { fade: 0.14, speed: moving ? 0.95 : 1 });
       av.animator.update(dt);
-      lx = THREE.MathUtils.damp(lx, inputAxis?.x || 0, 10, dt);
-      ly = THREE.MathUtils.damp(ly, inputAxis?.y || 0, 10, dt);
-      gesture = THREE.MathUtils.damp(gesture, actionActive ? 1 : 0, 14, dt);
-      av.root.rotation.y = rotationY - lx * 0.22;
+      lx = THREE.MathUtils.damp(lx, ax, 10, dt);
+      ly = THREE.MathUtils.damp(ly, ay, 10, dt);
+      gesture = THREE.MathUtils.damp(gesture, actionActive ? 1 : 0, 16, dt);
+      const altG = altActive ? 1 : 0;
+      av.root.rotation.y = rotationY - lx * 0.26;
       if (spine && spineRest) {
         spine.quaternion.copy(spineRest);
-        spine.rotateZ(-lx * leanAmount);
-        spine.rotateX(ly * leanAmount * 0.7 + gesture * 0.12);
+        spine.rotateZ(-lx * leanAmount * 1.15);
+        spine.rotateX(ly * leanAmount * 0.8 + gesture * 0.16);
       }
       if (rightArm && rightRest) {
         rightArm.quaternion.copy(rightRest);
-        rightArm.rotateX(-0.25 - gesture * 0.45);
+        rightArm.rotateX(-0.28 - gesture * 0.62 - altG * 0.3);
+        rightArm.rotateZ(-lx * 0.14);
       }
       if (leftArm && leftRest) {
         leftArm.quaternion.copy(leftRest);
-        leftArm.rotateX(-0.20 + lx * 0.25);
+        leftArm.rotateX(-0.22 - altG * 0.52 + ly * 0.22);
+        leftArm.rotateZ(lx * 0.18);
       }
     },
     get visible() { return Boolean(av?.root?.visible); },
