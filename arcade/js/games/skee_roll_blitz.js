@@ -231,6 +231,7 @@ export function createSkeeRollBlitz(ctx) {
   predictRing.rotation.x = -Math.PI / 2 + boardSlope;
   predictRing.renderOrder = 6;
   scene.add(predictRing);
+  let lastRingPocket = null;
   const returnBall = ball.clone();
   returnBall.visible = false;
   scene.add(returnBall);
@@ -560,10 +561,13 @@ export function createSkeeRollBlitz(ctx) {
     predicting = false;
     const pocket = predicted?.pocket;
     predictRing.visible = !!pocket;
-    if (pocket) {
+    if (pocket && lastRingPocket !== pocket) {
+      lastRingPocket = pocket;
       predictRing.geometry.dispose();
       predictRing.geometry = new THREE.TorusGeometry(pocket.mouth + .06, .04, 8, 40);
       predictRing.position.set(pocket.x, boardYAt(pocket.z) + .02, pocket.z);
+    }
+    if (pocket) {
       predictRing.material.color.setHex(pocket.pts >= 400 ? 0xffc23a : 0xffe08a);
     }
     return predicted;

@@ -486,10 +486,11 @@ export function createLoungeRoom() {
   for (const [a, b] of [[[3.2, -7.5], [3.2, -2.5]], [[3.2, -2.5], [3.2, 2.5]], [[3.2, 2.5], [3.2, 7.5]]]) scene.add(velvetRope(a, b));
 
   const slots = {
-    fruit: [-7.7, -5.6, Math.PI / 2], neon: [-7.7, 5.6, Math.PI / 2], haunt: [-6.4, -9.0, 0],
+    fruit: [-7.7, -5.6, Math.PI / 2], neon: [-7.7, 5.6, Math.PI / 2], haunt: [-6.4, -9.0, 0], sovereign: [-6.4, 9.0, Math.PI],
     egypt: [-18.9, -5.7, Math.PI / 2], ocean: [-18.9, -2.8, Math.PI / 2],
     wild: [-18.9, .1, Math.PI / 2], cosmic: [-18.9, 3.0, Math.PI / 2],
     dragon: [-18.9, 5.9, Math.PI / 2], diamond: [-14.4, -6.8, 0],
+    garden: [-16.9, -7.1, 0], paradise: [-12.1, -7.1, 0],
   };
   // Grand Salon collection: three 5×3 video slots along the slot lounge's north wall.
   const salon = { aurora: [-16.6, 7.55, Math.PI], lantern: [-14.4, 7.55, Math.PI], carousel: [-12.3, 7.55, Math.PI] };

@@ -1,0 +1,27 @@
+{
+  "slots": {
+    "garden": {
+      "before": 2500,
+      "bet": 20,
+      "after": 2480,
+      "lastWin": 0
+    },
+    "paradise": {
+      "before": 2480,
+      "bet": 20,
+      "after": 2460,
+      "lastWin": 0
+    },
+    "sovereign": {
+      "before": 2460,
+      "bet": 25,
+      "after": 2435,
+      "lastWin": 0
+    }
+  },
+  "games": {
+    "skee-roll-blitz": {},
+    "neon-pong": {}
+  },
+  "errors": []
+}

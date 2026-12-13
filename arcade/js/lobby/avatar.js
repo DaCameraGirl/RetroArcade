@@ -510,8 +510,12 @@ export function attachArcadePlayerAvatar(scene, config, opts = {}) {
     scale = 1,
     leanAmount = 0.16,
   } = opts;
-  let disposed = false, av = null, rightArm = null, rightRest = null, leftArm = null, leftRest = null, spine = null, spineRest = null;
-  let gesture = 0, lx = 0, ly = 0;
+  let disposed = false, av = null;
+  let rightArm = null, rightRest = null, leftArm = null, leftRest = null;
+  let rightForeArm = null, rightForeRest = null, leftForeArm = null, leftForeRest = null;
+  let spine = null, spineRest = null;
+  let gesture = 0, altGesture = 0, followThrough = 0, lx = 0, ly = 0, breath = Math.random() * Math.PI * 2;
+  let wasAction = false;
 
   loadCustomAvatar(config).then(loaded => {
     if (disposed) { disposeTree(loaded.root); return; }
@@ -524,6 +528,10 @@ export function attachArcadePlayerAvatar(scene, config, opts = {}) {
     rightRest = rightArm?.quaternion.clone() || null;
     leftArm = avatarBone(av.root, 'LeftArm', 'UpperArm.L');
     leftRest = leftArm?.quaternion.clone() || null;
+    rightForeArm = avatarBone(av.root, 'RightForeArm', 'LowerArm.R');
+    rightForeRest = rightForeArm?.quaternion.clone() || null;
+    leftForeArm = avatarBone(av.root, 'LeftForeArm', 'LowerArm.L');
+    leftForeRest = leftForeArm?.quaternion.clone() || null;
     spine = avatarBone(av.root, 'Spine1', 'Spine', 'Abdomen');
     spineRest = spine?.quaternion.clone() || null;
     scene.add(av.root);
@@ -532,33 +540,56 @@ export function attachArcadePlayerAvatar(scene, config, opts = {}) {
   return {
     update(dt, inputAxis = { x: 0, y: 0 }, actionActive = false, altActive = false) {
       if (!av || disposed) return;
+      const step = Math.min(0.05, Math.max(0, dt || 0));
+      breath += step * 1.9;
       const ax = inputAxis?.x || 0, ay = inputAxis?.y || 0;
-      const moving = Math.hypot(ax, ay) > 0.25;
-      av.animator.play(moving ? 'Walking' : 'Idle', { fade: 0.14, speed: moving ? 0.95 : 1 });
-      av.animator.update(dt);
-      lx = THREE.MathUtils.damp(lx, ax, 10, dt);
-      ly = THREE.MathUtils.damp(ly, ay, 10, dt);
-      gesture = THREE.MathUtils.damp(gesture, actionActive ? 1 : 0, 16, dt);
-      const altG = altActive ? 1 : 0;
+      const mag = Math.hypot(ax, ay);
+      const moving = mag > 0.22;
+      const running = mag > 0.72;
+      av.animator.play(moving ? 'Walking' : 'Idle', { fade: 0.16, speed: running ? 1.32 : moving ? 0.96 : 1 });
+      av.animator.update(step);
+      lx = THREE.MathUtils.damp(lx, ax, 10, step);
+      ly = THREE.MathUtils.damp(ly, ay, 10, step);
+      if (actionActive && !wasAction) followThrough = 1;
+      wasAction = Boolean(actionActive);
+      gesture = THREE.MathUtils.damp(gesture, actionActive ? 1 : 0, 14, step);
+      altGesture = THREE.MathUtils.damp(altGesture, altActive ? 1 : 0, 13, step);
+      followThrough = THREE.MathUtils.damp(followThrough, 0, 6.5, step);
+      const idleBreath = moving ? 0 : Math.sin(breath) * 0.018;
       av.root.rotation.y = rotationY - lx * 0.26;
       if (spine && spineRest) {
         spine.quaternion.copy(spineRest);
         spine.rotateZ(-lx * leanAmount * 1.15);
-        spine.rotateX(ly * leanAmount * 0.8 + gesture * 0.16);
+        spine.rotateX(ly * leanAmount * 0.8 + gesture * 0.14 + followThrough * 0.07 + idleBreath);
       }
       if (rightArm && rightRest) {
         rightArm.quaternion.copy(rightRest);
-        rightArm.rotateX(-0.28 - gesture * 0.62 - altG * 0.3);
+        rightArm.rotateX(-0.28 - gesture * 0.54 - followThrough * 0.14 - altGesture * 0.26 + idleBreath * 0.7);
         rightArm.rotateZ(-lx * 0.14);
+      }
+      if (rightForeArm && rightForeRest) {
+        rightForeArm.quaternion.copy(rightForeRest);
+        rightForeArm.rotateX(-0.22 - gesture * 0.42 - altGesture * 0.18 + followThrough * 0.24);
       }
       if (leftArm && leftRest) {
         leftArm.quaternion.copy(leftRest);
-        leftArm.rotateX(-0.22 - altG * 0.52 + ly * 0.22);
+        leftArm.rotateX(-0.22 - altGesture * 0.50 + ly * 0.22 + idleBreath * 0.6);
         leftArm.rotateZ(lx * 0.18);
+      }
+      if (leftForeArm && leftForeRest) {
+        leftForeArm.quaternion.copy(leftForeRest);
+        leftForeArm.rotateX(-0.18 - altGesture * 0.38 - Math.max(0, ly) * 0.12);
       }
     },
     get visible() { return Boolean(av?.root?.visible); },
     get ready() { return Boolean(av); },
-    dispose() { disposed = true; },
+    dispose() {
+      disposed = true;
+      if (av?.root) {
+        av.root.parent?.remove(av.root);
+        disposeTree(av.root);
+        av = null;
+      }
+    },
   };
 }

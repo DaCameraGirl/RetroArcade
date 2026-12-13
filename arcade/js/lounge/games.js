@@ -22,6 +22,9 @@ const bonusThemes = {
   'vault-keys': { title: 'Unlock the Dragon’s Vault', choices: ['Ruby key', 'Fire key', 'Obsidian key'], awards: [6, 13, 25] },
   'jewel-case': { title: 'The Crown Collection', choices: ['Diamond case', 'Sapphire case', 'Crown case'], awards: [8, 14, 22] },
   sevens: { title: '777 Multiplier', choices: ['Bronze', 'Silver', 'Platinum'], awards: [5, 10, 20] },
+  'conservatory-bloom': { title: 'Emerald Conservatory Bloom', choices: ['Lotus glasshouse', 'Orchid terrace', 'Gilded fountain'], awards: [6, 12, 22] },
+  'lagoon-chest': { title: 'Solstice Lagoon Treasure', choices: ['Coral cove', 'Palm pavilion', 'Sunset pearl'], awards: [6, 11, 20] },
+  'chrono-vault': { title: 'Sovereign Chrono Vault', choices: ['Gold calibre', 'Sapphire rotor', 'Tourbillon crown'], awards: [8, 15, 26] },
 };
 
 function loadBank() {
@@ -73,6 +76,9 @@ const SYMBOL_ART = {
   PEARL: { icon: '◉', color: '#d6faff' }, CORAL: { icon: '🪸', color: '#ff708c' }, TURTLE: { icon: '🐢', color: '#58e38a' }, WHALE: { icon: '🐋', color: '#4fa8ff' }, SHELL: { icon: '🐚', color: '#ffd2a8' },
   BAR: { icon: 'BAR', color: '#70f9ff' }, STAR: { icon: '★', color: '#ffe452' }, BOLT: { icon: '⚡', color: '#ff4de8' }, DIAMOND: { icon: '◆', color: '#64f2ff' },
   GHOST: { icon: '👻', color: '#e6cfff' }, BAT: { icon: '🦇', color: '#b66aff' }, MOON: { icon: '🌙', color: '#ffe588' }, PUMPKIN: { icon: '🎃', color: '#ff8b45' }, CANDLE: { icon: '🕯', color: '#ffd69a' },
+  LOTUS: { icon: '🪷', color: '#58e0aa' }, FIREFLY: { icon: '✦', color: '#f5d976' }, KEY: { icon: '🗝', color: '#e8c474' },
+  PALM: { icon: '🌴', color: '#39d0a0' }, HIBISCUS: { icon: '🌺', color: '#f5a278' }, PARROT: { icon: '🦜', color: '#47d6cf' },
+  CHRONO: { icon: '⏱', color: '#e6c57a' }, TOURBILLON: { icon: '⚙', color: '#7fa8f0' }, PRISM: { icon: '◇', color: '#c8dff8' }, ORBIT: { icon: '◉', color: '#e8cf8f' },
 };
 
 // Credits already paid by a specialty round whose replay has not finished yet.

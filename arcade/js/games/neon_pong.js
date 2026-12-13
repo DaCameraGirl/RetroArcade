@@ -680,13 +680,17 @@ export function createNeonPong(ctx) {
 
     const p1Pivot = p1.userData.pivot;
     const p1Tilt = clamp((bx - p1.position.x) * 0.45, -0.6, 0.6);
-    p1Pivot.rotation.z = p1Tilt + (p1Swing > 0 ? p1SwingSide * (p1Swing / 0.2) * 0.7 : 0);
-    p1Pivot.rotation.x = p1Swing > 0 ? -(p1Swing / 0.2) * 0.85 : -0.15;
+    const p1TargetZ = p1Tilt + (p1Swing > 0 ? p1SwingSide * (p1Swing / 0.2) * 0.7 : 0);
+    const p1TargetX = p1Swing > 0 ? -(p1Swing / 0.2) * 0.85 : -0.15;
+    p1Pivot.rotation.z = THREE.MathUtils.damp(p1Pivot.rotation.z, p1TargetZ, 18, dt);
+    p1Pivot.rotation.x = THREE.MathUtils.damp(p1Pivot.rotation.x, p1TargetX, 20, dt);
 
     const p2Pivot = p2.userData.pivot;
     const p2Tilt = clamp((bx - p2.position.x) * 0.45, -0.6, 0.6);
-    p2Pivot.rotation.z = p2Tilt + (p2Swing > 0 ? p2SwingSide * (p2Swing / 0.2) * 0.7 : 0);
-    p2Pivot.rotation.x = p2Swing > 0 ? (p2Swing / 0.2) * 0.85 : 0.15;
+    const p2TargetZ = p2Tilt + (p2Swing > 0 ? p2SwingSide * (p2Swing / 0.2) * 0.7 : 0);
+    const p2TargetX = p2Swing > 0 ? (p2Swing / 0.2) * 0.85 : 0.15;
+    p2Pivot.rotation.z = THREE.MathUtils.damp(p2Pivot.rotation.z, p2TargetZ, 18, dt);
+    p2Pivot.rotation.x = THREE.MathUtils.damp(p2Pivot.rotation.x, p2TargetX, 20, dt);
   }
 
   function update(dt) {

@@ -3,6 +3,7 @@
 **Branch:** `feat/production-gameplay-overhaul-5games`  
 **PR:** #10 (`https://github.com/DaCameraGirl/RetroArcade/pull/10`)  
 **Base Commit:** `b21d96e`  
+**Last Pulled Checkpoint:** `24b37d6` (follows `c9add74`)  
 **Production Safety:** Do NOT merge into `main` or modify production until owner approves.
 
 ---
@@ -62,3 +63,20 @@
 - [x] Virtual-credit integrity & payout regression verification (`test:observatory` PASS + `lounge-credits-qa.mjs` PASS: 1234→1224 persisted, jackpot 5000→5001)
 - [x] Dual-arm reactive avatar animation upgrade (`Walking`/`Idle` transitions + `fire`/`alt` arm gestures wired across all 16 classic/shooter games)
 - [x] Casino mobile touch labels updated from `A/B` to `PLAY/VIEW` (`arcade/lounge.html`) and arcade shell defaults to `ACT/ALT` (`arcade/index.html`)
+
+### Batch 6 — Avatar Realism, Exotic Casino Expansion & Mobile Perf (Verified)
+- [x] **Avatar Animation & Lifecycle** (`arcade/js/lobby/avatar.js`): damped `altGesture`, forearm/elbow flexion, action follow-through decay, running cadence, idle breathing, and full `disposeTree` cleanup
+- [x] **3 New Exotic 3D Slot Machines** (`data.js`, `symbols.js`, `cabinets.js`, `games.js`, `room.js`):
+  - `garden` — **EMERALD CONSERVATORY** (Enchanted Gardens: glasshouse dome, floating fireflies, `conservatory-bloom` bonus)
+  - `paradise` — **ISLAND SOLSTICE** (Tropical Paradise: pearl sun halo, brass palm fronds, `lagoon-chest` bonus)
+  - `sovereign` — **SOVEREIGN CHRONO** (Futuristic Luxury: sapphire core & counter-rotating tourbillon rings, `chrono-vault` bonus)
+- [x] **Skee-Roll Blitz** (`skee_roll_blitz.js`): cached `predictRing` geometry to eliminate mobile GC/GPU allocation spikes while aiming
+- [x] **Ping Pong** (`neon_pong.js`): smoothly damped paddle tilt and swing follow-through
+- [x] **Luxury Casino Header Spacing** (`arcade/css/casino-luxe.css`): refined padding/font sizing so long slot titles (`EMERALD CONSERVATORY`) clear `STAND UP / ESC`
+- [x] Functional Playwright verification (`tests/exotic-slots-and-avatar-qa.mjs`) **PASS (`errs=0`)** for all 3 new exotic slots (credits debited & verified individually) + Skee-Roll + Ping Pong
+
+### Remaining Production Backlog
+- [ ] Dedicated standalone exotic-slot salon wing (expanding beyond the West Wing Grand Slot Lounge)
+- [ ] Physical-device mobile browser QA (browser emulation only verified so far)
+- [ ] Deeper equipment-attached IK participation in remaining non-sports arcade games
+- [ ] Draft preview deployment verification excluding temporary QA recordings and `.netlify/`/`debug.log`

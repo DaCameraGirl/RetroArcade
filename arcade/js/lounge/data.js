@@ -9,6 +9,9 @@ export const STATIONS = [
   { id:'diamond', title:'DIAMOND DYNASTY', kind:'slot', reels:5, a:'#b9e9ff', b:'#e8cbe6', symbols:['DIAMOND','RING','SAPPHIRE','PENDANT','CROWN','WILD'], scatter:'DIAMOND', bonus:'jewel-case', bet:25 },
   { id:'neon', title:'NEON 777', kind:'slot', reels:3, a:'#ff4de8', b:'#70f9ff', symbols:['SEVEN','BAR','STAR','BOLT','DIAMOND'], bonus:'sevens', bet:25 },
   { id:'haunt', title:'MIDNIGHT MANOR', kind:'slot', reels:5, a:'#b66aff', b:'#ff8b45', symbols:['GHOST','BAT','MOON','PUMPKIN','CANDLE','WILD'], scatter:'GHOST', bonus:'haunted', bet:20 },
+  { id:'garden', title:'EMERALD CONSERVATORY', kind:'slot', reels:5, a:'#2ec486', b:'#d8b86a', symbols:['LOTUS','ORCHID','FIREFLY','KEY','EMERALD','WILD'], scatter:'LOTUS', bonus:'conservatory-bloom', bet:20 },
+  { id:'paradise', title:'ISLAND SOLSTICE', kind:'slot', reels:5, a:'#2fd0c8', b:'#f5c978', symbols:['PALM','HIBISCUS','SHELL','PARROT','SUN','WILD'], scatter:'PALM', bonus:'lagoon-chest', bet:20 },
+  { id:'sovereign', title:'SOVEREIGN CHRONO', kind:'slot', reels:5, a:'#d8b86a', b:'#6b95e8', symbols:['CHRONO','TOURBILLON','PRISM','ORBIT','DIAMOND','WILD'], scatter:'CHRONO', bonus:'chrono-vault', bet:25 },
   // Grand Salon collection (separate expansion: 5×3 video slots with their own rules engine).
   { id:'aurora', title:'AURORA CASCADE', kind:'grand-slot', a:'#7df2d0', b:'#a48cff', bet:25 },
   { id:'lantern', title:'LANTERN FESTIVAL', kind:'grand-slot', a:'#ff6b5a', b:'#ffd27a', bet:20 },

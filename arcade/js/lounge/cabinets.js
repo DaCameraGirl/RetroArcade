@@ -18,6 +18,9 @@ export const cabinetProfiles = {
   diamond: ['#1d2a3c', 'DIAMOND', [[.04, .76], [.48, .70], [.88, .62], [1.13, .78], [1.79, .91], [2.22, .74], [2.45, .48], [2.58, .23]]],
   neon: ['#18191f', 'SEVEN', [[.05, .83], [.23, .83], [.78, .57], [1.17, .72], [1.93, .76], [2.26, .88], [2.40, .88]]],
   haunt: ['#241833', 'MOON', [[.04, .74], [.31, .68], [.83, .75], [1.18, .75], [1.85, .75], [2.17, .77], [2.48, .62], [2.69, .30], [2.75, .07]]],
+  garden: ['#0c3a2c', 'LOTUS', [[.04, .78], [.34, .74], [.80, .68], [1.20, .77], [1.88, .80], [2.24, .68], [2.52, .48], [2.64, .24]]],
+  paradise: ['#13444b', 'PALM', [[.04, .72], [.38, .69], [.84, .76], [1.22, .81], [1.84, .79], [2.20, .69], [2.48, .50], [2.58, .30]]],
+  sovereign: ['#101c34', 'CHRONO', [[.04, .82], [.28, .78], [.78, .66], [1.18, .74], [1.90, .78], [2.26, .84], [2.48, .64], [2.56, .38]]],
 };
 const CHROME_TRIM = new Set(['diamond', 'cosmic', 'neon']);
 
@@ -34,9 +37,11 @@ function fasciaEngraving(g, id, width, height) {
       g.moveTo(53 + t, height - 24);
       g.quadraticCurveTo(46 + t, 52 + t, width / 2, 23 + t);
       g.quadraticCurveTo(width - 46 - t, 52 + t, width - 53 - t, height - 24);
-    } else if (id === 'wild' || id === 'fruit') {
+    } else if (id === 'wild' || id === 'fruit' || id === 'garden' || id === 'paradise') {
       g.moveTo(29 + t, height - 24);
       g.quadraticCurveTo(width / 2, -47 + t * 2, width - 29 - t, height - 24);
+    } else if (id === 'sovereign') {
+      g.ellipse(width / 2, height / 2, 72 + t * 2.2, 54 + t * .8, 0, 0, Math.PI * 2);
     } else {
       g.moveTo(27 + t, height - 26);
       g.lineTo(id === 'neon' ? width - 145 + t : width / 2, 31 + t);
@@ -442,7 +447,98 @@ function hauntTopper(group, station, trim) {
   };
 }
 
-const TOPPERS = { egypt: egyptTopper, ocean: oceanTopper, wild: wildTopper, cosmic: cosmicTopper, dragon: dragonTopper, diamond: diamondTopper, fruit: fruitTopper, neon: sevensTopper, haunt: hauntTopper };
+function gardenTopper(group, station, trim) {
+  const top = new THREE.Group(); top.position.set(0, 2.58, .04); group.add(top);
+  mesh(top, new THREE.CylinderGeometry(.38, .44, .1, 24), trim, 0, .05, 0);
+  const domeMat = new THREE.MeshPhysicalMaterial({ color: '#c8f2e0', roughness: .08, metalness: .05, transparent: true, opacity: .34, clearcoat: 1 });
+  mesh(top, new THREE.SphereGeometry(.42, 24, 16, 0, Math.PI * 2, 0, Math.PI * .58), domeMat, 0, .12, 0).castShadow = false;
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2;
+    const rib = mesh(top, new THREE.TorusGeometry(.42, .012, 6, 20, Math.PI * .58), trim, 0, .12, 0);
+    rib.rotation.set(0, a, 0);
+  }
+  const lotusMat = new THREE.MeshPhysicalMaterial({ color: '#38c790', roughness: .22, clearcoat: .8, metalness: .15 });
+  const petals = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    const p = mesh(top, new THREE.ConeGeometry(.07, .24, 5), i % 2 ? lotusMat : Finishes.polishedBrass(), Math.cos(a) * .12, .22, Math.sin(a) * .12);
+    p.rotation.set(Math.sin(a) * .65, 0, -Math.cos(a) * .65);
+    petals.push(p);
+  }
+  const gem = mesh(top, new THREE.OctahedronGeometry(.09, 0), new THREE.MeshPhysicalMaterial({ color: '#6ef5c2', emissive: '#1e8c66', emissiveIntensity: .55, roughness: .1, clearcoat: 1 }), 0, .34, 0);
+  const finial = mesh(top, new THREE.OctahedronGeometry(.06, 0), trim, 0, .62, 0);
+  const fireflies = [0, 1, 2, 3].map(i => {
+    const f = glowSprite('#f5df88', .18, .75);
+    f.userData = { angle: i * Math.PI * .5, radius: .24 + (i % 2) * .08, y: .22 + (i % 3) * .08 };
+    top.add(f); return f;
+  });
+  return (t, active) => {
+    gem.rotation.y = t * (active ? 2.6 : .8);
+    finial.rotation.y = -t * .6;
+    fireflies.forEach((f, i) => {
+      const a = f.userData.angle + t * (active ? 2.2 : .8) + i * .3;
+      f.position.set(Math.cos(a) * f.userData.radius, f.userData.y + Math.sin(t * 2.5 + i) * .05, Math.sin(a) * f.userData.radius);
+    });
+  };
+}
+
+function paradiseTopper(group, station, trim) {
+  const top = new THREE.Group(); top.position.set(0, 2.56, .04); group.add(top);
+  mesh(top, new THREE.CylinderGeometry(.32, .42, .12, 20), trim, 0, .06, 0);
+  const sunMat = new THREE.MeshPhysicalMaterial({ color: '#f6d184', emissive: '#c88c28', emissiveIntensity: .45, metalness: .65, roughness: .22 });
+  const pearl = mesh(top, new THREE.SphereGeometry(.2, 28, 18), new THREE.MeshPhysicalMaterial({ color: '#45d4ce', emissive: '#117c7a', emissiveIntensity: .45, roughness: .12, clearcoat: 1 }), 0, .42, 0);
+  const halo = mesh(top, new THREE.TorusGeometry(.32, .02, 10, 48), sunMat, 0, .42, 0);
+  const rays = [];
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2;
+    const ray = mesh(top, new THREE.ConeGeometry(.028, .18, 6), i % 2 ? sunMat : trim, Math.cos(a) * .42, .42 + Math.sin(a) * .42, 0);
+    ray.rotation.z = a - Math.PI / 2;
+    rays.push(ray);
+  }
+  const leaf = new THREE.Shape();
+  leaf.moveTo(0, 0); leaf.quadraticCurveTo(.1, .28, 0, .62); leaf.quadraticCurveTo(-.1, .28, 0, 0);
+  const leafGeo = new THREE.ShapeGeometry(leaf, 8);
+  const leafMat = new THREE.MeshPhysicalMaterial({ color: '#2b9c84', roughness: .35, clearcoat: .6, metalness: .2, side: THREE.DoubleSide });
+  const fronds = [];
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const p = new THREE.Group(); p.position.set(sx * .52, .12, -.04); top.add(p);
+      mesh(p, leafGeo, leafMat);
+      p.userData = { base: sx * (-.48 - i * .26), phase: i + (sx > 0 ? 1.4 : 0) };
+      fronds.push(p);
+    }
+  }
+  return (t, active) => {
+    halo.rotation.z = t * (active ? 1.6 : .35);
+    pearl.scale.setScalar(1 + Math.sin(t * (active ? 6 : 2)) * .05);
+    fronds.forEach(f => { f.rotation.z = f.userData.base + Math.sin(t * (active ? 3.6 : 1.1) + f.userData.phase) * .08; });
+  };
+}
+
+function sovereignTopper(group, station, trim) {
+  const top = new THREE.Group(); top.position.set(0, 2.55, .04); group.add(top);
+  mesh(top, new THREE.CylinderGeometry(.36, .46, .12, 32), Finishes.lacquer('#0e172a', .2), 0, .06, 0);
+  const sapphire = new THREE.MeshPhysicalMaterial({ color: '#4f82e6', emissive: '#1e3c82', emissiveIntensity: .55, roughness: .1, metalness: .2, clearcoat: 1 });
+  const core = mesh(top, new THREE.OctahedronGeometry(.14, 0), sapphire, 0, .5, 0);
+  const outer = mesh(top, new THREE.TorusGeometry(.4, .024, 12, 64), trim, 0, .5, 0);
+  const mid = mesh(top, new THREE.TorusGeometry(.3, .018, 10, 48), Finishes.chrome(), 0, .5, 0);
+  const inner = mesh(top, new THREE.TorusGeometry(.21, .014, 8, 36), trim, 0, .5, 0);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2;
+    mesh(outer, new THREE.BoxGeometry(.02, .055, .03), trim, Math.cos(a) * .4, Math.sin(a) * .4, 0).rotation.z = a + Math.PI / 2;
+  }
+  return (t, active) => {
+    const sp = active ? 2.4 : .65;
+    outer.rotation.y = t * sp * .45;
+    mid.rotation.x = t * sp * .75;
+    mid.rotation.z = t * sp * .3;
+    inner.rotation.y = -t * sp * 1.1;
+    core.rotation.y = t * sp * 1.4;
+    core.rotation.x = Math.sin(t * 1.3) * .35;
+  };
+}
+
+const TOPPERS = { egypt: egyptTopper, ocean: oceanTopper, wild: wildTopper, cosmic: cosmicTopper, dragon: dragonTopper, diamond: diamondTopper, fruit: fruitTopper, neon: sevensTopper, haunt: hauntTopper, garden: gardenTopper, paradise: paradiseTopper, sovereign: sovereignTopper };
 
 export function display() {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 320;
@@ -531,7 +627,7 @@ export function slotCabinet(station) {
   }
   const animateTopper = (TOPPERS[station.id] || fruitTopper)(group, station, trim);
   // Tufted velvet stool with a metal column and foot ring.
-  const velvet = Finishes.velvet(station.id === 'dragon' || station.id === 'fruit' ? '#5d1830' : station.id === 'ocean' || station.id === 'diamond' ? '#16325e' : station.id === 'haunt' || station.id === 'cosmic' ? '#33224f' : '#123f36');
+  const velvet = Finishes.velvet(station.id === 'dragon' || station.id === 'fruit' ? '#5d1830' : station.id === 'ocean' || station.id === 'diamond' || station.id === 'sovereign' ? '#16325e' : station.id === 'haunt' || station.id === 'cosmic' ? '#33224f' : station.id === 'paradise' ? '#104a4f' : '#123f36');
   const seat = mesh(group, new THREE.CylinderGeometry(.27, .25, .13, 32), velvet, 0, .54, 1.2);
   const tufts = new THREE.InstancedMesh(new THREE.SphereGeometry(.012, 8, 6), trim, 7);
   for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI * 2; tufts.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i === 6 ? 0 : Math.cos(a) * .15, .61, 1.2 + (i === 6 ? 0 : Math.sin(a) * .15))); }

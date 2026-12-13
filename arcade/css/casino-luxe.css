@@ -47,10 +47,14 @@
   background: var(--lx-glass-2);
   border-bottom: 1px solid var(--lx-line);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+  gap: 12px;
+  padding: 12px 22px;
 }
+.grand-page.lounge-page #lounge-play header > div { min-width: 0; flex: 1; }
 .grand-page.lounge-page #lounge-play header small { font: 600 11px var(--lx-sans); letter-spacing: .32em; color: var(--lx-brass); }
-.grand-page.lounge-page #lounge-play h1 { font: 500 clamp(1.4rem, 2.4vw, 2.2rem) var(--lx-serif); letter-spacing: .02em; color: var(--lx-ivory); }
-.grand-page.lounge-page .lounge-head-actions { font: 600 11px var(--lx-sans); letter-spacing: .2em; color: var(--lx-muted); }
+.grand-page.lounge-page #lounge-play h1 { font: 500 clamp(1.05rem, 1.45vw, 1.35rem) var(--lx-serif); letter-spacing: .02em; color: var(--lx-ivory); overflow-wrap: break-word; line-height: 1.15; }
+.grand-page.lounge-page .lounge-head-actions { font: 600 11px var(--lx-sans); letter-spacing: .2em; color: var(--lx-muted); flex-shrink: 0; }
+.grand-page.lounge-page .lounge-head-actions button { white-space: nowrap; }
 .grand-page.lounge-page :is(.lounge-head-actions, .lounge-control-panel, .lounge-bonus) button,
 .grand-page.lounge-page #lounge-play:has(.lounge-table-wrap) #lounge-leave {
   min-height: 44px;
