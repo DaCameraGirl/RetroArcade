@@ -192,7 +192,7 @@ export function createPyramidPogo(ctx) {
       if (e.mesh.position.distanceTo(player.position) < .55) hurt();
     }
     if (cubes.every(c => c.hits >= c.targetHits)) { level++; Audio.sfx('levelup'); build(); }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'PYRAMID POGO', scene, camera,

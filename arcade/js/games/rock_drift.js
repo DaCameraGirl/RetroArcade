@@ -187,7 +187,7 @@ export function createRockDrift(ctx) {
       if (r.mesh.position.distanceTo(ship.position) < r.size + .3) hurt();
     }
     if (!rocks.some(r => !r.saucer)) { level++; Audio.sfx('levelup'); buildLevel(); }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'ROCK DRIFT', scene, camera,

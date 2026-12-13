@@ -123,7 +123,7 @@ export function createTurboDriftGP(ctx) {
     kart.position.x = kx;
     kart.rotation.z = -a.x * .16;
     camera.position.x = kx * .35;
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
     const lap = 1 + Math.floor(elapsed / 18);
     ctx.hud({ score, lives, level: `LAP ${lap} · ${Math.round(curSpeed * 7)} MPH` });

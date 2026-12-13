@@ -447,7 +447,7 @@ export function createSwarmStrike(ctx) {
       }
       level++; newWave();
     }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'SWARM STRIKE', scene, camera,

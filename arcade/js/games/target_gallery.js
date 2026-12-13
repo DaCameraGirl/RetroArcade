@@ -461,7 +461,7 @@ export function createTargetGallery(ctx) {
       return true;
     });
 
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
     const accuracy = shotsFired ? Math.round(hits / shotsFired * 100) : 100;
     ctx.hud({ score, lives: Math.ceil(timeLeft / 15), level: `WAVE ${level} · ${waveName(level)} · ${Math.ceil(timeLeft)}s · ${accuracy}%${streak >= 3 ? ` · STREAK ${streak}` : ''}` });

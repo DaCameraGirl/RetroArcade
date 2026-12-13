@@ -345,7 +345,7 @@ export function createOrbitSiege(ctx) {
       if (shot.mesh.position.distanceTo(tank.position) < .48) { hurt(); scene.remove(shot.mesh); enemyShots.splice(i, 1); }
     }
     if (drones.every(d => !d.alive)) { level++; newWave(); }
-    playerAv.update(dt, Input.axis(), Input.down('fire'));
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'ORBIT SIEGE', scene, camera,
