@@ -1,25 +1,29 @@
 {
   "browsers": {
     "chromium": {
-      "pass": false,
-      "title": "",
+      "pass": true,
+      "title": "RetroArcade Grand",
       "casinoTitle": "Casino | RetroArcade Grand",
-      "hasArcade": false,
-      "hasCasino": false,
+      "hasArcade": true,
+      "hasCasino": true,
       "errors": []
     },
     "firefox": {
-      "pass": false,
-      "error": "browserType.launch: Executable doesn't exist at C:\\Users\\enter\\AppData\\Local\\ms-playwright\\firefox-1572\\firefox\\firefox.exe\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
+      "pass": true,
+      "title": "RetroArcade Grand",
+      "casinoTitle": "Casino | RetroArcade Grand",
+      "hasArcade": true,
+      "hasCasino": true,
+      "errors": []
     },
     "webkit": {
-      "pass": false,
-      "title": "",
+      "pass": true,
+      "title": "RetroArcade Grand",
       "casinoTitle": "Casino | RetroArcade Grand",
-      "hasArcade": false,
-      "hasCasino": false,
+      "hasArcade": true,
+      "hasCasino": true,
       "errors": []
     }
   },
-  "pass": false
+  "pass": true
 }

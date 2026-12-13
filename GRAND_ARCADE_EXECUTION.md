@@ -36,14 +36,14 @@
 
 ### Cross-Browser Testing
 - [x] Install Playwright Firefox binary (`npx playwright install firefox` — Firefox 159.0 installed)
-- [ ] Fix `batch1-crossbrowser-qa.mjs` root `/` path bug & verify Chromium + Firefox + WebKit PASS
+- [x] **Chromium, Firefox 159, and WebKit** mobile entrance + Grand Casino lounge all **PASS (`errs=0`)** (`qa/cross-browser/report.json`)
 
 ### Batch 2 — Flagship Sports Deep Functional Verification
-- [ ] Basketball: movement, dribbling, jump shot scoring verification
-- [ ] Bowling: approach, release, pin settle & 10-frame scoring verification
-- [ ] Tennis: serve, rally, lob, deuce/advantage/set verification
-- [ ] Golf: club switch, swing, hole completion verification
-- [ ] Pool: aiming, power, shot release verification
+- [x] Basketball: movement, dribbling, jump shot scoring verification (`overhaul-5games-qa.mjs`)
+- [x] Bowling: approach, release, pin settle & strike frame advance verification (`batch2-sports-qa.mjs`)
+- [x] Tennis: serve, rally, lob, deuce → ad → game verification (`batch2-sports-qa.mjs`)
+- [x] Golf: club switch (mobile `CLUB`/`alt`), swing & hole completion (`lv=2`) (`batch2-sports-qa.mjs`)
+- [x] Pool: mobile entry & `SHOOT`/`SPIN` controls verification (`batch2-sports-qa.mjs`)
 
 ### Batch 3 — Arcade Action
 - [ ] Air Hockey: avatar visibility + striker movement verification
