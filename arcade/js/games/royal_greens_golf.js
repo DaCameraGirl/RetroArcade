@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Fx } from '../core/fx.js';
 import { canvasTexture, disposeTree } from '../core/assets.js';
 import { Save } from '../core/save.js';
-import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
+import { createEquipmentAvatar, applyEquipmentPhase, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -455,8 +455,14 @@ export function createRoyalGreensGolf(ctx) {
     club.quaternion.setFromUnitVectors(clubUp, shaftAngle.normalize());
     const rightGrip = club.localToWorld(new THREE.Vector3(0, .91, 0));
     const leftGrip = club.localToWorld(new THREE.Vector3(0, 1.025, 0));
-    poseAvatarArm(rig.right, rightGrip, forward.clone().multiplyScalar(-1).addScaledVector(clubUp, -.35));
-    poseAvatarArm(rig.left, leftGrip, forward.clone().addScaledVector(clubUp, -.45));
+    const swingPhase = follow > 0.2 ? 'followThrough' : backswing > 0.15 ? 'prepare' : follow > 0.01 ? 'action' : 'idle';
+    applyEquipmentPhase(rig, 'club', swingPhase, 1, {
+      right: rightGrip,
+      rightPole: forward.clone().multiplyScalar(-1).addScaledVector(clubUp, -.35),
+      left: leftGrip,
+      leftPole: forward.clone().addScaledVector(clubUp, -.45),
+      leftGrip: EQUIPMENT_GRIPS.club,
+    });
   }
 
   function updateHud() {

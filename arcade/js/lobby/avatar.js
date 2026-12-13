@@ -547,6 +547,7 @@ export function attachArcadePlayerAvatar(scene, config, opts = {}) {
     rotationY = Math.PI,
     scale = 1,
     leanAmount = 0.16,
+    grip = null,
   } = opts;
   let disposed = false, av = null;
   let rightArm = null, rightRest = null, leftArm = null, leftRest = null;
@@ -572,6 +573,10 @@ export function attachArcadePlayerAvatar(scene, config, opts = {}) {
     leftForeRest = leftForeArm?.quaternion.clone() || null;
     spine = avatarBone(av.root, 'Spine1', 'Spine', 'Abdomen');
     spineRest = spine?.quaternion.clone() || null;
+    if (grip && EQUIPMENT_GRIPS[grip]) {
+      const rArm = avatarArm(av.root, 'Right');
+      if (rArm) poseAvatarFingers(rArm, EQUIPMENT_GRIPS[grip]);
+    }
     scene.add(av.root);
   }).catch(() => {});
 

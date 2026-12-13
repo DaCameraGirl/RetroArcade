@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { avatarArm, avatarBone, loadCustomAvatar, poseAvatarArm } from '../lobby/avatar.js';
+import { avatarArm, avatarBone, loadCustomAvatar, poseAvatarArm, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const damp = THREE.MathUtils.damp;
@@ -574,23 +574,24 @@ export function createNeonHoops(ctx) {
       armTarget.y = 0.72 + dribbleBounce * 0.26;
       armPole.copy(right).add(new THREE.Vector3(0, -0.5, 0)).normalize();
       armFingers.copy(armTarget).add(new THREE.Vector3(0, -0.15, 0));
-      if (playerAv.rightArm) poseAvatarArm(playerAv.rightArm, armTarget, armPole, armFingers);
+      if (playerAv.rightArm) poseAvatarArm(playerAv.rightArm, armTarget, armPole, armFingers, EQUIPMENT_GRIPS.basketball);
       if (playerAv.leftArm) {
         _tmpVec.copy(pPos).addScaledVector(right, -0.32).addScaledVector(forward, 0.24);
         _tmpVec.y = 0.96;
-        poseAvatarArm(playerAv.leftArm, _tmpVec, right.clone().negate().add(new THREE.Vector3(0, -0.5, 0)).normalize(), null);
+        poseAvatarArm(playerAv.leftArm, _tmpVec, right.clone().negate().add(new THREE.Vector3(0, -0.5, 0)).normalize(), null, EQUIPMENT_GRIPS.relaxed);
       }
     } else if (state === 'shooting' || pShootAnim < 0.65) {
       const lift = clamp((pShootAnim - 0.05) / 0.2, 0, 1);
+      const ballGrip = pShootAnim > 0.24 ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.basketball;
       armTarget.copy(pPos).addScaledVector(right, 0.14).addScaledVector(forward, 0.26 + lift * 0.2);
       armTarget.y = 1.45 + pJumpY + lift * 0.68;
       armPole.copy(right).add(new THREE.Vector3(0, -0.3, -0.4)).normalize();
       armFingers.copy(armTarget).addScaledVector(forward, 0.22).add(new THREE.Vector3(0, 0.12, 0));
-      if (playerAv.rightArm) poseAvatarArm(playerAv.rightArm, armTarget, armPole, armFingers);
+      if (playerAv.rightArm) poseAvatarArm(playerAv.rightArm, armTarget, armPole, armFingers, ballGrip);
       if (playerAv.leftArm) {
         _tmpVec.copy(pPos).addScaledVector(right, -0.12).addScaledVector(forward, 0.24);
         _tmpVec.y = 1.42 + pJumpY + lift * 0.48;
-        poseAvatarArm(playerAv.leftArm, _tmpVec, right.clone().negate().add(new THREE.Vector3(0, -0.3, -0.4)).normalize(), null);
+        poseAvatarArm(playerAv.leftArm, _tmpVec, right.clone().negate().add(new THREE.Vector3(0, -0.3, -0.4)).normalize(), null, ballGrip);
       }
     }
     playerAv.root.updateMatrixWorld(true);

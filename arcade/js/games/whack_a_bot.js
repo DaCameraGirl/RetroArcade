@@ -143,7 +143,7 @@ export function createWhackABot(ctx) {
   const key = new THREE.DirectionalLight(0xffeee0, 1.9); key.position.set(-5, 11, 7); scene.add(key);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 9.8, 10.6);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Whack-a-Bot player', position: [-4.6, -0.4, 5.6], rotationY: Math.PI - 0.55, scale: 1.35 }); camera.lookAt(0, .2, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Whack-a-Bot player', position: [-4.6, -0.4, 5.6], rotationY: Math.PI - 0.55, scale: 1.35, grip: 'mallet' }); camera.lookAt(0, .2, 0);
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const playfield = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);

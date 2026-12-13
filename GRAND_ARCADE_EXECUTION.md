@@ -104,8 +104,20 @@
 - [x] **Reusable Equipment Grip & Phase IK Helper** (`arcade/js/lobby/avatar.js`): added `EQUIPMENT_GRIPS` (9 named grip profiles: `basketball`, `bowling`, `racket`, `cue`, `paddle`, `mallet`, `club`, `blaster`, `relaxed`) and `applyEquipmentPhase(rig, gripName, phase, blend, anchors)` supporting `prepare`/`action`/`release`/`followThrough`/`recover` states
 - [x] **Emerald Conservatory Header Visually Verified** (`qa/exotic-salon/garden-header-fix.png`): zero overlap with `STAND UP / ESC` (`gap: 12px`); tuned `clamp(0.82rem, 0.98vw, 1.08rem)` for full title fit
 
+### Batch 10 — Live Equipment Grip Integration Across 8 Games (Verified)
+- [x] **Royal Greens Golf** (`royal_greens_golf.js`): wired `applyEquipmentPhase(rig, 'club', swingPhase, ...)` with live `prepare`/`action`/`followThrough`/`idle` states and two-handed `club` finger grips
+- [x] **Grand Hoops** (`neon_hoops.js`): wired `EQUIPMENT_GRIPS.basketball` during dribbling/shot-prep opening cleanly to `EQUIPMENT_GRIPS.relaxed` on release/follow-through
+- [x] **Grand Air Hockey** (`neon_air_hockey.js`): wired `EQUIPMENT_GRIPS.mallet` onto striker hand + `relaxed` rail-rest hand
+- [x] **Grand Billiards** (`neon_pool.js`): wired `EQUIPMENT_GRIPS.cue` onto cue-grip hand alongside relaxed bridge hand
+- [x] **Grand Slam Tennis** (`grand_slam_tennis.js`): wired `EQUIPMENT_GRIPS.racket` onto ready stance and active forehand/backhand strokes
+- [x] **3D Ping Pong** (`neon_pong.js`): wired `EQUIPMENT_GRIPS.paddle` onto paddle hand + `relaxed` balance hand
+- [x] **Whack-a-Bot** (`whack_a_bot.js`): wired `grip: 'mallet'` via `attachArcadePlayerAvatar`
+- [x] **Laser Target Gallery** (`target_gallery.js`): wired `grip: 'blaster'` via `attachArcadePlayerAvatar`
+- [x] `node tests/batch2-sports-qa.mjs` **PASS (`0 ERRORS`)**: golf club switch & hole completion (`lv=2`), bowling strike advances frame (`rolls=[10]`), tennis deuce→ad→game (`1-0`), pool mobile entry ok
+- [x] PR #10 CI: **`Gameplay (grand-casino)` PASS**, **`verify` PASS**, **`Gameplay (avatar)` PASS**, and all **9/9 arcade gameplay jobs PASS** (12/15 green; `grand-salon` & `observatory` finishing, `casino` failed in 3m12s after passing 11m58s on `5b8520e` — needs log inspection once run completes)
+
 ### Remaining Production Backlog
-- [ ] Confirm PR #10 CI hits **15/15 green** after pushing Batch 9
+- [ ] Inspect `Gameplay (casino)` failure log on run `49121482733` once `grand-salon`/`observatory` finish and confirm 15/15 CI green
 - [ ] Deploy refreshed Netlify draft preview (excluding temporary recordings, `.netlify/`, and `debug.log`)
-- [ ] Wire `EQUIPMENT_GRIPS` / `applyEquipmentPhase` deeper into remaining non-sports arcade games in batches of 5
+- [ ] Continue wiring `EQUIPMENT_GRIPS` into remaining non-sports shooter/arcade games in batches of 5
 - [ ] Physical-device mobile browser QA (only headless browser emulation run so far)

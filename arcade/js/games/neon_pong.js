@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { createEquipmentAvatar, poseAvatarArm, avatarBone } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm, avatarBone, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const TW = 4.6, TD = 7.8, NET_H = 0.44, GRAV = -15.5, BALL_R = 0.115;
@@ -345,11 +345,11 @@ export function createNeonPong(ctx) {
     rig.root.position.y = FLOOR - bend * .32;
     rig.root.updateMatrixWorld(true);
     poseAvatarArm(rig.right, handTarget.copy(grip), new THREE.Vector3(side * .8, -.4, side * .6),
-      grip.clone().add(new THREE.Vector3(0, .2, -side * .1)));
+      grip.clone().add(new THREE.Vector3(0, .2, -side * .1)), EQUIPMENT_GRIPS.paddle);
     // Free hand held out for balance in front of the body.
     relaxedTarget.set(grip.x - side * .5 * k, FLOOR + 1.15 * k * .5 + .9, z - side * .35 * k);
     relaxedPole.set(-side * .6, -.6, side * .4);
-    poseAvatarArm(rig.left, relaxedTarget, relaxedPole);
+    poseAvatarArm(rig.left, relaxedTarget, relaxedPole, null, EQUIPMENT_GRIPS.relaxed);
   }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 450);

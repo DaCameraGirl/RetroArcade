@@ -5,7 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const TW = 4.6, TD = 8.4, R = 0.155, PR = 0.34;
@@ -981,7 +981,7 @@ export function createNeonPool(ctx) {
     bridgeFingers.y = Math.max(.29, bridgeFingers.y);
     const grip = cueGroup.localToWorld(new THREE.Vector3(0, .045, handBehind));
     poseAvatarArm(rig.left, bridge, new THREE.Vector3(-dz, .44, dx), bridgeFingers, [.20, .18, .22, .28, .33]);
-    poseAvatarArm(rig.right, grip, new THREE.Vector3(dz, .6, -dx), cueGroup.localToWorld(new THREE.Vector3(0, -.1, handBehind - .12)));
+    poseAvatarArm(rig.right, grip, new THREE.Vector3(dz, .6, -dx), cueGroup.localToWorld(new THREE.Vector3(0, -.1, handBehind - .12)), EQUIPMENT_GRIPS.cue);
   }
 
   function update(dt) {

@@ -5,7 +5,7 @@ import { Fx } from '../core/fx.js';
 import { canvasTexture, disposeTree } from '../core/assets.js';
 
 import { Save } from '../core/save.js';
-import { avatarArm, avatarBone, loadCustomAvatar, poseAvatarArm } from '../lobby/avatar.js';
+import { avatarArm, avatarBone, loadCustomAvatar, poseAvatarArm, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const POINTS = ['0', '15', '30', '40'];
@@ -119,14 +119,14 @@ function updateAthlete(player, dt, running, swing, side = 1, serve = false) {
       strokePole.set(0, -1, 0);
       strokeDir.subVectors(strokeHand, strokeShoulder).normalize();
       strokeFingers.copy(strokeHand).addScaledVector(strokeDir, .3);
-      poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers);
+      poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers, EQUIPMENT_GRIPS.racket);
     } else {
       // Ready position: racket held out in front at waist height.
       strokeHand.set(.12, 1.02, -.42);
       player.localToWorld(strokeHand);
       strokeFingers.copy(strokeHand); strokeFingers.y += .25;
       player.localToWorld(strokePole.set(.6, -.4, .2)).sub(player.position);
-      poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers);
+      poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers, EQUIPMENT_GRIPS.racket);
     }
   }
   if (grip) arm.position.copy(player.worldToLocal(grip.getWorldPosition(gripPosition)));

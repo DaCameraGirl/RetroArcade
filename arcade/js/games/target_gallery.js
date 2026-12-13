@@ -227,7 +227,7 @@ export function createTargetGallery(ctx) {
   indicator.setAttribute('role', 'status');
   document.body.appendChild(indicator);
 
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Target Gallery player', position: [-3.4, -0.6, 4.4], rotationY: Math.PI - 0.55, scale: 1.25 });
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Target Gallery player', position: [-3.4, -0.6, 4.4], rotationY: Math.PI - 0.55, scale: 1.25, grip: 'blaster' });
   const fx = new Fx(scene, ctx.renderer.preset.particles, 260);
   const reticle = new THREE.Vector2();
   const ray = new THREE.Raycaster();
