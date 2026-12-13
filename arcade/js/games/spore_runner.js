@@ -422,7 +422,7 @@ export function createSporeRunner(ctx) {
     dash = Math.max(0, dash - dt);
     if (dashCooldown > 0) { dashCooldown = Math.max(0, dashCooldown - dt); if (dashCooldown === 0) hudLine(); }
     if (Input.pressed('fire') && dashCooldown <= 0) {
-      dash = DASH_TIME; dashCooldown = DASH_COOLDOWN; dashes++;
+      dash = DASH_TIME; dashCooldown = DASH_COOLDOWN; dashes++; moveClock = Math.min(moveClock, 0.02);
       Audio.sfx('power'); fx.ring(firefly.position, course.spore, .7); hudLine();
     }
     const direction = Input.dir4();
@@ -430,7 +430,7 @@ export function createSporeRunner(ctx) {
     const requested = fresh || (direction !== lastInput ? direction : null);
     if (requested) {
       queuedTurn = requested;
-      queueUntil = time + .62;
+      queueUntil = time + .78;
     }
     lastInput = direction;
     if (queuedTurn && time > queueUntil) queuedTurn = null;

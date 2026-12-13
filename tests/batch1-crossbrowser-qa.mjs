@@ -15,7 +15,7 @@ const root = process.cwd();
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   let filePath = path.join(root, urlPath === '/' ? 'index.html' : urlPath);
-  if (urlPath.endsWith('/')) filePath = path.join(filePath, 'index.html');
+  if (urlPath !== '/' && urlPath.endsWith('/')) filePath = path.join(filePath, 'index.html');
   try {
     const data = await fs.readFile(filePath);
     res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream' });
@@ -36,11 +36,12 @@ try {
       const page = await ctx.newPage();
       const errs = [];
       page.on('pageerror', e => errs.push(e.message));
-      await page.goto(entranceUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });
+      await page.goto(entranceUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForTimeout(200);
       const title = await page.title();
       const hasArcade = Boolean(await page.$('a[href="arcade/"]'));
       const hasCasino = Boolean(await page.$('a[href="arcade/lounge.html"]'));
-      await page.goto(casinoUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });
+      await page.goto(casinoUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
       const casinoTitle = await page.title();
       const ok = hasArcade && hasCasino && title.includes('RetroArcade Grand') && errs.length === 0;
       report.browsers[name] = { pass: ok, title, casinoTitle, hasArcade, hasCasino, errors: errs };
