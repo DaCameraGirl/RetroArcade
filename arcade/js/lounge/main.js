@@ -58,7 +58,15 @@ function boot() {
       recRoom: { minX: 10.45, maxX: 22.4, minZ: -8.4, maxZ: 8.4, archMinZ: -2.5, archMaxZ: 2.5, jamb: 11.4 },
       // North wing: Dedicated Exotic 3D Slot Salon (archway x = -7.6..-3.8 in the z = -12 wall).
       exoticRoom: { minX: -10.4, maxX: 10.4, minZ: -27.4, maxZ: -11.45, archMinX: -7.4, archMaxX: -4.0, jamb: -12.35 },
-      extraBoxes: [[0, -10.2, 3.3, .8], [0, -19.2, 1.9, 1.9], ...staff.colliders],
+      extraBoxes: [
+        [0, -10.2, 3.3, .8], // Grand Bar counter
+        [-2.2, -8.85, .28, .28], [-.75, -8.85, .28, .28], [.75, -8.85, .28, .28], [2.2, -8.85, .28, .28], // Bar stools
+        [0, -19.2, 1.9, 1.9], // Exotic Salon centerpiece ottoman
+        [-9.6, -26.4, .42, .42], [9.6, -26.4, .42, .42], [9.6, -13.2, .42, .42], // Exotic Salon urn planters
+        [-9.4, -10.4, .42, .42], [9.4, -10.4, .42, .42], [-9.4, 10.4, .42, .42], [9.4, 10.4, .42, .42], // Atrium urn planters
+        [-19.8, -7.8, .42, .42], [-19.8, 7.8, .42, .42], // Slot Lounge urn planters
+        ...staff.colliders,
+      ],
       startZ: 8.2,
     });
     bindTouch($('touch'));

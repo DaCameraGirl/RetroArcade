@@ -129,12 +129,24 @@
 - [x] **Rhythm Beatdown** (`rhythm_beatdown.js`): wired beat/strike-synced `EQUIPMENT_GRIPS.mallet` ↔ `relaxed` hand gestures
 - [x] **5 Shooter Games** (`swarm_strike.js`, `orbit_siege.js`, `burrow_blaster.js`, `sky_shield.js`, `rock_drift.js`): wired `grip: 'blaster'` via `attachArcadePlayerAvatar`
 
-### Batch 12 — Full 30/30 Equipment Grip Coverage & Casino Lever-Reach Sync (In Progress)
+### Batch 12 — Full 30/30 Equipment Grip Coverage & Casino Lever-Reach Sync (Verified)
 - [x] **9 Remaining Classic Arcade Games** (`brick_blitz`, `critter_crossing`, `feather_fury`, `garden_of_doom`, `garden_wyrm`, `girder_gauntlet`, `pyramid_pogo`, `sky_joust`, `turbo_drift_gp`): wired matching `EQUIPMENT_GRIPS` profiles via `attachArcadePlayerAvatar`
 - [x] **Spore Runner** (`spore_runner.js`): wired `EQUIPMENT_GRIPS.relaxed` onto both runner avatar hands — **30 / 30 games covered**
 - [x] **Casino Seated Lever-Pull Reach Sync** (`arcade/js/lounge/main.js`): seated avatar hand now tracks the moving `leverBall` world position directly during the 510ms manual pull arc (and holds the spin-button reach 380ms on button-only `grand-slot` spins)
 
+- [x] **Batch 12 Commit Pushed** (`8063820`): `tests/batch2-sports-qa.mjs` **PASS (`0 ERRORS`)**; PR #10 CI **15 / 15 GREEN** (`verify` PASS 4m39s, `Gameplay (casino)` PASS 12m34s, `Gameplay (grand-salon)` PASS 10m56s, `Gameplay (observatory)` PASS 6m26s, `Gameplay (grand-casino)` PASS 3m53s, `Gameplay (avatar)` PASS 4m49s, all 9/9 arcade gameplay jobs PASS)
+- [x] **Refreshed Netlify Draft Preview Deployed & Verified (non-production)**: `https://6b1eb7c44b186d7972fee997--visionary-bunny-926e83.netlify.app` — HTTP **200** on `/`, `/arcade/`, and `/arcade/lounge.html` (809 clean static files staged; zero `.netlify/`, `debug.log`, `qa/`, `tests/`, `node_modules/`, or temporary recordings uploaded)
+
+- [x] **Exotic Salon 24-Slot QA** (`tests/exotic-salon-24-qa.mjs`) **ALL PASS (`errs=0`)**: all 24 slots + `casino-exotic` present, Garden header `gap: 12px`, frame timing `avg=50.2ms, p95=166.5ms` (25 samples, SwiftShader), all 9 exotic machines spun/debited/settled individually
+
+### Batch 13 — Casino Furniture Collisions, Draw-Call Profiling & Action QA (Verified)
+- [x] **Casino Furniture Collision Boxes** (`arcade/js/lounge/main.js`): added collision bounds for all 4 Grand Bar stools (`z = -8.85`) and all 9 decorative urn planters (3 Exotic Salon, 4 Atrium, 2 Slot Lounge) so walking avatars never clip through furniture
+- [x] **Actual Casino Draw-Call & Triangle Profiling** (`preset: 'Low'`, SwiftShader `1280×720`, `ERRORS: 0`):
+  - **Atrium:** `programs=32, calls=1653, triangles=569,781`
+  - **Exotic 3D Slot Salon (9 unique animated cabinets):** `programs=32, calls=453, triangles=275,396` (3.6× fewer draw calls and ~52% fewer triangles than the atrium)
+- [x] **Batch 3 & 4 Action QA** (`tests/batch3-4-qa.mjs`) **PASSED (`0 ERRORS`)**: `neon-air-hockey`, `skee-roll-blitz`, `cosmic-pinball`, `rhythm-beatdown`, `whack-a-bot`, `apex-gp`, `turbo-drift-gp` (`shots=1 score=28`), `neon-shuffleboard`
+
 ### Remaining Production Backlog
-- [ ] Push Batch 12 commit & verify 15/15 CI green on latest branch head
-- [ ] Deploy refreshed Netlify draft preview (excluding temporary recordings, `.netlify/`, and `debug.log`)
 - [ ] Physical-device mobile browser QA (only headless browser emulation run so far)
+- [ ] Atrium draw-call consolidation follow-up (`1653` calls in atrium vs `453` in Exotic Salon)
+- [ ] Owner approval before merging PR #10 into `main` or deploying to production
