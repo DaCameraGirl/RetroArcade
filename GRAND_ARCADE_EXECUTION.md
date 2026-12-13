@@ -146,7 +146,11 @@
   - **Exotic 3D Slot Salon (9 unique animated cabinets):** `programs=32, calls=453, triangles=275,396` (3.6× fewer draw calls and ~52% fewer triangles than the atrium)
 - [x] **Batch 3 & 4 Action QA** (`tests/batch3-4-qa.mjs`) **PASSED (`0 ERRORS`)**: `neon-air-hockey`, `skee-roll-blitz`, `cosmic-pinball`, `rhythm-beatdown`, `whack-a-bot`, `apex-gp`, `turbo-drift-gp` (`shots=1 score=28`), `neon-shuffleboard`
 
+### Batch 14 — Casino Atrium Draw-Call Consolidation (Verified)
+- [x] **Chandelier Candle Cup & Bulb Instancing** (`arcade/js/lounge/interiors.js`): converted individual candle cup & bulb meshes across all 5 chandeliers into 2 shared `InstancedMesh` objects per fixture (**-114 atrium draw calls**, `gpuMs` `725.5ms → 661.9ms`)
+- [x] **`mouldedPanel()` Brass Trim Merging** (`arcade/js/lounge/interiors.js`): merged the 6 brass trim meshes per wall panel into 1 geometry via `mergeGeometries` (**-108 additional atrium draw calls**)
+- [x] **Verified Combined Atrium Draw Calls** (`measure-casino.mjs`, `preset: 'Low'`, SwiftShader, `ERRORS: 0`): **`1,653 → 1,431` (-222 draw calls, -13.4%)** with identical visual geometry
+
 ### Remaining Production Backlog
 - [ ] Physical-device mobile browser QA (only headless browser emulation run so far)
-- [ ] Atrium draw-call consolidation follow-up (`1653` calls in atrium vs `453` in Exotic Salon)
 - [ ] Owner approval before merging PR #10 into `main` or deploying to production
