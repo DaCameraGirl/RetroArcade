@@ -633,7 +633,8 @@ export function createLoungeRoom() {
     update(time, viewerPos = null) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       const tick = Math.floor(time * 24);
-      const maxDistSq = liteMode ? 24 * 24 : 45 * 45;
+      const nearDistSq = liteMode ? 22 * 22 : 36 * 36;
+      const distantTick = tick % 4 === 0;
       for (const item of stations) {
         item.dice?.update();
         if (item.kind === 'grand-slot') { item.update(time, liteMode); continue; }
@@ -647,8 +648,8 @@ export function createLoungeRoom() {
             ? Math.max(0, Math.sin(Math.PI * Math.min(1, (performance.now() - item.displayState.started) / 510))) : 0;
           item.leverArm.rotation.x = .22 + pulling * .88;
           item.leverBall.position.set(.84, 1.38 + Math.cos(item.leverArm.rotation.x) * .36, .18 + Math.sin(item.leverArm.rotation.x) * .36);
-          const near = !viewerPos || item.displayState?.spinning || item.group.position.distanceToSquared(viewerPos) <= maxDistSq;
-          if (near) item.animate?.(time, item.displayState);
+          const near = !viewerPos || item.displayState?.spinning || item.group.position.distanceToSquared(viewerPos) <= nearDistSq;
+          if (near || distantTick) item.animate?.(time, item.displayState);
         }
       }
       lastPaint = tick;

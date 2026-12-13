@@ -152,6 +152,44 @@ export function createEquipmentAvatar(scene, config, name, scale = 1) {
   };
 }
 
+export const EQUIPMENT_GRIPS = {
+  relaxed:    [.12, .10, .16, .22, .27],
+  basketball: [.28, .26, .24, .28, .32],
+  bowling:    [.52, .68, .72, .42, .35],
+  racket:     [.45, .64, .74, .80, .82],
+  cue:        [.40, .58, .70, .76, .80],
+  paddle:     [.42, .52, .66, .74, .78],
+  mallet:     [.38, .55, .65, .72, .75],
+  club:       [.44, .62, .74, .79, .82],
+  blaster:    [.48, .34, .72, .78, .82],
+};
+
+// Reusable phase-driven equipment pose helper: drives two-handed or single-hand
+// IK targets with equipment-specific finger grips and torso lean for prepare /
+// action / release / followThrough / recover states.
+export function applyEquipmentPhase(rig, gripName, phase, blend = 1, anchors = {}) {
+  if (!rig) return;
+  const k = THREE.MathUtils.clamp(blend, 0, 1);
+  const grip = EQUIPMENT_GRIPS[gripName] || EQUIPMENT_GRIPS.cue;
+  const phaseLean = {
+    idle: 0.04, prepare: -0.08, action: 0.18,
+    release: 0.24, followThrough: 0.30, recover: 0.08,
+  }[phase] ?? 0;
+  if (rig.torso && rig.torsoRest) {
+    rig.torso.quaternion.copy(rig.torsoRest);
+    rig.torso.rotateX(phaseLean * k);
+  }
+  const releaseOpen = phase === 'release' || phase === 'followThrough';
+  const activeGrip = releaseOpen ? EQUIPMENT_GRIPS.relaxed : grip;
+  if (anchors.right && rig.right) {
+    poseAvatarArm(rig.right, anchors.right, anchors.rightPole || new THREE.Vector3(1, -.25, .4), anchors.rightFingers || null, activeGrip);
+  }
+  if (anchors.left && rig.left) {
+    const leftGrip = anchors.leftGrip || (releaseOpen ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.basketball);
+    poseAvatarArm(rig.left, anchors.left, anchors.leftPole || new THREE.Vector3(-1, -.25, .4), anchors.leftFingers || null, leftGrip);
+  }
+}
+
 export function poseTableAvatar(participant, grip, floorY, endZ, side = 1, maxReach = 1.45) {
   const z = side * Math.max(endZ, Math.abs(grip.z) + .53);
   const reach = Math.abs(z - grip.z);

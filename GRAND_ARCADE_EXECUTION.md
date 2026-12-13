@@ -97,8 +97,15 @@
 - [x] **`pharaoh-settled.png` Re-captured** cleanly (`ROYAL ANUBIS` obsidian/gold pylon cabinet & solar disc topper clearly visible)
 - [x] `node tests/exotic-salon-24-qa.mjs` **PASS (`errs=0`)** across all 24 slot machines
 
+### Batch 9 — PR #10 CI Green Fixes, Phone Overflow Fix & Reusable Equipment Grip System (Verified)
+- [x] **CI `grand-casino` Root Cause Fixed** (`arcade/js/lounge/room.js`): throttled distant idle cabinet toppers (`>22m` in `lite()`, `>36m` desktop) to `6Hz` instead of `0Hz` so every cabinet in the Exotic 3D Slot Salon remains genuinely alive (`moved: true`) while saving mobile CPU
+- [x] **CI `grand-salon` Root Cause Fixed** (`arcade/css/casino-luxe.css`): added `overflow: hidden; max-width: 100%` containment on `#lounge-play header` and `h1` — **phone `aurora` horizontal overflow verified `39px → 0px`**
+- [x] **Strengthened Casino Assertions** (`tests/casino-grand-expansion-qa.mjs`, `tests/casino-salon-qa.mjs`): explicitly assert `slots.length === 21` (12 lounge/atrium + 9 exotic salon cabinets + 3 Grand Salon = **24 total**) and `Exotic Slot Salon` plaque
+- [x] **Reusable Equipment Grip & Phase IK Helper** (`arcade/js/lobby/avatar.js`): added `EQUIPMENT_GRIPS` (9 named grip profiles: `basketball`, `bowling`, `racket`, `cue`, `paddle`, `mallet`, `club`, `blaster`, `relaxed`) and `applyEquipmentPhase(rig, gripName, phase, blend, anchors)` supporting `prepare`/`action`/`release`/`followThrough`/`recover` states
+- [x] **Emerald Conservatory Header Visually Verified** (`qa/exotic-salon/garden-header-fix.png`): zero overlap with `STAND UP / ESC` (`gap: 12px`); tuned `clamp(0.82rem, 0.98vw, 1.08rem)` for full title fit
+
 ### Remaining Production Backlog
-- [ ] Monitor refreshed GitHub CI run on PR #10 after pushing Batch 8 fixes (verify all 4 casino jobs turn green!)
-- [ ] Re-verify `garden-header-fix.png` visually after the final `clamp(0.9rem, 1.1vw, 1.15rem)` edit
+- [ ] Confirm PR #10 CI hits **15/15 green** after pushing Batch 9
+- [ ] Deploy refreshed Netlify draft preview (excluding temporary recordings, `.netlify/`, and `debug.log`)
+- [ ] Wire `EQUIPMENT_GRIPS` / `applyEquipmentPhase` deeper into remaining non-sports arcade games in batches of 5
 - [ ] Physical-device mobile browser QA (only headless browser emulation run so far)
-- [ ] Refreshed Netlify draft preview deployment (excluding temporary recordings, `.netlify/`, and `debug.log`)
