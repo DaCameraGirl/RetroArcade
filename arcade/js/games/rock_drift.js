@@ -85,7 +85,7 @@ export function createRockDrift(ctx) {
   }
   function spawnSaucer() {
     const mesh = new THREE.Group(); mesh.position.set(-6.4, .45, -3.5); scene.add(mesh);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(.32, .45, .14, 14), new THREE.MeshStandardMaterial({ color: 0xff5a9f, emissive: 0x881042, metalness: .6 }));
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(.32, .45, .14, 14), new THREE.MeshStandardMaterial({ color: 0xc48b9f, emissive: 0x452630, metalness: .65, roughness: .28 }));
     mesh.add(disc);
     mesh.add(glowSprite('#ff62b0', 1.2, .45));
     const item = { mesh, tier: 2, size: .45, vx: 2.3 + level * .2, vz: 0, rx: 0, ry: 2.5, saucer: true };

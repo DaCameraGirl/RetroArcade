@@ -55,7 +55,7 @@ export function createBurrowBlaster(ctx) {
   // Visible extendable air-pump harpoon hose.
   const hoseGeo = new THREE.CylinderGeometry(.045, .045, 1, 8);
   hoseGeo.rotateX(Math.PI / 2); hoseGeo.translate(0, 0, -.5);
-  const hose = new THREE.Mesh(hoseGeo, new THREE.MeshBasicMaterial({ color: 0x62f7ff, toneMapped: false }));
+  const hose = new THREE.Mesh(hoseGeo, new THREE.MeshBasicMaterial({ color: 0x8fb3d9, toneMapped: false }));
   hose.position.y = .4; hose.visible = false; player.add(hose);
 
   const soilGeo = new THREE.BoxGeometry(.94, .44, .98);
@@ -162,7 +162,7 @@ export function createBurrowBlaster(ctx) {
         pumpCooldown = .22;
         pumpTarget.inflate++;
         Audio.sfx('pump');
-        fx.burst(pumpTarget.mesh.position, 0x62f7ff, 7);
+        fx.burst(pumpTarget.mesh.position, 0x8fb3d9, 7);
         if (pumpTarget.inflate >= 3) {
           const p = pumpTarget.mesh.position.clone();
           scene.remove(pumpTarget.mesh); enemies.splice(enemies.indexOf(pumpTarget), 1);

@@ -56,7 +56,7 @@ export function createBrickBlitz(ctx) {
 
   const ballGeo = new THREE.SphereGeometry(.18, 16, 12);
   const ballMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x7dedff, emissiveIntensity: .32, metalness: .21, roughness: .29 });
-  const laserBoltGeo = new THREE.BoxGeometry(.07, .07, .55), laserBoltMat = line('#9bff69');
+  const laserBoltGeo = new THREE.BoxGeometry(.07, .07, .55), laserBoltMat = line('#6fae8c');
 
   let bricksMesh, bricks = [], balls = [], powerups = [], lasers = [];
   let score = 0, lives = 3, level = 1, state = 'ready', shotsFired = 0, time = 0, wide = 0, slow = 0, laser = 0, laserCooldown = 0, bricksBroken = 0, combo = 0;
@@ -95,7 +95,7 @@ export function createBrickBlitz(ctx) {
   function spawnPower(x, z) {
     const types = ['wide', 'multi', 'slow', 'laser'];
     const type = types[Math.floor(Math.random() * types.length)];
-    const colors = { wide: '#8fb3d9', multi: '#ff6cf5', slow: '#ffe567', laser: '#9bff69' };
+    const colors = { wide: '#8fb3d9', multi: '#c48b9f', slow: '#d4b36a', laser: '#6fae8c' };
     const mesh = new THREE.Group();
     const pill = new THREE.Mesh(new THREE.CapsuleGeometry(.16, .28, 4, 10), new THREE.MeshStandardMaterial({ color: colors[type], emissive: colors[type], emissiveIntensity: .95 }));
     pill.rotation.z = Math.PI / 2; mesh.add(pill);

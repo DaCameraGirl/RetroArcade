@@ -11,7 +11,7 @@ const clamp = THREE.MathUtils.clamp;
 // Six sectors of three stages each: two swarm stages (the second is a
 // no-fire challenge stage in even sectors) and a Hive Queen boss stage.
 const SECTORS = [
-  { name: 'Ringworld Approach', species: 'drone', bg: '#151922', planet: [0x6240a6, 0x220c48], ring: 0xee8df8, nebula: ['#6a4cff', '#ff6ad5'], debris: 'rock', palette: [[0x8fb3d9, 0xffe23f], [0xff5a9f, 0x8fb3d9], [0xffe23f, 0xff4a6a]] },
+  { name: 'Ringworld Approach', species: 'drone', bg: '#151922', planet: [0x3d4d70, 0x162238], ring: 0xd4b36a, nebula: ['#4c6a9c', '#c48b9f'], debris: 'rock', palette: [[0x8fb3d9, 0xd4b36a], [0xc48b9f, 0x8fb3d9], [0xd4b36a, 0xc97070]] },
   { name: 'Frost Nebula', species: 'mantis', bg: '#0c1824', planet: [0x7fb8d8, 0x123c55], ring: 0xbfe8ff, nebula: ['#3fb0ff', '#9ff5ff'], debris: 'ice', palette: [[0xbfe8ff, 0x5fd0ff], [0x7fd6ff, 0xe8fbff], [0x4fa0ff, 0xbfe8ff]] },
   { name: 'Ember Belt', species: 'hornet', bg: '#1c1010', planet: [0xd8582a, 0x5a1408], ring: 0xffb070, nebula: ['#ff7a3a', '#ffcf5a'], debris: 'lava', palette: [[0xffb000, 0x1a1a1a], [0xff7a2a, 0x2a1a10], [0xffd24a, 0x3a2410]] },
   { name: 'Derelict Fleet', species: 'scarab', bg: '#10151a', planet: [0x5f7a6a, 0x142a20], ring: 0x9fd8b0, nebula: ['#3fae7a', '#c8e86a'], debris: 'wreck', palette: [[0x3fd39a, 0xc8e86a], [0x5fa88a, 0xe8d06a], [0x8ad06a, 0x3f7a5a]] },
@@ -187,7 +187,7 @@ export function createSwarmStrike(ctx) {
   hull.rotation.x = -Math.PI / 2; fighter.add(hull);
   const wingman = new THREE.Group(); wingman.position.set(.68, 0, 0); wingman.visible = false; fighter.add(wingman);
   const fighterGlow = glowSprite('#ffe23f', 1.4, .4); fighterGlow.position.z = .35; fighter.add(fighterGlow);
-  const fighterShield = new THREE.Mesh(new THREE.SphereGeometry(.72, 16, 12), new THREE.MeshBasicMaterial({ color: 0x62f7ff, transparent: true, opacity: .28, wireframe: true }));
+  const fighterShield = new THREE.Mesh(new THREE.SphereGeometry(.72, 16, 12), new THREE.MeshBasicMaterial({ color: 0x8fb3d9, transparent: true, opacity: .28, wireframe: true }));
   fighterShield.visible = false; fighter.add(fighterShield);
   let disposed = false;
   model('ship_b', { height: .65 }).then(fig => {
@@ -290,7 +290,7 @@ export function createSwarmStrike(ctx) {
   function hurt() {
     if (invulnerable > 0) return;
     if (twin) { twin = false; wingman.visible = false; invulnerable = 1.6; fx.explosion(fighter.position, 0xffe23f, .6); Audio.sfx('hit'); return; }
-    lives--; invulnerable = 2; fx.explosion(fighter.position, 0xff5a9f, .8); Audio.sfx('die');
+    lives--; invulnerable = 2; fx.explosion(fighter.position, 0xc48b9f, .8); Audio.sfx('die');
     hudLine();
     if (lives <= 0) { state = 'over'; ctx.gameOver(score); }
   }
@@ -298,7 +298,7 @@ export function createSwarmStrike(ctx) {
     if (captured || !drone?.alive || state !== 'playing') return false;
     if (lives <= 1) { hurt(); return false; }
     lives--; captured = true; twin = false; wingman.visible = false; invulnerable = 2;
-    Audio.sfx('capture'); fx.ring(fighter.position, 0x62f7ff, 1.3);
+    Audio.sfx('capture'); fx.ring(fighter.position, 0x8fb3d9, 1.3);
     hudLine(); ctx.achieve('swarm-strike:captured');
     const captive = new THREE.Group(); captive.position.set(0, .05, .62); drone.mesh.add(captive); drone.captive = captive;
     const token = waveToken;

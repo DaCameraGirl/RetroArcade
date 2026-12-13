@@ -29,9 +29,9 @@ export function createSkyShield(ctx) {
 
   // Glowing aim reticle on the sky playfield.
   const reticle = new THREE.Group(); reticle.position.set(0, .45, -1); scene.add(reticle);
-  const retRing = new THREE.Mesh(new THREE.RingGeometry(.24, .32, 20), new THREE.MeshBasicMaterial({ color: 0x62f7ff, side: THREE.DoubleSide, toneMapped: false }));
+  const retRing = new THREE.Mesh(new THREE.RingGeometry(.24, .32, 20), new THREE.MeshBasicMaterial({ color: 0x8fb3d9, side: THREE.DoubleSide, toneMapped: false }));
   retRing.rotation.x = -Math.PI / 2; reticle.add(retRing);
-  reticle.add(glowSprite('#62f7ff', .75, .45));
+  reticle.add(glowSprite('#8fb3d9', .75, .3));
 
   const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x646e74, metalness: .46, roughness: .42, emissive: 0x171b1d, emissiveIntensity: .13 });
