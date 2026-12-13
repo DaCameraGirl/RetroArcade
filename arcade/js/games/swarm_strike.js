@@ -8,7 +8,7 @@ import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
-// Five sectors of three stages each: two swarm stages (the second is a
+// Six sectors of three stages each: two swarm stages (the second is a
 // no-fire challenge stage in even sectors) and a Hive Queen boss stage.
 const SECTORS = [
   { name: 'Ringworld Approach', species: 'drone', bg: '#151922', planet: [0x6240a6, 0x220c48], ring: 0xee8df8, nebula: ['#6a4cff', '#ff6ad5'], debris: 'rock', palette: [[0x8fb3d9, 0xffe23f], [0xff5a9f, 0x8fb3d9], [0xffe23f, 0xff4a6a]] },
@@ -16,6 +16,7 @@ const SECTORS = [
   { name: 'Ember Belt', species: 'hornet', bg: '#1c1010', planet: [0xd8582a, 0x5a1408], ring: 0xffb070, nebula: ['#ff7a3a', '#ffcf5a'], debris: 'lava', palette: [[0xffb000, 0x1a1a1a], [0xff7a2a, 0x2a1a10], [0xffd24a, 0x3a2410]] },
   { name: 'Derelict Fleet', species: 'scarab', bg: '#10151a', planet: [0x5f7a6a, 0x142a20], ring: 0x9fd8b0, nebula: ['#3fae7a', '#c8e86a'], debris: 'wreck', palette: [[0x3fd39a, 0xc8e86a], [0x5fa88a, 0xe8d06a], [0x8ad06a, 0x3f7a5a]] },
   { name: 'Void Core', species: 'wraith', bg: '#0c0816', planet: [0x2a1450, 0x7a2aff], ring: 0xd08aff, nebula: ['#9a3aff', '#ff3a8a'], debris: 'shard', palette: [[0xd08aff, 0xff6ad5], [0xa070ff, 0xffffff], [0xff6ad5, 0xd08aff]] },
+  { name: 'Solar Citadel', species: 'titan', bg: '#1b1410', planet: [0xd9a84e, 0x523414], ring: 0xf4e4bc, nebula: ['#d9a84e', '#e86a40'], debris: 'wreck', palette: [[0xd9b86c, 0xfff3c4], [0xc97b4b, 0xf8d38d], [0x7c9ed9, 0xd9b86c]] },
 ];
 const sectorOf = level => SECTORS[Math.floor((level - 1) / 3) % SECTORS.length];
 const stageKind = level => {
@@ -61,6 +62,13 @@ function buildAlien(tier, species, palette) {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .18, 4), wingMat); leg.rotation.z = sx * 1.1; leg.position.set(sx * .24, -.02, z); g.add(leg);
     }
     for (const sx of [-1, 1]) { const w = new THREE.Object3D(); g.add(w); wings.push(w); }
+  } else if (species === 'titan') {
+    const hull = new THREE.Mesh(new THREE.OctahedronGeometry(.26 * size, 0), bodyMat); hull.scale.set(1.25, .52, 1.35); g.add(hull);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(.28 * size, .035, 6, 18), wingMat); halo.rotation.x = Math.PI / 2; g.add(halo);
+    for (const sx of [-1, 1]) {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(.16 * size, .08, .36 * size), wingMat);
+      pod.position.set(sx * .28 * size, .02, -.02); g.add(pod); wings.push(pod);
+    }
   } else {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.2 * size, .045, 8, 24), bodyMat); ring.rotation.x = Math.PI / 2; g.add(ring);
     const core = new THREE.Mesh(new THREE.SphereGeometry(.1 * size, 12, 10), new THREE.MeshBasicMaterial({ color: accent, toneMapped: false })); g.add(core);

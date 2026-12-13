@@ -1,0 +1,72 @@
+import { createRequire } from 'node:module';
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream',
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf',
+};
+const root = process.cwd();
+const server = http.createServer(async (req, res) => {
+  const urlPath = (req.url || '/').split('?')[0];
+  let filePath = path.join(root, urlPath === '/' ? 'index.html' : urlPath);
+  if (urlPath.endsWith('/')) filePath = path.join(filePath, 'index.html');
+  try {
+    const data = await fs.readFile(filePath);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream' });
+    res.end(data);
+  } catch { res.writeHead(404); res.end('Not found'); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const baseUrl = `http://127.0.0.1:${server.address().port}/arcade/?qa=1`;
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const errors = [];
+const BATCH1 = ['swarm-strike', 'orbit-siege', 'garden-of-doom', 'spore-runner', 'neon-pong'];
+
+try {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text()); });
+
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => Boolean(window.arcadeQA), { timeout: 35000 });
+  await page.evaluate(() => window.arcadeQA.start());
+  await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', { timeout: 40000 });
+
+  for (const id of BATCH1) {
+    await page.evaluate(g => window.arcadeQA.enter(g), id);
+    await page.waitForFunction(g => window.arcadeQA.state().game?.id === g, id, { timeout: 40000 });
+    await page.evaluate(() => {
+      window.arcadeQA.input.stick.active = true;
+      window.arcadeQA.input.stick.x = 1;
+      window.arcadeQA.input.press('fire');
+    });
+    await page.evaluate(() => new Promise(res => {
+      let i = 0; const step = () => (++i >= 10 ? res() : requestAnimationFrame(step));
+      requestAnimationFrame(step);
+    }));
+    await page.evaluate(() => {
+      window.arcadeQA.input.release('fire');
+      window.arcadeQA.input.stick.active = false;
+      window.arcadeQA.input.stick.x = 0;
+    });
+    const st = await page.evaluate(() => window.arcadeQA.state().game);
+    console.log(`PASS  ${id.padEnd(18)} score=${st.score} elapsed=${(st.elapsed || 0).toFixed(2)}s`);
+    await page.evaluate(() => window.arcadeQA.exit());
+    await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', { timeout: 40000 });
+  }
+  if (errors.length) throw new Error('Errors: ' + errors.join(' | '));
+  console.log('\nALL 5 BATCH 1 GAMES PASSED (0 ERRORS)!');
+} finally {
+  await browser.close();
+  server.close();
+}
