@@ -24,33 +24,33 @@ export function createBrickBlitz(ctx) {
   const fx = new Fx(scene, ctx.renderer.preset.particles, 550);
   const line = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 
-  // Metallic Vaus-style neon side rails & top bumper wall.
+  // Brushed steel side rails with champagne gold trim & top bumper wall.
   for (const x of [-6.85, 6.85]) {
     const rail = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 13.8, 12), new THREE.MeshStandardMaterial({ color: 0x6b7290, metalness: .85, roughness: .22 }));
     rail.rotation.x = Math.PI / 2; rail.position.set(x, .16, 0); scene.add(rail);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(.07, .12, 13.8), line('#ff47c8')); strip.position.set(x, .32, 0); scene.add(strip);
-    const glow = glowSprite('#ff47c8', 1.8, .3); glow.position.set(x, .35, -1); scene.add(glow);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(.07, .12, 13.8), line('#d4b36a')); strip.position.set(x, .32, 0); scene.add(strip);
+    const glow = glowSprite('#d4b36a', 1.6, .18); glow.position.set(x, .35, -1); scene.add(glow);
   }
   const goal = new THREE.Mesh(new THREE.BoxGeometry(13.8, .28, .22), line('#8fb3d9')); goal.position.set(0, .14, -6.75); scene.add(goal);
-  // Synthwave sunset disc & wireframe mountain horizon
-  const synthSun = new THREE.Mesh(new THREE.CircleGeometry(3.8, 32), new THREE.MeshBasicMaterial({ color: 0xff5a9f }));
+  // Warm golden horizon disc & midnight sapphire geometric peaks
+  const synthSun = new THREE.Mesh(new THREE.CircleGeometry(3.8, 32), new THREE.MeshBasicMaterial({ color: 0xd4b36a }));
   synthSun.position.set(0, 3.2, -16); scene.add(synthSun);
-  const sunGlow = glowSprite('#ff47c8', 11, .28); sunGlow.position.set(0, 3.2, -16.2); scene.add(sunGlow);
+  const sunGlow = glowSprite('#e8d39f', 10, .2); sunGlow.position.set(0, 3.2, -16.2); scene.add(sunGlow);
   for (const [mx, mh, mw] of [[-7.5, 3.5, 4.5], [-3.2, 2.6, 3.8], [3.6, 2.8, 4.0], [7.8, 3.8, 4.6]]) {
-    const mtn = new THREE.Mesh(new THREE.ConeGeometry(mw * .5, mh, 4), new THREE.MeshBasicMaterial({ color: 0x2b1055, wireframe: true }));
+    const mtn = new THREE.Mesh(new THREE.ConeGeometry(mw * .5, mh, 4), new THREE.MeshStandardMaterial({ color: 0x1a2640, roughness: .65, metalness: .3 }));
     mtn.position.set(mx, mh * .45, -13.5); scene.add(mtn);
   }
 
-  // Sleek metallic Vaus paddle with endcaps, core glow, and retractable laser cannons.
+  // Sleek metallic paddle with champagne gold endcaps and retractable laser cannons.
   const paddle = new THREE.Group(); paddle.position.set(0, .29, 5.7); scene.add(paddle);
-  const paddleBody = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 1.5, 14), new THREE.MeshPhysicalMaterial({ color: 0x2f1848, metalness: .72, roughness: .18, clearcoat: 1 }));
+  const paddleBody = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 1.5, 14), new THREE.MeshPhysicalMaterial({ color: 0x1b2b48, metalness: .72, roughness: .18, clearcoat: 1 }));
   paddleBody.rotation.z = Math.PI / 2; paddle.add(paddleBody);
   const paddleTrim = new THREE.Mesh(new THREE.BoxGeometry(1.4, .08, .48), line('#8fb3d9')); paddleTrim.position.y = .18; paddle.add(paddleTrim);
   const cannons = [];
   for (const sx of [-1, 1]) {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 8), new THREE.MeshStandardMaterial({ color: 0xff47c8, emissive: 0x700c45, metalness: .7 }));
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd4b36a, emissive: 0x453512, metalness: .78, roughness: .25 }));
     cap.position.x = sx * .78; paddle.add(cap);
-    const gun = new THREE.Mesh(new THREE.CylinderGeometry(.045, .06, .36, 8), line('#9bff69'));
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(.045, .06, .36, 8), line('#6fae8c'));
     gun.rotation.x = Math.PI / 2; gun.position.set(sx * .55, .15, -.28); gun.visible = false; paddle.add(gun); cannons.push(gun);
   }
 
@@ -68,7 +68,7 @@ export function createBrickBlitz(ctx) {
     const b = { mesh, vx, vz, stuck }; balls.push(b); return b;
   }
   function build() {
-    if (bricksMesh) { scene.remove(bricksMesh); bricksMesh.geometry.dispose(); }
+    if (bricksMesh) { scene.remove(bricksMesh); bricksMesh.geometry.dispose(); bricksMesh.dispose(); }
     bricks = []; bricksBroken = 0; combo = 0;
     const rows = Math.min(9, 5 + level), cols = 11, pattern = (level - 1) % 5;
     const geo = new THREE.BoxGeometry(1.06, .42, .56);
