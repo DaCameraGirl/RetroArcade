@@ -20,7 +20,8 @@ export const EXOTIC_CHROME = new Set(['nebula', 'glacier']);
 function mesh(parent, geometry, material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geometry, material);
   m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = true;
+  m.castShadow = false;
+  m.receiveShadow = false;
   parent.add(m);
   return m;
 }

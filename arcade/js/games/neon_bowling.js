@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree, loadModel } from '../core/assets.js';
-import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
+import { avatarBone, avatarArm, poseAvatarFingers, EQUIPMENT_GRIPS, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const BALL_RADIUS = .21;
@@ -328,9 +328,14 @@ export function createNeonBowling(ctx) {
   loadCustomAvatar(Save.settings.avatar).then(avatar => {
     if (avatarDisposed) return;
     const arm = avatarBone(avatar.root, 'RightArm', 'UpperArm.R');
+    const foreArm = avatarBone(avatar.root, 'RightForeArm', 'LowerArm.R');
     const leftArm = avatarBone(avatar.root, 'LeftArm', 'UpperArm.L');
     const hand = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
-    bowler = { ...avatar, arm, leftArm, hand, armRest: arm?.quaternion.clone(), leftArmRest: leftArm?.quaternion.clone() };
+    const rightArmRig = avatarArm(avatar.root, 'Right');
+    const leftArmRig = avatarArm(avatar.root, 'Left');
+    bowler = { ...avatar, arm, foreArm, leftArm, hand, rightArmRig, leftArmRig, armRest: arm?.quaternion.clone(), foreArmRest: foreArm?.quaternion.clone(), leftArmRest: leftArm?.quaternion.clone(), lastGripOpen: null };
+    if (rightArmRig) poseAvatarFingers(rightArmRig, EQUIPMENT_GRIPS.bowling);
+    if (leftArmRig) poseAvatarFingers(leftArmRig, EQUIPMENT_GRIPS.relaxed);
     spine = avatarBone(avatar.root, 'Spine', 'Abdomen');
     bowler.spineRest = spine?.quaternion.clone();
     avatar.root.name = 'Bowling participant';
@@ -375,6 +380,20 @@ export function createNeonBowling(ctx) {
       const swing = rolling ? -.52 + Math.sin(Math.PI * releasePose) * 1.36
         : -.58 * Math.sin(Math.PI * .5 * approach) - (charging ? .25 * Math.sin(approachTime * 7) * (1 - approach) : 0);
       bowler.arm.rotateX(swing);
+    }
+    if (bowler.foreArm && bowler.foreArmRest) {
+      bowler.foreArm.quaternion.copy(bowler.foreArmRest);
+      // Elbow stays slightly bent holding the ball, extends cleanly through release, then folds on follow-through.
+      const elbow = rolling ? -.16 - Math.max(0, releasePose - .2) * .62
+        : -.38 - (charging ? .16 * approach : 0);
+      bowler.foreArm.rotateX(elbow);
+    }
+    if (bowler.rightArmRig) {
+      const gripOpen = rolling && releasePose > .14;
+      if (bowler.lastGripOpen !== gripOpen) {
+        bowler.lastGripOpen = gripOpen;
+        poseAvatarFingers(bowler.rightArmRig, gripOpen ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.bowling);
+      }
     }
     if (bowler.leftArm && bowler.leftArmRest) {
       bowler.leftArm.quaternion.copy(bowler.leftArmRest);

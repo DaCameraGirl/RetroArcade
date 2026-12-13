@@ -130,7 +130,7 @@ export function createSwarmStrike(ctx) {
   const sun = new THREE.DirectionalLight(0xffe1c2, 1.85); sun.position.set(-6, 10, 5); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(53, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.8, 15.8); camera.lookAt(0, .2, 0);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Swarm Strike player', position: [-7.8, -0.5, 8.0], rotationY: Math.PI - 0.5, scale: 1.45 });
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Swarm Strike player', position: [-7.8, -0.5, 8.0], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'blaster' });
 
   // Sector backdrop: planet with ring, nebula clouds, starfield and a debris field.
   const planetMat = new THREE.MeshStandardMaterial({ roughness: .9, fog: false });

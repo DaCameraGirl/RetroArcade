@@ -48,7 +48,7 @@ export function createOrbitSiege(ctx) {
   const moon = new THREE.DirectionalLight(0xc5e8ff, 2.2); moon.position.set(-6, 10, 4); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(53, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 15.8); camera.lookAt(0, .3, 0);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Orbit Siege player', position: [-7.8, -0.5, 8.2], rotationY: Math.PI - 0.5, scale: 1.45 });
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Orbit Siege player', position: [-7.8, -0.5, 8.2], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'blaster' });
 
   // Lunar regolith beyond the base, and a plated defence deck under the cannon.
   const ground = new THREE.Mesh(new THREE.BoxGeometry(30, .25, 30), pbr('rock', { repeat: 10, color: 0x8a90a0, roughness: .95 }));

@@ -14,7 +14,7 @@ export function createSkyShield(ctx) {
   const light = new THREE.DirectionalLight(0xffcba8, 1.7); light.position.set(-7, 9, 4); scene.add(light);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 11.8, 16.5);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Sky Shield player', position: [-8.2, -0.5, 8.4], rotationY: Math.PI - 0.5, scale: 1.5 }); camera.lookAt(0, 0, -.8);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Sky Shield player', position: [-8.2, -0.5, 8.4], rotationY: Math.PI - 0.5, scale: 1.5, grip: 'blaster' }); camera.lookAt(0, 0, -.8);
 
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), pbr('rock', { repeat: 8, color: 0x1a3254 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -.21; scene.add(sea);

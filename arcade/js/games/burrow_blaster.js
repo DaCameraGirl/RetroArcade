@@ -16,7 +16,7 @@ export function createBurrowBlaster(ctx) {
   const sun = new THREE.DirectionalLight(0xffe6c8, 2.1); sun.position.set(-4, 10, 9); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 14.8);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Burrow Blaster player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 0, .2);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Burrow Blaster player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'blaster' }); camera.lookAt(0, 0, .2);
 
   // Underground cavern backdrop, textured bedrock, mineral crystals, and grassy surface strip
   const floor = new THREE.Mesh(new THREE.BoxGeometry(14.6, .22, 12.6), pbr('soil', { repeat: 5, color: 0x855f45, roughness: .97 }));

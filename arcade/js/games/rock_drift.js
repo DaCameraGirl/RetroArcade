@@ -14,7 +14,7 @@ export function createRockDrift(ctx) {
   const sun = new THREE.DirectionalLight(0xffdfb8, 2.1); sun.position.set(-5, 9, 7); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 11.4, 13.8); camera.lookAt(0, 0, 0);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Rock Drift player', position: [-8.2, -0.5, 6.8], rotationY: Math.PI - 0.55, scale: 1.5 });
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Rock Drift player', position: [-8.2, -0.5, 6.8], rotationY: Math.PI - 0.55, scale: 1.5, grip: 'blaster' });
 
   // Deep-space nebula backdrop & glowing wrap arena frame (no solid table floor).
   const stars = new Float32Array(1400 * 3);

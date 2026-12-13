@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
+import { avatarBone, avatarArm, poseAvatarFingers, EQUIPMENT_GRIPS, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -495,10 +495,12 @@ export function createCosmicPinball(ctx) {
     avatar.root.rotation.y = Math.PI;
     avatar.root.scale.setScalar(.86);
     const arms = [avatarBone(avatar.root, 'LeftArm', 'UpperArm.L'), avatarBone(avatar.root, 'RightArm', 'UpperArm.R')];
+    const armRigs = [avatarArm(avatar.root, 'Left'), avatarArm(avatar.root, 'Right')];
     const fore = [avatarBone(avatar.root, 'LeftForeArm', 'LowerArm.L'), avatarBone(avatar.root, 'RightForeArm', 'LowerArm.R')];
     const spine = avatarBone(avatar.root, 'Spine1', 'Spine');
-    operator = { ...avatar, arms, fore, spine, rest: arms.map(arm => arm?.quaternion.clone()), foreRest: fore.map(f => f?.quaternion.clone()),
-      spineRest: spine?.quaternion.clone(), nudge: 0 };
+    armRigs.forEach(rig => { if (rig) poseAvatarFingers(rig, EQUIPMENT_GRIPS.relaxed); });
+    operator = { ...avatar, arms, armRigs, fore, spine, rest: arms.map(arm => arm?.quaternion.clone()), foreRest: fore.map(f => f?.quaternion.clone()),
+      spineRest: spine?.quaternion.clone(), nudge: 0, gripState: [false, false] };
     scene.add(avatar.root);
   }).catch(error => console.warn('Pinball operator unavailable', error));
   // Stage 1 opens quickly; later stages ask for progressively more bumper work.
@@ -925,6 +927,10 @@ export function createCosmicPinball(ctx) {
       if (fore && operator.foreRest[i]) {
         fore.quaternion.copy(operator.foreRest[i]);
         fore.rotateX(active ? -.42 : -.3);
+      }
+      if (operator.armRigs?.[i] && operator.gripState[i] !== active) {
+        operator.gripState[i] = active;
+        poseAvatarFingers(operator.armRigs[i], active ? EQUIPMENT_GRIPS.paddle : EQUIPMENT_GRIPS.relaxed);
       }
     });
     if (operator.spine && operator.spineRest) {

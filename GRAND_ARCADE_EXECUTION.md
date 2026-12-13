@@ -114,10 +114,24 @@
 - [x] **Whack-a-Bot** (`whack_a_bot.js`): wired `grip: 'mallet'` via `attachArcadePlayerAvatar`
 - [x] **Laser Target Gallery** (`target_gallery.js`): wired `grip: 'blaster'` via `attachArcadePlayerAvatar`
 - [x] `node tests/batch2-sports-qa.mjs` **PASS (`0 ERRORS`)**: golf club switch & hole completion (`lv=2`), bowling strike advances frame (`rolls=[10]`), tennis deuce→ad→game (`1-0`), pool mobile entry ok
-- [x] PR #10 CI: **`Gameplay (grand-casino)` PASS**, **`verify` PASS**, **`Gameplay (avatar)` PASS**, and all **9/9 arcade gameplay jobs PASS** (12/15 green; `grand-salon` & `observatory` finishing, `casino` failed in 3m12s after passing 11m58s on `5b8520e` — needs log inspection once run completes)
+- [x] PR #10 CI on `c38ee29`: **15 / 15 GREEN** (`verify` PASS, all 9 arcade gameplay jobs PASS, all 5 casino jobs PASS including `casino`, `observatory`, `grand-casino`, `grand-salon`, `avatar`)
+
+### Batch 11 — Casino Rendering Optimization & Priority Equipment Grip Integration (In Progress)
+- [x] **Casino Atrium & Exotic Salon Perf Optimizations** (`arcade/js/lounge/room.js`, `arcade/js/lounge/exotic-cabinets.js`):
+  - Root cause of earlier SwiftShader screenshot timeout in `Gameplay (casino)` traced to extra SpotLights, decorative shadow-casting topper meshes, `chExotic` PointLight left active in `lite()`, and high-detail topiary spheres (`detail=3`)
+  - Disabled `castShadow`/`receiveShadow` on tiny decorative exotic topper meshes
+  - Reduced redundant Exotic Salon SpotLights from 4 → 1 focal Imperial Showcase pool
+  - Disabled PointLights on all non-atrium chandeliers (`i !== 0`) in `lite()` mobile mode
+  - Lowered shared topiary sphere subdivision from `3` → `2` (4× fewer triangles per foliage ball)
+- [x] **Championship Bowling** (`neon_bowling.js`): wired `EQUIPMENT_GRIPS.bowling` → `relaxed` finger release, elbow/forearm flexion synchronized with approach/release/follow-through
+- [x] **Skee-Roll Blitz** (`skee_roll_blitz.js`): wired `EQUIPMENT_GRIPS.bowling` → `relaxed` finger release, elbow flexion, left-arm balance, and torso lean
+- [x] **Cosmic Pinball** (`cosmic_pinball.js`): wired `EQUIPMENT_GRIPS.paddle` ↔ `relaxed` onto operator flipper hands
+- [x] **Rhythm Beatdown** (`rhythm_beatdown.js`): wired beat/strike-synced `EQUIPMENT_GRIPS.mallet` ↔ `relaxed` hand gestures
+- [x] **5 Shooter Games** (`swarm_strike.js`, `orbit_siege.js`, `burrow_blaster.js`, `sky_shield.js`, `rock_drift.js`): wired `grip: 'blaster'` via `attachArcadePlayerAvatar`
 
 ### Remaining Production Backlog
-- [ ] Inspect `Gameplay (casino)` failure log on run `49121482733` once `grand-salon`/`observatory` finish and confirm 15/15 CI green
+- [ ] Run local QA verification & push Batch 11 commit to verify 15/15 CI green on new head
 - [ ] Deploy refreshed Netlify draft preview (excluding temporary recordings, `.netlify/`, and `debug.log`)
-- [ ] Continue wiring `EQUIPMENT_GRIPS` into remaining non-sports shooter/arcade games in batches of 5
+- [ ] Continue wiring `EQUIPMENT_GRIPS` into remaining classic arcade games in batches of 5 (`brick_blitz`, `critter_crossing`, `feather_fury`, `garden_of_doom`, `garden_wyrm`, `girder_gauntlet`, `pyramid_pogo`, `sky_joust`, `turbo_drift_gp`)
+- [ ] Upgrade seated casino avatar interaction with machines & tables
 - [ ] Physical-device mobile browser QA (only headless browser emulation run so far)

@@ -40,7 +40,7 @@ function sign(text, color, w = 1.55, h = .4) {
 let foliageGeometry = null;
 function topiary(x, z) {
   if (!foliageGeometry) {
-    foliageGeometry = new THREE.IcosahedronGeometry(.3, 3);
+    foliageGeometry = new THREE.IcosahedronGeometry(.3, 2);
     const p = foliageGeometry.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
@@ -550,11 +550,8 @@ export function createLoungeRoom() {
   chandeliers.push(chExotic);
   const northShowcaseSign = plaque('Imperial Showcase', { width: 4.2, height: .54, sub: 'Caldera · Dynasty · Aurora' });
   northShowcaseSign.position.set(0, 4.25, -27.8); scene.add(northShowcaseSign);
-  // Focused warm light pools over each exotic cabinet bank (skipped on mobile lite()).
-  pool(-7.4, -19.2, -9.1, -19.2, 36, .75);
-  pool(7.4, -19.2, 9.1, -19.2, 36, .75);
-  pool(0, -24.2, 0, -25.9, 40, .85);
-  pool(-5.7, -13.6, -5.7, -12, 28, .65);
+  // Focused warm light pool over the Imperial Showcase (other banks lit by chandelier; skipped on mobile lite()).
+  pool(0, -24.2, 0, -25.9, 42, .85);
   // Decorative corner topiaries framing the Exotic Salon.
   for (const [x, z] of [[-9.6, -26.4], [9.6, -26.4], [9.6, -13.2]]) {
     const urn = new THREE.Mesh(new THREE.CylinderGeometry(.34, .24, .62, 24), Finishes.lacquer('#0f141c', .25));
@@ -626,7 +623,7 @@ export function createLoungeRoom() {
       });
       chandeliers.forEach((c, i) => {
         c.userData.drops.visible = false;
-        if (i === 1 || i === 2) c.traverse(o => { if (o.isPointLight) o.visible = false; });
+        if (i !== 0) c.traverse(o => { if (o.isPointLight) o.visible = false; });
       });
       ambient.intensity = .75;
     },

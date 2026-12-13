@@ -4,7 +4,7 @@ import { Audio, TRACKS } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { disposeTree } from '../core/assets.js';
-import { loadCustomAvatar, avatarBone } from '../lobby/avatar.js';
+import { loadCustomAvatar, avatarBone, avatarArm, poseAvatarFingers, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 // Luxury Grand Retro Arcade stage palette (sapphire, rosewood/burgundy, champagne gold, emerald)
 const LANES = [-1.8, -0.6, 0.6, 1.8];
@@ -146,12 +146,16 @@ export function createRhythmBeatdown(ctx) {
       const b = avatarBone(avatar.root, ...names);
       return b && { bone: b, rest: b.quaternion.clone() };
     };
+    const armRigs = [avatarArm(avatar.root, 'Left'), avatarArm(avatar.root, 'Right')];
+    armRigs.forEach(rig => { if (rig) poseAvatarFingers(rig, EQUIPMENT_GRIPS.relaxed); });
     dancer = {
       ...avatar,
       arms: [bone('LeftArm', 'UpperArm.L'), bone('RightArm', 'UpperArm.R')],
+      armRigs,
       fore: [bone('LeftForeArm', 'LowerArm.L'), bone('RightForeArm', 'LowerArm.R')],
       spine: bone('Spine1', 'Spine', 'Abdomen'),
       head: bone('Head', 'Neck'),
+      lastBeatGrip: null,
     };
     avatar.root.position.set(0, 0.19, -10.8);
     avatar.root.scale.multiplyScalar(1.22);
@@ -602,6 +606,13 @@ export function createRhythmBeatdown(ctx) {
     });
     if (dancer.spine) { dancer.spine.bone.quaternion.copy(dancer.spine.rest); dancer.spine.bone.rotateZ(sway * 0.08); dancer.spine.bone.rotateX(downbeat * 0.06); }
     if (dancer.head) { dancer.head.bone.quaternion.copy(dancer.head.rest); dancer.head.bone.rotateX(bounce * 0.14 - 0.04); }
+    if (dancer.armRigs) {
+      const punch = gesture > 0.35 || downbeat > 0.5;
+      if (dancer.lastBeatGrip !== punch) {
+        dancer.lastBeatGrip = punch;
+        dancer.armRigs.forEach(rig => { if (rig) poseAvatarFingers(rig, punch ? EQUIPMENT_GRIPS.mallet : EQUIPMENT_GRIPS.relaxed); });
+      }
+    }
   }
 
   function update(dt) {
