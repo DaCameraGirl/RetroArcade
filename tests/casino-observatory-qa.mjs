@@ -213,7 +213,7 @@ try {
     rooms: [...document.querySelectorAll('[data-lounge-area]')].map(b => b.dataset.loungeArea),
     resort: [...document.querySelectorAll('[data-resort-area]')].map(a => a.getAttribute('href')),
   }));
-  assert.ok(links.rooms.includes('casino-observatory') && links.rooms.length === 5, 'five casino rooms listed');
+  assert.ok(links.rooms.includes('casino-observatory') && links.rooms.includes('casino-exotic') && links.rooms.length >= 6, 'casino rooms listed including observatory and exotic salon');
   assert.ok(links.resort.some(h => h.startsWith('./?') && h.includes('area=bowling')), 'bowling alley linked from the casino');
   await page.locator('[data-lounge-area=casino-salon]').click();
   const atSalon = await qa(page, () => window.loungeQA.state().position);

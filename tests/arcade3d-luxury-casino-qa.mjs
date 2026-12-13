@@ -124,9 +124,9 @@ try {
   const stations = {};
   const wallet = () => page.evaluate(() => window.loungeQA.state().game);
   const cabinetOutlines = await page.evaluate(() => window.loungeQA.cabinetOutlines());
-  assert.deepEqual(Object.keys(cabinetOutlines).sort(), [...GRAND_SLOTS, 'fruit', 'neon', 'haunt'].sort());
+  for (const id of [...GRAND_SLOTS, 'fruit', 'neon', 'haunt']) assert.ok(cabinetOutlines[id], 'missing classic cabinet outline: ' + id);
   assert.ok(Object.values(cabinetOutlines).every(points => points.length >= 14));
-  assert.equal(new Set(Object.values(cabinetOutlines).map(points => JSON.stringify(points))).size, 9);
+  assert.equal(new Set(Object.values(cabinetOutlines).map(points => JSON.stringify(points))).size, Object.keys(cabinetOutlines).length);
   async function takeSeat(id) {
     await page.locator('#lounge-directory-btn').click();
     await page.locator(`[data-lounge-station=${id}]`).click();

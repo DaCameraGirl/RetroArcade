@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { canvasTexture, disposeTree } from '../core/assets.js';
-import { loadCustomAvatar } from '../lobby/avatar.js';
+import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const damp = THREE.MathUtils.damp;
@@ -324,12 +324,15 @@ export function createClawCraneMania(ctx) {
     goldMat: new THREE.MeshStandardMaterial({ color: 0xd9b86c, metalness: 0.85, roughness: 0.22 }),
     glintMat: new THREE.MeshBasicMaterial({ color: 0xffffff }),
   };
-  let disposed = false, operatorAv = null;
+  let disposed = false, operatorAv = null, opLeft = null, opLeftRest = null, opRight = null, opRightRest = null, opSpine = null, opSpineRest = null, opDropPulse = 0;
   loadCustomAvatar(Save.settings.avatar).then(av => {
     if (disposed) { disposeTree(av.root); return; }
     av.root.name = 'Claw machine operator';
     av.root.position.set(-2.35, -1.2, 2.0);
     av.root.rotation.y = Math.PI - 0.55;
+    opLeft = avatarBone(av.root, 'LeftArm', 'UpperArm.L'); opLeftRest = opLeft?.quaternion.clone() || null;
+    opRight = avatarBone(av.root, 'RightArm', 'UpperArm.R'); opRightRest = opRight?.quaternion.clone() || null;
+    opSpine = avatarBone(av.root, 'Spine1', 'Spine', 'Abdomen'); opSpineRest = opSpine?.quaternion.clone() || null;
     operatorAv = av;
     scene.add(av.root);
   }).catch(() => {});
@@ -596,6 +599,25 @@ export function createClawCraneMania(ctx) {
     prongs.forEach(pr => { pr.rotation.z = clawOpen * 0.48; });
     reticle.position.set(cx, 0.02, cz);
     reticle.visible = phase === 'aim';
+    if (operatorAv) {
+      operatorAv.animator.update(dt);
+      opDropPulse = damp(opDropPulse, phase === 'drop' || phase === 'grab' ? 1 : 0, 12, dt);
+      const nx = clamp(cx / 1.4, -1, 1), nz = clamp(cz / 1.1, -1, 1);
+      if (opSpine && opSpineRest) {
+        opSpine.quaternion.copy(opSpineRest);
+        opSpine.rotateZ(-nx * 0.14);
+        opSpine.rotateX(0.08 + opDropPulse * 0.16 + nz * 0.06);
+      }
+      if (opLeft && opLeftRest) {
+        opLeft.quaternion.copy(opLeftRest);
+        opLeft.rotateX(-0.52 + nz * 0.22);
+        opLeft.rotateZ(nx * 0.22);
+      }
+      if (opRight && opRightRest) {
+        opRight.quaternion.copy(opRightRest);
+        opRight.rotateX(-0.44 - opDropPulse * 0.42);
+      }
+    }
 
     fx.update(dt, camera);
     ctx.hud({ score, lives: tries, level: `PIT ${pitLevel} · TRIES: ${tries}` });

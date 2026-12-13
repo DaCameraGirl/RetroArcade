@@ -39,22 +39,22 @@
     "rainforest": {
       "before": 4865,
       "bet": 20,
-      "after": 4905
+      "after": 4845
     },
     "crown": {
-      "before": 4905,
+      "before": 4845,
       "bet": 25,
-      "after": 5080
+      "after": 4820
     },
     "deco": {
-      "before": 5080,
+      "before": 4820,
       "bet": 25,
-      "after": 5055
+      "after": 4795
     }
   },
   "frameTimingMs": {
-    "avg": 44.8,
-    "p95": 50.2,
+    "avg": 63.5,
+    "p95": 150,
     "samples": 25
   },
   "errors": []

@@ -13,6 +13,12 @@ const MAX_CREDITS = 1000000000;
 const BETS = [5, 10, 20, 25, 50, 100];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const fmt = n => Math.floor(n).toLocaleString('en-US');
+const SLOT_SFX = {
+  garden: 'slotGarden', paradise: 'slotParadise', sovereign: 'slotSovereign',
+  pharaoh: 'slotPharaoh', atlantis: 'slotAtlantis', nebula: 'slotNebula',
+  caldera: 'slotCaldera', imperial: 'slotImperial', glacier: 'slotGlacier',
+  rainforest: 'slotRainforest', crown: 'slotCrown', deco: 'slotDeco',
+};
 const bonusThemes = {
   'fruit-pick': { title: 'Orchard Bonus', choices: ['Red basket', 'Green basket', 'Gold basket'], awards: [4, 8, 12] },
   scarab: { title: 'Pharaoh’s Treasure Chamber', choices: ['Scarab chest', 'Ankh chest', 'Sun chest'], awards: [6, 12, 20] },
@@ -302,7 +308,7 @@ function spin() {
   meters();
   status('Reels spinning...');
   const duration = presentSpin(s, reels, true);
-  Audio.sfx('start');
+  Audio.sfx(SLOT_SFX[active.station.id] || 'start');
   timer = setTimeout(() => settle(s, reels, wager), duration);
 }
 
@@ -474,7 +480,7 @@ function spinRoulette() {
   lastWinAmount = 0;
   meters();
   rouletteView();
-  Audio.sfx('start');
+  Audio.sfx(SLOT_SFX[active.station.id] || 'start');
   const spin = { number, started: performance.now(), rotor: wheelPose?.rotor || 0, ball: wheelPose?.angle || 0 };
   const animate = now => {
     wheelPose = rouletteMotion(spin, now);

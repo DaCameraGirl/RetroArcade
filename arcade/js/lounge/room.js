@@ -633,7 +633,7 @@ export function createLoungeRoom() {
     update(time, viewerPos = null) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       const tick = Math.floor(time * 24);
-      const maxDistSq = liteMode ? 18 * 18 : 30 * 30;
+      const maxDistSq = liteMode ? 24 * 24 : 45 * 45;
       for (const item of stations) {
         item.dice?.update();
         if (item.kind === 'grand-slot') { item.update(time, liteMode); continue; }

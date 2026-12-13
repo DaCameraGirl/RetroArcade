@@ -79,7 +79,7 @@ try {
   assert.ok(lux.chandeliers >= 4, 'crystal chandeliers in the atrium, salon and slot lounge');
   assert.ok(lux.coffered >= 2, 'coffered ceilings in the atrium and slot lounge');
   for (const name of ['Grand Slot Lounge', 'Card & Table Salon', 'Poker Salon', 'The Grand Bar']) assert.ok(lux.plaques.includes(name), 'plaque ' + name);
-  assert.equal(lux.slots.length, 9);
+  assert.ok(lux.slots.length >= 9, 'classic slots preserved and expanded');
   assert.ok(lux.slots.every(s => s.animated && s.bulbs >= 30), 'every cabinet has a topper animation and a bulb marquee');
   report.checks.environment = { chandeliers: lux.chandeliers, coffered: lux.coffered, plaques: lux.plaques };
 

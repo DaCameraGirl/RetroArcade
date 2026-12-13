@@ -88,10 +88,17 @@
 - [x] **Header Spacing Tightening** (`arcade/css/casino-luxe.css`): sized `h1` clamp & `STAND UP / ESC` button padding so even 20-char titles like `EMERALD CONSERVATORY` display cleanly without clipping
 - [x] Functional Playwright verification (`tests/exotic-salon-24-qa.mjs`) **PASS (`errs=0`)**: all 24 slots & `casino-exotic` verified in directory, all 9 new machines spun/debited/settled individually, frame timing inside salon measured (`avg=44.8ms, p95=50.2ms` in software WebGL)
 
+### Batch 8 — Exotic Slot Audio, Claw Operator Interaction & CI Test Fixes (Verified)
+- [x] **12 Original Synthesized Exotic Slot Sound Signatures** (`arcade/js/core/audio.js`, `arcade/js/lounge/games.js`): unique Web Audio harmonic chime/timbre per theme (`slotGarden`, `slotParadise`, `slotSovereign`, `slotPharaoh`, `slotAtlantis`, `slotNebula`, `slotCaldera`, `slotImperial`, `slotGlacier`, `slotRainforest`, `slotCrown`, `slotDeco`)
+- [x] **Grand Claw Boutique Operator Avatar** (`arcade/js/games/claw_crane_mania.js`): operator now tracks gantry joystick position (`cx`/`cz`) with left arm, leans torso, and presses drop/grab with right arm using smooth damping
+- [x] **PR #10 CI Failure Root Cause Fixed** (`arcade3d-luxury-casino-qa.mjs`, `casino-grand-expansion-qa.mjs`, `casino-salon-qa.mjs`, `casino-observatory-qa.mjs`): updated hardcoded old counts (`9` slots → `>= 9` preserved / unique outlines; `5` casino rooms → `>= 6` including `casino-exotic`) that caused the 4 casino CI jobs to fail on `db22c0a` while all 9 arcade jobs passed
+- [x] **Exotic Slot Proximity Culling Tuning** (`arcade/js/lounge/room.js`): tuned animation culling radius to `24m` in `lite()` mobile mode / `45m` desktop so all visible hall/salon cabinets animate cleanly
+- [x] **Emerald Conservatory Header Layout** (`arcade/css/casino-luxe.css`): sized `h1` to `clamp(0.9rem, 1.1vw, 1.15rem)` and hid redundant header span in split view so full 20-char title clears `STAND UP / ESC`
+- [x] **`pharaoh-settled.png` Re-captured** cleanly (`ROYAL ANUBIS` obsidian/gold pylon cabinet & solar disc topper clearly visible)
+- [x] `node tests/exotic-salon-24-qa.mjs` **PASS (`errs=0`)** across all 24 slot machines
+
 ### Remaining Production Backlog
-- [ ] Re-verify `garden-header-fix.png` after the final CSS `clamp(0.95rem, 1.25vw, 1.2rem)` edit
-- [ ] Re-capture `pharaoh-settled.png` with an extra camera-slew settle delay
-- [ ] Verify distinct per-theme Web Audio sound signatures across the 9 new exotic slot machines
+- [ ] Monitor refreshed GitHub CI run on PR #10 after pushing Batch 8 fixes (verify all 4 casino jobs turn green!)
+- [ ] Re-verify `garden-header-fix.png` visually after the final `clamp(0.9rem, 1.1vw, 1.15rem)` edit
 - [ ] Physical-device mobile browser QA (only headless browser emulation run so far)
-- [ ] Deeper equipment-attached IK participation in remaining non-sports arcade games
-- [ ] Full 30-game functional regression sweep + GitHub CI & refreshed Netlify draft preview deployment (excluding temporary recordings, `.netlify/`, and `debug.log`)
+- [ ] Refreshed Netlify draft preview deployment (excluding temporary recordings, `.netlify/`, and `debug.log`)

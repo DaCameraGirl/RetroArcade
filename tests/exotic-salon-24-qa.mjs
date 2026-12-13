@@ -128,7 +128,7 @@ try {
   for (const id of NEW_9_EXOTIC) {
     await page.evaluate(slotId => window.loungeQA.enter(slotId), id);
     await page.waitForFunction(() => window.loungeQA.state().mode === 'seated');
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(id === 'pharaoh' ? 950 : 300);
     const before = await page.evaluate(() => window.loungeQA.state().game.bank.credits);
     await page.evaluate(() => window.loungeQA.click('spin'));
     const wagered = await page.evaluate(() => window.loungeQA.state().game);
