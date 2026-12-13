@@ -266,10 +266,15 @@ function frame(now) {
     }
   } else if (mode === 'seated') {
     player.sitAt(seatPosition.x, seatPosition.z, selected.group.rotation.y + Math.PI, dt);
-    if (isSlot(selected) && selected.displayState?.manual && selected.displayState.spinning
-        && performance.now() - selected.displayState.started < 310) {
-      selected.group.localToWorld(spinButton.set(selected.kind === 'grand-slot' ? .38 : 0, .83, .617));
-      player.reachAt(spinButton);
+    if (isSlot(selected) && selected.displayState?.manual && selected.displayState.spinning) {
+      const spinAge = performance.now() - selected.displayState.started;
+      if (selected.leverBall && spinAge < 510) {
+        selected.leverBall.getWorldPosition(spinButton);
+        player.reachAt(spinButton);
+      } else if (spinAge < 380) {
+        selected.group.localToWorld(spinButton.set(selected.kind === 'grand-slot' ? .38 : 0, .83, .617));
+        player.reachAt(spinButton);
+      }
     }
     if (!isSlot(selected) && performance.now() < reachUntil) {
       selected.group.getWorldPosition(feltPoint);

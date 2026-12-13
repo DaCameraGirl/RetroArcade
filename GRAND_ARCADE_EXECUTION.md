@@ -129,9 +129,12 @@
 - [x] **Rhythm Beatdown** (`rhythm_beatdown.js`): wired beat/strike-synced `EQUIPMENT_GRIPS.mallet` ↔ `relaxed` hand gestures
 - [x] **5 Shooter Games** (`swarm_strike.js`, `orbit_siege.js`, `burrow_blaster.js`, `sky_shield.js`, `rock_drift.js`): wired `grip: 'blaster'` via `attachArcadePlayerAvatar`
 
+### Batch 12 — Full 30/30 Equipment Grip Coverage & Casino Lever-Reach Sync (In Progress)
+- [x] **9 Remaining Classic Arcade Games** (`brick_blitz`, `critter_crossing`, `feather_fury`, `garden_of_doom`, `garden_wyrm`, `girder_gauntlet`, `pyramid_pogo`, `sky_joust`, `turbo_drift_gp`): wired matching `EQUIPMENT_GRIPS` profiles via `attachArcadePlayerAvatar`
+- [x] **Spore Runner** (`spore_runner.js`): wired `EQUIPMENT_GRIPS.relaxed` onto both runner avatar hands — **30 / 30 games covered**
+- [x] **Casino Seated Lever-Pull Reach Sync** (`arcade/js/lounge/main.js`): seated avatar hand now tracks the moving `leverBall` world position directly during the 510ms manual pull arc (and holds the spin-button reach 380ms on button-only `grand-slot` spins)
+
 ### Remaining Production Backlog
-- [ ] Run local QA verification & push Batch 11 commit to verify 15/15 CI green on new head
+- [ ] Push Batch 12 commit & verify 15/15 CI green on latest branch head
 - [ ] Deploy refreshed Netlify draft preview (excluding temporary recordings, `.netlify/`, and `debug.log`)
-- [ ] Continue wiring `EQUIPMENT_GRIPS` into remaining classic arcade games in batches of 5 (`brick_blitz`, `critter_crossing`, `feather_fury`, `garden_of_doom`, `garden_wyrm`, `girder_gauntlet`, `pyramid_pogo`, `sky_joust`, `turbo_drift_gp`)
-- [ ] Upgrade seated casino avatar interaction with machines & tables
 - [ ] Physical-device mobile browser QA (only headless browser emulation run so far)

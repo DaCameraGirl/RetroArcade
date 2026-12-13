@@ -18,7 +18,7 @@ export function createTurboDriftGP(ctx) {
 
   const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 2.4, 4.6);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Turbo Drift driver', position: [-2.4, -0.2, 2.2], rotationY: Math.PI - 0.45, scale: 1.05 });
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Turbo Drift driver', position: [-2.4, -0.2, 2.2], rotationY: Math.PI - 0.45, scale: 1.05, grip: 'cue' });
   camera.lookAt(0, .5, -4);
 
   const road = new THREE.Mesh(new THREE.BoxGeometry(7.6, .2, 80), pbr('asphalt', { repeat: 12, color: 0x6a6c6d, roughness: .72 }));

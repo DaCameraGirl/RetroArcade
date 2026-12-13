@@ -115,7 +115,7 @@ export function createSkyJoust(ctx) {
   const sun = new THREE.DirectionalLight(0xffcb8c, 2.2); sun.position.set(-6, 12, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 4.5, 15.6);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Sky Joust player', position: [-7.6, -0.5, 7.8], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 1.5, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Sky Joust player', position: [-7.6, -0.5, 7.8], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'racket' }); camera.lookAt(0, 1.5, 0);
 
   // Sunset backdrop & castle skyline + clouds
   const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 16), new THREE.MeshBasicMaterial({ color: 0xff9b54 }));

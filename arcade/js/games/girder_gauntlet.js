@@ -88,7 +88,7 @@ export function createGirderGauntlet(ctx) {
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 7.6, 15.2);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Girder Gauntlet player', position: [-7.4, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 3.1, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Girder Gauntlet player', position: [-7.4, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'mallet' }); camera.lookAt(0, 3.1, 0);
 
   const back = new THREE.Mesh(new THREE.BoxGeometry(15.5, 9.8, .2), pbr('bricks', { repeat: 3, color: 0x4b2f58 }));
   back.position.set(0, 4.3, -3.2); scene.add(back);

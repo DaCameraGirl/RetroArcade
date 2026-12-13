@@ -221,7 +221,7 @@ export function createFeatherFury(ctx) {
   const sun = new THREE.DirectionalLight(0xfff0c4, 2.2); sun.position.set(-6, 11, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 4.4, 15.6);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Feather Fury player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 2.1, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Feather Fury player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'blaster' }); camera.lookAt(0, 2.1, 0);
 
   // Sky sun, clouds, rolling hills, trees, detailed slingshot + elastic bands
   const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe878 }));

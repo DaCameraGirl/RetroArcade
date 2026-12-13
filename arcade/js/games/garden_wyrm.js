@@ -30,7 +30,7 @@ export function createGardenWyrm(ctx) {
   const moon = new THREE.DirectionalLight(0xe4eeff, 1.9); moon.position.set(-6, 10, -5); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 9.4, 14);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Garden Wyrm player', position: [-7.4, -0.5, 7.2], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 0, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Garden Wyrm player', position: [-7.4, -0.5, 7.2], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'relaxed' }); camera.lookAt(0, 0, 0);
 
   const ground = new THREE.Mesh(new THREE.BoxGeometry(15.2, .22, 15.2), pbr('grass', { repeat: 6, color: 0x738653, roughness: .97 }));
   ground.position.y = -.16; scene.add(ground);

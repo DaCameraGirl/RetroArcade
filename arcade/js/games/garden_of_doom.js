@@ -131,7 +131,7 @@ export function createGardenOfDoom(ctx) {
     fitFog();
   }
   fitBoardCamera();
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Garden of Doom player', position: [-6.9, 0, 4.9], rotationY: Math.PI - 0.55, scale: 1.35 });
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Garden of Doom player', position: [-6.9, 0, 4.9], rotationY: Math.PI - 0.55, scale: 1.35, grip: 'mallet' });
 
   const worldGroup = new THREE.Group(); scene.add(worldGroup);
   const tileGroup = new THREE.Group(); scene.add(tileGroup);

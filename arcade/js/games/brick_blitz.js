@@ -16,7 +16,7 @@ export function createBrickBlitz(ctx) {
   const spot = new THREE.DirectionalLight(0xffe7c9, 1.86); spot.position.set(0, 8, 5); scene.add(spot);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 16.8); camera.lookAt(0, 0, 0);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Brick Blitz player', position: [-6.8, -0.5, 9.2], rotationY: Math.PI - 0.5, scale: 1.45 });
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Brick Blitz player', position: [-6.8, -0.5, 9.2], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'paddle' });
 
   const floor = new THREE.Mesh(new THREE.BoxGeometry(14.8, .24, 14.8), pbr('plaster', { repeat: 4, color: 0x6e6960, roughness: .79 }));
   floor.position.y = -.15; scene.add(floor);

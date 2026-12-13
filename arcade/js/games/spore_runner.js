@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { Animator, canvasTexture, disposeTree, model, pbr } from '../core/assets.js';
-import { loadCustomAvatar } from '../lobby/avatar.js';
+import { loadCustomAvatar, avatarArm, poseAvatarFingers, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const W = 15, H = 11, TILE = .86;
 const idx = (x, y) => y * W + x;
@@ -175,6 +175,10 @@ export function createSporeRunner(ctx) {
     if (disposed) return;
     avatar.root.scale.setScalar(.51);
     avatar.root.position.y = -.35;
+    for (const side of ['Left', 'Right']) {
+      const arm = avatarArm(avatar.root, side);
+      if (arm) poseAvatarFingers(arm, EQUIPMENT_GRIPS.relaxed);
+    }
     firefly.add(avatar.root);
     runnerAnimator = avatar.animator;
   }).catch(error => console.warn('Runner avatar unavailable', error));

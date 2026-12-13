@@ -15,7 +15,7 @@ export function createPyramidPogo(ctx) {
   const sun = new THREE.DirectionalLight(0xffedce, 1.96); sun.position.set(-5, 10, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 6.4, 11.4);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Pyramid Pogo player', position: [-5.8, -0.5, 5.4], rotationY: Math.PI - 0.55, scale: 1.35 }); camera.lookAt(0, .5, .2);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Pyramid Pogo player', position: [-5.8, -0.5, 5.4], rotationY: Math.PI - 0.55, scale: 1.35, grip: 'relaxed' }); camera.lookAt(0, .5, .2);
 
   // Floating starfield & clouds under the pyramid.
   const stars = new Float32Array(900);

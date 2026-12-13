@@ -49,7 +49,7 @@ export function createCritterCrossing(ctx) {
   const moon = new THREE.DirectionalLight(0xd2e7ff, 1.9); moon.position.set(-5, 10, 4); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 70);
   camera.position.set(0, 10.6, 14.5);
-  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Critter Crossing player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45 }); camera.lookAt(0, 0, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Critter Crossing player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'relaxed' }); camera.lookAt(0, 0, 0);
   const fx = new Fx(scene, ctx.renderer.preset.particles, 500);
 
   const roadMat = pbr('asphalt', { repeat: 3, color: 0x627494 });
