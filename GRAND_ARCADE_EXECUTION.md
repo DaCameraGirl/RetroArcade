@@ -59,5 +59,6 @@
 
 ### Batch 5 — Luxury Casino & Remaining Games
 - [x] Exotic 3D slot machine room verified (`salon-aurora`, `salon-lantern`, `salon-carousel` — `test:salon` PASS)
-- [x] Virtual-credit integrity & payout regression verification (`test:observatory` PASS)
-- [x] Dual-arm reactive avatar animation upgrade (`Walking`/`Idle` transitions + `fire`/`alt` arm gestures in `avatar.js`)
+- [x] Virtual-credit integrity & payout regression verification (`test:observatory` PASS + `lounge-credits-qa.mjs` PASS: 1234→1224 persisted, jackpot 5000→5001)
+- [x] Dual-arm reactive avatar animation upgrade (`Walking`/`Idle` transitions + `fire`/`alt` arm gestures wired across all 16 classic/shooter games)
+- [x] Casino mobile touch labels updated from `A/B` to `PLAY/VIEW` (`arcade/lounge.html`) and arcade shell defaults to `ACT/ALT` (`arcade/index.html`)
