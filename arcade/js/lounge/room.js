@@ -631,7 +631,7 @@ export function createLoungeRoom() {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       const tick = Math.floor(time * 24);
       const nearDistSq = liteMode ? 22 * 22 : 36 * 36;
-      const distantInterval = liteMode ? .14 : .08;
+      const distantInterval = liteMode ? .06 : .03;
       const distantDue = time - lastDistantAnim >= distantInterval;
       if (distantDue) lastDistantAnim = time;
       for (const item of stations) {
