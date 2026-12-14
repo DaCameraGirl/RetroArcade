@@ -151,6 +151,8 @@
 - [x] **`mouldedPanel()` Brass Trim Merging** (`arcade/js/lounge/interiors.js`): merged the 6 brass trim meshes per wall panel into 1 geometry via `mergeGeometries` (**-108 additional atrium draw calls**)
 - [x] **Verified Combined Atrium Draw Calls** (`measure-casino.mjs`, `preset: 'Low'`, SwiftShader, `ERRORS: 0`): **`1,653 → 1,431` (-222 draw calls, -13.4%)** with identical visual geometry
 
-### Remaining Production Backlog
-- [ ] Physical-device mobile browser QA (only headless browser emulation run so far)
-- [ ] Owner approval before merging PR #10 into `main` or deploying to production
+### Remaining Production Backlog (Saved Handoff State at `f0bb3e0`)
+- [ ] **CI on `f0bb3e0` (run `49130192546`):** **14 / 15 GREEN** (`verify`, `casino`, `grand-salon`, `observatory`, `avatar`, and all 9/9 arcade gameplay jobs PASS). Only `Gameplay (grand-casino)` failed at `tests/casino-grand-expansion-qa.mjs:90` because distant cabinet topper throttle (`distantTick = tick % 4 === 0` in `arcade/js/lounge/room.js:637`) landed between ticks (`moved: false` on `egypt`, `garden`, and 9 exotic salon cabinets; `errors: []`). Fix next session: make the distant throttle elapsed-time-based (or update every frame for `grand-casino` / keep `animate` monotonic via `time`).
+- [ ] **Netlify Draft Preview (non-production):** `https://6b1eb7c44b186d7972fee997--visionary-bunny-926e83.netlify.app` (verified HTTP 200 on `/`, `/arcade/`, `/arcade/lounge.html`; refresh after next code commit to include Batches 13–14).
+- [ ] Physical-device mobile browser QA (only headless browser emulation run so far).
+- [ ] Explicit owner approval before merging PR #10 into `main` or deploying to production.
