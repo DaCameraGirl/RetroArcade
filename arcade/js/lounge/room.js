@@ -608,7 +608,7 @@ export function createLoungeRoom() {
     scene.add(topiary(x, z));
   }
 
-  let lastPaint = -1, lastT = 0, liteMode = false;
+  let lastPaint = -1, lastT = 0, lastDistantAnim = -1, liteMode = false;
   return { scene, stations,
     // Low preset: drop the spot pools (fewer lights per shader) and lift fill.
     lite() {
@@ -631,7 +631,9 @@ export function createLoungeRoom() {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time;
       const tick = Math.floor(time * 24);
       const nearDistSq = liteMode ? 22 * 22 : 36 * 36;
-      const distantTick = tick % 4 === 0;
+      const distantInterval = liteMode ? .14 : .08;
+      const distantDue = time - lastDistantAnim >= distantInterval;
+      if (distantDue) lastDistantAnim = time;
       for (const item of stations) {
         item.dice?.update();
         if (item.kind === 'grand-slot') { item.update(time, liteMode); continue; }
@@ -646,7 +648,7 @@ export function createLoungeRoom() {
           item.leverArm.rotation.x = .22 + pulling * .88;
           item.leverBall.position.set(.84, 1.38 + Math.cos(item.leverArm.rotation.x) * .36, .18 + Math.sin(item.leverArm.rotation.x) * .36);
           const near = !viewerPos || item.displayState?.spinning || item.group.position.distanceToSquared(viewerPos) <= nearDistSq;
-          if (near || distantTick) item.animate?.(time, item.displayState);
+          if (near || distantDue) item.animate?.(time, item.displayState);
         }
       }
       lastPaint = tick;
