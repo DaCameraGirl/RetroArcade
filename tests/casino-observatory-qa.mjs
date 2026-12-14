@@ -231,6 +231,7 @@ try {
   assert.deepEqual(reloaded.special.craps.bets, feltBefore.bets, 'craps chips survive a reload');
   assert.equal(reloaded.special.craps.point, feltBefore.point);
   assert.equal(reloaded.credits, g.bank.credits, 'balance survives a reload');
+  await page.close();
   // Arrival in the arcade from the casino's link: ./?area=bowling places the guest in the bowling wing.
   const arcade = await desktop.newPage();
   const arcadeErrors = [];
