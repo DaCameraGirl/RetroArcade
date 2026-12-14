@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, pbr, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 export function createSkyShield(ctx) {
@@ -12,7 +13,8 @@ export function createSkyShield(ctx) {
   scene.add(new THREE.HemisphereLight(0xcbd8de, 0x51595b, 1.68));
   const light = new THREE.DirectionalLight(0xffcba8, 1.7); light.position.set(-7, 9, 4); scene.add(light);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 80);
-  camera.position.set(0, 11.8, 16.5); camera.lookAt(0, 0, -.8);
+  camera.position.set(0, 11.8, 16.5);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Sky Shield player', position: [-8.2, -0.5, 8.4], rotationY: Math.PI - 0.5, scale: 1.5, grip: 'blaster' }); camera.lookAt(0, 0, -.8);
 
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), pbr('rock', { repeat: 8, color: 0x1a3254 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -.21; scene.add(sea);
@@ -27,9 +29,9 @@ export function createSkyShield(ctx) {
 
   // Glowing aim reticle on the sky playfield.
   const reticle = new THREE.Group(); reticle.position.set(0, .45, -1); scene.add(reticle);
-  const retRing = new THREE.Mesh(new THREE.RingGeometry(.24, .32, 20), new THREE.MeshBasicMaterial({ color: 0x62f7ff, side: THREE.DoubleSide, toneMapped: false }));
+  const retRing = new THREE.Mesh(new THREE.RingGeometry(.24, .32, 20), new THREE.MeshBasicMaterial({ color: 0x8fb3d9, side: THREE.DoubleSide, toneMapped: false }));
   retRing.rotation.x = -Math.PI / 2; reticle.add(retRing);
-  reticle.add(glowSprite('#62f7ff', .75, .45));
+  reticle.add(glowSprite('#8fb3d9', .75, .3));
 
   const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x646e74, metalness: .46, roughness: .42, emissive: 0x171b1d, emissiveIntensity: .13 });
@@ -169,13 +171,14 @@ export function createSkyShield(ctx) {
       score += intact * 100 + batteries.reduce((s, b) => s + b.ammo, 0) * 5;
       level++; newWave();
     }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'SKY SHIELD', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); newWave(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 6; level = 1; elapsed = 0; shotsFired = splitCount = intercepted = 0; cities.forEach((c, i) => { c.hp = 3; c.mesh.visible = true; showCityWindows(i, true); }); state = 'playing'; newWave(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); for (const a of [missiles, interceptors, blasts]) while (a.length) remove(a, a.length - 1); if (bomber) scene.remove(bomber.mesh); missileGeo.dispose(); interceptorGeo.dispose(); blastGeo.dispose(); missileMat.dispose(); interceptorMat.dispose(); blastMat.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); for (const a of [missiles, interceptors, blasts]) while (a.length) remove(a, a.length - 1); if (bomber) scene.remove(bomber.mesh); missileGeo.dispose(); interceptorGeo.dispose(); blastGeo.dispose(); missileMat.dispose(); interceptorMat.dispose(); blastMat.dispose(); },
     qa() { return { id, score, lives, level, state, player: batteries[selected].mesh.position.toArray(), shotsFired, missiles: missiles.length, blasts: blasts.length, splitCount, intercepted, selected, ammo: batteries.map(b => b.ammo), elapsed }; },
   };
 }

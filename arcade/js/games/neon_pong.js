@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { createEquipmentAvatar, poseAvatarArm, avatarBone } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm, avatarBone, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const TW = 4.6, TD = 7.8, NET_H = 0.44, GRAV = -15.5, BALL_R = 0.115;
@@ -345,11 +345,11 @@ export function createNeonPong(ctx) {
     rig.root.position.y = FLOOR - bend * .32;
     rig.root.updateMatrixWorld(true);
     poseAvatarArm(rig.right, handTarget.copy(grip), new THREE.Vector3(side * .8, -.4, side * .6),
-      grip.clone().add(new THREE.Vector3(0, .2, -side * .1)));
+      grip.clone().add(new THREE.Vector3(0, .2, -side * .1)), EQUIPMENT_GRIPS.paddle);
     // Free hand held out for balance in front of the body.
     relaxedTarget.set(grip.x - side * .5 * k, FLOOR + 1.15 * k * .5 + .9, z - side * .35 * k);
     relaxedPole.set(-side * .6, -.6, side * .4);
-    poseAvatarArm(rig.left, relaxedTarget, relaxedPole);
+    poseAvatarArm(rig.left, relaxedTarget, relaxedPole, null, EQUIPMENT_GRIPS.relaxed);
   }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 450);
@@ -680,13 +680,17 @@ export function createNeonPong(ctx) {
 
     const p1Pivot = p1.userData.pivot;
     const p1Tilt = clamp((bx - p1.position.x) * 0.45, -0.6, 0.6);
-    p1Pivot.rotation.z = p1Tilt + (p1Swing > 0 ? p1SwingSide * (p1Swing / 0.2) * 0.7 : 0);
-    p1Pivot.rotation.x = p1Swing > 0 ? -(p1Swing / 0.2) * 0.85 : -0.15;
+    const p1TargetZ = p1Tilt + (p1Swing > 0 ? p1SwingSide * (p1Swing / 0.2) * 0.7 : 0);
+    const p1TargetX = p1Swing > 0 ? -(p1Swing / 0.2) * 0.85 : -0.15;
+    p1Pivot.rotation.z = THREE.MathUtils.damp(p1Pivot.rotation.z, p1TargetZ, 18, dt);
+    p1Pivot.rotation.x = THREE.MathUtils.damp(p1Pivot.rotation.x, p1TargetX, 20, dt);
 
     const p2Pivot = p2.userData.pivot;
     const p2Tilt = clamp((bx - p2.position.x) * 0.45, -0.6, 0.6);
-    p2Pivot.rotation.z = p2Tilt + (p2Swing > 0 ? p2SwingSide * (p2Swing / 0.2) * 0.7 : 0);
-    p2Pivot.rotation.x = p2Swing > 0 ? (p2Swing / 0.2) * 0.85 : 0.15;
+    const p2TargetZ = p2Tilt + (p2Swing > 0 ? p2SwingSide * (p2Swing / 0.2) * 0.7 : 0);
+    const p2TargetX = p2Swing > 0 ? (p2Swing / 0.2) * 0.85 : 0.15;
+    p2Pivot.rotation.z = THREE.MathUtils.damp(p2Pivot.rotation.z, p2TargetZ, 18, dt);
+    p2Pivot.rotation.x = THREE.MathUtils.damp(p2Pivot.rotation.x, p2TargetX, 20, dt);
   }
 
   function update(dt) {

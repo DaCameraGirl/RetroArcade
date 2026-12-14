@@ -152,6 +152,44 @@ export function createEquipmentAvatar(scene, config, name, scale = 1) {
   };
 }
 
+export const EQUIPMENT_GRIPS = {
+  relaxed:    [.12, .10, .16, .22, .27],
+  basketball: [.28, .26, .24, .28, .32],
+  bowling:    [.52, .68, .72, .42, .35],
+  racket:     [.45, .64, .74, .80, .82],
+  cue:        [.40, .58, .70, .76, .80],
+  paddle:     [.42, .52, .66, .74, .78],
+  mallet:     [.38, .55, .65, .72, .75],
+  club:       [.44, .62, .74, .79, .82],
+  blaster:    [.48, .34, .72, .78, .82],
+};
+
+// Reusable phase-driven equipment pose helper: drives two-handed or single-hand
+// IK targets with equipment-specific finger grips and torso lean for prepare /
+// action / release / followThrough / recover states.
+export function applyEquipmentPhase(rig, gripName, phase, blend = 1, anchors = {}) {
+  if (!rig) return;
+  const k = THREE.MathUtils.clamp(blend, 0, 1);
+  const grip = EQUIPMENT_GRIPS[gripName] || EQUIPMENT_GRIPS.cue;
+  const phaseLean = {
+    idle: 0.04, prepare: -0.08, action: 0.18,
+    release: 0.24, followThrough: 0.30, recover: 0.08,
+  }[phase] ?? 0;
+  if (rig.torso && rig.torsoRest) {
+    rig.torso.quaternion.copy(rig.torsoRest);
+    rig.torso.rotateX(phaseLean * k);
+  }
+  const releaseOpen = phase === 'release' || phase === 'followThrough';
+  const activeGrip = releaseOpen ? EQUIPMENT_GRIPS.relaxed : grip;
+  if (anchors.right && rig.right) {
+    poseAvatarArm(rig.right, anchors.right, anchors.rightPole || new THREE.Vector3(1, -.25, .4), anchors.rightFingers || null, activeGrip);
+  }
+  if (anchors.left && rig.left) {
+    const leftGrip = anchors.leftGrip || (releaseOpen ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.basketball);
+    poseAvatarArm(rig.left, anchors.left, anchors.leftPole || new THREE.Vector3(-1, -.25, .4), anchors.leftFingers || null, leftGrip);
+  }
+}
+
 export function poseTableAvatar(participant, grip, floorY, endZ, side = 1, maxReach = 1.45) {
   const z = side * Math.max(endZ, Math.abs(grip.z) + .53);
   const reach = Math.abs(z - grip.z);
@@ -487,6 +525,8 @@ export async function loadCustomAvatar(raw = {}) {
   attachBodyJewelry(root, cfg);
 
   for (const side of ['Left', 'Right']) {
+    const hand = avatarBone(root, side + 'Hand', 'Palm' + (side === 'Left' ? '.L' : '.R'));
+    if (hand) hand.scale.setScalar(0.86);
     const arm = avatarArm(root, side);
     if (arm) poseAvatarFingers(arm, RELAXED_GRIP);
   }
@@ -495,4 +535,104 @@ export async function loadCustomAvatar(raw = {}) {
   playAvatarFace(animator, root);
   animator.update(0.02);
   return { root, animator, cfg };
+}
+
+// Reusable reactive arcade player avatar helper for cabinet/shooter games.
+// Places the player's selected avatar without obstructing gameplay and drives
+// torso lean + arm gestures directly from real Input axis / fire / alt actions.
+export function attachArcadePlayerAvatar(scene, config, opts = {}) {
+  const {
+    name = 'Arcade player avatar',
+    position = [0, 0, 0],
+    rotationY = Math.PI,
+    scale = 1,
+    leanAmount = 0.16,
+    grip = null,
+  } = opts;
+  let disposed = false, av = null;
+  let rightArm = null, rightRest = null, leftArm = null, leftRest = null;
+  let rightForeArm = null, rightForeRest = null, leftForeArm = null, leftForeRest = null;
+  let spine = null, spineRest = null;
+  let gesture = 0, altGesture = 0, followThrough = 0, lx = 0, ly = 0, breath = Math.random() * Math.PI * 2;
+  let wasAction = false;
+
+  loadCustomAvatar(config).then(loaded => {
+    if (disposed) { disposeTree(loaded.root); return; }
+    av = loaded;
+    av.root.name = name;
+    av.root.position.set(position[0], position[1], position[2]);
+    av.root.rotation.y = rotationY;
+    av.root.scale.setScalar(scale);
+    rightArm = avatarBone(av.root, 'RightArm', 'UpperArm.R');
+    rightRest = rightArm?.quaternion.clone() || null;
+    leftArm = avatarBone(av.root, 'LeftArm', 'UpperArm.L');
+    leftRest = leftArm?.quaternion.clone() || null;
+    rightForeArm = avatarBone(av.root, 'RightForeArm', 'LowerArm.R');
+    rightForeRest = rightForeArm?.quaternion.clone() || null;
+    leftForeArm = avatarBone(av.root, 'LeftForeArm', 'LowerArm.L');
+    leftForeRest = leftForeArm?.quaternion.clone() || null;
+    spine = avatarBone(av.root, 'Spine1', 'Spine', 'Abdomen');
+    spineRest = spine?.quaternion.clone() || null;
+    if (grip && EQUIPMENT_GRIPS[grip]) {
+      const rArm = avatarArm(av.root, 'Right');
+      if (rArm) poseAvatarFingers(rArm, EQUIPMENT_GRIPS[grip]);
+    }
+    scene.add(av.root);
+  }).catch(() => {});
+
+  return {
+    update(dt, inputAxis = { x: 0, y: 0 }, actionActive = false, altActive = false) {
+      if (!av || disposed) return;
+      const step = Math.min(0.05, Math.max(0, dt || 0));
+      breath += step * 1.9;
+      const ax = inputAxis?.x || 0, ay = inputAxis?.y || 0;
+      const mag = Math.hypot(ax, ay);
+      const moving = mag > 0.22;
+      const running = mag > 0.72;
+      av.animator.play(moving ? 'Walking' : 'Idle', { fade: 0.16, speed: running ? 1.32 : moving ? 0.96 : 1 });
+      av.animator.update(step);
+      lx = THREE.MathUtils.damp(lx, ax, 10, step);
+      ly = THREE.MathUtils.damp(ly, ay, 10, step);
+      if (actionActive && !wasAction) followThrough = 1;
+      wasAction = Boolean(actionActive);
+      gesture = THREE.MathUtils.damp(gesture, actionActive ? 1 : 0, 14, step);
+      altGesture = THREE.MathUtils.damp(altGesture, altActive ? 1 : 0, 13, step);
+      followThrough = THREE.MathUtils.damp(followThrough, 0, 6.5, step);
+      const idleBreath = moving ? 0 : Math.sin(breath) * 0.018;
+      av.root.rotation.y = rotationY - lx * 0.26;
+      if (spine && spineRest) {
+        spine.quaternion.copy(spineRest);
+        spine.rotateZ(-lx * leanAmount * 1.15);
+        spine.rotateX(ly * leanAmount * 0.8 + gesture * 0.14 + followThrough * 0.07 + idleBreath);
+      }
+      if (rightArm && rightRest) {
+        rightArm.quaternion.copy(rightRest);
+        rightArm.rotateX(-0.28 - gesture * 0.54 - followThrough * 0.14 - altGesture * 0.26 + idleBreath * 0.7);
+        rightArm.rotateZ(-lx * 0.14);
+      }
+      if (rightForeArm && rightForeRest) {
+        rightForeArm.quaternion.copy(rightForeRest);
+        rightForeArm.rotateX(-0.22 - gesture * 0.42 - altGesture * 0.18 + followThrough * 0.24);
+      }
+      if (leftArm && leftRest) {
+        leftArm.quaternion.copy(leftRest);
+        leftArm.rotateX(-0.22 - altGesture * 0.50 + ly * 0.22 + idleBreath * 0.6);
+        leftArm.rotateZ(lx * 0.18);
+      }
+      if (leftForeArm && leftForeRest) {
+        leftForeArm.quaternion.copy(leftForeRest);
+        leftForeArm.rotateX(-0.18 - altGesture * 0.38 - Math.max(0, ly) * 0.12);
+      }
+    },
+    get visible() { return Boolean(av?.root?.visible); },
+    get ready() { return Boolean(av); },
+    dispose() {
+      disposed = true;
+      if (av?.root) {
+        av.root.parent?.remove(av.root);
+        disposeTree(av.root);
+        av = null;
+      }
+    },
+  };
 }

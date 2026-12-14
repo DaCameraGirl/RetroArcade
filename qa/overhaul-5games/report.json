@@ -1,0 +1,131 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "Basketball enters playing state",
+      "pass": true,
+      "detail": "state=dribbling"
+    },
+    {
+      "name": "Basketball moves right on KeyD",
+      "pass": true,
+      "detail": "0.00 -> 2.23"
+    },
+    {
+      "name": "Basketball moves left on KeyA",
+      "pass": true,
+      "detail": "2.23 -> -0.55"
+    },
+    {
+      "name": "Basketball moves forward on KeyW",
+      "pass": true,
+      "detail": "1.40 -> -0.83"
+    },
+    {
+      "name": "Basketball releases jump shot on Space",
+      "pass": true,
+      "detail": "shotsFired=1, state=in_flight"
+    },
+    {
+      "name": "Tennis enters playing state",
+      "pass": true,
+      "detail": "mode=match"
+    },
+    {
+      "name": "Tennis KeyW moves forward toward net (Z decreases)",
+      "pass": true,
+      "detail": "9.20 -> 5.68"
+    },
+    {
+      "name": "Tennis KeyS moves back toward baseline (Z increases)",
+      "pass": true,
+      "detail": "5.68 -> 8.95"
+    },
+    {
+      "name": "Tennis KeyA moves left",
+      "pass": true,
+      "detail": "1.20 -> -2.17"
+    },
+    {
+      "name": "Tennis KeyD moves right",
+      "pass": true,
+      "detail": "-2.17 -> 1.86"
+    },
+    {
+      "name": "Tennis serve launches ball into play",
+      "pass": true,
+      "detail": "shots=1, inPlay=true"
+    },
+    {
+      "name": "Tennis scoring reaches deuce (3-3)",
+      "pass": true,
+      "detail": "3-3"
+    },
+    {
+      "name": "Bowling enters playing state",
+      "pass": true,
+      "detail": "frame=1"
+    },
+    {
+      "name": "Bowling adjusts lane position left",
+      "pass": true,
+      "detail": "x=-0.67"
+    },
+    {
+      "name": "Bowling launches delivery cleanly",
+      "pass": true,
+      "detail": "shotsFired=1, rolling=true"
+    },
+    {
+      "name": "Bowling strike advances to frame 2",
+      "pass": true,
+      "detail": "currentFrame=1"
+    },
+    {
+      "name": "Rhythm Beatdown opens interactive tutorial/setup first",
+      "pass": true,
+      "detail": "phase=setup"
+    },
+    {
+      "name": "Rhythm Beatdown transitions to playing on Start",
+      "pass": true,
+      "detail": "phase=playing, diff=beginner"
+    },
+    {
+      "name": "Rhythm Beatdown responds to lane input",
+      "pass": true,
+      "detail": "shotsFired=1"
+    },
+    {
+      "name": "Claw Machine spawns collectible Cheetah plush",
+      "pass": true,
+      "detail": "prizes=10"
+    },
+    {
+      "name": "Claw Machine moves gantry right on KeyD",
+      "pass": true,
+      "detail": "0.00 -> 1.01"
+    },
+    {
+      "name": "Claw Machine switches to SIDE depth camera",
+      "pass": true,
+      "detail": "camView=side"
+    },
+    {
+      "name": "Claw Machine begins drop cycle",
+      "pass": true,
+      "detail": "phase=drop"
+    },
+    {
+      "name": "Zero uncaught JS/console errors across all 5 games",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Mobile touch overlay visible during gameplay",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": []
+}

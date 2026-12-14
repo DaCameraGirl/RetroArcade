@@ -56,14 +56,25 @@ function boot() {
       sportsRoom: { minX: -20.4, maxX: -10.45, minZ: -8.4, maxZ: 8.4, archMinZ: -2.8, archMaxZ: 2.8 },
       // East wing: the Observatory specialty games (archway z = -2.6..2.6 in the x = 11 wall).
       recRoom: { minX: 10.45, maxX: 22.4, minZ: -8.4, maxZ: 8.4, archMinZ: -2.5, archMaxZ: 2.5, jamb: 11.4 },
-      extraBoxes: [[0, -10.2, 3.3, .8], ...staff.colliders],
+      // North wing: Dedicated Exotic 3D Slot Salon (archway x = -7.6..-3.8 in the z = -12 wall).
+      exoticRoom: { minX: -10.4, maxX: 10.4, minZ: -27.4, maxZ: -11.45, archMinX: -7.4, archMaxX: -4.0, jamb: -12.35 },
+      extraBoxes: [
+        [0, -10.2, 3.3, .8], // Grand Bar counter
+        [-2.2, -8.85, .28, .28], [-.75, -8.85, .28, .28], [.75, -8.85, .28, .28], [2.2, -8.85, .28, .28], // Bar stools
+        [0, -19.2, 1.9, 1.9], // Exotic Salon centerpiece ottoman
+        [-9.6, -26.4, .42, .42], [9.6, -26.4, .42, .42], [9.6, -13.2, .42, .42], // Exotic Salon urn planters
+        [-9.4, -10.4, .42, .42], [9.4, -10.4, .42, .42], [-9.4, 10.4, .42, .42], [9.4, 10.4, .42, .42], // Atrium urn planters
+        [-19.8, -7.8, .42, .42], [-19.8, 7.8, .42, .42], // Slot Lounge urn planters
+        ...staff.colliders,
+      ],
       startZ: 8.2,
     });
     bindTouch($('touch'));
     document.body.classList.toggle('touch', isTouch());
     $('lounge-status').textContent = 'The casino is ready.';
     $('lounge-start').disabled = false;
-    $('lounge-start').addEventListener('click', () => {
+    $('lounge-start').addEventListener('click', startLounge);
+    function startLounge() {
       Audio.unlock(); Audio.resume();
       Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
       Audio.playMusic('lounge-jazz');
@@ -73,7 +84,14 @@ function boot() {
       if (arrival) player.teleport(arrival.pos[0], arrival.pos[2]);
       syncCam();
       LoungeGames.meters();
-    });
+    }
+    const loungeRoute = new URLSearchParams(location.search);
+    if (loungeRoute.get('enter') === '1' && !loungeRoute.has('qa')) {
+      startLounge();
+      const unlockOnce = () => { Audio.unlock(); Audio.resume(); Audio.playMusic('lounge-jazz'); };
+      window.addEventListener('pointerdown', unlockOnce, { once: true, capture: true });
+      window.addEventListener('keydown', unlockOnce, { once: true, capture: true });
+    }
     document.querySelectorAll('.lounge-back, .boot-link').forEach(a => {
       if (a.getAttribute('href') === './') a.setAttribute('href', './' + (location.search || ''));
     });
@@ -81,7 +99,8 @@ function boot() {
     $('lounge-cam-btn')?.addEventListener('click', () => { player.toggleView(); syncCam(); });
     const directory = $('lounge-directory');
     $('lounge-directory-stations').innerHTML = [
-      ['Slot lounge', room.stations.filter(item => item.kind === 'slot')],
+      ['Slot lounge', room.stations.filter(item => item.kind === 'slot' && item.station.wing !== 'exotic')],
+      ['Exotic 3D Slot Salon', room.stations.filter(item => item.station.wing === 'exotic')],
       ['The Grand Salon', room.stations.filter(item => item.kind === 'grand-slot')],
       ['Poker', room.stations.filter(item => ['poker', 'draw'].includes(item.kind))],
       ['Card and table salon', room.stations.filter(item => ['blackjack', 'sicbo', 'roulette'].includes(item.kind))],
@@ -263,10 +282,15 @@ function frame(now) {
     }
   } else if (mode === 'seated') {
     player.sitAt(seatPosition.x, seatPosition.z, selected.group.rotation.y + Math.PI, dt);
-    if (isSlot(selected) && selected.displayState?.manual && selected.displayState.spinning
-        && performance.now() - selected.displayState.started < 310) {
-      selected.group.localToWorld(spinButton.set(selected.kind === 'grand-slot' ? .38 : 0, .83, .617));
-      player.reachAt(spinButton);
+    if (isSlot(selected) && selected.displayState?.manual && selected.displayState.spinning) {
+      const spinAge = performance.now() - selected.displayState.started;
+      if (selected.leverBall && spinAge < 510) {
+        selected.leverBall.getWorldPosition(spinButton);
+        player.reachAt(spinButton);
+      } else if (spinAge < 380) {
+        selected.group.localToWorld(spinButton.set(selected.kind === 'grand-slot' ? .38 : 0, .83, .617));
+        player.reachAt(spinButton);
+      }
     }
     if (!isSlot(selected) && performance.now() < reachUntil) {
       selected.group.getWorldPosition(feltPoint);
@@ -277,7 +301,7 @@ function frame(now) {
     if (selected.kind === 'grand-slot') salonCamera(dt);
     if (Input.pressed('pause')) stand();
   }
-  room.update(time);
+  room.update(time, player?.position);
   staff.update(dt, mode === 'seated' ? selected : null, seatPosition);
   if (qaView) { player.camera.position.set(qaView[0], qaView[1], qaView[2]); player.camera.lookAt(qaView[3], qaView[4], qaView[5]); }
   player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix();

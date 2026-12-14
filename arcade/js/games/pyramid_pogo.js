@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, disposeTree, Animator, pbr } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const cubePos = (row, col) => new THREE.Vector3((col - row / 2) * 1.48, 2.8 - row * .72, -4.4 + row * 1.45);
 
@@ -13,7 +14,8 @@ export function createPyramidPogo(ctx) {
   scene.add(new THREE.HemisphereLight(0xffe6b8, 0x625748, 1.83));
   const sun = new THREE.DirectionalLight(0xffedce, 1.96); sun.position.set(-5, 10, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
-  camera.position.set(0, 6.4, 11.4); camera.lookAt(0, .5, .2);
+  camera.position.set(0, 6.4, 11.4);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Pyramid Pogo player', position: [-5.8, -0.5, 5.4], rotationY: Math.PI - 0.55, scale: 1.35, grip: 'relaxed' }); camera.lookAt(0, .5, .2);
 
   // Floating starfield & clouds under the pyramid.
   const stars = new Float32Array(900);
@@ -190,13 +192,14 @@ export function createPyramidPogo(ctx) {
       if (e.mesh.position.distanceTo(player.position) < .55) hurt();
     }
     if (cubes.every(c => c.hits >= c.targetHits)) { level++; Audio.sfx('levelup'); build(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'PYRAMID POGO', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); build(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; elapsed = 0; pogoHops = escapeUses = 0; state = 'playing'; build(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); cubeGeo.dispose(); padGeo.dispose(); baseMat.dispose(); orbGeo.dispose(); coilyMat.dispose(); redOrbMat.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); cubeGeo.dispose(); padGeo.dispose(); baseMat.dispose(); orbGeo.dispose(); coilyMat.dispose(); redOrbMat.dispose(); },
     qa() { return { id, score, lives, level, state, enemies: enemies.length, shotsFired, availableDiscs: discs.filter(d => d.visible).length, escapeUses, pogoRow, pogoCol, pogoHops, player: player.position.toArray(), elapsed }; },
   };
 }

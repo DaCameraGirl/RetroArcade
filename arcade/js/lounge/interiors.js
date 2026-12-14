@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../core/assets.js';
 import { glowSprite } from '../core/fx.js';
 
@@ -220,7 +221,15 @@ export function crystalChandelier(scale = 1, { light = true } = {}) {
   let n = 0;
   add(group, new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.1, 8), brass), 0, .55, 0);
   add(group, new THREE.Mesh(new THREE.SphereGeometry(.12, 20, 14), brass), 0, .05, 0);
-  const bulbs = [];
+  const cupGeo = new THREE.CylinderGeometry(.035, .02, .07, 10);
+  const bulbGeo = new THREE.SphereGeometry(.03, 10, 8);
+  const maxCandles = tiers.reduce((c, t) => c + Math.ceil(t[2] / 4), 0);
+  const cups = new THREE.InstancedMesh(cupGeo, brass, maxCandles);
+  const bulbsMesh = new THREE.InstancedMesh(bulbGeo, Finishes.bulb(), maxCandles);
+  cups.castShadow = false; cups.receiveShadow = false;
+  bulbsMesh.castShadow = false; bulbsMesh.receiveShadow = false;
+  const bulbScale = new THREE.Vector3(1, 1.6, 1);
+  let cn = 0;
   for (const [r, y, count] of tiers) {
     add(group, new THREE.Mesh(new THREE.TorusGeometry(r, .022, 8, 64), brass), 0, y, 0).rotation.x = Math.PI / 2;
     for (let i = 0; i < count; i++) {
@@ -231,15 +240,16 @@ export function crystalChandelier(scale = 1, { light = true } = {}) {
         drops.setMatrixAt(n++, m.compose(p, q, s));
       }
       if (i % 4 === 0) {
-        const cup = add(group, new THREE.Mesh(new THREE.CylinderGeometry(.035, .02, .07, 10), brass), Math.cos(a) * r, y + .05, Math.sin(a) * r);
-        cup.castShadow = false;
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), Finishes.bulb());
-        bulb.scale.y = 1.6;
-        add(group, bulb, Math.cos(a) * r, y + .12, Math.sin(a) * r).castShadow = false;
-        bulbs.push(bulb);
+        p.set(Math.cos(a) * r, y + .05, Math.sin(a) * r);
+        cups.setMatrixAt(cn, m.compose(p, q, s.setScalar(1)));
+        p.set(Math.cos(a) * r, y + .12, Math.sin(a) * r);
+        bulbsMesh.setMatrixAt(cn++, m.compose(p, q, bulbScale));
       }
     }
   }
+  cups.count = cn; cups.instanceMatrix.needsUpdate = true;
+  bulbsMesh.count = cn; bulbsMesh.instanceMatrix.needsUpdate = true;
+  group.add(cups, bulbsMesh);
   for (let i = 0; i < 22; i++) {
     p.set(0, -.15 - i * .045, 0); s.setScalar(.7 + (i % 3) * .1);
     drops.setMatrixAt(n++, m.compose(p, q, s));
@@ -353,24 +363,31 @@ export function velvetRope(a, b, color = '#0f4a3d') {
   return group;
 }
 
-// Lacquered wall panel with a raised brass inner moulding.
+// Lacquered wall panel with a raised brass inner moulding (merged brass trim = 1 draw call per panel).
 export function mouldedPanel(width, height, color) {
   const group = new THREE.Group();
   const face = new THREE.Mesh(new THREE.BoxGeometry(width, height, .05), Finishes.lacquer(color, .42));
   group.add(face);
   const brass = Finishes.brass();
   const inset = .16, t = .022;
+  const trimGeos = [];
   for (const [w, h, x, y] of [
     [width - inset * 2, t, 0, height / 2 - inset], [width - inset * 2, t, 0, -height / 2 + inset],
     [t, height - inset * 2, -width / 2 + inset, 0], [t, height - inset * 2, width / 2 - inset, 0],
   ]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, .02), brass);
-    bar.position.set(x, y, .035); group.add(bar);
+    const g = new THREE.BoxGeometry(w, h, .02);
+    g.translate(x, y, .035);
+    trimGeos.push(g);
   }
-  const medallion = new THREE.Mesh(new THREE.TorusGeometry(Math.min(width, height) * .16, .012, 8, 48), brass);
-  medallion.position.z = .035; group.add(medallion);
-  const diamond = new THREE.Mesh(new THREE.TorusGeometry(Math.min(width, height) * .1, .01, 4, 4), brass);
-  diamond.position.z = .035; group.add(diamond);
+  const medallion = new THREE.TorusGeometry(Math.min(width, height) * .16, .012, 8, 48);
+  medallion.translate(0, 0, .035);
+  trimGeos.push(medallion);
+  const diamond = new THREE.TorusGeometry(Math.min(width, height) * .1, .01, 4, 4);
+  diamond.translate(0, 0, .035);
+  trimGeos.push(diamond);
+  const merged = mergeGeometries(trimGeos, false);
+  trimGeos.forEach(g => g.dispose());
+  if (merged) group.add(new THREE.Mesh(merged, brass));
   return group;
 }
 

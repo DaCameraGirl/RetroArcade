@@ -13,6 +13,12 @@ const MAX_CREDITS = 1000000000;
 const BETS = [5, 10, 20, 25, 50, 100];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const fmt = n => Math.floor(n).toLocaleString('en-US');
+const SLOT_SFX = {
+  garden: 'slotGarden', paradise: 'slotParadise', sovereign: 'slotSovereign',
+  pharaoh: 'slotPharaoh', atlantis: 'slotAtlantis', nebula: 'slotNebula',
+  caldera: 'slotCaldera', imperial: 'slotImperial', glacier: 'slotGlacier',
+  rainforest: 'slotRainforest', crown: 'slotCrown', deco: 'slotDeco',
+};
 const bonusThemes = {
   'fruit-pick': { title: 'Orchard Bonus', choices: ['Red basket', 'Green basket', 'Gold basket'], awards: [4, 8, 12] },
   scarab: { title: 'Pharaoh’s Treasure Chamber', choices: ['Scarab chest', 'Ankh chest', 'Sun chest'], awards: [6, 12, 20] },
@@ -22,6 +28,18 @@ const bonusThemes = {
   'vault-keys': { title: 'Unlock the Dragon’s Vault', choices: ['Ruby key', 'Fire key', 'Obsidian key'], awards: [6, 13, 25] },
   'jewel-case': { title: 'The Crown Collection', choices: ['Diamond case', 'Sapphire case', 'Crown case'], awards: [8, 14, 22] },
   sevens: { title: '777 Multiplier', choices: ['Bronze', 'Silver', 'Platinum'], awards: [5, 10, 20] },
+  'conservatory-bloom': { title: 'Emerald Conservatory Bloom', choices: ['Lotus glasshouse', 'Orchid terrace', 'Gilded fountain'], awards: [6, 12, 22] },
+  'lagoon-chest': { title: 'Solstice Lagoon Treasure', choices: ['Coral cove', 'Palm pavilion', 'Sunset pearl'], awards: [6, 11, 20] },
+  'chrono-vault': { title: 'Sovereign Chrono Vault', choices: ['Gold calibre', 'Sapphire rotor', 'Tourbillon crown'], awards: [8, 15, 26] },
+  'anubis-tomb': { title: 'Royal Anubis Chamber', choices: ['Canopic seal', 'Golden scarab', 'Sun sarcophagus'], awards: [6, 12, 22] },
+  'sunken-vault': { title: 'Atlantis Abyss Vault', choices: ['Trident gate', 'Pearl chamber', 'Abyssal throne'], awards: [6, 12, 21] },
+  'star-chart': { title: 'Celestial Orrery Alignment', choices: ['Lunar ring', 'Solar eclipse', 'Grand nebula'], awards: [7, 14, 24] },
+  'magma-forge': { title: 'Obsidian Caldera Forge', choices: ['Basalt anvil', 'Ember core', 'Phoenix crest'], awards: [7, 13, 25] },
+  'dynasty-seal': { title: 'Imperial Dynasty Treasury', choices: ['Jade seal', 'Lantern hall', 'Dragon throne'], awards: [8, 14, 26] },
+  'crystal-cavern': { title: 'Arctic Aurora Cavern', choices: ['Ice prism', 'Frost crown', 'Aurora vault'], awards: [6, 12, 21] },
+  'canopy-temple': { title: 'Emerald Canopy Sanctuary', choices: ['Mist terrace', 'Jaguar gate', 'Golden falls'], awards: [6, 11, 20] },
+  'royal-vault': { title: 'Imperial Treasury Vault', choices: ['Scepter case', 'Chalice alcove', 'Crown vault'], awards: [8, 15, 26] },
+  'deco-gala': { title: 'Gatsby Grand Gala', choices: ['Champagne tower', 'Sunburst safe', 'Diamond penthouse'], awards: [8, 14, 25] },
 };
 
 function loadBank() {
@@ -73,6 +91,18 @@ const SYMBOL_ART = {
   PEARL: { icon: '◉', color: '#d6faff' }, CORAL: { icon: '🪸', color: '#ff708c' }, TURTLE: { icon: '🐢', color: '#58e38a' }, WHALE: { icon: '🐋', color: '#4fa8ff' }, SHELL: { icon: '🐚', color: '#ffd2a8' },
   BAR: { icon: 'BAR', color: '#70f9ff' }, STAR: { icon: '★', color: '#ffe452' }, BOLT: { icon: '⚡', color: '#ff4de8' }, DIAMOND: { icon: '◆', color: '#64f2ff' },
   GHOST: { icon: '👻', color: '#e6cfff' }, BAT: { icon: '🦇', color: '#b66aff' }, MOON: { icon: '🌙', color: '#ffe588' }, PUMPKIN: { icon: '🎃', color: '#ff8b45' }, CANDLE: { icon: '🕯', color: '#ffd69a' },
+  LOTUS: { icon: '🪷', color: '#58e0aa' }, FIREFLY: { icon: '✦', color: '#f5d976' }, KEY: { icon: '🗝', color: '#e8c474' },
+  PALM: { icon: '🌴', color: '#39d0a0' }, HIBISCUS: { icon: '🌺', color: '#f5a278' }, PARROT: { icon: '🦜', color: '#47d6cf' },
+  CHRONO: { icon: '⏱', color: '#e6c57a' }, TOURBILLON: { icon: '⚙', color: '#7fa8f0' }, PRISM: { icon: '◇', color: '#c8dff8' }, ORBIT: { icon: '◉', color: '#e8cf8f' },
+  ANUBIS: { icon: '☥', color: '#e6be6c' }, PYRAMID: { icon: '▲', color: '#f0cb78' }, EYE: { icon: '👁', color: '#55d9c8' },
+  TRIDENT: { icon: 'Ψ', color: '#4cd4e8' }, OCTOPUS: { icon: '🐙', color: '#82a8f0' },
+  ORRERY: { icon: '◎', color: '#f0d48e' }, ECLIPSE: { icon: '◐', color: '#9cb4f8' },
+  VOLCANO: { icon: '▲', color: '#e68256' }, MAGMA: { icon: '🔥', color: '#ff9c60' }, PHOENIX: { icon: '✦', color: '#f4be68' },
+  EMPEROR: { icon: '♛', color: '#e6c26e' }, LANTERN: { icon: '🏮', color: '#f07860' }, JADE: { icon: '◆', color: '#56d6a0' },
+  GLACIER: { icon: '❄', color: '#b8e4ff' }, SNOWFLAKE: { icon: '✻', color: '#d8f0ff' }, WOLF: { icon: '◆', color: '#9ec0ea' },
+  TOUCAN: { icon: '✦', color: '#44d498' }, WATERFALL: { icon: '≋', color: '#60d8d8' },
+  SCEPTER: { icon: '†', color: '#e8c474' }, CHALICE: { icon: '🏆', color: '#d96c88' }, TIARA: { icon: '♕', color: '#f0d698' },
+  SUNBURST: { icon: '✺', color: '#e6ca82' }, MARTINI: { icon: '▽', color: '#a8c8f0' }, GRAMOPHONE: { icon: '♫', color: '#e6c478' },
 };
 
 // Credits already paid by a specialty round whose replay has not finished yet.
@@ -278,7 +308,7 @@ function spin() {
   meters();
   status('Reels spinning...');
   const duration = presentSpin(s, reels, true);
-  Audio.sfx('start');
+  Audio.sfx(SLOT_SFX[active.station.id] || 'start');
   timer = setTimeout(() => settle(s, reels, wager), duration);
 }
 
@@ -450,7 +480,7 @@ function spinRoulette() {
   lastWinAmount = 0;
   meters();
   rouletteView();
-  Audio.sfx('start');
+  Audio.sfx(SLOT_SFX[active.station.id] || 'start');
   const spin = { number, started: performance.now(), rotor: wheelPose?.rotor || 0, ball: wheelPose?.angle || 0 };
   const animate = now => {
     wheelPose = rouletteMotion(spin, now);

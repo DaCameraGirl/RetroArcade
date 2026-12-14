@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
-import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -242,9 +242,9 @@ export function createNeonAirHockey(ctx) {
     malletGrip.set(m.x, .34, m.z);
     gripPole.set(side * 1.2, -.4, side * .8);
     gripFingers.copy(malletGrip).add(restPole.set(0, -.3, -side * .3));
-    poseAvatarArm(rig.right, malletGrip, gripPole, gripFingers);
+    poseAvatarArm(rig.right, malletGrip, gripPole, gripFingers, EQUIPMENT_GRIPS.mallet);
     railRest.set(stance[key] - side * .35, .3, side * (D / 2 + .22));
-    poseAvatarArm(rig.left, railRest, restPole.set(side * .4, -1, side * .6), null);
+    poseAvatarArm(rig.left, railRest, restPole.set(side * .4, -1, side * .6), null, EQUIPMENT_GRIPS.relaxed);
   }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 280);
@@ -416,13 +416,16 @@ export function createNeonAirHockey(ctx) {
         p1.z += (tz - p1.z) * s;
       }
     } else {
-      let ax = 0, ay = 0;
-      if (keys.has('KeyA') || (mode !== '2p' && keys.has('ArrowLeft'))) ax -= 1;
-      if (keys.has('KeyD') || (mode !== '2p' && keys.has('ArrowRight'))) ax += 1;
-      if (keys.has('KeyW') || (mode !== '2p' && keys.has('ArrowUp'))) ay += 1;
-      if (keys.has('KeyS') || (mode !== '2p' && keys.has('ArrowDown'))) ay -= 1;
-      const len = Math.hypot(ax, ay) || 1;
-      if (ax || ay) {
+      const stickAxis = Input.axis();
+      let ax = stickAxis.x, ay = stickAxis.y;
+      if (Math.abs(ax) < 0.05 && Math.abs(ay) < 0.05) {
+        if (keys.has('KeyA') || (mode !== '2p' && keys.has('ArrowLeft'))) ax -= 1;
+        if (keys.has('KeyD') || (mode !== '2p' && keys.has('ArrowRight'))) ax += 1;
+        if (keys.has('KeyW') || (mode !== '2p' && keys.has('ArrowUp'))) ay += 1;
+        if (keys.has('KeyS') || (mode !== '2p' && keys.has('ArrowDown'))) ay -= 1;
+      }
+      const len = Math.max(1, Math.hypot(ax, ay));
+      if (Math.abs(ax) > 0.02 || Math.abs(ay) > 0.02) {
         p1.x = clamp(p1.x + (ax / len) * dt * 6.8, -W / 2 + MR, W / 2 - MR);
         p1.z = clamp(p1.z - (ay / len) * dt * 6.8, REACH_Z, D / 2 - MR);
       }

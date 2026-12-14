@@ -5,7 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
+import { avatarBone, avatarArm, poseAvatarFingers, EQUIPMENT_GRIPS, loadCustomAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -231,6 +231,7 @@ export function createSkeeRollBlitz(ctx) {
   predictRing.rotation.x = -Math.PI / 2 + boardSlope;
   predictRing.renderOrder = 6;
   scene.add(predictRing);
+  let lastRingPocket = null;
   const returnBall = ball.clone();
   returnBall.visible = false;
   scene.add(returnBall);
@@ -302,8 +303,17 @@ export function createSkeeRollBlitz(ctx) {
     root.rotation.y = Math.PI;
     root.scale.setScalar(.9);
     const arm = avatarBone(root, 'RightArm', 'UpperArm.R');
+    const foreArm = avatarBone(root, 'RightForeArm', 'LowerArm.R');
+    const leftArm = avatarBone(root, 'LeftArm', 'UpperArm.L');
+    const spine = avatarBone(root, 'Spine', 'Abdomen');
     const hand = avatarBone(root, 'RightHand', 'MiddleHand.R');
-    roller = { root, animator, arm, hand, rest: arm?.quaternion.clone() };
+    const rightArmRig = avatarArm(root, 'Right');
+    const leftArmRig = avatarArm(root, 'Left');
+    if (rightArmRig) poseAvatarFingers(rightArmRig, EQUIPMENT_GRIPS.bowling);
+    if (leftArmRig) poseAvatarFingers(leftArmRig, EQUIPMENT_GRIPS.relaxed);
+    roller = { root, animator, arm, foreArm, leftArm, spine, hand, rightArmRig, leftArmRig,
+      rest: arm?.quaternion.clone(), foreRest: foreArm?.quaternion.clone(),
+      leftRest: leftArm?.quaternion.clone(), spineRest: spine?.quaternion.clone(), lastGripOpen: null };
     scene.add(root);
   }).catch(error => console.warn('Skee-Roll participant unavailable', error));
 
@@ -318,6 +328,27 @@ export function createSkeeRollBlitz(ctx) {
     roller.animator.update(dt);
     roller.arm?.quaternion.copy(roller.rest);
     roller.arm?.rotateX(inStance ? -.64 * chargePose : -1.07 * followThrough);
+    if (roller.foreArm && roller.foreRest) {
+      roller.foreArm.quaternion.copy(roller.foreRest);
+      roller.foreArm.rotateX(inStance ? -.32 - .22 * chargePose : -.14 - .42 * followThrough);
+    }
+    if (roller.leftArm && roller.leftRest) {
+      roller.leftArm.quaternion.copy(roller.leftRest);
+      const balance = inStance ? chargePose * .55 : followThrough;
+      roller.leftArm.rotateZ(-balance * .46);
+      roller.leftArm.rotateX(balance * .24);
+    }
+    if (roller.spine && roller.spineRest) {
+      roller.spine.quaternion.copy(roller.spineRest);
+      roller.spine.rotateX(inStance ? .12 * chargePose : .28 * followThrough);
+    }
+    if (roller.rightArmRig) {
+      const gripOpen = !inStance && shotTimer > .08;
+      if (roller.lastGripOpen !== gripOpen) {
+        roller.lastGripOpen = gripOpen;
+        poseAvatarFingers(roller.rightArmRig, gripOpen ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.bowling);
+      }
+    }
     roller.hand.getWorldPosition(handPosition);
     handPosition.y = Math.max(BALL_R, handPosition.y - BALL_R * .65);
     if (inStance) ball.position.copy(handPosition);
@@ -560,10 +591,13 @@ export function createSkeeRollBlitz(ctx) {
     predicting = false;
     const pocket = predicted?.pocket;
     predictRing.visible = !!pocket;
-    if (pocket) {
+    if (pocket && lastRingPocket !== pocket) {
+      lastRingPocket = pocket;
       predictRing.geometry.dispose();
       predictRing.geometry = new THREE.TorusGeometry(pocket.mouth + .06, .04, 8, 40);
       predictRing.position.set(pocket.x, boardYAt(pocket.z) + .02, pocket.z);
+    }
+    if (pocket) {
       predictRing.material.color.setHex(pocket.pts >= 400 ? 0xffc23a : 0xffe08a);
     }
     return predicted;

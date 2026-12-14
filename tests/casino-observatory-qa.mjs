@@ -185,7 +185,10 @@ try {
   await press(page, 'sbet-10');
   const sfStart = (await game(page)).bank.credits;
   await press(page, 'starfall-drop');
-  await page.waitForTimeout(900);
+  await page.waitForFunction(() => {
+    const g = window.loungeQA.state().game;
+    return g.special.busy && g.special.ball[1] < 2.55;
+  }, undefined, { timeout: 5000 });
   const flying = await game(page);
   assert.ok(flying.special.busy, 'star in flight');
   const drop = flying.special.starfall.drop;
@@ -213,7 +216,7 @@ try {
     rooms: [...document.querySelectorAll('[data-lounge-area]')].map(b => b.dataset.loungeArea),
     resort: [...document.querySelectorAll('[data-resort-area]')].map(a => a.getAttribute('href')),
   }));
-  assert.ok(links.rooms.includes('casino-observatory') && links.rooms.length === 5, 'five casino rooms listed');
+  assert.ok(links.rooms.includes('casino-observatory') && links.rooms.includes('casino-exotic') && links.rooms.length >= 6, 'casino rooms listed including observatory and exotic salon');
   assert.ok(links.resort.some(h => h.startsWith('./?') && h.includes('area=bowling')), 'bowling alley linked from the casino');
   await page.locator('[data-lounge-area=casino-salon]').click();
   const atSalon = await qa(page, () => window.loungeQA.state().position);
@@ -228,6 +231,7 @@ try {
   assert.deepEqual(reloaded.special.craps.bets, feltBefore.bets, 'craps chips survive a reload');
   assert.equal(reloaded.special.craps.point, feltBefore.point);
   assert.equal(reloaded.credits, g.bank.credits, 'balance survives a reload');
+  await page.close();
   // Arrival in the arcade from the casino's link: ./?area=bowling places the guest in the bowling wing.
   const arcade = await desktop.newPage();
   const arcadeErrors = [];

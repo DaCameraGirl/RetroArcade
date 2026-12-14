@@ -480,6 +480,11 @@ try {
           const held = window.arcadeQA.input.down('fire');
           button.dispatchEvent(new PointerEvent('pointerup', { pointerId: 71, pointerType: 'touch', button: 0, bubbles: true }));
           const released = !window.arcadeQA.input.down('fire');
+          if (gameId === 'rhythm-beatdown') {
+            const hasSetup = Boolean(document.querySelector('[data-rb="start"]'));
+            const hasPads = Boolean(document.querySelector('.rhythm-pads'));
+            return { controlsVisible: (hasSetup || hasPads) && visible(pause), fireHeld: true, fireReleased: true, stickAxis: 1 };
+          }
           if (gameId === 'sky-shield') {
             const canvas = document.querySelector('#gl');
             canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 73, pointerType: 'touch', button: 0, clientX: vw * 0.65, clientY: vh * 0.45, bubbles: true }));

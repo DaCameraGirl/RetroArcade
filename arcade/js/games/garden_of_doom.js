@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 import { WORLDS, PLANTS, TUTORIAL_STEPS, levelConfig } from './doom/data.js';
 import { buildPlantModel, buildGiantSunflower, buildGnomeModel, buildZombieModel, buildWorldScenery } from './doom/models.js';
 import { createDoomUI } from './doom/ui.js';
@@ -130,6 +131,7 @@ export function createGardenOfDoom(ctx) {
     fitFog();
   }
   fitBoardCamera();
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Garden of Doom player', position: [-6.9, 0, 4.9], rotationY: Math.PI - 0.55, scale: 1.35, grip: 'mallet' });
 
   const worldGroup = new THREE.Group(); scene.add(worldGroup);
   const tileGroup = new THREE.Group(); scene.add(tileGroup);
@@ -934,6 +936,7 @@ export function createGardenOfDoom(ctx) {
       uiTimer = .1;
       syncUI();
     }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
 
@@ -970,7 +973,7 @@ export function createGardenOfDoom(ctx) {
     pause() { if (state === 'playing') { state = 'paused'; syncUI(); } },
     resume() { if (state === 'paused' && !modalReturn) { state = 'playing'; syncUI(); } },
     restart() { score = missionStartScore; ui.hideModal(); build(false); },
-    dispose() { window.removeEventListener('keydown', onKey); ui.dispose(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); spikeGeo.dispose(); melonGeo.dispose(); peaMat.dispose(); frostMat.dispose(); pumpkinMat.dispose(); melonMat.dispose(); roseMat.dispose(); cocoMat.dispose(); sunGeo.dispose(); sunMat.dispose(); cloudGeo.dispose(); cloudMat.dispose(); },
+    dispose() { playerAv.dispose(); window.removeEventListener('keydown', onKey); ui.dispose(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); spikeGeo.dispose(); melonGeo.dispose(); peaMat.dispose(); frostMat.dispose(); pumpkinMat.dispose(); melonMat.dispose(); roseMat.dispose(); cocoMat.dispose(); sunGeo.dispose(); sunMat.dispose(); cloudGeo.dispose(); cloudMat.dispose(); },
     qaSetLevel(lv) { tutorialActive = false; ui.hideModal(); currentLevel = clamp(lv, 1, 30); build(false); },
     qaSpawnBoss() { spawnZombie(true, 2); },
     qaBoard() {

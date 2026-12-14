@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, pbr, disposeTree, Animator } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -28,7 +29,8 @@ export function createGardenWyrm(ctx) {
   scene.add(new THREE.HemisphereLight(0xe0e3c5, 0x4b593e, 1.72));
   const moon = new THREE.DirectionalLight(0xe4eeff, 1.9); moon.position.set(-6, 10, -5); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 9.4, 14); camera.lookAt(0, 0, 0);
+  camera.position.set(0, 9.4, 14);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Garden Wyrm player', position: [-7.4, -0.5, 7.2], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'relaxed' }); camera.lookAt(0, 0, 0);
 
   const ground = new THREE.Mesh(new THREE.BoxGeometry(15.2, .22, 15.2), pbr('grass', { repeat: 6, color: 0x738653, roughness: .97 }));
   ground.position.y = -.16; scene.add(ground);
@@ -212,13 +214,14 @@ export function createGardenWyrm(ctx) {
     }
     for (const w of worms) if (w.pieces.some(p => p.position.distanceTo(player.position) < .44)) hurt();
     if (!worms.length) { level++; build(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'GARDEN WYRM', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); build(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = splits = 0; state = 'playing'; build(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); boltGeo.dispose(); boltMat.dispose(); segGeo.dispose(); bodyMat.dispose(); headMat.dispose(); legMat.dispose(); mushroomStem.dispose(); mushroomCap.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); boltGeo.dispose(); boltMat.dispose(); segGeo.dispose(); bodyMat.dispose(); headMat.dispose(); legMat.dispose(); mushroomStem.dispose(); mushroomCap.dispose(); },
     qa() { return { id, score, lives, level, state, player: player.position.toArray(), shotsFired, splits, worms: worms.length, segments: worms.reduce((n, w) => n + w.pieces.length, 0), mushrooms: mushrooms.length, elapsed }; },
   };
 }

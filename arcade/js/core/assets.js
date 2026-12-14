@@ -235,6 +235,7 @@ export function disposeTree(obj) {
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+        if (!m || m.userData?.shared) return;
         for (const k in m) { const v = m[k]; if (v && v.isTexture && !v.userData.shared && !isCached(v)) v.dispose(); }
         m.dispose();
       });

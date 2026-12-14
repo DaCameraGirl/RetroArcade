@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { Animator, canvasTexture, disposeTree, model, pbr } from '../core/assets.js';
-import { loadCustomAvatar } from '../lobby/avatar.js';
+import { loadCustomAvatar, avatarArm, poseAvatarFingers, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const W = 15, H = 11, TILE = .86;
 const idx = (x, y) => y * W + x;
@@ -175,6 +175,10 @@ export function createSporeRunner(ctx) {
     if (disposed) return;
     avatar.root.scale.setScalar(.51);
     avatar.root.position.y = -.35;
+    for (const side of ['Left', 'Right']) {
+      const arm = avatarArm(avatar.root, side);
+      if (arm) poseAvatarFingers(arm, EQUIPMENT_GRIPS.relaxed);
+    }
     firefly.add(avatar.root);
     runnerAnimator = avatar.animator;
   }).catch(error => console.warn('Runner avatar unavailable', error));
@@ -422,7 +426,7 @@ export function createSporeRunner(ctx) {
     dash = Math.max(0, dash - dt);
     if (dashCooldown > 0) { dashCooldown = Math.max(0, dashCooldown - dt); if (dashCooldown === 0) hudLine(); }
     if (Input.pressed('fire') && dashCooldown <= 0) {
-      dash = DASH_TIME; dashCooldown = DASH_COOLDOWN; dashes++;
+      dash = DASH_TIME; dashCooldown = DASH_COOLDOWN; dashes++; moveClock = Math.min(moveClock, 0.02);
       Audio.sfx('power'); fx.ring(firefly.position, course.spore, .7); hudLine();
     }
     const direction = Input.dir4();
@@ -430,7 +434,7 @@ export function createSporeRunner(ctx) {
     const requested = fresh || (direction !== lastInput ? direction : null);
     if (requested) {
       queuedTurn = requested;
-      queueUntil = time + .62;
+      queueUntil = time + .78;
     }
     lastInput = direction;
     if (queuedTurn && time > queueUntil) queuedTurn = null;

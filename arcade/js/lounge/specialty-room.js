@@ -315,7 +315,7 @@ function starfallBoard(station) {
       if ((v.level && v.level !== level) || (v.lit ?? -1) !== litPocket) { level = v.level || level; litPocket = v.lit ?? -1; paintPockets(level, litPocket); }
       if (!v.steps) { ball.position.set(0, top + .12, -.12); return; }
       const p = ballAt(v.steps, v.u);
-      ball.position.set(p.x * pegGap, top - p.y * rowH - rowH * .5, -.12);
+      ball.position.set(p.x * pegGap, Math.min(top + .06, Math.max(pocketY + .06, top - p.y * rowH - rowH * .5)), -.12);
     },
   };
 }

@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const PROGRESS_KEY = 'retroarcade3d_feather_v1';
@@ -219,7 +220,8 @@ export function createFeatherFury(ctx) {
   scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x264422, 2.4));
   const sun = new THREE.DirectionalLight(0xfff0c4, 2.2); sun.position.set(-6, 11, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 80);
-  camera.position.set(0, 4.4, 15.6); camera.lookAt(0, 2.1, 0);
+  camera.position.set(0, 4.4, 15.6);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Feather Fury player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'blaster' }); camera.lookAt(0, 2.1, 0);
 
   // Sky sun, clouds, rolling hills, trees, detailed slingshot + elastic bands
   const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe878 }));
@@ -572,6 +574,7 @@ export function createFeatherFury(ctx) {
       }
     }
 
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
 
@@ -581,7 +584,7 @@ export function createFeatherFury(ctx) {
     pause() { state = 'paused'; renderDock(); },
     resume() { if (state === 'paused') { state = 'playing'; renderDock(); } },
     restart() { score = 0; elapsed = 0; shotsFired = 0; state = 'playing'; build(); },
-    dispose() { dock.remove(); document.getElementById('feather-levels')?.remove(); fx.dispose(); disposeTree(scene); dotGeo.dispose(); dotMat.dispose(); },
+    dispose() { playerAv.dispose(); dock.remove(); document.getElementById('feather-levels')?.remove(); fx.dispose(); disposeTree(scene); dotGeo.dispose(); dotMat.dispose(); },
     qa() { return { id, score, lives: queue.length + activeBirds.length, level: currentLevel, state, enemies: targets.filter(t => t.alive).length, blocks: blocks.length, sig: `${blocks.length}:${targets.length}:${queue.map(b=>b.id[0]).join('')}:${blocks.map(b=>b.x.toFixed(2)+b.mat[0]).join(',')}`, shotsFired, bullets: activeBirds.length, aimAngle, aimPower, player: [SLING_X, SLING_Y, 0], elapsed }; },
   };
 }

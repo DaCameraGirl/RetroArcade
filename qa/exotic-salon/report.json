@@ -1,0 +1,61 @@
+{
+  "totalSlotsVerified": 24,
+  "headerFix": {
+    "h1Right": 960.890625,
+    "btnLeft": 972.890625,
+    "gap": 12
+  },
+  "exoticSlots": {
+    "pharaoh": {
+      "before": 5000,
+      "bet": 20,
+      "after": 4980
+    },
+    "atlantis": {
+      "before": 4980,
+      "bet": 20,
+      "after": 4960
+    },
+    "nebula": {
+      "before": 4960,
+      "bet": 25,
+      "after": 4935
+    },
+    "caldera": {
+      "before": 4935,
+      "bet": 25,
+      "after": 4910
+    },
+    "imperial": {
+      "before": 4910,
+      "bet": 25,
+      "after": 4885
+    },
+    "glacier": {
+      "before": 4885,
+      "bet": 20,
+      "after": 4865
+    },
+    "rainforest": {
+      "before": 4865,
+      "bet": 20,
+      "after": 4845
+    },
+    "crown": {
+      "before": 4845,
+      "bet": 25,
+      "after": 4820
+    },
+    "deco": {
+      "before": 4820,
+      "bet": 25,
+      "after": 4795
+    }
+  },
+  "frameTimingMs": {
+    "avg": 63.5,
+    "p95": 150,
+    "samples": 25
+  },
+  "errors": []
+}

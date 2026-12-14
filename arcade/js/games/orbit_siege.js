@@ -5,6 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, pbr, canvasTexture, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -47,6 +48,7 @@ export function createOrbitSiege(ctx) {
   const moon = new THREE.DirectionalLight(0xc5e8ff, 2.2); moon.position.set(-6, 10, 4); scene.add(moon);
   const camera = new THREE.PerspectiveCamera(53, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 15.8); camera.lookAt(0, .3, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Orbit Siege player', position: [-7.8, -0.5, 8.2], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'blaster' });
 
   // Lunar regolith beyond the base, and a plated defence deck under the cannon.
   const ground = new THREE.Mesh(new THREE.BoxGeometry(30, .25, 30), pbr('rock', { repeat: 10, color: 0x8a90a0, roughness: .95 }));
@@ -67,6 +69,16 @@ export function createOrbitSiege(ctx) {
   const deckSteel = new THREE.MeshStandardMaterial({ color: 0x8a93a6, metalness: .85, roughness: .3 });
   const parapet = new THREE.Mesh(new THREE.BoxGeometry(16, .22, .16), deckSteel);
   parapet.position.set(0, .14, 7.55); scene.add(parapet);
+  // Lower deck defensive energy pylons and illuminated gold trim
+  const brassTrimMat = new THREE.MeshStandardMaterial({ color: 0xc9a95c, metalness: .78, roughness: .28 });
+  const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(16.05, .06, .12), brassTrimMat);
+  frontTrim.position.set(0, .09, 4.22); scene.add(frontTrim);
+  for (const px of [-5.2, -1.8, 1.8, 5.2]) {
+    const pylon = new THREE.Mesh(new THREE.CylinderGeometry(.09, .13, .62, 8), deckSteel);
+    pylon.position.set(px, .28, 7.35); scene.add(pylon);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.10, 8, 8), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, toneMapped: false }));
+    cap.position.set(px, .64, 7.35); scene.add(cap);
+  }
   // Embedded lane lights that run along the front edge of the deck.
   const laneLights = [];
   for (let i = 0; i < 24; i++) {
@@ -333,6 +345,7 @@ export function createOrbitSiege(ctx) {
       if (shot.mesh.position.distanceTo(tank.position) < .48) { hurt(); scene.remove(shot.mesh); enemyShots.splice(i, 1); }
     }
     if (drones.every(d => !d.alive)) { level++; newWave(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'ORBIT SIEGE', scene, camera,
@@ -340,7 +353,7 @@ export function createOrbitSiege(ctx) {
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; shotsFired = 0; combo = 0; power = null; shield = false; state = 'playing'; newWave(); },
     dispose() {
-      disposed = true; fx.dispose(); disposeTree(scene);
+      disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene);
       clearArray(drones); clearArray(shots); clearArray(enemyShots); clearArray(bunkers); clearArray(pickups); pickupGeo.dispose(); crackedMat.dispose();
       if (mystery) scene.remove(mystery.mesh);
       invaderGeos.flat().forEach(g => g.dispose()); rowMats.forEach(m => m.dispose());
