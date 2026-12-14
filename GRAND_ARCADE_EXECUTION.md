@@ -160,6 +160,12 @@
 - [x] **PR #10 CI on `dedf9ef` (run `49268571606`):** **15 / 15 GREEN** (`verify` 4m46s, `Gameplay (casino)` 7m23s on rerun, `Gameplay (grand-casino)` 4m9s, `Gameplay (grand-salon)` 10m59s, `Gameplay (observatory)` 7m34s, `Gameplay (avatar)` 5m48s, all 9/9 arcade gameplay jobs PASS)
 - [x] **Refreshed Netlify Draft Preview (non-production):** `https://6b1fc9829207a9b3616e9dc7--visionary-bunny-926e83.netlify.app` — HTTP **200** on `/`, `/arcade/`, and `/arcade/lounge.html` (809 clean static files staged; `.netlify/`, `debug.log`, `qa/`, `tests/`, `node_modules/`, and temporary recordings excluded)
 
+### Batch 15 — Luxury 15-Machine 3D Pinball Cabinet Overhaul (Verified)
+- [x] **15 Distinct Original Pinball Machines** (`arcade/js/games/pinball_themes.js`, `arcade/js/games/cosmic_pinball.js`): `COSMIC`, `ANUBIS GOLD`, `ATLANTIS`, `ROYAL CROWN`, `CALDERA`, `JADE DRAGON`, `EMERALD`, `AURORA`, `CHRONOGRAPH`, `IRONCLAD`, `SOLSTICE`, `SOLARIS`, `CAPE BEACON`, `CHALICE`, `GATSBY GRAND` — each with unique cabinet lacquer, side/playfield/backglass artwork, bumper palette, rubber tint, themed mission, and animated miniature 3D centerpiece sculpture
+- [x] **Realistic Physical Cabinet Construction** (`cosmic_pinball.js`): 4 sculpted chrome legs with rubber leveling feet (`y = -1.15`), raised chrome side rails, front coin-door bezel with twin glowing amber coin-return buttons & lock plate, subtle tempered clearcoat playfield glass sheet (`depthWrite: false`), backbox chrome surround & twin brass speaker grilles flanking the DMD
+- [x] **Mechanical Feedback & Live Lighting**: vibrating bumper kickback recoil synchronized with playfield pulse `PointLight` and multiball strobe; animated 3D upper-arch sculpture per machine; compact top-left `1/15 · MACHINE ▾` selector clear of mobile flippers and stick
+- [x] **Pinball Controls QA** (`tests/pinball-controls-qa.mjs`): **PASS (`errors: []`)** — `heldShots=0, releasedShots=1, afterFlipperInputs=1, rapidLaunchShots=1`
+
 ### Remaining Owner Acceptance Gate
 - [ ] Physical-device mobile browser QA on the draft URL above (only headless browser emulation run so far)
 - [ ] Explicit owner approval before merging PR #10 into `main` or deploying to production
