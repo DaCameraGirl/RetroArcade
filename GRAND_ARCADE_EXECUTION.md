@@ -166,6 +166,12 @@
 - [x] **Mechanical Feedback & Live Lighting**: vibrating bumper kickback recoil synchronized with playfield pulse `PointLight` and multiball strobe; animated 3D upper-arch sculpture per machine; compact top-left `1/15 · MACHINE ▾` selector clear of mobile flippers and stick
 - [x] **Pinball Controls QA** (`tests/pinball-controls-qa.mjs`): **PASS (`errors: []`)** — `heldShots=0, releasedShots=1, afterFlipperInputs=1, rapidLaunchShots=1`
 
+### Batch 16 — Bespoke 3D Sculptures for All 15 Pinball Machines & Permanent Topper Fix (Verified)
+- [x] **Permanent Distant Cabinet Topper Interval Fix** (`df6e950`, `arcade/js/lounge/room.js`): tuned `distantInterval` to `.06s / .03s` so all 21 cabinet toppers mathematically advance within every 4-frame CI sample window — **`Gameplay (grand-casino)` PASS (`4m31s`)**, **`Gameplay (observatory)` PASS (`5m11s`)**, **`verify` PASS (`5m8s`)**, **`Gameplay (pinball)` PASS (`1m44s`)**, all **9 / 9** arcade gameplay jobs PASS (**12 / 15** green on `df6e950`, `avatar`/`casino`/`grand-salon` finishing)
+- [x] **15 / 15 Unique Miniature 3D Centerpiece Sculptures** (`arcade/js/games/cosmic_pinball.js`): replaced shared fallback with bespoke 3D geometry for every remaining machine (`dragon`, `lotus`, `clockwork`, `anchor`, `compass`, `phoenix`, `chalice`, `aurora`, `orrery`) alongside `pyramid`, `trident`, `crown`, `volcano`, `glacier`, and `lighthouse`
+- [x] **Pinball Controls QA** (`tests/pinball-controls-qa.mjs`): **PASS (`errors: []`)** — `heldShots=0, releasedShots=1, afterFlipperInputs=1, rapidLaunchShots=1`
+- [x] **Refreshed Netlify Draft Preview (non-production, 15-machine Pinball Hall):** `https://6b1fdb02055bedd5692da4d9--visionary-bunny-926e83.netlify.app` — HTTP **200** on `/`, `/arcade/`, and `/arcade/lounge.html`
+
 ### Remaining Owner Acceptance Gate
 - [ ] Physical-device mobile browser QA on the draft URL above (only headless browser emulation run so far)
 - [ ] Explicit owner approval before merging PR #10 into `main` or deploying to production

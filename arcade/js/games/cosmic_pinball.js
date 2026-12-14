@@ -531,12 +531,63 @@ export function createCosmicPinball(ctx) {
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; const s = new THREE.Mesh(new THREE.ConeGeometry(.08, .38, 5), mA); s.position.set(Math.cos(a) * .18, -.08, Math.sin(a) * .18); s.rotation.z = -Math.cos(a) * .35; g.add(s); }
     } else if (type === 'lighthouse') {
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(.11, .18, .54, 12), mB));
-      const beacon = new THREE.Mesh(new THREE.SphereGeometry(.11, 14, 10), mA); beacon.position.y = .34; g.add(beacon);
+      const dome = new THREE.Mesh(new THREE.ConeGeometry(.13, .12, 10), footMat); dome.position.y = .45; g.add(dome);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(.10, 14, 10), mA); beacon.position.y = .34; g.add(beacon);
+    } else if (type === 'dragon') {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(.16, 18, 14), mA); orb.position.y = .1; g.add(orb);
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(.27, .042, 10, 28, Math.PI * 1.65), mB); coil.rotation.set(.8, .4, 0); coil.position.y = .1; g.add(coil);
+      const crest = new THREE.Mesh(new THREE.ConeGeometry(.07, .24, 5), mB); crest.position.set(.21, .28, 0); crest.rotation.z = -.5; g.add(crest);
+    } else if (type === 'lotus') {
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(.09, 14, 10), mB));
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        const petal = new THREE.Mesh(new THREE.ConeGeometry(.08, .28, 4), mA);
+        petal.position.set(Math.cos(a) * .17, .08, Math.sin(a) * .17);
+        petal.rotation.set(Math.sin(a) * .75, 0, -Math.cos(a) * .75); g.add(petal);
+      }
+    } else if (type === 'clockwork') {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.26, .035, 8, 24), mB); rim.position.y = .12; g.add(rim);
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2;
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(.055, .10, .045), mB);
+        tooth.position.set(Math.cos(a) * .31, .12 + Math.sin(a) * .31, 0); tooth.rotation.z = a; g.add(tooth);
+      }
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .07, 12), mA); core.rotation.x = Math.PI / 2; core.position.y = .12; g.add(core);
+    } else if (type === 'anchor') {
+      const shank = new THREE.Mesh(new THREE.CylinderGeometry(.03, .035, .56, 10), mB); shank.position.y = .08; g.add(shank);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(.34, .045, .045), mB); stock.position.y = .26; g.add(stock);
+      const fluke = new THREE.Mesh(new THREE.TorusGeometry(.22, .032, 8, 20, Math.PI), mA); fluke.rotation.z = Math.PI; fluke.position.y = .02; g.add(fluke);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.065, .016, 6, 16), mB); ring.position.y = .39; g.add(ring);
+    } else if (type === 'compass') {
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(.27, .03, 8, 28), mB); bezel.rotation.x = Math.PI / 2; bezel.position.y = .06; g.add(bezel);
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2;
+        const pt = new THREE.Mesh(new THREE.ConeGeometry(.055, .28, 4), i === 0 ? mA : mB);
+        pt.position.set(Math.cos(a) * .16, .08, Math.sin(a) * .16); pt.rotation.set(Math.sin(a) * Math.PI / 2, 0, -Math.cos(a) * Math.PI / 2); g.add(pt);
+      }
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.09, 0), mA); gem.position.y = .12; g.add(gem);
+    } else if (type === 'phoenix') {
+      const body = new THREE.Mesh(new THREE.ConeGeometry(.10, .38, 6), mA); body.position.y = .14; g.add(body);
+      for (const sx of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(.38, .12, .03), mB);
+        wing.position.set(sx * .22, .20, 0); wing.rotation.z = sx * .42; g.add(wing);
+      }
+    } else if (type === 'chalice') {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.035, .10, .28, 12), mB); stem.position.y = -.04; g.add(stem);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(.22, .09, .26, 16), mB); cup.position.y = .20; g.add(cup);
+      const glowOrb = new THREE.Mesh(new THREE.SphereGeometry(.10, 14, 10), mA); glowOrb.position.y = .34; g.add(glowOrb);
+    } else if (type === 'aurora') {
+      for (let i = -3; i <= 3; i++) {
+        const h = .48 - Math.abs(i) * .06;
+        const ray = new THREE.Mesh(new THREE.BoxGeometry(.04, h, .03), i % 2 ? mA : mB);
+        ray.position.set(Math.sin(i * .28) * h * .38, Math.cos(i * .28) * h * .38 - .06, 0); ray.rotation.z = -i * .28; g.add(ray);
+      }
     } else {
-      // Orrery / Clockwork / Dragon / Lotus / Anchor / Compass / Phoenix / Chalice / Aurora signature ring & core
-      g.add(new THREE.Mesh(new THREE.OctahedronGeometry(.18, 1), mA));
-      const r1 = new THREE.Mesh(new THREE.TorusGeometry(.32, .022, 8, 32), mB); r1.rotation.x = .6; g.add(r1);
-      const r2 = new THREE.Mesh(new THREE.TorusGeometry(.24, .016, 8, 28), mA); r2.rotation.y = .9; g.add(r2);
+      // Cosmic Orrery
+      const planet = new THREE.Mesh(new THREE.SphereGeometry(.18, 20, 16), mA); planet.position.y = .1; g.add(planet);
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(.32, .022, 8, 32), mB); r1.rotation.x = .6; r1.position.y = .1; g.add(r1);
+      const r2 = new THREE.Mesh(new THREE.TorusGeometry(.25, .016, 8, 28), mA); r2.rotation.y = .9; r2.position.y = .1; g.add(r2);
+      const moon = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), mB); moon.position.set(.32, .1, 0); g.add(moon);
     }
     return g;
   }
