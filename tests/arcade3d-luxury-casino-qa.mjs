@@ -335,8 +335,12 @@ try {
   await phone.goto(base, { waitUntil: 'domcontentloaded' });
   await capture(phone, 'grand-entrance-mobile');
   await phone.getByRole('link', { name: 'Enter the casino' }).tap();
-  await phone.waitForURL(/\/arcade\/lounge(?:\.html)?\/?$/);
-  await phone.goto(`${phone.url()}?qa=1`);
+  await phone.waitForURL(/\/arcade\/lounge(?:\.html)?\/?\?enter=1$/);
+  await phone.waitForFunction(() => document.querySelector('#lounge-boot')?.classList.contains('hidden') && !document.querySelector('#lounge-hud')?.classList.contains('hidden'), undefined, { timeout: 60_000 });
+  const qaUrl = new URL(phone.url());
+  qaUrl.searchParams.delete('enter');
+  qaUrl.searchParams.set('qa', '1');
+  await phone.goto(qaUrl.toString());
   try {
     await phone.waitForFunction(() => !!window.loungeQA);
     await phone.evaluate(() => { window.loungeQA.skipRender = true; });

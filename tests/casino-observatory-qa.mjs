@@ -185,7 +185,10 @@ try {
   await press(page, 'sbet-10');
   const sfStart = (await game(page)).bank.credits;
   await press(page, 'starfall-drop');
-  await page.waitForTimeout(900);
+  await page.waitForFunction(() => {
+    const g = window.loungeQA.state().game;
+    return g.special.busy && g.special.ball[1] < 2.55;
+  }, undefined, { timeout: 5000 });
   const flying = await game(page);
   assert.ok(flying.special.busy, 'star in flight');
   const drop = flying.special.starfall.drop;
