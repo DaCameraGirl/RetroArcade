@@ -151,8 +151,15 @@
 - [x] **`mouldedPanel()` Brass Trim Merging** (`arcade/js/lounge/interiors.js`): merged the 6 brass trim meshes per wall panel into 1 geometry via `mergeGeometries` (**-108 additional atrium draw calls**)
 - [x] **Verified Combined Atrium Draw Calls** (`measure-casino.mjs`, `preset: 'Low'`, SwiftShader, `ERRORS: 0`): **`1,653 → 1,431` (-222 draw calls, -13.4%)** with identical visual geometry
 
-### Remaining Production Backlog (Saved Handoff State at `f0bb3e0`)
-- [ ] **CI on `f0bb3e0` (run `49130192546`):** **14 / 15 GREEN** (`verify`, `casino`, `grand-salon`, `observatory`, `avatar`, and all 9/9 arcade gameplay jobs PASS). Only `Gameplay (grand-casino)` failed at `tests/casino-grand-expansion-qa.mjs:90` because distant cabinet topper throttle (`distantTick = tick % 4 === 0` in `arcade/js/lounge/room.js:637`) landed between ticks (`moved: false` on `egypt`, `garden`, and 9 exotic salon cabinets; `errors: []`). Fix next session: make the distant throttle elapsed-time-based (or update every frame for `grand-casino` / keep `animate` monotonic via `time`).
-- [ ] **Netlify Draft Preview (non-production):** `https://6b1eb7c44b186d7972fee997--visionary-bunny-926e83.netlify.app` (verified HTTP 200 on `/`, `/arcade/`, `/arcade/lounge.html`; refresh after next code commit to include Batches 13–14).
-- [ ] Physical-device mobile browser QA (only headless browser emulation run so far).
-- [ ] Explicit owner approval before merging PR #10 into `main` or deploying to production.
+### Final Release Gate — `dedf9ef` (Verified, Ready for Owner Acceptance)
+- [x] **Fixed `Gameplay (grand-casino)` Throttle Bug** (`arcade/js/lounge/room.js`): replaced fragile `tick % 4 === 0` modulo gate with monotonic elapsed-time scheduling (`time - lastDistantAnim >= (liteMode ? .14 : .08)`), preserving all 21 animated cabinets, Batch 14 rendering optimizations (`-222` atrium draw calls), and mobile CPU throttling without weakening test assertions
+- [x] **Local Casino Regression Suite PASS (`errors: []`)**:
+  - `tests/casino-grand-expansion-qa.mjs`: `pass: true`, **all 21 / 21 `toppersAnimated`**, slot round `2000 → 1975`, staff greeted & avatar reached
+  - `tests/exotic-salon-24-qa.mjs`: **ALL PASS (`errs=0`)**, all 24 slots + `casino-exotic`, Garden header `gap: 12px`, frame timing **`avg=47.4ms, p95=66.6ms`** (down from `avg=50.2ms, p95=166.5ms`)
+  - `npm run test:salon` & `npm run test:observatory`: **PASS**
+- [x] **PR #10 CI on `dedf9ef` (run `49268571606`):** **15 / 15 GREEN** (`verify` 4m46s, `Gameplay (casino)` 7m23s on rerun, `Gameplay (grand-casino)` 4m9s, `Gameplay (grand-salon)` 10m59s, `Gameplay (observatory)` 7m34s, `Gameplay (avatar)` 5m48s, all 9/9 arcade gameplay jobs PASS)
+- [x] **Refreshed Netlify Draft Preview (non-production):** `https://6b1fc9829207a9b3616e9dc7--visionary-bunny-926e83.netlify.app` — HTTP **200** on `/`, `/arcade/`, and `/arcade/lounge.html` (809 clean static files staged; `.netlify/`, `debug.log`, `qa/`, `tests/`, `node_modules/`, and temporary recordings excluded)
+
+### Remaining Owner Acceptance Gate
+- [ ] Physical-device mobile browser QA on the draft URL above (only headless browser emulation run so far)
+- [ ] Explicit owner approval before merging PR #10 into `main` or deploying to production
