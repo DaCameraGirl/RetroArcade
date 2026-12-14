@@ -179,6 +179,13 @@
 - [x] **Pinball Controls QA** (`tests/pinball-controls-qa.mjs`): **PASS (`errors: []`)** — `heldShots=0, releasedShots=1, afterFlipperInputs=1, rapidLaunchShots=1`
 - [x] **Previous Head CI (`07e7d8b`, run `49283059006`):** **15 / 15 GREEN**
 
+### Final CI Corrections — `e9ec550` / `e6cf61d` (Verified 15 / 15 GREEN)
+- [x] **Observatory Starfall Board Clamp & Wait** (`arcade/js/lounge/specialty-room.js`, `tests/casino-observatory-qa.mjs`): clamped 3D star inside the visible pegboard frame (`Math.min(top + .06, Math.max(pocketY + .06, ...))`) and replaced the blind `900ms` race with `waitForFunction(() => busy && ball[1] < 2.55, { timeout: 5000 })` — `npm run test:observatory` & `node tests/casino-observatory-qa.mjs` both **PASS**
+- [x] **Observatory Tab Resource Cleanup** (`e6cf61d`, `tests/casino-observatory-qa.mjs`): closed the finished casino tab before opening the arcade arrival tab to stop SwiftShader CPU contention on `#boot-start` — **`Gameplay (observatory)` PASS in `4m49s`**
+- [x] **Casino Mobile Single-Entry URL & QA Mode** (`tests/arcade3d-luxury-casino-qa.mjs`): asserted `/\/arcade\/lounge(?:\.html)?\/?\?enter=1$/` + `#lounge-boot` hidden / `#lounge-hud` visible on single tap, and built the QA URL via `new URL(phone.url())` (no duplicate `?`) — **`Gameplay (casino)` PASS in `10m18s`**
+- [x] **PR #10 CI on `e6cf61d` (run `49300598913`):** **15 / 15 GREEN** (`verify` 4m51s, `Gameplay (casino)` 10m18s, `Gameplay (grand-salon)` 12m9s, `Gameplay (observatory)` 4m49s, `Gameplay (grand-casino)` 3m43s, `Gameplay (avatar)` 4m57s, and all **9 / 9** arcade gameplay jobs PASS)
+- [x] **Current Verified Netlify Draft Preview (non-production):** `https://6b1fee4adc17532975b68b5b--visionary-bunny-926e83.netlify.app` — HTTP **200** on `/`, `/arcade/?enter=1`, and `/arcade/lounge.html?enter=1`
+
 ### Remaining Owner Acceptance Gate
 - [ ] Physical-device mobile browser QA on the draft URL above (only headless browser emulation run so far)
 - [ ] Explicit owner approval before merging PR #10 into `main` or deploying to production
