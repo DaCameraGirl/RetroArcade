@@ -5,7 +5,7 @@ import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
 import { avatarBone, avatarArm, poseAvatarFingers, EQUIPMENT_GRIPS, loadCustomAvatar } from '../lobby/avatar.js';
-import { PINBALL_MACHINES } from './pinball_themes.js';
+import { PINBALL_MACHINES, machineLayout } from './pinball_themes.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -609,7 +609,11 @@ export function createCosmicPinball(ctx) {
     lacquer.color.setHex(activeMachine.lacquer);
     flipRubberMat.color.setHex(activeMachine.rubber);
     pulseLight.color.setHex(activeMachine.accent);
+    const layout = machineLayout(machineIdx);
     bumpers.forEach((b, i) => {
+      const [lx, lz, , lpts] = layout[i % layout.length];
+      b.x = lx; b.z = lz; b.pts = lpts;
+      b.group.position.set(b.x, 0, b.z);
       const col = activeMachine.bumperColors[i % activeMachine.bumperColors.length];
       b.col = col;
       b.lamp.material.color.setHex(col);

@@ -172,6 +172,13 @@
 - [x] **Pinball Controls QA** (`tests/pinball-controls-qa.mjs`): **PASS (`errors: []`)** — `heldShots=0, releasedShots=1, afterFlipperInputs=1, rapidLaunchShots=1`
 - [x] **Refreshed Netlify Draft Preview (non-production, 15-machine Pinball Hall):** `https://6b1fdb02055bedd5692da4d9--visionary-bunny-926e83.netlify.app` — HTTP **200** on `/`, `/arcade/`, and `/arcade/lounge.html`
 
+### Batch 17 — Single-Press Direct Entry & Distinct Pinball Playfield Layouts (Verified)
+- [x] **Eliminated Duplicate Entrance Screens** (`index.html`, `arcade/js/main.js`, `arcade/js/lounge/main.js`): main luxury entrance links now pass `?enter=1` to auto-enter the playable 3D arcade & casino on a single press with one-shot `pointerdown`/`keydown` audio unlock for browser autoplay compliance; direct URLs (`arcade/`, `arcade/lounge.html`, `?qa=1`, `?chooseAvatar=1`) preserved
+- [x] **Single-Entry Playwright Verification** (`verify-single-entry.mjs`): **PASS (`errors=0`)** — arcade (`boot` hidden, `hud` visible) and casino (`lounge-boot` hidden, `lounge-hud` visible)
+- [x] **5 Distinct Physical Pinball Bumper Layouts** (`arcade/js/games/pinball_themes.js`, `arcade/js/games/cosmic_pinball.js`): `diamond`, `triangle`, `canyon`, `zigzag`, `arc` physically reposition the 4 pop bumpers and update point values when switching across the 15 machines (Machine #1 `COSMIC` keeps default `diamond` coordinates)
+- [x] **Pinball Controls QA** (`tests/pinball-controls-qa.mjs`): **PASS (`errors: []`)** — `heldShots=0, releasedShots=1, afterFlipperInputs=1, rapidLaunchShots=1`
+- [x] **Previous Head CI (`07e7d8b`, run `49283059006`):** **15 / 15 GREEN**
+
 ### Remaining Owner Acceptance Gate
 - [ ] Physical-device mobile browser QA on the draft URL above (only headless browser emulation run so far)
 - [ ] Explicit owner approval before merging PR #10 into `main` or deploying to production

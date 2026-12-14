@@ -1,6 +1,24 @@
 // 15 Distinct Original Luxury Arcade Pinball Machines
 // Each machine defines its own cabinet palette, artwork gradients, bumper colors,
 // themed mission objective, and miniature 3D centerpiece sculpture.
+export const PINBALL_LAYOUTS = {
+  // Classic diamond (COSMIC default)
+  diamond:  [[-0.15, -2.05, 0.36, 250], [-1.10, -1.25, 0.32, 200], [0.85, -1.25, 0.32, 200], [-0.15, -0.35, 0.28, 300]],
+  // Tight upper triangle + lower anchor
+  triangle: [[-0.65, -2.00, 0.34, 275], [0.35, -2.00, 0.34, 275], [-0.15, -1.25, 0.36, 325], [-0.15, -0.25, 0.26, 250]],
+  // Wide twin-lane canyon
+  canyon:   [[-1.12, -1.95, 0.33, 250], [0.82, -1.95, 0.33, 250], [-1.05, -0.82, 0.30, 300], [0.75, -0.82, 0.30, 300]],
+  // Staggered zigzag pinball gauntlet
+  zigzag:   [[-0.85, -2.10, 0.32, 225], [0.55, -1.65, 0.35, 300], [-0.75, -1.00, 0.33, 275], [0.40, -0.35, 0.29, 350]],
+  // Royal arc crown across the upper playfield
+  arc:      [[-1.08, -1.65, 0.30, 250], [-0.45, -2.15, 0.34, 325], [0.25, -2.15, 0.34, 325], [0.88, -1.65, 0.30, 250]],
+};
+
+export function machineLayout(index) {
+  const keys = Object.keys(PINBALL_LAYOUTS);
+  return PINBALL_LAYOUTS[keys[index % keys.length]];
+}
+
 export const PINBALL_MACHINES = [
   {
     id: 'cosmic', title: 'COSMIC', subtitle: 'GRAND TOURNAMENT TABLE',

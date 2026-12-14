@@ -386,7 +386,20 @@ function boot() {
       }));
       try { await r.compileAsync(room.scene, player.camera); } catch {}
     })();
-    const ready = () => { $('boot-status').textContent = 'The floor is open.'; $('boot-start').disabled = false; $('boot-avatar').disabled = false; };
+    const route = new URLSearchParams(location.search);
+    const autoEnter = route.get('enter') === '1' && !route.has('chooseAvatar') && !route.has('qa');
+    const ready = () => {
+      $('boot-status').textContent = 'The floor is open.';
+      $('boot-start').disabled = false;
+      $('boot-avatar').disabled = false;
+      if (autoEnter && mode === 'boot') {
+        begin();
+        // Browser autoplay policy: resume audio cleanly on the first interaction inside the floor.
+        const unlockOnce = () => { Audio.unlock(); Audio.resume(); };
+        window.addEventListener('pointerdown', unlockOnce, { once: true, capture: true });
+        window.addEventListener('keydown', unlockOnce, { once: true, capture: true });
+      }
+    };
     Promise.race([warm, new Promise(ok => setTimeout(ok, 8000))]).then(ready);
     $('boot-start').addEventListener('click', begin);
     $('boot-avatar').addEventListener('click', () => {
@@ -412,7 +425,6 @@ function boot() {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'playing') pauseGame(); });
     window.addEventListener('blur', () => { if (mode === 'playing') pauseGame(); });
     window.addEventListener('resize', () => { player.camera.aspect = innerWidth / innerHeight; player.camera.updateProjectionMatrix(); lastMinimap = -1; drawMinimap(); });
-    const route = new URLSearchParams(location.search);
     if (route.has('chooseAvatar')) {
       const fromCasino = route.get('from') === 'casino';
       UI.avatarMenu({ fromBoot: true, onSave: fromCasino ? () => { location.href = 'lounge.html'; } : begin });

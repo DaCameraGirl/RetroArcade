@@ -73,7 +73,8 @@ function boot() {
     document.body.classList.toggle('touch', isTouch());
     $('lounge-status').textContent = 'The casino is ready.';
     $('lounge-start').disabled = false;
-    $('lounge-start').addEventListener('click', () => {
+    $('lounge-start').addEventListener('click', startLounge);
+    function startLounge() {
       Audio.unlock(); Audio.resume();
       Audio.setVolumes({ ...Save.volume('lobby'), master: Save.settings.master, muted: Save.settings.muted });
       Audio.playMusic('lounge-jazz');
@@ -83,7 +84,14 @@ function boot() {
       if (arrival) player.teleport(arrival.pos[0], arrival.pos[2]);
       syncCam();
       LoungeGames.meters();
-    });
+    }
+    const loungeRoute = new URLSearchParams(location.search);
+    if (loungeRoute.get('enter') === '1' && !loungeRoute.has('qa')) {
+      startLounge();
+      const unlockOnce = () => { Audio.unlock(); Audio.resume(); Audio.playMusic('lounge-jazz'); };
+      window.addEventListener('pointerdown', unlockOnce, { once: true, capture: true });
+      window.addEventListener('keydown', unlockOnce, { once: true, capture: true });
+    }
     document.querySelectorAll('.lounge-back, .boot-link').forEach(a => {
       if (a.getAttribute('href') === './') a.setAttribute('href', './' + (location.search || ''));
     });
