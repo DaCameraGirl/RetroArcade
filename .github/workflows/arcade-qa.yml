@@ -9,6 +9,14 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/arcade-qa.yml'
+      - 'product/**'
+      - 'icons/**'
+      - 'sw.js'
+      - 'pwa.js'
+      - 'manifest.webmanifest'
+      - 'launch.json'
+      - 'offline-manifest.json'
+      - 'tools/**'
   push:
     branches: [main]
     paths:
@@ -19,6 +27,14 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/arcade-qa.yml'
+      - 'product/**'
+      - 'icons/**'
+      - 'sw.js'
+      - 'pwa.js'
+      - 'manifest.webmanifest'
+      - 'launch.json'
+      - 'offline-manifest.json'
+      - 'tools/**'
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -41,7 +57,7 @@ jobs:
   production-overhaul:
     name: Gameplay (production overhaul)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
