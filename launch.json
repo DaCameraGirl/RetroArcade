@@ -1,0 +1,22 @@
+{
+  "contract": "retroarcade-launch/v1",
+  "id": "retroarcade",
+  "name": "RetroArcade Grand",
+  "publisher": "DaCameraGirl Software Studios",
+  "description": "A walkable 3D luxury arcade resort with 30 attractions and a virtual-credit casino lounge.",
+  "home": "https://dacameragirl.github.io/RetroArcade/",
+  "entryPoints": {
+    "arcade": "https://dacameragirl.github.io/RetroArcade/arcade/?enter=1",
+    "casino": "https://dacameragirl.github.io/RetroArcade/arcade/lounge.html?enter=1",
+    "product": "https://dacameragirl.github.io/RetroArcade/product/"
+  },
+  "launch": "https://dacameragirl.github.io/RetroArcade/arcade/?enter=1&source=command-center",
+  "artwork": "https://dacameragirl.github.io/RetroArcade/icons/icon-512.png",
+  "health": {
+    "url": "https://dacameragirl.github.io/RetroArcade/launch.json",
+    "expect": { "status": 200, "contract": "retroarcade-launch/v1" }
+  },
+  "attractions": 30,
+  "virtualCreditsOnly": true,
+  "repository": "https://github.com/DaCameraGirl/RetroArcade"
+}

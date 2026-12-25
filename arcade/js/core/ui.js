@@ -640,7 +640,8 @@ export const UI = {
       const idx = last.split('').map(c => Math.max(0, letters.indexOf(c)));
       let slot = 0;
       const render = () => {
-        box.querySelector('.initials').innerHTML = idx.map((v, i) => `<div class="${i === slot ? 'on' : ''}"><button data-up="${i}">&#9650;</button><b>${letters[v]}</b><button data-dn="${i}">&#9660;</button></div>`).join('');
+        const row = box.querySelector('.initials'); if (!row) return; // closed after SAVE
+        row.innerHTML = idx.map((v, i) => `<div class="${i === slot ? 'on' : ''}"><button data-up="${i}">&#9650;</button><b>${letters[v]}</b><button data-dn="${i}">&#9660;</button></div>`).join('');
       };
       const done = () => { const n = idx.map(i => letters[i]).join('').trim() || 'YOU'; localStorage.setItem('retroarcade3d_initials', n); this.close(true); resolve(n); };
       this.show(`<h2>NEW HIGH SCORE</h2><p class="center" style="font-size:28px;color:var(--yellow)">${score.toLocaleString()}</p>
@@ -652,7 +653,7 @@ export const UI = {
           else if (e.code === 'ArrowRight' || e.code === 'KeyD') slot = Math.min(2, slot + 1);
           else if (e.code === 'ArrowLeft' || e.code === 'KeyA') slot = Math.max(0, slot - 1);
           else if (/^Key[A-Z]$/.test(e.code) && e.key.length === 1 && !['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) { idx[slot] = letters.indexOf(e.key.toUpperCase()); slot = Math.min(2, slot + 1); }
-          else if (e.code === 'Enter' || e.code === 'Space') { if (slot < 2) slot++; else done(); }
+          else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); if (slot < 2) slot++; else { done(); return; } }
           else return;
           e.preventDefault(); Audio.sfx('tick'); render();
         },

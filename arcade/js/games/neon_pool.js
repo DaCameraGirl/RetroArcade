@@ -479,7 +479,7 @@ export function createNeonPool(ctx) {
           <div style="margin-bottom:14px;font-size:11px;color:#cbd5e1">Table Felt: <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${tblBtns}</div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button data-m="bot" style="flex:1;padding:10px;border-radius:10px;background:#8fb3d9;color:#051018;font-weight:bold;border:0;cursor:pointer;font-size:13px">PLAY VS BOT</button>
-            <button data-m="2p" style="flex:1;padding:10px;border-radius:10px;background:#c48b9f;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:13px">2P LOCAL</button>
+            <button data-m="2p" style="flex:1;padding:10px;border-radius:10px;background:#d8bd72;color:#fff;font-weight:bold;border:0;cursor:pointer;font-size:13px">2P LOCAL</button>
             <button data-m="practice" style="flex:1;padding:10px;border-radius:10px;background:#6fae8c;color:#052e16;font-weight:bold;border:0;cursor:pointer;font-size:13px">PRACTICE</button>
           </div>
           ${statusMsg ? `<div style="margin-top:8px;font-size:11px;color:#fbbf24">${statusMsg}</div>` : ''}
@@ -492,8 +492,8 @@ export function createNeonPool(ctx) {
       const winName = winner === 1 ? 'PLAYER 1 WINS!' : (mode === 'bot' ? 'BOT WINS!' : 'PLAYER 2 WINS!');
       const tix = Math.min(250, Math.floor(matchScore / 350) + 5);
       ui.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.8);pointer-events:auto">
-        <div style="max-width:420px;width:90%;background:rgba(12,18,34,.97);border:2px solid ${winner === 1 ? '#8fb3d9' : '#c48b9f'};border-radius:16px;padding:20px;text-align:center">
-          <div style="font-size:22px;font-weight:bold;color:${winner === 1 ? '#8fb3d9' : '#c48b9f'};margin-bottom:6px">${winName}</div>
+        <div style="max-width:420px;width:90%;background:rgba(12,18,34,.97);border:2px solid ${winner === 1 ? '#8fb3d9' : '#d8bd72'};border-radius:16px;padding:20px;text-align:center">
+          <div style="font-size:22px;font-weight:bold;color:${winner === 1 ? '#8fb3d9' : '#d8bd72'};margin-bottom:6px">${winName}</div>
           <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px">${statusMsg}</div>
           <div style="font-size:12px;color:#d8bd72;margin-bottom:14px">Score: ${matchScore} · Est. Arcade Tickets: +${tix} · Shots: ${shotsFired} · Fouls: ${foulsCount}</div>
           <div style="display:flex;gap:10px;justify-content:center">
@@ -505,7 +505,7 @@ export function createNeonPool(ctx) {
       return;
     }
 
-    const turnColor = turn === 1 ? '#8fb3d9' : '#c48b9f';
+    const turnColor = turn === 1 ? '#8fb3d9' : '#d8bd72';
     const turnLbl = mode === 'practice' ? 'PRACTICE' : (turn === 1 ? 'P1 TURN' : (mode === 'bot' ? 'BOT TURN' : 'P2 TURN'));
     const rem1 = ruleset === '9ball' ? `TARGET: #${lowestBallId()}` : `${p1Lbl}: ${p1Group ? remainingInGroup(p1Group) : 7}`;
     const rem2 = ruleset === '9ball' ? `9-BALL` : `${p2Lbl}: ${p2Group ? remainingInGroup(p2Group) : 7}`;
@@ -516,7 +516,7 @@ export function createNeonPool(ctx) {
       <div class="game-top-bar" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(10,16,30,.9);padding:7px 12px;border-radius:12px;border:1px solid ${turnColor};pointer-events:auto;font-size:12px">
         <span style="color:#8fb3d9;font-weight:bold">${ruleset === '9ball' ? rem1 : `P1 (${rem1})`}</span>
         <span style="padding:3px 10px;border-radius:8px;background:${turnColor};color:#051018;font-weight:bold">${turnLbl}${ballInHand ? ' · BALL IN HAND' : ''}</span>
-        <span style="color:#c48b9f;font-weight:bold">${mode === 'practice' ? 'SOLO' : (ruleset === '9ball' ? `${oppName} · ${rem2}` : `${oppName} (${rem2})`)}</span>
+        <span style="color:#d8bd72;font-weight:bold">${mode === 'practice' ? 'SOLO' : (ruleset === '9ball' ? `${oppName} · ${rem2}` : `${oppName} (${rem2})`)}</span>
       </div>
       ${statusMsg ? `<div style="position:fixed;top:98px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);padding:5px 12px;border-radius:8px;border:1px solid ${foulReason ? '#f43f5e' : '#475569'};color:${foulReason ? '#fda4af' : '#e2e8f0'};font-size:12px">${statusMsg}</div>` : ''}
       <div id="pool-action-bar" class="game-bottom-bar" aria-label="Pool shot controls; swipe sideways for more options" style="position:fixed;bottom:10px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px);display:flex;gap:6px;align-items:center;background:rgba(10,16,30,.92);padding:6px 10px;border-radius:11px;border:1px solid rgba(143,179,217,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center;font-size:11px">

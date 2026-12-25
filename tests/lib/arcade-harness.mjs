@@ -28,7 +28,7 @@ export async function openArcade({ outDir, video = true, viewport = { width: 144
   const page = await context.newPage();
   page.setDefaultTimeout(30000 * SLOW);
   const errors = [];
-  page.on('pageerror', e => errors.push('pageerror: ' + e));
+  page.on('pageerror', e => errors.push('pageerror: ' + e + (e.stack ? ' @ ' + String(e.stack).split('\n').slice(1, 3).map(s => s.trim()).join(' < ') : '')));
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(base + url, { waitUntil: 'domcontentloaded' });
 

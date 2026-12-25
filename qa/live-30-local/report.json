@@ -1,0 +1,69 @@
+{
+  "target": "local",
+  "started": "2026-12-25T21:33:12.591Z",
+  "games": {
+    "apex-gp": {
+      "pass": true,
+      "controlsChanged": 9,
+      "sampleChanges": [
+        "state",
+        "boardingAvatar",
+        "speed",
+        "steering",
+        "heading",
+        "sampleIndex"
+      ],
+      "scoreDuringPlay": 12,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "brick-blitz": {
+      "pass": true,
+      "controlsChanged": 8,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "state",
+        "bricks",
+        "balls",
+        "shotsFired"
+      ],
+      "scoreDuringPlay": 500,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "pyramid-pogo": {
+      "pass": true,
+      "controlsChanged": 5,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "state",
+        "enemies",
+        "pogoHops"
+      ],
+      "scoreDuringPlay": 700,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 50,
+      "backInLobby": true,
+      "errors": []
+    }
+  },
+  "errors": [],
+  "pass": true,
+  "scored": [
+    "apex-gp",
+    "brick-blitz",
+    "pyramid-pogo"
+  ]
+}
