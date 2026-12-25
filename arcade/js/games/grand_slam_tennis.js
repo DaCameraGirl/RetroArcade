@@ -72,8 +72,18 @@ function buildTennisPlayer(config, racketColor, isDisposed) {
     player.userData.figure = avatar;
     player.userData.grip = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
     player.userData.rightArm = avatarArm(avatar.root, 'Right');
+    player.userData.leftArm = avatarArm(avatar.root, 'Left');
+    player.userData.leftHand = avatarBone(avatar.root, 'LeftHand', 'Palm.L');
     player.userData.spine = avatarBone(avatar.root, 'Spine1', 'Spine', 'Abdomen');
     player.userData.spineRest = player.userData.spine?.quaternion.clone();
+    const legBone = (...names) => {
+      const b = avatarBone(avatar.root, ...names);
+      return b ? { bone: b, rest: b.quaternion.clone() } : null;
+    };
+    player.userData.legs = {
+      thighs: [legBone('LeftUpLeg', 'UpperLeg.L'), legBone('RightUpLeg', 'UpperLeg.R')],
+      shins: [legBone('LeftLeg', 'LowerLeg.L'), legBone('RightLeg', 'LowerLeg.R')],
+    };
     // Seat the racket in the hand at once so it never shows the unposed grip.
     player.updateMatrixWorld(true);
     updateAthlete(player, 0, false, 0);
@@ -87,20 +97,59 @@ function buildTennisPlayer(config, racketColor, isDisposed) {
 // forehand and -1 for a backhand, in the player's own frame (facing -z).
 const gripPosition = new THREE.Vector3();
 const strokeHand = new THREE.Vector3(), strokeShoulder = new THREE.Vector3(), strokePole = new THREE.Vector3();
-const strokeFingers = new THREE.Vector3(), strokeDir = new THREE.Vector3(), headAxis = new THREE.Vector3(0, 0, -1);
-function updateAthlete(player, dt, running, swing, side = 1, serve = false) {
-  const { figure, grip, arm, rightArm, spine, spineRest } = player.userData;
+const strokeFingers = new THREE.Vector3(), strokeDir = new THREE.Vector3();
+const _leftTarget = new THREE.Vector3(), _leftPole = new THREE.Vector3(), _leftFingers = new THREE.Vector3();
+const _pWrist = new THREE.Vector3(), _pIdx = new THREE.Vector3(), _pPnk = new THREE.Vector3();
+const _pMid1 = new THREE.Vector3(), _pMid2 = new THREE.Vector3();
+const _knuckleDir = new THREE.Vector3(), _handleAxis = new THREE.Vector3(), _palmOut = new THREE.Vector3();
+const _desiredPalm = new THREE.Vector3(), _palmCurProj = new THREE.Vector3(), _palmDesProj = new THREE.Vector3();
+const _twistCross = new THREE.Vector3(), _racketFwd = new THREE.Vector3(), _racketUp = new THREE.Vector3();
+const _racketX = new THREE.Vector3(), _racketZ = new THREE.Vector3(), _throatWorld = new THREE.Vector3();
+const _playerQuatInv = new THREE.Quaternion(), _parentQuatInv = new THREE.Quaternion();
+const _gripWorldQuat = new THREE.Quaternion(), _twistQuat = new THREE.Quaternion(), _racketQuat = new THREE.Quaternion();
+const _racketBasis = new THREE.Matrix4();
+
+function updateAthlete(player, dt, running, swing, side = 1, serve = false, tossProgress = 0) {
+  const { figure, grip, arm, rightArm, leftArm, spine, spineRest, legs } = player.userData;
   if (!figure) { arm.rotation.x = -Math.sin(swing * Math.PI) * 1.4; return; }
   figure.animator.play(running ? 'Running' : 'Idle', { fade: .12 });
   figure.animator.update(dt);
   const t = 1 - swing;
-  const coil = swing > 0 ? side * (.75 * (1 - t) - .55 * t) : 0;
+  const coil = swing > 0
+    ? side * (.75 * (1 - t) - .55 * t)
+    : (tossProgress > 0 ? .38 * tossProgress : 0);
   figure.root.rotation.y = Math.PI + coil;
   if (spine && spineRest) {
     spine.quaternion.copy(spineRest);
-    if (swing > 0) spine.rotateY(coil * .5);
+    if (swing > 0) {
+      spine.rotateY(coil * .5);
+      spine.rotateX(serve ? (.18 * t - .14 * (1 - t)) : .12);
+    } else if (tossProgress > 0) {
+      spine.rotateX(-.14 * tossProgress);
+    } else if (running) {
+      spine.rotateX(.11);
+    }
+  }
+
+  // Athletic split-step / knee-bend stance when stationary or swinging
+  if (legs && !running) {
+    const bend = swing > 0
+      ? .28
+      : tossProgress > 0
+        ? .22 - .08 * tossProgress
+        : .21 + Math.sin(performance.now() * .0045) * .022;
+    for (const th of legs.thighs) {
+      if (th) { th.bone.quaternion.copy(th.rest); th.bone.rotateX(-bend); }
+    }
+    for (const sh of legs.shins) {
+      if (sh) { sh.bone.quaternion.copy(sh.rest); sh.bone.rotateX(bend * 1.65); }
+    }
+    figure.root.position.y = -(1 - Math.cos(bend)) * .44;
+  } else {
+    figure.root.position.y = 0;
   }
   figure.root.updateMatrixWorld(true);
+
   if (rightArm) {
     if (swing > 0) {
       if (serve) {
@@ -108,35 +157,139 @@ function updateAthlete(player, dt, running, swing, side = 1, serve = false) {
         const a = -1.2 + t * 2.6;
         strokeShoulder.set(.2, 1.42, 0);
         strokeHand.set(.25 + Math.sin(a) * .15, 1.42 + Math.cos(a * .9) * .62, -Math.sin(a) * .55);
+        strokeDir.subVectors(strokeHand, strokeShoulder).normalize();
+        strokeFingers.copy(strokeHand).addScaledVector(strokeDir, .24).add(new THREE.Vector3(0, .1, -.15));
+        _desiredPalm.set(0, -.25, -.97).normalize();
       } else {
         const a = -.95 + t * 3.1;
         strokeShoulder.set(side * .05 + .12, 1.3, 0);
         const r = .72;
         strokeHand.set(strokeShoulder.x + side * r * Math.cos(a), .98 + t * .5, -r * Math.sin(a));
+        strokeDir.subVectors(strokeHand, strokeShoulder).normalize();
+        strokeFingers.copy(strokeHand).addScaledVector(strokeDir, .24).add(new THREE.Vector3(-side * .05, .08, -.12));
+        // Forehand hits with palm side facing net (-Z); backhand hits with back of hand facing net
+        _desiredPalm.set(0, side > 0 ? .14 : -.14, side > 0 ? -1 : 1).normalize();
       }
-      player.localToWorld(strokeHand);
-      player.localToWorld(strokeShoulder);
-      strokePole.set(0, -1, 0);
-      strokeDir.subVectors(strokeHand, strokeShoulder).normalize();
-      strokeFingers.copy(strokeHand).addScaledVector(strokeDir, .3);
-      poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers, EQUIPMENT_GRIPS.racket);
+      strokePole.set(side * .25, -1, .15).normalize();
+    } else if (tossProgress > 0) {
+      // Serve trophy pose: racket held high behind right shoulder ready to strike
+      strokeHand.set(.34, 1.48 + tossProgress * .14, .12);
+      strokePole.set(.75, -.3, .55).normalize();
+      strokeFingers.copy(strokeHand).add(new THREE.Vector3(.05, .28, -.08));
+      _desiredPalm.set(-.4, .2, -.9).normalize();
     } else {
-      // Ready position: racket held out in front at waist height.
+      // Ready position: racket held out in front at waist height
       strokeHand.set(.12, 1.02, -.42);
-      player.localToWorld(strokeHand);
-      strokeFingers.copy(strokeHand); strokeFingers.y += .25;
-      player.localToWorld(strokePole.set(.6, -.4, .2)).sub(player.position);
-      poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers, EQUIPMENT_GRIPS.racket);
+      strokePole.set(.55, -.65, .25).normalize();
+      strokeFingers.copy(strokeHand).add(new THREE.Vector3(-.12, .22, -.20));
+      _desiredPalm.set(-.65, .45, -.60).normalize();
+    }
+
+    player.localToWorld(strokeHand);
+    player.localToWorld(strokeFingers);
+    strokePole.transformDirection(player.matrixWorld);
+    poseAvatarArm(rightArm, strokeHand, strokePole, strokeFingers, EQUIPMENT_GRIPS.racket);
+    figure.root.updateMatrixWorld(true);
+
+    // Align RightHand palm roll to desired stroke face orientation & anchor racket in closed fingers
+    if (grip) {
+      const idx1 = rightArm.digits?.[1]?.[0]?.bone;
+      const pnk1 = rightArm.digits?.[4]?.[0]?.bone;
+      const mid1 = rightArm.digits?.[2]?.[0]?.bone;
+      const mid2 = rightArm.digits?.[2]?.[1]?.bone;
+
+      _desiredPalm.transformDirection(player.matrixWorld).normalize();
+      if (idx1 && pnk1 && mid1) {
+        grip.getWorldPosition(_pWrist);
+        idx1.getWorldPosition(_pIdx);
+        pnk1.getWorldPosition(_pPnk);
+        mid1.getWorldPosition(_pMid1);
+        _knuckleDir.subVectors(_pMid1, _pWrist).normalize();
+        _handleAxis.subVectors(_pIdx, _pPnk).normalize();
+        _palmOut.crossVectors(_handleAxis, _knuckleDir).normalize();
+
+        // Twist RightHand around knuckleDir so palmOut matches desiredPalm (prevents edge-on twisting)
+        _palmCurProj.copy(_palmOut).addScaledVector(_knuckleDir, -_palmOut.dot(_knuckleDir));
+        _palmDesProj.copy(_desiredPalm).addScaledVector(_knuckleDir, -_desiredPalm.dot(_knuckleDir));
+        if (_palmCurProj.lengthSq() > 1e-4 && _palmDesProj.lengthSq() > 1e-4) {
+          _palmCurProj.normalize();
+          _palmDesProj.normalize();
+          const dot = clamp(_palmCurProj.dot(_palmDesProj), -1, 1);
+          _twistCross.crossVectors(_palmCurProj, _palmDesProj);
+          const angle = Math.atan2(_twistCross.dot(_knuckleDir), dot);
+          _twistQuat.setFromAxisAngle(_knuckleDir, angle);
+          grip.getWorldQuaternion(_gripWorldQuat);
+          grip.parent.getWorldQuaternion(_parentQuatInv).invert();
+          grip.quaternion.copy(_parentQuatInv).multiply(_twistQuat).multiply(_gripWorldQuat);
+          figure.root.updateMatrixWorld(true);
+
+          // Re-sample world positions after calibrated hand roll
+          grip.getWorldPosition(_pWrist);
+          idx1.getWorldPosition(_pIdx);
+          pnk1.getWorldPosition(_pPnk);
+          mid1.getWorldPosition(_pMid1);
+          if (mid2) mid2.getWorldPosition(_pMid2);
+          else _pMid2.copy(_pMid1);
+          _knuckleDir.subVectors(_pMid1, _pWrist).normalize();
+          _handleAxis.subVectors(_pIdx, _pPnk).normalize();
+          _palmOut.crossVectors(_handleAxis, _knuckleDir).normalize();
+        }
+
+        // Handle center sits inside the curled middle finger pocket
+        gripPosition.addVectors(_pMid1, _pMid2).multiplyScalar(.5);
+        _racketFwd.copy(_handleAxis).addScaledVector(_knuckleDir, .42).normalize();
+        _racketZ.copy(_racketFwd).negate();
+        _racketX.crossVectors(_palmOut, _racketZ).normalize();
+        _racketUp.crossVectors(_racketZ, _racketX).normalize();
+        _racketBasis.makeBasis(_racketX, _racketUp, _racketZ);
+        _racketQuat.setFromRotationMatrix(_racketBasis);
+
+        player.getWorldQuaternion(_playerQuatInv).invert();
+        arm.quaternion.copy(_playerQuatInv).multiply(_racketQuat);
+        // Offset by +0.12 along racketFwd so handle grip center (z = -0.12) sits in the palm
+        gripPosition.addScaledVector(_racketFwd, -.12);
+        arm.position.copy(player.worldToLocal(gripPosition));
+      } else {
+        grip.getWorldPosition(gripPosition);
+        grip.getWorldQuaternion(_gripWorldQuat);
+        player.getWorldQuaternion(_playerQuatInv).invert();
+        arm.position.copy(player.worldToLocal(gripPosition));
+        arm.quaternion.copy(_playerQuatInv).multiply(_gripWorldQuat);
+      }
     }
   }
-  if (grip) arm.position.copy(player.worldToLocal(grip.getWorldPosition(gripPosition)));
-  // Racket head points away from the shoulder through the stroke, or up and
-  // forward in the ready position.
-  if (swing > 0) {
-    strokeDir.subVectors(player.worldToLocal(strokeHand.clone()), player.worldToLocal(strokeShoulder.clone())).normalize();
-    strokeDir.y += .25; strokeDir.normalize();
-  } else strokeDir.set(-.15, .75, -.65).normalize();
-  arm.quaternion.setFromUnitVectors(headAxis, strokeDir);
+
+  // Left arm: cradles racket throat in ready stance, lifts ball on serve toss, extends for balance on swings
+  if (leftArm) {
+    if (swing === 0 && tossProgress === 0) {
+      // Cradle the racket throat (z = -0.34 in racket local space)
+      _throatWorld.set(0, 0, -.34).applyQuaternion(arm.quaternion).add(arm.position);
+      player.localToWorld(_throatWorld);
+      _leftPole.set(-.6, -.5, .25).normalize().transformDirection(player.matrixWorld);
+      _leftFingers.copy(_throatWorld).addScaledVector(new THREE.Vector3(.1, .15, -.1).transformDirection(player.matrixWorld), 1);
+      poseAvatarArm(leftArm, _throatWorld, _leftPole, _leftFingers, EQUIPMENT_GRIPS.basketball);
+    } else if (tossProgress > 0 && swing === 0) {
+      const lift = clamp(tossProgress / .55, 0, 1);
+      _leftTarget.set(-.15, THREE.MathUtils.lerp(1.16, 1.88, lift), -.44);
+      player.localToWorld(_leftTarget);
+      _leftPole.set(-.5, -.4, .2).normalize().transformDirection(player.matrixWorld);
+      _leftFingers.copy(_leftTarget).add(new THREE.Vector3(0, .18, 0));
+      poseAvatarArm(leftArm, _leftTarget, _leftPole, _leftFingers, lift > .45 ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.basketball);
+    } else if (serve) {
+      _leftTarget.set(-.26, .96, -.16);
+      player.localToWorld(_leftTarget);
+      _leftPole.set(-.65, -.5, .3).normalize().transformDirection(player.matrixWorld);
+      poseAvatarArm(leftArm, _leftTarget, _leftPole, null, EQUIPMENT_GRIPS.relaxed);
+    } else {
+      // Rotational counter-balance during forehand / backhand
+      const sweepZ = side > 0 ? THREE.MathUtils.lerp(-.34, .22, t) : .26;
+      _leftTarget.set(-.46, 1.14, sweepZ);
+      player.localToWorld(_leftTarget);
+      _leftPole.set(-.65, -.45, .25).normalize().transformDirection(player.matrixWorld);
+      poseAvatarArm(leftArm, _leftTarget, _leftPole, null, EQUIPMENT_GRIPS.relaxed);
+    }
+    figure.root.updateMatrixWorld(true);
+  }
 }
 
 // Night-session stadium bowl around the court.
@@ -395,12 +548,16 @@ export function createGrandSlamTennis(ctx) {
   let serving = true, server = 'player', inPlay = false, bounceCount = 0, lastHitter = 'player';
   let calloutTimer = 0, pSwing = 0, aSwing = 0, netPulse = 0, tiePoints = 0, tieStartServer = 'player';
   let pSide = 1, aSide = 1, pServe = false, aServe = false;
+  let serveToss = 0;
+  const SERVE_TOSS_DUR = 0.38;
+  let pSwingTime = 0, pSwingHit = false, pSwingLob = false;
   let matchComplete = false, matchWon = false;
   let aiServeTimer = null, lastShotType = '', pSpin = 0, ballSpinX = 0;
   let paused = false, isMoving = false;
   const pPos = new THREE.Vector3(0, 0, 9.2);
   const pVel = new THREE.Vector3();
   const aPos = new THREE.Vector3(0, 0, -9.2);
+  const aVel = new THREE.Vector3();
   const ballPos = new THREE.Vector3(0, 1.2, 8.6);
   const ballVel = new THREE.Vector3();
   function clearAiServe() {
@@ -433,10 +590,16 @@ export function createGrandSlamTennis(ctx) {
     clearAiServe();
     inPlay = false;
     serving = true;
+    serveToss = 0;
+    pSwing = 0;
+    pSwingTime = 0;
+    pSwingHit = false;
+    pServe = false;
     bounceCount = 0;
     rally = 0;
     ballSpinX = 0;
     pVel.set(0, 0, 0);
+    aVel.set(0, 0, 0);
     pPos.set(server === 'player' ? 1.2 : 0, 0, 9.2);
     aPos.set(server === 'ai' ? -1.2 : 0, 0, -9.2);
     ballPos.set(pPos.x, 1.3, pPos.z - 0.5);
@@ -464,6 +627,11 @@ export function createGrandSlamTennis(ctx) {
     if (dBtn) dBtn.textContent = `AI: ${difficulty.toUpperCase()}`;
   }
 
+  const guardHudPointer = e => {
+    if (e.target.closest('.game-top-bar, [data-gt], button')) e.stopPropagation();
+  };
+  ui.addEventListener('mousedown', guardHudPointer);
+  ui.addEventListener('pointerdown', guardHudPointer);
   ui.addEventListener('click', e => {
     const btn = e.target.closest('[data-gt]');
     if (!btn) return;
@@ -482,8 +650,9 @@ export function createGrandSlamTennis(ctx) {
     Audio.sfx('select');
   });
 
-  function serveBall(who) {
+  function serveBall(who, powerMult = 1.0) {
     serving = false;
+    serveToss = 0;
     inPlay = true;
     bounceCount = 0;
     lastHitter = who;
@@ -491,13 +660,14 @@ export function createGrandSlamTennis(ctx) {
     if (tut) tut.style.display = 'none';
     if (who === 'player') {
       shotsFired++;
-      pSwing = 1; pServe = true;
-      ballPos.set(pPos.x, 1.9, pPos.z - 0.5);
-      ballVel.set(-pPos.x * 0.45 + Input.axis().x * 2.2, 3.6, -15.5);
-      setCallout('SERVE!', '#6fae8c');
+      pSwing = 1; pSwingTime = 0; pSwingHit = true; pServe = true;
+      ballPos.set(pPos.x + 0.14, 2.25, pPos.z - 0.45);
+      ballVel.set(-pPos.x * 0.45 + Input.axis().x * 2.4, 3.35, -15.6 * powerMult);
+      lastShotType = powerMult > 1.05 ? 'POWER SERVE' : 'SERVE';
+      setCallout(powerMult > 1.05 ? 'POWER SERVE!' : 'SERVE!', '#6fae8c');
     } else {
       aSwing = 1; aServe = true;
-      ballPos.set(aPos.x, 1.9, aPos.z + 0.5);
+      ballPos.set(aPos.x, 2.15, aPos.z + 0.45);
       const spd = difficulty === 'easy' ? 12.5 : difficulty === 'medium' ? 14.5 : 16.5;
       ballVel.set(-aPos.x * 0.4, 3.8, spd);
     }
@@ -613,10 +783,11 @@ export function createGrandSlamTennis(ctx) {
           if (el) el.style.opacity = '0';
         }
       }
-      // Strokes last about 0.4 s so the full backswing and follow-through read.
+      // Strokes last about 0.38 s so the windup, contact zone, and follow-through read clearly.
+      if (pSwing > 0) pSwingTime += dt;
       pSwing = Math.max(0, pSwing - dt * 2.6);
       aSwing = Math.max(0, aSwing - dt * 2.6);
-      if (!pSwing) pServe = false;
+      if (!pSwing) { pServe = false; pSwingHit = false; pSwingTime = 0; }
       if (!aSwing) aServe = false;
       if (netPulse > 0) { netPulse = Math.max(0, netPulse - dt * 4); net.position.z = Math.sin(netPulse * 12) * netPulse * .09; }
 
@@ -631,25 +802,53 @@ export function createGrandSlamTennis(ctx) {
       isMoving = Math.hypot(pVel.x, pVel.z) > 0.25;
       if (!pSwing) pSide = ballPos.x >= pPos.x - .1 ? 1 : -1;
       if (!aSwing) aSide = ballPos.x <= aPos.x + .1 ? 1 : -1;
-      updateAthlete(playerMesh, dt, isMoving, pSwing, pSide, pServe);
-      updateAthlete(aiMesh, dt, aiMesh.position.distanceToSquared(aPos) > .001, aSwing, aSide, aServe);
+
+      // Smooth damped AI footwork computed before updateAthlete so Running animation activates accurately
+      const aiSpeed = difficulty === 'easy' ? 4.4 : difficulty === 'medium' ? 6.2 : 8.2;
+      const aiTargetX = inPlay ? (ballVel.z < 0 ? clamp(ballPos.x, -4.6, 4.6) : 0) : (server === 'ai' ? -1.2 : 0);
+      const aiTargetZ = inPlay ? (ballVel.z < 0 && ballPos.z > -7 ? -7.5 : -9.2) : -9.2;
+      const aiDesVx = clamp((aiTargetX - aPos.x) * 5.2, -aiSpeed, aiSpeed);
+      const aiDesVz = clamp((aiTargetZ - aPos.z) * 3.6, -aiSpeed * 0.75, aiSpeed * 0.75);
+      aVel.x = THREE.MathUtils.damp(aVel.x, aiDesVx, 10, dt);
+      aVel.z = THREE.MathUtils.damp(aVel.z, aiDesVz, 10, dt);
+      aPos.x = clamp(aPos.x + aVel.x * dt, -5.0, 5.0);
+      aPos.z = clamp(aPos.z + aVel.z * dt, -11.2, -1.4);
+      const aiMoving = Math.hypot(aVel.x, aVel.z) > 0.25;
+
       playerMesh.position.copy(pPos);
+      aiMesh.position.copy(aPos);
+      const tossProgress = (serving && server === 'player' && serveToss > 0) ? clamp(serveToss / SERVE_TOSS_DUR, 0, 1) : 0;
+      updateAthlete(playerMesh, dt, isMoving, pSwing, pSide, pServe, tossProgress);
+      updateAthlete(aiMesh, dt, aiMoving, aSwing, aSide, aServe, 0);
 
       const swingPressed = Input.pressed('fire') || Input.pointer.clicked;
       const lobPressed = Input.pressed('special') || Input.pressed('alt');
-      // Every swing press animates a stroke, whether or not it reaches the ball.
-      if (!serving && (swingPressed || lobPressed) && pSwing <= 0) pSwing = 1;
+      // Groundstroke windup: start swing on press; contact happens in the 0.09s forward contact window.
+      if (inPlay && (swingPressed || lobPressed) && pSwing <= 0) {
+        pSwing = 1;
+        pSwingTime = 0;
+        pSwingHit = false;
+        pSwingLob = lobPressed;
+      }
 
       if (serving && server === 'player') {
-        ballPos.set(pPos.x + 0.3, 1.35 + Math.sin(performance.now() * 0.005) * 0.08, pPos.z - 0.5);
-        if (swingPressed || lobPressed) serveBall('player');
+        if (serveToss === 0) {
+          ballPos.set(pPos.x - 0.14, 1.18 + Math.sin(performance.now() * 0.005) * 0.04, pPos.z - 0.42);
+          if (swingPressed || lobPressed) {
+            serveToss = dt;
+            Audio.sfx('select', { vol: 0.2 });
+          }
+        } else {
+          serveToss += dt;
+          const u = clamp(serveToss / SERVE_TOSS_DUR, 0, 1);
+          const tossY = 1.28 + Math.sin(u * Math.PI * 0.68) * 1.08;
+          ballPos.set(pPos.x + 0.14 * u, tossY, pPos.z - 0.44);
+          if (((swingPressed || lobPressed) && serveToss >= 0.18) || serveToss >= SERVE_TOSS_DUR) {
+            const sweetServe = (swingPressed || lobPressed) && serveToss >= 0.24 && serveToss <= 0.37;
+            serveBall('player', sweetServe ? 1.14 : 1.0);
+          }
+        }
       } else if (inPlay) {
-        // AI movement
-        const aiSpeed = difficulty === 'easy' ? 4.4 : difficulty === 'medium' ? 6.2 : 8.2;
-        const targetX = ballVel.z < 0 ? clamp(ballPos.x, -4.6, 4.6) : 0;
-        aPos.x += clamp(targetX - aPos.x, -aiSpeed * dt, aiSpeed * dt);
-        aPos.z = clamp(aPos.z + ((ballVel.z < 0 && ballPos.z > -7 ? -7.5 : -9.2) - aPos.z) * dt * 2.5, -11.2, -1.4);
-        aiMesh.position.copy(aPos);
 
         // Ball flight with gravity & gentle spin curve
         ballVel.y -= 11.5 * dt;
@@ -683,34 +882,40 @@ export function createGrandSlamTennis(ctx) {
           Audio.sfx('hit');
         }
 
-        // Player racket hit (contact distance + swing/lob)
+        // Player racket hit: 0.09s forward swing windup / contact window with sweet-spot reward
         const playerDist = Math.hypot(ballPos.x - pPos.x, ballPos.z - pPos.z);
-        if (ballVel.z > 0 && playerDist < 1.85 && ballPos.y < 2.65) {
-          if (swingPressed || lobPressed) {
-            pSwing = 1;
-            shotsFired++;
-            rally++;
-            score += 35;
-            lastHitter = 'player';
-            bounceCount = 0;
-            const isLob = lobPressed;
-            const isVolley = pPos.z < 4.4 && ballPos.y > 0.7 && ballPos.y <= 1.65;
-            const isSmash = ballPos.y > 1.65 && pPos.z < 5.6;
-            const aimDir = ax.x * 4.1 + (Math.random() - 0.5) * 0.45;
-            pSpin = ax.x * 1.4;
-            ballSpinX = pSpin * 0.45;
-            lastShotType = isLob ? 'LOB' : isSmash ? 'SMASH' : isVolley ? 'VOLLEY' : (pSide > 0 ? 'FOREHAND' : 'BACKHAND');
-            ballVel.set(
-              clamp(aimDir, -4.6, 4.6),
-              isLob ? 8.3 : isSmash ? 2.1 : isVolley ? 3.8 : 5.3,
-              isLob ? -11.4 : isSmash ? -18.8 : isVolley ? -15.6 : -14.8
-            );
-            Audio.sfx('hit');
-            fx.burst(ballPos.clone(), 0xd8bd72, 10);
-            if (isSmash) setCallout('SMASH!', '#d8bd72');
-            else if (isLob) setCallout('LOB!', '#8fb3d9');
-            else if (isVolley) setCallout('VOLLEY!', '#6fae8c');
-          }
+        if (ballVel.z > 0 && !pSwingHit && pSwing > 0 && pSwingTime >= 0.09 && pSwingTime <= 0.27 &&
+            playerDist < 2.10 && ballPos.y < 2.75) {
+          pSwingHit = true;
+          shotsFired++;
+          rally++;
+          const timingErr = Math.abs(pSwingTime - 0.135);
+          const isSweetSpot = timingErr <= 0.045;
+          score += isSweetSpot ? 50 : 35;
+          lastHitter = 'player';
+          bounceCount = 0;
+          const isLob = pSwingLob;
+          const isVolley = pPos.z < 4.4 && ballPos.y > 0.7 && ballPos.y <= 1.65;
+          const isSmash = ballPos.y > 1.65 && pPos.z < 5.6;
+          const angleGain = isSweetSpot ? 5.1 : 3.9;
+          const paceMult = isSweetSpot ? 1.14 : 1.0;
+          const aimDir = ax.x * angleGain + (Math.random() - 0.5) * (isSweetSpot ? 0.25 : 0.45);
+          pSpin = ax.x * (isSweetSpot ? 1.75 : 1.35);
+          ballSpinX = pSpin * 0.45;
+          lastShotType = isLob ? 'LOB' : isSmash ? 'SMASH' : isVolley ? 'VOLLEY' : (pSide > 0 ? 'FOREHAND' : 'BACKHAND');
+          // Snap contact cleanly into the forward hitting zone beside the racket face
+          ballPos.set(pPos.x + pSide * 0.44, clamp(ballPos.y, 0.72, 2.25), pPos.z - 0.46);
+          ballVel.set(
+            clamp(aimDir, -4.8, 4.8),
+            isLob ? 8.3 : isSmash ? 2.1 : isVolley ? 3.8 : (isSweetSpot ? 5.05 : 5.3),
+            (isLob ? -11.4 : isSmash ? -18.8 : isVolley ? -15.6 : -14.8) * paceMult
+          );
+          Audio.sfx('hit');
+          fx.burst(ballPos.clone(), 0xd8bd72, isSweetSpot ? 14 : 10);
+          if (isSmash) setCallout('SMASH!', '#d8bd72');
+          else if (isLob) setCallout('LOB!', '#8fb3d9');
+          else if (isVolley) setCallout('VOLLEY!', '#6fae8c');
+          else if (isSweetSpot && Math.abs(ax.x) > 0.5) setCallout('CLEAN WINNER!', '#d8bd72');
         }
 
         // AI racket hit

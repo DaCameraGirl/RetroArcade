@@ -5,7 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { createEquipmentAvatar, poseAvatarArm, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm, avatarBone, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const TW = 4.6, TD = 8.4, R = 0.155, PR = 0.34;
@@ -228,19 +228,22 @@ export function createNeonPool(ctx) {
   // Cue stick (tip, ferrule, maple shaft, wrap, butt, bumper) + ghost ball + aim line
   const cueGroup = new THREE.Group();
   cueGroup.name = 'Pool cue';
+  const cueStick = new THREE.Group();
+  cueStick.name = 'Cue stick';
+  cueGroup.add(cueStick);
   const cueShaftMat = pbr('wood', { color: 0xd8a868 });
   const cueButtMat = new THREE.MeshStandardMaterial({ color: 0x2b1810, roughness: .4 });
   const cueTipMat = new THREE.MeshBasicMaterial({ color: 0x8fb3d9, toneMapped: false });
   const cueShaft = new THREE.Mesh(new THREE.CylinderGeometry(.020, .038, 2.1, 12), cueShaftMat);
-  cueShaft.rotation.x = Math.PI / 2; cueShaft.position.z = 1.45; cueGroup.add(cueShaft);
+  cueShaft.rotation.x = Math.PI / 2; cueShaft.position.z = 1.45; cueStick.add(cueShaft);
   const cueFerrule = new THREE.Mesh(new THREE.CylinderGeometry(.021, .021, .07, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: .25 }));
-  cueFerrule.rotation.x = Math.PI / 2; cueFerrule.position.z = .36; cueGroup.add(cueFerrule);
+  cueFerrule.rotation.x = Math.PI / 2; cueFerrule.position.z = .36; cueStick.add(cueFerrule);
   const cueJoint = new THREE.Mesh(new THREE.CylinderGeometry(.040, .040, .06, 12), new THREE.MeshStandardMaterial({ color: 0xd4a024, metalness: 0.85, roughness: 0.2 }));
-  cueJoint.rotation.x = Math.PI / 2; cueJoint.position.z = 2.52; cueGroup.add(cueJoint);
+  cueJoint.rotation.x = Math.PI / 2; cueJoint.position.z = 2.52; cueStick.add(cueJoint);
   const cueButt = new THREE.Mesh(new THREE.CylinderGeometry(.040, .052, 1.0, 12), cueButtMat);
-  cueButt.rotation.x = Math.PI / 2; cueButt.position.z = 3.05; cueGroup.add(cueButt);
+  cueButt.rotation.x = Math.PI / 2; cueButt.position.z = 3.05; cueStick.add(cueButt);
   const cueTip = new THREE.Mesh(new THREE.CylinderGeometry(.020, .020, .04, 10), cueTipMat);
-  cueTip.rotation.x = Math.PI / 2; cueTip.position.z = .31; cueGroup.add(cueTip);
+  cueTip.rotation.x = Math.PI / 2; cueTip.position.z = .31; cueStick.add(cueTip);
   scene.add(cueGroup);
 
   const aimLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -2.5)]);
@@ -273,11 +276,30 @@ export function createNeonPool(ctx) {
   let p1Group = null, p2Group = null; // null = open, 'solids', 'stripes'
   let ballInHand = false, isBreak = true, firstHitId = null, sunkThisTurn = [], validIdsAtShotStart = [];
   let foulReason = '', statusMsg = '', winner = 0, matchScore = 0;
+  const STRIKE_DUR = 0.28;
   let botTimer = 0, shotsFired = 0, foulsCount = 0, elapsed = 0;
   let strikeAnim = 0, strikeVel = 0, strikeAngle = 0;
   const strikeOrigin = new THREE.Vector3();
   const participant = createEquipmentAvatar(scene, Save.settings.avatar, 'Billiards participant', 1.65);
+  const poolRigCache = new WeakMap();
+  function getPoolLegRig(root) {
+    if (poolRigCache.has(root)) return poolRigCache.get(root);
+    const bone = (...n) => { const b = avatarBone(root, ...n); return b && { b, rest: b.quaternion.clone() }; };
+    const legRig = {
+      leftThigh: bone('LeftUpLeg', 'UpperLeg.L'),
+      rightThigh: bone('RightUpLeg', 'UpperLeg.R'),
+      leftShin: bone('LeftLeg', 'LowerLeg.L'),
+      rightShin: bone('RightLeg', 'LowerLeg.R'),
+    };
+    poolRigCache.set(root, legRig);
+    return legRig;
+  }
   let touchAimId = null, lastTouchX = 0, lastMouseX = null;
+  const dragShot = {
+    active: false, downX: 0, downY: 0, downTime: 0,
+    startWorld: new THREE.Vector3(), pulling: false, cancelled: false,
+    holding: false, holdPowerDir: 1, movedAim: false,
+  };
   const canvas = document.getElementById('gl');
   let selectedCue = Save.settings.poolCue || 'classic';
   let selectedTable = Save.settings.poolTable || 'emerald';
@@ -497,23 +519,23 @@ export function createNeonPool(ctx) {
         <span style="color:#c48b9f;font-weight:bold">${mode === 'practice' ? 'SOLO' : (ruleset === '9ball' ? `${oppName} · ${rem2}` : `${oppName} (${rem2})`)}</span>
       </div>
       ${statusMsg ? `<div style="position:fixed;top:98px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);padding:5px 12px;border-radius:8px;border:1px solid ${foulReason ? '#f43f5e' : '#475569'};color:${foulReason ? '#fda4af' : '#e2e8f0'};font-size:12px">${statusMsg}</div>` : ''}
-      <div id="pool-action-bar" class="game-bottom-bar" aria-label="Pool shot controls; swipe sideways for more options" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;gap:8px;align-items:center;background:rgba(10,16,30,.92);padding:8px 12px;border-radius:12px;border:1px solid rgba(143,179,217,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center">
-        <div title="Click to set cue spin (English)" data-spinpad="1" style="position:relative;width:36px;height:36px;border-radius:50%;background:#f8fafc;border:2px solid #8fb3d9;cursor:crosshair;flex-shrink:0">
-          <div style="position:absolute;left:${dotX}%;top:${dotY}%;width:8px;height:8px;border-radius:50%;background:#e11d48;transform:translate(-50%,-50%)"></div>
+      <div id="pool-action-bar" class="game-bottom-bar" aria-label="Pool shot controls; swipe sideways for more options" style="position:fixed;bottom:10px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px);display:flex;gap:6px;align-items:center;background:rgba(10,16,30,.92);padding:6px 10px;border-radius:11px;border:1px solid rgba(143,179,217,.45);pointer-events:auto;flex-wrap:wrap;justify-content:center;font-size:11px">
+        <div title="Click to set cue spin (English)" data-spinpad="1" style="position:relative;width:30px;height:30px;border-radius:50%;background:#f8fafc;border:2px solid #8fb3d9;cursor:crosshair;flex-shrink:0">
+          <div style="position:absolute;left:${dotX}%;top:${dotY}%;width:7px;height:7px;border-radius:50%;background:#e11d48;transform:translate(-50%,-50%)"></div>
         </div>
-        <label style="display:flex;align-items:center;gap:5px;font-size:11px">PWR
-          <input data-pwr="1" type="range" min="20" max="100" value="${Math.round(power * 100)}" style="width:74px;accent-color:#d8bd72">
-          <span data-pwr-value="1">${Math.round(power * 100)}%</span>
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px">PWR
+          <input data-pwr="1" type="range" min="20" max="100" value="${Math.round(power * 100)}" style="width:64px;accent-color:#d8bd72">
+          <span data-pwr-value="1" style="min-width:30px;text-align:right">${Math.round(power * 100)}%</span>
         </label>
-        <button data-lock="1" aria-pressed="${aimLocked}" style="padding:6px 9px;border-radius:8px;background:${aimLocked ? '#b08a53' : '#334155'};color:#fff;border:0;cursor:pointer">${aimLocked ? 'AIM LOCKED' : 'LOCK AIM'}</button>
+        <button data-lock="1" aria-pressed="${aimLocked}" style="padding:5px 8px;border-radius:7px;background:${aimLocked ? '#b08a53' : '#334155'};color:#fff;border:0;cursor:pointer;font-size:11px">${aimLocked ? 'LOCKED' : 'LOCK'}</button>
         ${ballInHand && (turn === 1 || mode !== 'bot')
-          ? `<button data-place="1" style="padding:6px 12px;border-radius:8px;background:#5f9e7f;color:#052e16;font-weight:bold;border:0;cursor:pointer">PLACE CUE (SPACE)</button>`
-          : `<button data-shoot="1" style="padding:6px 12px;border-radius:8px;background:#d8bd72;color:#111;font-weight:bold;border:0;cursor:pointer">SHOOT (SPACE)</button>`}
-        <button data-assist="1" style="padding:5px 9px;border-radius:8px;background:${assist ? '#0e7490' : '#1e293b'};color:#fff;border:1px solid #334155;cursor:pointer">AIM: ${assist ? 'ON' : 'OFF'}</button>
-        <button data-cam="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#8fb3d9;border:1px solid #334155;cursor:pointer">CAM: ${camLbl} (C)</button>
-        <button data-menu="1" style="padding:5px 9px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;cursor:pointer">MENU</button>
+          ? `<button data-place="1" style="padding:5px 10px;border-radius:7px;background:#5f9e7f;color:#052e16;font-weight:bold;border:0;cursor:pointer;font-size:11px">PLACE (SPACE)</button>`
+          : `<button data-shoot="1" style="padding:5px 10px;border-radius:7px;background:#d8bd72;color:#111;font-weight:bold;border:0;cursor:pointer;font-size:11px">SHOOT (SPACE)</button>`}
+        <button data-assist="1" style="padding:4px 8px;border-radius:7px;background:${assist ? '#0e7490' : '#1e293b'};color:#fff;border:1px solid #334155;cursor:pointer;font-size:11px">AIM:${assist ? 'ON' : 'OFF'}</button>
+        <button data-cam="1" style="padding:4px 8px;border-radius:7px;background:#1e293b;color:#8fb3d9;border:1px solid #334155;cursor:pointer;font-size:11px">CAM:${camLbl}</button>
+        <button data-menu="1" style="padding:4px 8px;border-radius:7px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;cursor:pointer;font-size:11px">MENU</button>
       </div>
-      <div class="pool-hint" style="position:fixed;top:128px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:11px;color:#cbd5e1;text-shadow:0 1px 3px #000;pointer-events:none">${aimLocked ? 'AIM LOCKED · wheel / W S sets power · left-click shoots · right-click unlocks' : 'Point at the table to aim · Shift for fine aim · wheel / W S power · right-click locks · left-click shoots'}</div>`;
+      <div class="pool-hint" style="position:fixed;top:128px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);text-align:center;font-size:11px;color:#cbd5e1;text-shadow:0 1px 3px #000;pointer-events:none">${aimLocked ? 'AIM LOCKED · drag back or hold &amp; release to shoot · wheel/W/S power · right-click unlocks' : 'Move/drag felt to aim (Shift: fine) · Pull back or hold &amp; release to shoot · Wheel/W/S: power · Right-click: lock'}</div>`;
   }
 
   ui.addEventListener('click', e => {
@@ -554,40 +576,90 @@ export function createNeonPool(ctx) {
       renderUI();
     }
   });
+  function syncPowerUI() {
+    const pct = Math.round(power * 100);
+    const inp = ui.querySelector('[data-pwr]');
+    if (inp) inp.value = String(pct);
+    const value = ui.querySelector('[data-pwr-value]');
+    if (value) value.textContent = `${pct}%`;
+  }
+
   ui.addEventListener('input', e => {
     if (e.target.matches('[data-pwr]')) {
       power = clamp(Number(e.target.value) / 100, .2, 1);
-      const value = ui.querySelector('[data-pwr-value]');
-      if (value) value.textContent = `${Math.round(power * 100)}%`;
+      syncPowerUI();
     }
   });
 
   const canControlCue = () => state === 'playing' && !moving() && !ballInHand &&
     (turn === 1 || mode !== 'bot');
-  // Mouse aiming is absolute: the cue points from the cue ball toward the
-  // spot under the cursor, so it can never keep turning on its own. The
-  // follow camera turns with the aim, so there a damped relative drag is used.
+  // Mouse aiming is absolute on the felt plane, with Shift fine-aim and
+  // drag-back / hold-and-release shot charging to prevent accidental clicks.
   const mouseNdc = new THREE.Vector2();
   const mousePoint = new THREE.Vector3();
-  const aimAtCursor = (clientX, clientY) => {
-    const cue = balls[0];
-    if (!cue) return false;
+  const projectToFelt = (clientX, clientY, out) => {
     const rect = canvas.getBoundingClientRect();
     mouseNdc.set((clientX - rect.left) / rect.width * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     camera.updateMatrixWorld();
     placementRay.setFromCamera(mouseNdc, camera);
-    if (!placementRay.ray.intersectPlane(feltPlane, mousePoint)) return false;
+    return Boolean(placementRay.ray.intersectPlane(feltPlane, out));
+  };
+  const aimAtCursor = (clientX, clientY) => {
+    const cue = balls[0];
+    if (!cue) return false;
+    if (!projectToFelt(clientX, clientY, mousePoint)) return false;
     const dx = mousePoint.x - cue.mesh.position.x, dz = mousePoint.z - cue.mesh.position.z;
     if (Math.hypot(dx, dz) < R * 2.5) return true; // too close to the ball to read a direction
     aimAngle = Math.atan2(-dx, -dz);
     return true;
   };
+  const mouseAim = (clientX, clientY, fine = false, dx = 0) => {
+    if (fine || camMode === 'cinematic' || !aimAtCursor(clientX, clientY)) {
+      aimAngle -= clamp(dx, -40, 40) * (fine ? .0012 : .004);
+    }
+  };
+  const cancelDragShot = () => {
+    dragShot.active = false;
+    dragShot.pulling = false;
+    dragShot.holding = false;
+    dragShot.cancelled = false;
+  };
   const onMouseMove = e => {
-    if (e.target !== canvas) { lastMouseX = null; return; }
+    if (e.target !== canvas && !dragShot.active) { lastMouseX = null; return; }
     const dx = lastMouseX === null ? 0 : e.clientX - lastMouseX;
     lastMouseX = e.clientX;
-    if (!canControlCue() || aimLocked) return;
-    if (camMode === 'cinematic' || !aimAtCursor(e.clientX, e.clientY)) aimAngle -= clamp(dx, -40, 40) * (e.shiftKey ? .0012 : .004);
+    if (!canControlCue()) { cancelDragShot(); return; }
+
+    if (dragShot.active) {
+      const distPx = Math.hypot(e.clientX - dragShot.downX, e.clientY - dragShot.downY);
+      const hasWorld = camMode !== 'cinematic' && projectToFelt(e.clientX, e.clientY, mousePoint);
+      const pullWorld = hasWorld
+        ? (mousePoint.x - dragShot.startWorld.x) * Math.sin(aimAngle) + (mousePoint.z - dragShot.startWorld.z) * Math.cos(aimAngle)
+        : 0;
+      const pullScreen = (e.clientY - dragShot.downY) / 170;
+      const pullAmount = camMode === 'cinematic' ? pullScreen : Math.max(pullWorld, pullScreen * 0.8);
+
+      if (dragShot.pulling) {
+        power = clamp(0.2 + pullAmount * 0.36, 0.2, 1.0);
+        dragShot.cancelled = pullAmount < 0.08;
+        syncPowerUI();
+      } else if (!dragShot.holding && pullAmount > 0.22) {
+        dragShot.pulling = true;
+        dragShot.cancelled = false;
+        power = clamp(0.2 + pullAmount * 0.36, 0.2, 1.0);
+        syncPowerUI();
+      } else if (distPx > 6) {
+        dragShot.movedAim = true;
+        if (!aimLocked) {
+          mouseAim(e.clientX, e.clientY, e.shiftKey, dx);
+          computeAimPreview();
+        }
+      }
+      return;
+    }
+
+    if (aimLocked) return;
+    mouseAim(e.clientX, e.clientY, e.shiftKey, dx);
     computeAimPreview();
   };
   const onMouseDown = e => {
@@ -595,17 +667,39 @@ export function createNeonPool(ctx) {
     if (e.button === 2) {
       e.preventDefault();
       aimLocked = !aimLocked;
+      cancelDragShot();
       renderUI();
     } else if (e.button === 0) {
-      shoot(power);
+      dragShot.active = true;
+      dragShot.downX = e.clientX;
+      dragShot.downY = e.clientY;
+      dragShot.downTime = performance.now();
+      dragShot.pulling = false;
+      dragShot.cancelled = false;
+      dragShot.holding = false;
+      dragShot.holdPowerDir = 1;
+      dragShot.movedAim = false;
+      if (!projectToFelt(e.clientX, e.clientY, dragShot.startWorld)) {
+        dragShot.startWorld.set(0, R, 0);
+      }
+      if (!aimLocked) {
+        mouseAim(e.clientX, e.clientY, e.shiftKey, 0);
+        computeAimPreview();
+      }
     }
+  };
+  const onMouseUp = e => {
+    if (e.button !== 0 || !dragShot.active) return;
+    const shouldShoot = (dragShot.pulling && !dragShot.cancelled) || dragShot.holding;
+    cancelDragShot();
+    if (shouldShoot && canControlCue()) shoot(power);
   };
   const onContextMenu = e => { if (e.target === canvas) e.preventDefault(); };
   const onWheel = e => {
     if (e.target !== canvas || !canControlCue()) return;
     e.preventDefault();
-    power = clamp(power - Math.sign(e.deltaY) * 0.04, 0.2, 1);
-    renderUI();
+    power = clamp(power - Math.sign(e.deltaY) * 0.035, 0.2, 1);
+    syncPowerUI();
   };
   const onTouchDown = e => {
     if (e.target !== canvas || e.pointerType === 'mouse' || !canControlCue()) return;
@@ -621,6 +715,8 @@ export function createNeonPool(ctx) {
   const onTouchEnd = e => { if (e.pointerId === touchAimId) touchAimId = null; };
   window.addEventListener('mousemove', onMouseMove);
   window.addEventListener('mousedown', onMouseDown);
+  window.addEventListener('mouseup', onMouseUp);
+  window.addEventListener('blur', cancelDragShot);
   window.addEventListener('contextmenu', onContextMenu);
   window.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('pointerdown', onTouchDown);
@@ -656,6 +752,7 @@ export function createNeonPool(ctx) {
   function shoot(pwr) {
     const cue = balls[0];
     if (!cue || !cue.active || moving() || ballInHand) return;
+    cancelDragShot();
     aimLocked = false;
     const spd = 4.5 + pwr * 14.5;
     cue.vx = -Math.sin(aimAngle) * spd;
@@ -669,7 +766,7 @@ export function createNeonPool(ctx) {
     validIdsAtShotStart = validTargetIds();
     foulReason = '';
     statusMsg = '';
-    strikeAnim = .16; strikeVel = pwr; strikeAngle = aimAngle;
+    strikeAnim = STRIKE_DUR; strikeVel = pwr; strikeAngle = aimAngle;
     strikeOrigin.copy(cue.mesh.position);
     Audio.sfx('poolCue', { vol: 0.45 + pwr * 0.5 });
     botTimer = BOT_PROFILES[difficulty].think;
@@ -953,9 +1050,7 @@ export function createNeonPool(ctx) {
   function placeCue(origin, angle, pullback, human) {
     cueGroup.visible = true;
     cueGroup.position.set(origin.x, R + .03, origin.z);
-    cueShaft.position.z = 1.45 + pullback;
-    cueButt.position.z = 3.05 + pullback;
-    cueTip.position.z = .32 + pullback;
+    cueStick.position.z = pullback;
 
     const dx = Math.sin(angle), dz = Math.cos(angle);
     const railDistance = extra => Math.min(
@@ -970,18 +1065,37 @@ export function createNeonPool(ctx) {
     const handBehind = 2.91 + pullback;
     const outerRail = railDistance(.44);
     const stance = Math.max(outerRail + .13, handBehind - .07);
-    const rig = participant.pose(origin.x + dx * stance + dz * .28, -1.35, origin.z + dz * stance - dx * .28,
-      angle + Math.PI - .38, .57, stance - handBehind < .95);
+    const reach = Math.max(0, stance - handBehind);
+    const lean = clamp(0.56 + reach * 0.16, 0.52, 0.92);
+    const legFlex = clamp(0.24 + reach * 0.08, 0.24, 0.42);
+    const rig = participant.pose(
+      origin.x + dx * stance + dz * .28,
+      -1.35 - legFlex * 0.42,
+      origin.z + dz * stance - dx * .28,
+      angle + Math.PI - .38,
+      lean,
+      true,
+    );
     if (!rig) return;
-    cueGroup.updateMatrixWorld();
-    const bridgeAt = Math.max(1.7, innerRail + .12);
-    const bridge = cueGroup.localToWorld(new THREE.Vector3(-.07, -.03, bridgeAt));
-    bridge.y = Math.max(.315, bridge.y);
-    const bridgeFingers = cueGroup.localToWorld(new THREE.Vector3(0, -.055, bridgeAt - .27));
-    bridgeFingers.y = Math.max(.29, bridgeFingers.y);
-    const grip = cueGroup.localToWorld(new THREE.Vector3(0, .045, handBehind));
-    poseAvatarArm(rig.left, bridge, new THREE.Vector3(-dz, .44, dx), bridgeFingers, [.20, .18, .22, .28, .33]);
-    poseAvatarArm(rig.right, grip, new THREE.Vector3(dz, .6, -dx), cueGroup.localToWorld(new THREE.Vector3(0, -.1, handBehind - .12)), EQUIPMENT_GRIPS.cue);
+    const legs = getPoolLegRig(rig.root);
+    if (legs.leftThigh) { legs.leftThigh.b.quaternion.copy(legs.leftThigh.rest); legs.leftThigh.b.rotateX(-legFlex); }
+    if (legs.leftShin) { legs.leftShin.b.quaternion.copy(legs.leftShin.rest); legs.leftShin.b.rotateX(legFlex * 1.55); }
+    if (legs.rightThigh) { legs.rightThigh.b.quaternion.copy(legs.rightThigh.rest); legs.rightThigh.b.rotateX(legFlex * 0.45); }
+    if (legs.rightShin) { legs.rightShin.b.quaternion.copy(legs.rightShin.rest); legs.rightShin.b.rotateX(legFlex * 0.55); }
+    rig.root.updateMatrixWorld(true);
+    cueGroup.updateMatrixWorld(true);
+
+    const bridgeAt = 0.82;
+    const nearRail = innerRail < bridgeAt + 0.10;
+    const bridgeY = nearRail ? 0.285 : 0.055;
+    const bridge = cueGroup.localToWorld(new THREE.Vector3(-0.045, 0, bridgeAt));
+    bridge.y = bridgeY;
+    const bridgeFingers = cueGroup.localToWorld(new THREE.Vector3(0.035, 0, bridgeAt - 0.22));
+    bridgeFingers.y = bridgeY;
+    const grip = cueStick.localToWorld(new THREE.Vector3(0, 0.045, 2.91));
+    const rightFingers = cueStick.localToWorld(new THREE.Vector3(0, -0.1, 2.79));
+    poseAvatarArm(rig.left, bridge, new THREE.Vector3(-dz, 0.38, dx), bridgeFingers, [.20, .18, .22, .28, .33]);
+    poseAvatarArm(rig.right, grip, new THREE.Vector3(dz, .6, -dx), rightFingers, EQUIPMENT_GRIPS.cue);
   }
 
   function update(dt) {
@@ -1043,8 +1157,19 @@ export function createNeonPool(ctx) {
           if (botTimer <= 0) shoot(plan.pwr);
         } else {
           const a = Input.axis();
-          if (!aimLocked) aimAngle -= a.x * dt * 2.1;
-          if (a.y !== 0) { power = clamp(power + a.y * dt * .75, .2, 1.0); }
+          const fineAim = Input.down('run');
+          if (!aimLocked && a.x !== 0) aimAngle -= a.x * dt * (fineAim ? 0.55 : 2.1);
+          if (a.y !== 0) { power = clamp(power + a.y * dt * .75, .2, 1.0); syncPowerUI(); }
+          if (dragShot.active && !dragShot.pulling && !dragShot.movedAim) {
+            const heldSec = (performance.now() - dragShot.downTime) / 1000;
+            if (heldSec >= (aimLocked ? 0.14 : 0.24)) {
+              dragShot.holding = true;
+              power += dragShot.holdPowerDir * dt * 0.72;
+              if (power >= 1.0) { power = 1.0; dragShot.holdPowerDir = -1; }
+              if (power <= 0.2) { power = 0.2; dragShot.holdPowerDir = 1; }
+              syncPowerUI();
+            }
+          }
           computeAimPreview();
           if (Input.pressed('fire')) shoot(power);
         }
@@ -1053,8 +1178,20 @@ export function createNeonPool(ctx) {
     } else {
       cueGroup.visible = false; aimLine.visible = false; ghostBall.visible = false; objLine.visible = false; placeRing.visible = false;
       if (strikeAnim > 0) {
-        const stroke = 1 - strikeAnim / .16;
-        const pullback = THREE.MathUtils.lerp(strikeVel * .45, -.14, Math.min(1, stroke * 2.6));
+        const t = 1 - strikeAnim / STRIKE_DUR;
+        const startPull = strikeVel * 0.45;
+        let pullback;
+        if (t < 0.26) {
+          const k = Math.sin((t / 0.26) * Math.PI * 0.5);
+          pullback = THREE.MathUtils.lerp(startPull, startPull + 0.12, k);
+        } else if (t < 0.54) {
+          const k = (t - 0.26) / 0.28;
+          const ease = k * k * (3 - 2 * k);
+          pullback = THREE.MathUtils.lerp(startPull + 0.12, -0.16, ease);
+        } else {
+          const k = (t - 0.54) / 0.46;
+          pullback = THREE.MathUtils.lerp(-0.16, -0.08, k);
+        }
         placeCue(strikeOrigin, strikeAngle, pullback, turn === 1 || mode !== 'bot');
       }
     }
@@ -1189,7 +1326,7 @@ export function createNeonPool(ctx) {
     id, title: 'GRAND BILLIARDS', scene, camera,
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); state = 'menu'; resetRack(); },
     update, render() {},
-    pause() { if (state === 'playing') state = 'paused'; },
+    pause() { cancelDragShot(); if (state === 'playing') state = 'paused'; },
     resume() { if (state === 'paused') state = 'playing'; },
     restart() { state = 'playing'; resetRack(); },
     dispose() {
@@ -1197,6 +1334,8 @@ export function createNeonPool(ctx) {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('blur', cancelDragShot);
       window.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointerdown', onTouchDown);

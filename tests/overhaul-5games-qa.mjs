@@ -158,7 +158,8 @@ try {
   check('Tennis KeyD moves right', tRight.player[0] > tLeft.player[0] + 0.2, `${tLeft.player[0].toFixed(2)} -> ${tRight.player[0].toFixed(2)}`);
 
   await page.keyboard.press('Space');
-  await waitFrames(page, 6);
+  // The serve is a toss then a hit: the swing comes on the second press or after the 0.38 s toss.
+  await page.waitForFunction(() => window.arcadeQA.state().game.inPlay, undefined, { timeout: 3000 }).catch(() => {});
   const tServe = await page.evaluate(() => window.arcadeQA.state().game);
   check('Tennis serve launches ball into play', tServe.shotsFired >= 1 && tServe.inPlay === true, `shots=${tServe.shotsFired}, inPlay=${tServe.inPlay}`);
 

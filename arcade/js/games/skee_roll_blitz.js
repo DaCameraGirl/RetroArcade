@@ -35,15 +35,21 @@ export function createSkeeRollBlitz(ctx) {
   camera.userData.customFit = true;
   const camRestPos = new THREE.Vector3();
   const camRestLook = new THREE.Vector3();
+  const camPos = new THREE.Vector3();
+  const camLook = new THREE.Vector3();
   function layoutCamera(width = innerWidth, height = innerHeight) {
     camera.aspect = width / height;
     if (camera.aspect < 0.75) {
-      camRestPos.set(0, 18, 2.0);
-      camRestLook.set(0, 0.7, -0.3);
+      camera.fov = 58;
+      camRestPos.set(0.85, 6.8, 10.6);
+      camRestLook.set(0, 0.55, -0.2);
     } else {
+      camera.fov = 48;
       camRestPos.set(2.25, 5.45, 9.5);
       camRestLook.set(0, .55, -.75);
     }
+    camPos.copy(camRestPos);
+    camLook.copy(camRestLook);
     camera.position.copy(camRestPos);
     camera.lookAt(camRestLook);
     camera.updateProjectionMatrix();
@@ -227,11 +233,11 @@ export function createSkeeRollBlitz(ctx) {
   const pathLine = new THREE.Line(pathGeometry, new THREE.LineDashedMaterial({ color: 0xfff1cf, dashSize: .09, gapSize: .06, transparent: true, opacity: .85, depthWrite: false }));
   pathLine.frustumCulled = false; pathLine.renderOrder = 5;
   scene.add(pathLine);
-  const predictRing = new THREE.Mesh(new THREE.TorusGeometry(.3, .028, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, toneMapped: false, depthWrite: false }));
+  const predictRing = new THREE.Mesh(new THREE.TorusGeometry(1, .12, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, toneMapped: false, depthWrite: false }));
   predictRing.rotation.x = -Math.PI / 2 + boardSlope;
   predictRing.renderOrder = 6;
   scene.add(predictRing);
-  let lastRingPocket = null;
+  let lastRingPocket = null, predictRingScale = 0.34;
   const returnBall = ball.clone();
   returnBall.visible = false;
   scene.add(returnBall);
@@ -269,21 +275,27 @@ export function createSkeeRollBlitz(ctx) {
   const fx = new Fx(scene, ctx.renderer.preset.particles, 240);
   const aimRay = new THREE.Raycaster();
   const aimPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 4.42);
+  const alleyAimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.15);
   const pointerAim = new THREE.Vector2();
   const pointerWorld = new THREE.Vector3();
   const rollAxis = new THREE.Vector3();
   const defaultPower = .38;
+  const RELEASE_Z = 4.05;
+  const AIM_RUN = RELEASE_Z - (-4.42);
+  const RELEASE_TIME = 0.14;
   let aimX = 0, targetX = 0, aimYaw = 0, power = defaultPower, charging = false, chargeDir = 1;
   let returnedAt = -Infinity, lastRelease = null, lastPocket = null, lastResult = null;
   let state = 'aim';
   let throwArmed = false;
-  let bx = 0, by = BALL_R, bz = 3.85, vx = 0, vy = 0, vz = 0;
+  let pointerGesture = { active: false, startX: 0, startY: 0, maxDrag: 0, holdTime: 0 };
+  let bx = 0, by = BALL_R, bz = RELEASE_Z, vx = 0, vy = 0, vz = 0;
   let score = 0, round = 1, ballsLeft = 9, shotsFired = 0, paused = false, elapsed = 0, lastHit = '';
   let shotTimer = 0, physicsTime = 0;
   let predicting = false, predicted = null, predictKey = '';
   let capturedPocket = null, captureTime = 0;
-  let camPos = camRestPos.clone(), camLook = camRestLook.clone();
   let roller = null, disposed = false, chargePose = 0;
+  let handOffsetX = 0.21, ballReleased = false, releaseAimX = 0;
+  let launchArmAngle = 0, launchForeAngle = -0.32, launchSpineAngle = 0;
   const handPosition = new THREE.Vector3();
   for (const [control, updateValue] of [[targetControl, value => { targetX = value; }],
     [releaseControl, value => { aimX = value; }], [powerControl, value => { power = value; }]]) {
@@ -299,7 +311,6 @@ export function createSkeeRollBlitz(ctx) {
     if (disposed) { disposeTree(avatar.root); return; }
     const { root, animator } = avatar;
     root.name = 'Skee-Roll participant';
-    root.position.set(-.32, -.3, 4.85);
     root.rotation.y = Math.PI;
     root.scale.setScalar(.9);
     const arm = avatarBone(root, 'RightArm', 'UpperArm.R');
@@ -307,13 +318,31 @@ export function createSkeeRollBlitz(ctx) {
     const leftArm = avatarBone(root, 'LeftArm', 'UpperArm.L');
     const spine = avatarBone(root, 'Spine', 'Abdomen');
     const hand = avatarBone(root, 'RightHand', 'MiddleHand.R');
+    const leftUpLeg = avatarBone(root, 'LeftUpLeg', 'UpperLeg.L');
+    const rightUpLeg = avatarBone(root, 'RightUpLeg', 'UpperLeg.R');
+    const leftLeg = avatarBone(root, 'LeftLeg', 'LowerLeg.L');
+    const rightLeg = avatarBone(root, 'RightLeg', 'LowerLeg.R');
     const rightArmRig = avatarArm(root, 'Right');
     const leftArmRig = avatarArm(root, 'Left');
     if (rightArmRig) poseAvatarFingers(rightArmRig, EQUIPMENT_GRIPS.bowling);
     if (leftArmRig) poseAvatarFingers(leftArmRig, EQUIPMENT_GRIPS.relaxed);
-    roller = { root, animator, arm, foreArm, leftArm, spine, hand, rightArmRig, leftArmRig,
+    root.position.set(0, -.3, 0);
+    root.updateMatrixWorld(true);
+    if (hand) {
+      hand.getWorldPosition(handPosition);
+      if (Math.abs(handPosition.x) > 0.05) handOffsetX = clamp(handPosition.x, 0.12, 0.35);
+    }
+    root.position.set(-handOffsetX, -.3, 4.85);
+    roller = {
+      root, animator, arm, foreArm, leftArm, spine, hand, rightArmRig, leftArmRig,
+      leftUpLeg, rightUpLeg, leftLeg, rightLeg,
       rest: arm?.quaternion.clone(), foreRest: foreArm?.quaternion.clone(),
-      leftRest: leftArm?.quaternion.clone(), spineRest: spine?.quaternion.clone(), lastGripOpen: null };
+      leftRest: leftArm?.quaternion.clone(), spineRest: spine?.quaternion.clone(),
+      leftUpLegRest: leftUpLeg?.quaternion.clone(), rightUpLegRest: rightUpLeg?.quaternion.clone(),
+      leftLegRest: leftLeg?.quaternion.clone(), rightLegRest: rightLeg?.quaternion.clone(),
+      lastGripOpen: null,
+      armAngle: 0, foreAngle: -0.32, spineAngle: 0, crouchBlend: 0, lungeBlend: 0,
+    };
     scene.add(root);
   }).catch(error => console.warn('Skee-Roll participant unavailable', error));
 
@@ -321,39 +350,105 @@ export function createSkeeRollBlitz(ctx) {
     if (!roller?.hand) return;
     const inStance = state === 'aim';
     chargePose = THREE.MathUtils.damp(chargePose, charging ? 1 : 0, 9, dt);
-    const followThrough = Math.sin(clamp(shotTimer / .48, 0, 1) * Math.PI);
-    roller.root.position.x = THREE.MathUtils.damp(roller.root.position.x, aimX - .32, 14, dt);
-    roller.root.position.z = 4.85 - followThrough * .16;
+    const activeX = inStance ? aimX : releaseAimX;
+    roller.root.position.x = THREE.MathUtils.damp(roller.root.position.x, activeX - handOffsetX, inStance ? 14 : 24, dt);
     roller.root.rotation.y = Math.PI - aimYaw;
     roller.animator.update(dt);
+
+    let targetZ = 4.85;
+    let targetArm = 0;
+    let targetFore = -0.32;
+    let targetSpine = 0;
+    let targetBalance = 0;
+    let targetCrouch = 0;
+    let targetLunge = 0;
+
+    if (inStance) {
+      targetZ = 4.85 + 0.08 * chargePose;
+      targetArm = -0.68 * chargePose;
+      targetFore = -0.32 - 0.22 * chargePose;
+      targetSpine = 0.12 * chargePose;
+      targetBalance = chargePose * 0.55;
+      targetCrouch = chargePose;
+      targetLunge = 0;
+    } else if (shotTimer <= RELEASE_TIME) {
+      // Continuous sweep from latched backswing through forward release at t = 0.14s (no frame-1 snap).
+      const k = THREE.MathUtils.smoothstep(shotTimer, 0, RELEASE_TIME);
+      targetZ = THREE.MathUtils.lerp(4.85, 4.62, k);
+      targetArm = THREE.MathUtils.lerp(launchArmAngle, 0.38, k);
+      targetFore = THREE.MathUtils.lerp(launchForeAngle, -0.10, k);
+      targetSpine = THREE.MathUtils.lerp(launchSpineAngle, 0.34, k);
+      targetBalance = 0.55 + k * 0.45;
+      targetCrouch = (1 - k) * chargePose;
+      targetLunge = k;
+    } else {
+      const follow = THREE.MathUtils.smoothstep(shotTimer, RELEASE_TIME, 0.34);
+      const recover = THREE.MathUtils.smoothstep(shotTimer, 0.36, 0.72);
+      targetZ = THREE.MathUtils.lerp(4.62, 4.85, recover);
+      targetArm = THREE.MathUtils.lerp(0.38 + follow * 0.50, 0, recover);
+      targetFore = THREE.MathUtils.lerp(-0.10 - follow * 0.34, -0.32, recover);
+      targetSpine = THREE.MathUtils.lerp(0.34, 0, recover);
+      targetBalance = THREE.MathUtils.lerp(1.0, 0, recover);
+      targetLunge = 1 - recover;
+    }
+
+    const rate = inStance ? 14 : (shotTimer <= RELEASE_TIME ? 45 : 12);
+    roller.root.position.z = THREE.MathUtils.damp(roller.root.position.z, targetZ, rate, dt);
+    roller.root.position.y = -0.3;
+    roller.armAngle = shotTimer <= RELEASE_TIME && !inStance ? targetArm : THREE.MathUtils.damp(roller.armAngle, targetArm, rate, dt);
+    roller.foreAngle = shotTimer <= RELEASE_TIME && !inStance ? targetFore : THREE.MathUtils.damp(roller.foreAngle, targetFore, rate, dt);
+    roller.spineAngle = shotTimer <= RELEASE_TIME && !inStance ? targetSpine : THREE.MathUtils.damp(roller.spineAngle, targetSpine, rate, dt);
+    roller.crouchBlend = THREE.MathUtils.damp(roller.crouchBlend, targetCrouch, 14, dt);
+    roller.lungeBlend = THREE.MathUtils.damp(roller.lungeBlend, targetLunge, 24, dt);
+
     roller.arm?.quaternion.copy(roller.rest);
-    roller.arm?.rotateX(inStance ? -.64 * chargePose : -1.07 * followThrough);
+    roller.arm?.rotateX(roller.armAngle);
     if (roller.foreArm && roller.foreRest) {
       roller.foreArm.quaternion.copy(roller.foreRest);
-      roller.foreArm.rotateX(inStance ? -.32 - .22 * chargePose : -.14 - .42 * followThrough);
+      roller.foreArm.rotateX(roller.foreAngle);
     }
     if (roller.leftArm && roller.leftRest) {
       roller.leftArm.quaternion.copy(roller.leftRest);
-      const balance = inStance ? chargePose * .55 : followThrough;
-      roller.leftArm.rotateZ(-balance * .46);
-      roller.leftArm.rotateX(balance * .24);
+      roller.leftArm.rotateZ(-targetBalance * 0.46);
+      roller.leftArm.rotateX(targetBalance * 0.24);
     }
     if (roller.spine && roller.spineRest) {
       roller.spine.quaternion.copy(roller.spineRest);
-      roller.spine.rotateX(inStance ? .12 * chargePose : .28 * followThrough);
+      roller.spine.rotateX(roller.spineAngle);
     }
+
+    // Bent-knee crouch during charge & lunge step through release (keeps feet planted).
+    const crouch = roller.crouchBlend * 0.24;
+    const lunge = roller.lungeBlend;
+    if (roller.leftUpLeg && roller.leftUpLegRest) {
+      roller.leftUpLeg.quaternion.copy(roller.leftUpLegRest);
+      roller.leftUpLeg.rotateX(-crouch - 0.50 * lunge);
+    }
+    if (roller.leftLeg && roller.leftLegRest) {
+      roller.leftLeg.quaternion.copy(roller.leftLegRest);
+      roller.leftLeg.rotateX(crouch * 1.7 + 0.78 * lunge);
+    }
+    if (roller.rightUpLeg && roller.rightUpLegRest) {
+      roller.rightUpLeg.quaternion.copy(roller.rightUpLegRest);
+      roller.rightUpLeg.rotateX(-crouch + 0.24 * lunge);
+    }
+    if (roller.rightLeg && roller.rightLegRest) {
+      roller.rightLeg.quaternion.copy(roller.rightLegRest);
+      roller.rightLeg.rotateX(crouch * 1.7 + 0.32 * lunge);
+    }
+
     if (roller.rightArmRig) {
-      const gripOpen = !inStance && shotTimer > .08;
+      const gripOpen = !inStance && ballReleased;
       if (roller.lastGripOpen !== gripOpen) {
         roller.lastGripOpen = gripOpen;
         poseAvatarFingers(roller.rightArmRig, gripOpen ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.bowling);
       }
     }
+    roller.root.updateMatrixWorld(true);
     roller.hand.getWorldPosition(handPosition);
-    handPosition.y = Math.max(BALL_R, handPosition.y - BALL_R * .65);
-    if (inStance) ball.position.copy(handPosition);
-    else if (state === 'roll' && shotTimer < .12) {
-      ball.position.lerp(handPosition, 1 - THREE.MathUtils.smoothstep(shotTimer, 0, .12));
+    handPosition.y = Math.max(BALL_R, handPosition.y - BALL_R * 0.65);
+    if (inStance || !ballReleased) {
+      ball.position.copy(handPosition);
     }
   }
 
@@ -364,7 +459,7 @@ export function createSkeeRollBlitz(ctx) {
     powerControl.value = pct;
     for (const control of [targetControl, releaseControl, powerControl, rollControl]) control.disabled = state !== 'aim';
     const aimed = predicted?.pocket ? `On line for ${predicted.pocket.pts}` : 'Off the rings';
-    hint.textContent = charging ? `Release to roll · ${aimed}` : state === 'aim' ? `Point at a ring · ${aimed}` : 'Ball in play';
+    hint.textContent = charging ? `Release to roll · ${aimed}` : state === 'aim' ? `Aim · Hold/Swipe ↑ or Roll · ${aimed}` : 'Ball in play';
     const message = lastHit || `Power ${pct}%`;
     if (status.textContent !== message) status.textContent = message;
   }
@@ -372,7 +467,7 @@ export function createSkeeRollBlitz(ctx) {
   function setAimDirection() {
     // The lip and the landing area sit beyond the guide end. Use the full
     // release-to-board run so a left target always leads to a left approach.
-    aimYaw = Math.atan2(targetX - aimX, 8.27);
+    aimYaw = Math.atan2(targetX - aimX, AIM_RUN);
   }
 
   function resetBall() {
@@ -380,9 +475,11 @@ export function createSkeeRollBlitz(ctx) {
     charging = false;
     chargePose = 0;
     throwArmed = false;
+    ballReleased = false;
+    pointerGesture.active = false;
     bx = aimX;
     by = BALL_R;
-    bz = 3.85;
+    bz = RELEASE_Z;
     vx = vy = vz = 0;
     shotTimer = 0;
     capturedPocket = null;
@@ -415,7 +512,13 @@ export function createSkeeRollBlitz(ctx) {
     state = 'roll';
     charging = false;
     throwArmed = false;
-    bx = aimX; by = BALL_R; bz = 3.85;
+    pointerGesture.active = false;
+    releaseAimX = aimX;
+    launchArmAngle = roller ? roller.armAngle : -0.68 * chargePose;
+    launchForeAngle = roller ? roller.foreAngle : -0.32 - 0.22 * chargePose;
+    launchSpineAngle = roller ? roller.spineAngle : 0.12 * chargePose;
+    ballReleased = !roller?.hand;
+    bx = aimX; by = BALL_R; bz = RELEASE_Z;
     shotsFired++;
     lastHit = '';
     lastPocket = lastResult = null;
@@ -571,9 +674,9 @@ export function createSkeeRollBlitz(ctx) {
   function predictShot() {
     const saved = { bx, by, bz, vx, vy, vz, state, capturedPocket, captureTime, lastRelease };
     predicting = true; predicted = null;
-    const yaw = Math.atan2(targetX - aimX, 8.27);
+    const yaw = Math.atan2(targetX - aimX, AIM_RUN);
     const speed = 1.65 + clamp(power, 0, 1) * 7.48;
-    state = 'roll'; bx = aimX; by = BALL_R; bz = 3.85; vy = 0;
+    state = 'roll'; bx = aimX; by = BALL_R; bz = RELEASE_Z; vy = 0;
     vx = Math.sin(yaw) * speed; vz = -Math.cos(yaw) * speed;
     lastRelease = {};
     const points = pathGeometry.getAttribute('position');
@@ -593,8 +696,7 @@ export function createSkeeRollBlitz(ctx) {
     predictRing.visible = !!pocket;
     if (pocket && lastRingPocket !== pocket) {
       lastRingPocket = pocket;
-      predictRing.geometry.dispose();
-      predictRing.geometry = new THREE.TorusGeometry(pocket.mouth + .06, .04, 8, 40);
+      predictRingScale = pocket.mouth + 0.06;
       predictRing.position.set(pocket.x, boardYAt(pocket.z) + .02, pocket.z);
     }
     if (pocket) {
@@ -618,21 +720,25 @@ export function createSkeeRollBlitz(ctx) {
       const a = Input.axis();
       if (Input.down('run')) aimX = clamp(aimX + a.x * dt * 1.4, -.82, .82);
       else targetX = clamp(targetX + a.x * dt * 1.56, -.95, .95);
-      if (Input.pointer.moved && document.elementFromPoint(Input.pointer.x, Input.pointer.y)?.id === 'gl') {
+      const pointerOverCanvas = document.elementFromPoint(Input.pointer.x, Input.pointer.y)?.id === 'gl';
+      if ((Input.pointer.moved || Input.pointer.clicked) && pointerOverCanvas) {
         aimRay.setFromCamera(pointerAim.set(Input.pointer.ndcX, Input.pointer.ndcY), camera);
         if (aimRay.ray.intersectPlane(aimPlane, pointerWorld) && Math.abs(pointerWorld.x) <= 1.32 &&
             pointerWorld.y >= .12 && pointerWorld.y <= 2.52) {
+          targetX = clamp(pointerWorld.x, -.95, .95);
+        } else if (aimRay.ray.intersectPlane(alleyAimPlane, pointerWorld) && Math.abs(pointerWorld.x) <= 1.32 &&
+            pointerWorld.z >= -5.5 && pointerWorld.z <= 4.5) {
           targetX = clamp(pointerWorld.x, -.95, .95);
         }
       }
       setAimDirection();
       if (Math.abs(a.y) > 0.1) power = clamp(power + a.y * dt * 0.65, 0, 1);
 
-      // Hold-and-release charging OR quick tap to roll
-      const fireDown = Input.down('fire') || Input.pointer.down;
-      const freshPress = Input.pressed('fire') || Input.pointer.clicked;
-      if (freshPress && !charging) { throwArmed = true; charging = true; chargeDir = 1; }
-      if (charging && fireDown) {
+      // Keyboard / Action button: hold-and-release charging OR quick tap to roll
+      const fireDown = Input.down('fire');
+      const freshFire = Input.pressed('fire');
+      if (freshFire && !charging) { throwArmed = true; charging = true; chargeDir = 1; }
+      if (throwArmed && charging && fireDown) {
         power += chargeDir * dt * 0.95;
         if (power >= 1.0) { power = 1.0; chargeDir = -1; }
         if (power <= 0) { power = 0; chargeDir = 1; }
@@ -642,10 +748,42 @@ export function createSkeeRollBlitz(ctx) {
         launchBall(power);
       }
 
+      // Pointer / touch: aim on move/tap; throw only on upward swipe or intentional hold-and-release
+      if (state === 'aim') {
+        if (Input.pointer.clicked && pointerOverCanvas) {
+          pointerGesture = { active: true, startX: Input.pointer.x, startY: Input.pointer.y, maxDrag: 0, holdTime: 0 };
+        }
+        if (pointerGesture.active && Input.pointer.down) {
+          pointerGesture.holdTime += dt;
+          const dx = Input.pointer.x - pointerGesture.startX;
+          const dy = pointerGesture.startY - Input.pointer.y;
+          pointerGesture.maxDrag = Math.max(pointerGesture.maxDrag, Math.hypot(dx, dy));
+          if (dy > 44 && dy > Math.abs(dx) * 1.15) {
+            pointerGesture.active = false;
+            charging = false;
+            launchBall(power);
+          } else if (!charging && pointerGesture.holdTime >= 0.24 && pointerGesture.maxDrag < 20) {
+            charging = true;
+            chargeDir = 1;
+          } else if (charging && !throwArmed) {
+            power += chargeDir * dt * 0.95;
+            if (power >= 1.0) { power = 1.0; chargeDir = -1; }
+            if (power <= 0) { power = 0; chargeDir = 1; }
+            renderBar();
+          }
+        } else if (pointerGesture.active && !Input.pointer.down) {
+          pointerGesture.active = false;
+          if (charging && !throwArmed) {
+            charging = false;
+            launchBall(power);
+          }
+        }
+      }
+
       if (state === 'aim') {
         bx = aimX;
         by = BALL_R;
-        bz = 3.85;
+        bz = RELEASE_Z;
         aimGuide.visible = aimMarker.visible = true;
         aimGuide.position.set(bx, 0, bz);
         aimGuide.rotation.y = -aimYaw;
@@ -654,7 +792,7 @@ export function createSkeeRollBlitz(ctx) {
         if (key !== predictKey) { predictKey = key; predictShot(); renderBar(); }
         pathLine.visible = true;
         pathLine.material.opacity = charging ? .95 : .7;
-        predictRing.scale.setScalar(1 + Math.sin(elapsed * 6) * .06);
+        predictRing.scale.setScalar(predictRingScale * (1 + Math.sin(elapsed * 6) * .06));
         if (a.x || a.y || Input.pointer.moved) renderBar();
       }
     } else if (state === 'capture') {
@@ -670,12 +808,20 @@ export function createSkeeRollBlitz(ctx) {
       aimGuide.visible = aimMarker.visible = false;
       pathLine.visible = predictRing.visible = false; predictKey = '';
       shotTimer += dt;
+      if (!ballReleased && (shotTimer >= RELEASE_TIME || !roller?.hand)) {
+        ballReleased = true;
+        bx = releaseAimX;
+        by = BALL_R;
+        bz = RELEASE_Z;
+      }
       if (shotTimer > 7) { settleShot(null, 'Ball returned'); return; }
-      physicsTime += dt;
-      while (physicsTime >= physicsStep) {
-        physicsTime -= physicsStep;
-        stepShot(physicsStep);
-        if (state === 'aim' || state === 'capture' || state === 'over') break;
+      if (ballReleased) {
+        physicsTime += dt;
+        while (physicsTime >= physicsStep) {
+          physicsTime -= physicsStep;
+          stepShot(physicsStep);
+          if (state === 'aim' || state === 'capture' || state === 'over') break;
+        }
       }
     }
 

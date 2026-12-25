@@ -96,13 +96,13 @@ function buildStoneIsland(w, rockMat, grassMat, hasWaterfall = false) {
 
 function buildCastleTower(x, y, z, scale = 1) {
   const g = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: 0x4c4866, roughness: .75 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x9e2a4a, roughness: .5 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x1b2b48, roughness: .72 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x7c2944, roughness: .48 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.7, .85, 3.8, 10), stone);
   body.position.y = 1.9; g.add(body);
   const roof = new THREE.Mesh(new THREE.ConeGeometry(.95, 1.5, 10), roofMat);
   roof.position.y = 4.55; g.add(roof);
-  const win = new THREE.Mesh(new THREE.BoxGeometry(.25, .4, .1), new THREE.MeshBasicMaterial({ color: 0xffd268 }));
+  const win = new THREE.Mesh(new THREE.BoxGeometry(.25, .4, .1), new THREE.MeshBasicMaterial({ color: 0xd7b77a }));
   win.position.set(0, 2.5, .75); g.add(win);
   g.position.set(x, y, z); g.scale.setScalar(scale);
   return g;
@@ -110,20 +110,20 @@ function buildCastleTower(x, y, z, scale = 1) {
 
 export function createSkyJoust(ctx) {
   const id = 'sky-joust';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#464956'); scene.fog = new THREE.Fog('#55555e', 16, 46);
-  scene.add(new THREE.HemisphereLight(0xe6d7c9, 0x574e50, 1.9));
-  const sun = new THREE.DirectionalLight(0xffcb8c, 2.2); sun.position.set(-6, 12, 8); scene.add(sun);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0d162c'); scene.fog = new THREE.Fog('#132242', 16, 46);
+  scene.add(new THREE.HemisphereLight(0xcbd5e1, 0x152a4e, 1.9));
+  const sun = new THREE.DirectionalLight(0xeef4ff, 2.1); sun.position.set(-6, 12, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 4.5, 15.6);
   const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Sky Joust player', position: [-7.6, -0.5, 7.8], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'racket' }); camera.lookAt(0, 1.5, 0);
 
-  // Sunset backdrop & castle skyline + clouds
-  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 16), new THREE.MeshBasicMaterial({ color: 0xff9b54 }));
+  // Moonlight backdrop & castle skyline + clouds
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 16), new THREE.MeshBasicMaterial({ color: 0xd7b77a }));
   sunDisc.position.set(0, 3.5, -24); scene.add(sunDisc);
   scene.add(buildCastleTower(-8.5, -2.5, -14, 1.3));
   scene.add(buildCastleTower(8.8, -2.8, -15, 1.4));
   scene.add(buildCastleTower(-3.5, -3.2, -18, 1.1));
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xeed4f2, roughness: .9 });
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: .88 });
   for (const [cx, cy, cz] of [[-6, 5.2, -9], [5.5, 5.8, -10], [0, 6.4, -12], [-9, 1.5, -11], [9, 2.2, -12]]) {
     const cl = new THREE.Group(); cl.position.set(cx, cy, cz);
     for (let k = -1; k <= 1; k++) {
@@ -141,12 +141,12 @@ export function createSkyJoust(ctx) {
   }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 700);
-  const hero = buildKnightRider(0x4cb8ff, 0xd8e4ff, 0x8fb3d9);
+  const hero = buildKnightRider(0x4a78c2, 0xe2e8f0, 0xd7b77a);
   hero.position.set(-4, 2, 0); scene.add(hero);
-  const heroGlow = glowSprite('#62c8ff', 1.1, .28); heroGlow.position.y = .15; hero.add(heroGlow);
+  const heroGlow = glowSprite('#8fb3d9', 1.1, .28); heroGlow.position.y = .15; hero.add(heroGlow);
 
-  const rockMat = pbr('rock', { repeat: 2, color: 0x625a78 });
-  const grassMat = pbr('grass', { repeat: 2, color: 0x4ca858 });
+  const rockMat = pbr('rock', { repeat: 2, color: 0x2a3c63 });
+  const grassMat = pbr('grass', { repeat: 2, color: 0x2f7550 });
   const WAVE_LAYOUTS = [
     [{ x: -4, y: .4, w: 3.3 }, { x: 3.6, y: .4, w: 3.1 }, { x: 0, y: 2.6, w: 2.9, fall: true }, { x: -3.2, y: 4.5, w: 2.5 }, { x: 4.1, y: 4.3, w: 2.7 }, { x: 0, y: -1.1, w: 4.2 }],
     [{ x: 0, y: 3.8, w: 3.2, fall: true }, { x: -4.4, y: 1.8, w: 3.0 }, { x: 4.4, y: 1.8, w: 3.0 }, { x: -2.2, y: -.4, w: 2.6 }, { x: 2.2, y: -.4, w: 2.6 }],
@@ -157,12 +157,32 @@ export function createSkyJoust(ctx) {
   let platData = WAVE_LAYOUTS[0];
 
   const enemyPalettes = [
-    [0xff5478, 0x523448, 0xff2850], [0xc658ff, 0x3b2a58, 0xe862ff],
-    [0xff9848, 0x583828, 0xffd048], [0x58e278, 0x264832, 0x9aff58],
+    [0x8f2944, 0x3b4863, 0xd7b77a], [0x3b4d82, 0xcbd5e1, 0x8fb3d9],
+    [0xb88642, 0x2a3954, 0xd7b77a], [0x2f7d58, 0x1e2c44, 0x8fb3d9],
   ];
-  let enemies = [], eggs = [];
+  let enemies = [], eggs = [], spawnTimers = [], pendingWaveSpawns = [];
   let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, invuln = 0, shotsFired = 0, eggsCollected = 0;
   let vy = 0, hx = -4, hy = 2;
+
+  function clearSpawnTimers() {
+    for (const handle of spawnTimers) clearTimeout(handle);
+    spawnTimers = [];
+  }
+  function schedulePendingSpawns() {
+    clearSpawnTimers();
+    if (!pendingWaveSpawns.length) return;
+    const queue = [...pendingWaveSpawns];
+    queue.forEach((isBoss, idx) => {
+      const handle = setTimeout(() => {
+        spawnTimers = spawnTimers.filter(t => t !== handle);
+        if (state !== 'playing') return;
+        const pos = pendingWaveSpawns.indexOf(isBoss);
+        if (pos >= 0) pendingWaveSpawns.splice(pos, 1);
+        spawnEnemy(isBoss);
+      }, idx * 650);
+      spawnTimers.push(handle);
+    });
+  }
 
   function hud() { ctx.hud({ score, hi: Save.hi(id), level: `WAVE ${level}`, lives: '♥'.repeat(Math.max(0, lives)), title: 'SKY JOUST' }); }
   function spawnEnemy(isBoss = false) {
@@ -181,6 +201,8 @@ export function createSkyJoust(ctx) {
     eggs.push({ mesh, vy: -1.5, timer: 7 });
   }
   function build() {
+    clearSpawnTimers();
+    pendingWaveSpawns = [];
     for (const e of enemies) scene.remove(e.mesh); enemies = [];
     for (const e of eggs) scene.remove(e.mesh); eggs = [];
     while (islandGroup.children.length) islandGroup.remove(islandGroup.children[0]);
@@ -190,7 +212,8 @@ export function createSkyJoust(ctx) {
       mesh.position.set(p.x, p.y, 0); islandGroup.add(mesh);
     }
     const count = Math.min(8, 3 + level);
-    for (let i = 0; i < count; i++) setTimeout(() => { if (state === 'playing') spawnEnemy(level % 3 === 0 && i === count - 1); }, i * 650);
+    for (let i = 0; i < count; i++) pendingWaveSpawns.push(level % 3 === 0 && i === count - 1);
+    schedulePendingSpawns();
     hud(); Audio.sfx('levelup');
   }
   function onPlatform(px, py) {
@@ -217,8 +240,12 @@ export function createSkyJoust(ctx) {
     hero.rotation.z = clamp(vy * .08, -.45, .45);
     hero.scale.x = ax < -.1 ? -1 : ax > .1 ? 1 : hero.scale.x;
     hero.visible = invuln <= 0 || Math.floor(elapsed * 12) % 2 === 0;
-    hero.userData.wings.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * Math.sin(elapsed * 13) * (vy > 1 ? .6 : .2); });
+    hero.userData.wings.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * Math.sin(elapsed * 13) * (vy > 1 ? .6 : .22); });
     hero.userData.tail.rotation.z = Math.sin(elapsed * 8) * .15;
+    if (hero.userData.rider) {
+      hero.userData.rider.position.y = .38 + Math.sin(elapsed * 13) * (vy > 1 ? .028 : .012);
+      hero.userData.rider.rotation.z = clamp(-vy * .035, -.16, .16);
+    }
 
     for (const e of enemies) {
       if (!e.alive) continue;
@@ -232,7 +259,13 @@ export function createSkyJoust(ctx) {
       if (e.mesh.position.y > 6.2) { e.mesh.position.y = 6.2; e.vy = Math.min(0, e.vy); }
       e.mesh.rotation.z = clamp(e.vy * .06, -.35, .35);
       e.mesh.scale.x = e.vx > 0 ? 1 : -1;
-      e.mesh.userData.wings?.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * Math.sin(elapsed * 11 + e.mesh.position.x) * (e.vy > 1 ? .55 : .18); });
+      const ePhase = elapsed * 11 + e.mesh.position.x;
+      e.mesh.userData.wings?.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * Math.sin(ePhase) * (e.vy > 1 ? .55 : .2); });
+      if (e.mesh.userData.tail) e.mesh.userData.tail.rotation.z = Math.sin(ePhase * .7) * .12;
+      if (e.mesh.userData.rider) {
+        e.mesh.userData.rider.position.y = .38 + Math.sin(ePhase) * (e.vy > 1 ? .024 : .01);
+        e.mesh.userData.rider.rotation.z = clamp(-e.vy * .03, -.14, .14);
+      }
       const dx = Math.abs(hx - e.mesh.position.x), dy = hy - e.mesh.position.y;
       if (dx < .65 && Math.abs(dy) < .65) {
         if (dy > .15) {
@@ -260,15 +293,17 @@ export function createSkyJoust(ctx) {
       }
     }
     lavaFloor.material.emissiveIntensity = .75 + Math.sin(elapsed * 3) * .15;
-    if (enemies.every(e => !e.alive) && eggs.length === 0) { level++; build(); }
+    if (pendingWaveSpawns.length === 0 && enemies.every(e => !e.alive) && eggs.length === 0) { level++; build(); }
     playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'SKY JOUST', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); build(); },
-    update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
-    restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = 0; eggsCollected = 0; hx = -4; hy = 2; vy = 0; state = 'playing'; build(); },
-    dispose() { playerAv.dispose(); fx.dispose(); disposeTree(scene); },
+    update, render() {},
+    pause() { state = 'paused'; clearSpawnTimers(); },
+    resume() { if (state === 'paused') { state = 'playing'; schedulePendingSpawns(); } },
+    restart() { clearSpawnTimers(); pendingWaveSpawns = []; score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = 0; eggsCollected = 0; hx = -4; hy = 2; vy = 0; state = 'playing'; build(); },
+    dispose() { clearSpawnTimers(); pendingWaveSpawns = []; playerAv.dispose(); fx.dispose(); disposeTree(scene); },
     qa() { return { id, score, lives, level, state, enemies: enemies.filter(e => e.alive).length, eggs: eggs.length, shotsFired, bullets: 0, player: hero.position.toArray(), elapsed }; },
   };
 }

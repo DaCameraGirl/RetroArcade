@@ -1283,6 +1283,8 @@ try {
 
     const phone = await openArcade(320, 640, true);
     await enter(phone, 'rhythm-beatdown');
+  // The stage opens on song and difficulty setup; START PERFORMANCE begins the chart.
+  await phone.locator('[data-rb=start]').click({ force: true });
     await holdAtFirstBeat(phone);
     await phone.getByRole('button', { name: 'Play lane 1' }).tap({ force: true });
     const mobile = await phone.evaluate(async () => {
@@ -1306,6 +1308,8 @@ try {
 
     const desktop = await openArcade(1120, 720);
     await enter(desktop, 'rhythm-beatdown');
+  // The stage opens on song and difficulty setup; START PERFORMANCE begins the chart.
+  await desktop.locator('[data-rb=start]').click({ force: true });
     await desktop.waitForFunction(() => !!window.arcadeQA.poolQa().scene.getObjectByName('Rhythm performer'));
     await desktop.getByRole('button', { name: 'Play lane 1' }).focus();
     await holdAtFirstBeat(desktop);
@@ -1554,6 +1558,8 @@ try {
 
     if (!pinballOnly) {
     await enter(phone, 'rhythm-beatdown');
+  // The stage opens on song and difficulty setup; START PERFORMANCE begins the chart.
+  await phone.locator('[data-rb=start]').click({ force: true });
     await phone.waitForFunction(() => {
       const game = window.arcadeQA.state().game;
       return game.elapsed >= game.nextNote - .085;
@@ -1587,6 +1593,8 @@ try {
   assert.equal(await chapterScore('brick-blitz'), 0);
 
   await enter(phone, 'rhythm-beatdown');
+  // The stage opens on song and difficulty setup; START PERFORMANCE begins the chart.
+  await phone.locator('[data-rb=start]').click({ force: true });
   await phone.waitForFunction(() => {
     const game = window.arcadeQA.state().game;
     return game.elapsed >= game.nextNote - .09;
@@ -1597,6 +1605,8 @@ try {
   assert.ok(rhythm.combo === 1 && rhythm.score >= 115, JSON.stringify(rhythm));
   await screenshot(phone, 'rhythm-touch-hit');
   report.gameplay.rhythm = rhythm;
+  // The beginner chart has ten lives, so end the run here and check the results screen.
+  await phone.evaluate(() => { window.arcadeQA.finish(); }); // resolves only after a results choice
   await phone.locator('[data-a=ok]').click({ timeout: 15_000 });
   await phone.locator('#modal-box [data-a=exit]').click();
   await phone.waitForFunction(() => window.arcadeQA.state().mode === 'lobby');

@@ -10,9 +10,9 @@ const cubePos = (row, col) => new THREE.Vector3((col - row / 2) * 1.48, 2.8 - ro
 
 export function createPyramidPogo(ctx) {
   const id = 'pyramid-pogo';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#4e5658'); scene.fog = new THREE.Fog('#4e5658', 20, 48);
-  scene.add(new THREE.HemisphereLight(0xffe6b8, 0x625748, 1.83));
-  const sun = new THREE.DirectionalLight(0xffedce, 1.96); sun.position.set(-5, 10, 8); scene.add(sun);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0d1324'); scene.fog = new THREE.Fog('#0d1324', 20, 48);
+  scene.add(new THREE.HemisphereLight(0xcbd5e1, 0x152a4e, 1.85));
+  const sun = new THREE.DirectionalLight(0xfff0d4, 1.96); sun.position.set(-5, 10, 8); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 6.4, 11.4);
   const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Pyramid Pogo player', position: [-5.8, -0.5, 5.4], rotationY: Math.PI - 0.55, scale: 1.35, grip: 'relaxed' }); camera.lookAt(0, .5, .2);
@@ -21,9 +21,9 @@ export function createPyramidPogo(ctx) {
   const stars = new Float32Array(900);
   for (let i = 0; i < stars.length; i += 3) { stars[i] = Math.random() * 34 - 17; stars[i + 1] = Math.random() * 14 - 4; stars[i + 2] = Math.random() * 30 - 18; }
   const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(stars, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xc2e6ff, size: .06 })));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcbd5e1, size: .06 })));
   for (const [cx, cy, cz] of [[-6, -2.5, -5], [6.5, -2.2, -3], [-5.5, -2.8, 3], [6, -2.6, 4]]) {
-    const cloud = glowSprite('#8b62e8', 5.2, .16); cloud.position.set(cx, cy, cz); scene.add(cloud);
+    const cloud = glowSprite('#4a78c2', 5.2, .16); cloud.position.set(cx, cy, cz); scene.add(cloud);
   }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 550);
@@ -39,10 +39,10 @@ export function createPyramidPogo(ctx) {
 
   const cubeGeo = new THREE.BoxGeometry(1.22, .68, 1.22);
   const padGeo = new THREE.BoxGeometry(1.06, .08, 1.06);
-  const baseMat = pbr('rock', { color: 0x9c7754, repeat: 1, roughness: .91 });
+  const baseMat = pbr('rock', { color: 0x1b2c4e, repeat: 1, roughness: .75 });
   const orbGeo = new THREE.SphereGeometry(.28, 14, 10);
-  const coilyMat = new THREE.MeshPhysicalMaterial({ color: 0xc638ff, emissive: 0x52088a, emissiveIntensity: .6, roughness: .22, clearcoat: .9 });
-  const redOrbMat = new THREE.MeshPhysicalMaterial({ color: 0xff4a6a, emissive: 0x800c24, emissiveIntensity: .6, roughness: .22, clearcoat: .9 });
+  const coilyMat = new THREE.MeshPhysicalMaterial({ color: 0x4a78c2, emissive: 0x183466, emissiveIntensity: .55, roughness: .22, clearcoat: .9 });
+  const redOrbMat = new THREE.MeshPhysicalMaterial({ color: 0x9f2b48, emissive: 0x4a0d1d, emissiveIntensity: .55, roughness: .22, clearcoat: .9 });
 
   let cubes = [], enemies = [], discs = [];
   let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, hopTimer = 0, spawnTimer = 1.6, invuln = 0, shotsFired = 0, escapeUses = 0, pogoRow = 0, pogoCol = 0, pogoHops = 0;
@@ -60,9 +60,9 @@ export function createPyramidPogo(ctx) {
     const cube = cubes.find(x => x.row === r && x.col === c);
     if (cube && cube.hits < cube.targetHits) {
       cube.hits++;
-      cube.pad.material.color.set(cube.hits >= cube.targetHits ? '#ffe45c' : '#ff6af0');
-      cube.pad.material.emissive.set(cube.hits >= cube.targetHits ? '#9e6200' : '#701066');
-      score += 50; fx.burst(target, 0xffe45c, 10); fx.ring(target, 0xffe45c, .9); ctx.hud({ score });
+      cube.pad.material.color.set(cube.hits >= cube.targetHits ? '#d7b77a' : '#4a78c2');
+      cube.pad.material.emissive.set(cube.hits >= cube.targetHits ? '#6e5624' : '#1c3b6e');
+      score += 50; fx.burst(target, 0xd7b77a, 10); fx.ring(target, 0xd7b77a, .9); ctx.hud({ score });
       if (score >= 10000) ctx.achieve(`${id}:score`);
     }
   }
@@ -74,14 +74,14 @@ export function createPyramidPogo(ctx) {
     for (let row = 0; row < 7; row++) for (let col = 0; col <= row; col++) {
       const grp = new THREE.Group(); grp.position.copy(cubePos(row, col));
       grp.add(new THREE.Mesh(cubeGeo, baseMat));
-      const pad = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ color: 0x80a89c, emissive: 0x3d5750, emissiveIntensity: .16, roughness: .63 }));
+      const pad = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x22365c, emissiveIntensity: .22, roughness: .48, metalness: .35 }));
       pad.position.y = .35; grp.add(pad);
       scene.add(grp);
       cubes.push({ mesh: grp, pad, row, col, hits: 0, targetHits });
     }
     for (const [side, r, c] of [[-1, 5, -1], [1, 5, 6]]) {
       const p = cubePos(r, c).add(new THREE.Vector3(0, .2, 0));
-      const disc = new THREE.Mesh(new THREE.TorusGeometry(.44, .11, 10, 24), new THREE.MeshStandardMaterial({ color: 0xffda77, emissive: 0xc44eff, emissiveIntensity: .85, metalness: .6 }));
+      const disc = new THREE.Mesh(new THREE.TorusGeometry(.44, .11, 10, 24), new THREE.MeshStandardMaterial({ color: 0xd7b77a, emissive: 0x4a78c2, emissiveIntensity: .6, metalness: .72, roughness: .22 }));
       disc.rotation.x = Math.PI / 2; disc.position.copy(p); scene.add(disc);
       discs.push({ mesh: disc, side, row: r, visible: true });
     }
@@ -115,19 +115,19 @@ export function createPyramidPogo(ctx) {
   }
   function hurt() {
     if (invuln > 0) return;
-    lives--; invuln = 1.5; Audio.sfx('die'); fx.explosion(player.position, 0xff6af0, .65);
+    lives--; invuln = 1.5; Audio.sfx('die'); fx.explosion(player.position, 0x8fb3d9, .65);
     placePogo(0, 0, false);
     ctx.hud({ lives: '♥'.repeat(Math.max(0, lives)) });
     if (lives <= 0) { state = 'over'; ctx.gameOver(score); }
   }
   function rideDisc(d) {
     d.visible = false; d.mesh.visible = false; escapeUses++;
-    Audio.sfx('power'); fx.ring(player.position, 0xffdf83, 1.5);
+    Audio.sfx('power'); fx.ring(player.position, 0xd7b77a, 1.5);
     placePogo(0, 0, true);
     // Lure Coily off the edge if Coily is nearby.
     for (let i = enemies.length - 1; i >= 0; i--) {
       if (enemies[i].coily && enemies[i].hatched) {
-        score += 500; ctx.achieve(`${id}:disc`); fx.explosion(enemies[i].mesh.position, 0xc638ff, .6);
+        score += 500; ctx.achieve(`${id}:disc`); fx.explosion(enemies[i].mesh.position, 0x4a78c2, .6);
         scene.remove(enemies[i].mesh); enemies.splice(i, 1);
       }
     }

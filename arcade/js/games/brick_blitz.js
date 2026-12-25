@@ -7,20 +7,41 @@ import { pbr, disposeTree } from '../core/assets.js';
 import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
-const palette = ['#b86a82', '#ff6d8b', '#ffa65f', '#ffe65c', '#6af6ff', '#7979ff'];
+const palette = ['#9e3f5b', '#c96f84', '#c9935b', '#d7b77a', '#4a78c2', '#8fb3d9'];
 
 export function createBrickBlitz(ctx) {
   const id = 'brick-blitz';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#2d2c28'); scene.fog = new THREE.Fog('#2d2c28', 18, 42);
-  scene.add(new THREE.HemisphereLight(0xeedfc4, 0x534b40, 1.85));
-  const spot = new THREE.DirectionalLight(0xffe7c9, 1.86); spot.position.set(0, 8, 5); scene.add(spot);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0d1324'); scene.fog = new THREE.Fog('#0d1324', 18, 42);
+  scene.add(new THREE.HemisphereLight(0xcbd5e1, 0x152a4e, 1.85));
+  const spot = new THREE.DirectionalLight(0xeef4ff, 1.86); spot.position.set(0, 8, 5); scene.add(spot);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 9.5, 16.8); camera.lookAt(0, 0, 0);
   const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Brick Blitz player', position: [-6.8, -0.5, 9.2], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'paddle' });
 
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.8, .24, 14.8), pbr('plaster', { repeat: 4, color: 0x6e6960, roughness: .79 }));
+  // Visible midnight-sapphire & champagne-gold paddle-dial console for the avatar
+  const dialConsole = new THREE.Group();
+  dialConsole.position.set(-6.35, -0.5, 8.38);
+  dialConsole.rotation.y = Math.PI - 0.5;
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, 1.05, 16), new THREE.MeshStandardMaterial({ color: 0x152a4e, metalness: .68, roughness: .28 }));
+  pedestal.position.y = .525; dialConsole.add(pedestal);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(.66, .12, .48), new THREE.MeshStandardMaterial({ color: 0x0d1324, metalness: .72, roughness: .24 }));
+  deck.position.y = 1.08; deck.rotation.x = .18; dialConsole.add(deck);
+  const deckRim = new THREE.Mesh(new THREE.BoxGeometry(.7, .05, .52), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: .82, roughness: .2 }));
+  deckRim.position.y = 1.04; deckRim.rotation.x = .18; dialConsole.add(deckRim);
+  const dialGroup = new THREE.Group();
+  dialGroup.position.set(-.08, 1.15, -.02); dialGroup.rotation.x = .18;
+  const dialKnob = new THREE.Mesh(new THREE.CylinderGeometry(.11, .12, .08, 16), new THREE.MeshStandardMaterial({ color: 0xd7b77a, metalness: .85, roughness: .22 }));
+  dialGroup.add(dialKnob);
+  const dialNeedle = new THREE.Mesh(new THREE.BoxGeometry(.025, .04, .11), new THREE.MeshBasicMaterial({ color: 0x0d1324 }));
+  dialNeedle.position.set(0, .035, -.04); dialGroup.add(dialNeedle);
+  dialConsole.add(dialGroup);
+  const launchBtn = new THREE.Mesh(new THREE.CylinderGeometry(.065, .07, .05, 14), new THREE.MeshStandardMaterial({ color: 0x4a78c2, emissive: 0x1f427a, emissiveIntensity: .6, metalness: .5, roughness: .25 }));
+  launchBtn.position.set(.18, 1.14, .03); launchBtn.rotation.x = .18; dialConsole.add(launchBtn);
+  scene.add(dialConsole);
+
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(14.8, .24, 14.8), pbr('plaster', { repeat: 4, color: 0x152a4e, roughness: .72 }));
   floor.position.y = -.15; scene.add(floor);
-  const grid = new THREE.GridHelper(13.8, 14, 0x26eaff, 0x4b2674); grid.position.y = -.02; scene.add(grid);
+  const grid = new THREE.GridHelper(13.8, 14, 0xd7b77a, 0x2a4a7f); grid.position.y = -.02; scene.add(grid);
   const fx = new Fx(scene, ctx.renderer.preset.particles, 550);
   const line = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 
@@ -55,7 +76,7 @@ export function createBrickBlitz(ctx) {
   }
 
   const ballGeo = new THREE.SphereGeometry(.18, 16, 12);
-  const ballMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x7dedff, emissiveIntensity: .32, metalness: .21, roughness: .29 });
+  const ballMat = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, emissive: 0x8fb3d9, emissiveIntensity: .35, metalness: .25, roughness: .22 });
   const laserBoltGeo = new THREE.BoxGeometry(.07, .07, .55), laserBoltMat = line('#6fae8c');
 
   let bricksMesh, bricks = [], balls = [], powerups = [], lasers = [];
@@ -64,7 +85,7 @@ export function createBrickBlitz(ctx) {
 
   function newBall(stuck = true, x = paddle.position.x, z = 5.18, vx = .32, vz = -1) {
     const mesh = new THREE.Mesh(ballGeo, ballMat); mesh.position.set(x, .42, z); scene.add(mesh);
-    mesh.add(glowSprite('#b9faff', .65, .55));
+    mesh.add(glowSprite('#cbd5e1', .65, .55));
     const b = { mesh, vx, vz, stuck }; balls.push(b); return b;
   }
   function build() {
@@ -102,9 +123,13 @@ export function createBrickBlitz(ctx) {
     mesh.add(glowSprite(colors[type], .7, .45));
     mesh.position.set(x, .43, z); scene.add(mesh); powerups.push({ mesh, type });
   }
-  function hitBrick(i, ball) {
+  function hitBrick(i, ball, hitAxis = 'z') {
     const brick = bricks[i]; if (!brick.alive) return;
-    brick.hp--; if (ball) ball.vz *= -1;
+    brick.hp--;
+    if (ball) {
+      if (hitAxis === 'x') ball.vx *= -1;
+      else ball.vz *= -1;
+    }
     combo++;
     score += (brick.hp > 0 ? 30 : 100) + Math.min(100, combo * 10);
     Audio.sfx('brick');
@@ -142,8 +167,12 @@ export function createBrickBlitz(ctx) {
     if (wide <= 0) paddle.scale.x = 1;
     if (laser <= 0) cannons.forEach(c => { c.visible = false; });
     paddle.position.x = clamp(paddle.position.x + Input.axis().x * dt * 8.5, -5.7, 5.7);
-    if (Input.pointer.down && !Input.pointer.moved) paddle.position.x = clamp(Input.pointer.ndcX * 6, -5.7, 5.7);
-    if (Input.pressed('fire') || Input.down('fire')) for (const b of balls) if (b.stuck) { b.stuck = false; shotsFired++; Audio.sfx('start'); }
+    if (Input.pointer.down || (Input.pointer.moved && Math.abs(Input.axis().x) < 0.05)) {
+      paddle.position.x = clamp(Input.pointer.ndcX * 6, -5.7, 5.7);
+    }
+    dialGroup.rotation.y = -paddle.position.x * 0.45;
+    launchBtn.position.y = Input.down('fire') || Input.pointer.down ? 1.125 : 1.14;
+    if (Input.pressed('fire') || Input.down('fire') || Input.pointer.clicked) for (const b of balls) if (b.stuck) { b.stuck = false; shotsFired++; Audio.sfx('start'); }
     if (laser > 0 && Input.down('fire') && laserCooldown <= 0) {
       laserCooldown = .22; shotsFired++; Audio.sfx('laser');
       for (const sx of [-.55, .55]) {
@@ -162,7 +191,7 @@ export function createBrickBlitz(ctx) {
     for (let i = balls.length - 1; i >= 0; i--) {
       const b = balls[i]; if (b.stuck) { b.mesh.position.x = paddle.position.x; b.mesh.position.z = 5.2; continue; }
       b.mesh.position.x += b.vx * speed * dt; b.mesh.position.z += b.vz * speed * dt;
-      fx.trail(b.mesh.position, 0x68f6ff, .22, .22);
+      fx.trail(b.mesh.position, 0x8fb3d9, .22, .22);
       if (Math.abs(b.mesh.position.x) > 6.45) { b.vx *= -1; b.mesh.position.x = clamp(b.mesh.position.x, -6.45, 6.45); Audio.sfx('bounce'); }
       if (b.mesh.position.z < -6.45) { b.vz = Math.abs(b.vz); Audio.sfx('bounce'); }
       if (b.vz > 0 && b.mesh.position.z > 5.2 && b.mesh.position.z < 5.85 && Math.abs(b.mesh.position.x - paddle.position.x) < 1.05 * paddle.scale.x) {
@@ -171,7 +200,15 @@ export function createBrickBlitz(ctx) {
       if (b.mesh.position.z > 7) { scene.remove(b.mesh); balls.splice(i, 1); continue; }
       for (let j = 0; j < bricks.length; j++) {
         const brick = bricks[j];
-        if (brick.alive && Math.abs(b.mesh.position.x - brick.x) < .64 && Math.abs(b.mesh.position.z - brick.z) < .42) { hitBrick(j, b); break; }
+        const dx = b.mesh.position.x - brick.x, dz = b.mesh.position.z - brick.z;
+        if (brick.alive && Math.abs(dx) < .64 && Math.abs(dz) < .42) {
+          const overlapX = .64 - Math.abs(dx), overlapZ = .42 - Math.abs(dz);
+          const axis = overlapX < overlapZ ? 'x' : 'z';
+          if (axis === 'x') b.mesh.position.x = brick.x + Math.sign(dx || b.vx || 1) * .65;
+          else b.mesh.position.z = brick.z + Math.sign(dz || b.vz || 1) * .43;
+          hitBrick(j, b, axis);
+          break;
+        }
       }
     }
     if (!balls.length) endLife();
