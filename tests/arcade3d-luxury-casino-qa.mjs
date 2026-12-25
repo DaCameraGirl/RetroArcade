@@ -299,7 +299,7 @@ try {
   if (!rouletteOnly && !tablesOnly) {
     await takeSeat('diamond');
     await page.evaluate(() => { Math.random = () => .001; });
-    // Single-line play keeps this recovery check on the original 30x + jackpot payout.
+    // Single-line play: five scatters pay the paytable's five-of-a-kind scatter pay plus the jackpot.
     while ((await wallet()).lines !== 1) await page.locator('[data-a=lines]').click();
     const preReload = await wallet();
     await page.locator('[data-a=spin]').click();
@@ -309,7 +309,8 @@ try {
     await startRoom(page, '#lounge-start');
     const recovered = await wallet();
     assert.equal(recovered.bank.pendingSpin, null);
-    assert.equal(recovered.bank.credits, preReload.bank.credits - preReload.bet + preReload.bet * 30 + inFlight.bank.jackpot);
+    const fivePay = await page.evaluate(() => import('/arcade/js/lounge/slot-math.js').then(m => import('/arcade/js/lounge/data.js').then(d => { const s = d.STATIONS.find(x => x.id === 'diamond'); return m.payFor(s, s.scatter, 5); })));
+    assert.equal(recovered.bank.credits, preReload.bank.credits - preReload.bet + preReload.bet * fivePay + inFlight.bank.jackpot);
     await page.reload();
     await startRoom(page, '#lounge-start');
     assert.equal((await wallet()).bank.credits, recovered.bank.credits);
