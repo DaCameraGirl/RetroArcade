@@ -143,8 +143,8 @@ export function createSkeeRollBlitz(ctx) {
     { x: 0,    z: -4.42, r: 0.30, pts: 500,  col: 0xc48b9f, hex: '#c48b9f', label: '500' },
     { x: -0.66,z: -4.60, r: 0.28, pts: 400,  col: 0x8fb3d9, hex: '#8fb3d9', label: '400' },
     { x: 0.66, z: -4.60, r: 0.28, pts: 400,  col: 0x8fb3d9, hex: '#8fb3d9', label: '400' },
-    { x: 0,    z: -3.88, r: 0.34, pts: 300,  col: 0xa855f7, hex: '#c084fc', label: '300' },
-    { x: 0,    z: -3.40, r: 0.44, pts: 200,  col: 0x6fae8c, hex: '#6fae8c', label: '200' },
+    { x: 0,    z: -3.97, r: 0.34, pts: 300,  col: 0x5b8cff, hex: '#7fa6ff', label: '300' },
+    { x: 0,    z: -3.54, r: 0.40, pts: 200,  col: 0x6fae8c, hex: '#6fae8c', label: '200' }, // clear of the ramp lip
   ].map(pocket => ({ ...pocket, mouth: Math.max(pocket.x === 0 ? .218 : .245, pocket.r * .68) }));
   const shape = new THREE.Shape()
     .moveTo(-1.20, 0).lineTo(1.20, 0).lineTo(1.20, boardLen)
