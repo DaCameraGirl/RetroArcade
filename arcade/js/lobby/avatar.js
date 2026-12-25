@@ -7,7 +7,8 @@ import { model, loadModel, Animator, disposeTree } from '../core/assets.js';
 // when chosen and rebound to the body's bones here.
 
 const DIGITS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
-const RELAXED_GRIP = [.12, .10, .16, .22, .27];
+// A resting hand curls progressively from index to little finger.
+const RELAXED_GRIP = [.2, .3, .38, .45, .52];
 const EQUIPMENT_GRIP = [.40, .57, .69, .76, .80];
 const GAIN = .6; // linear mean of the tint-ready detail textures
 const digitRest = new WeakMap();
@@ -631,7 +632,7 @@ export async function loadCustomAvatar(raw = {}) {
 
   for (const side of ['Left', 'Right']) {
     const hand = avatarBone(root, side + 'Hand', 'Palm' + (side === 'Left' ? '.L' : '.R'));
-    if (hand) hand.scale.setScalar(0.86);
+    if (hand) hand.scale.setScalar(0.82);
     const arm = avatarArm(root, side);
     if (arm) poseAvatarFingers(arm, RELAXED_GRIP);
   }
