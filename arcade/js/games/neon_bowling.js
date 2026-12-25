@@ -109,7 +109,8 @@ function computeBowlingScores(rolls) {
       if (r1 === undefined) { frames.push({ r1: '', r2: '', r3: '', total: null }); continue; }
       const s1 = r1 === 10 ? 'X' : (r1 === 0 ? '-' : String(r1));
       const s2 = r2 === undefined ? '' : (r1 !== 10 && r1 + r2 === 10 ? '/' : (r2 === 10 ? 'X' : (r2 === 0 ? '-' : String(r2))));
-      const s3 = r3 === undefined ? '' : (r3 === 10 ? 'X' : (r3 === 0 ? '-' : String(r3)));
+      const bonusSpare = r1 === 10 && r2 !== undefined && r2 !== 10 && r3 !== undefined && r2 + r3 === 10;
+      const s3 = r3 === undefined ? '' : (bonusSpare ? '/' : r3 === 10 ? 'X' : (r3 === 0 ? '-' : String(r3)));
       const needsThird = r1 === 10 || (r2 !== undefined && r1 + r2 === 10);
       const complete = r2 !== undefined && (!needsThird || r3 !== undefined);
       const frameScore = complete ? r1 + r2 + (r3 || 0) : null;
