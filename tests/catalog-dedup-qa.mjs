@@ -22,6 +22,8 @@ const server = http.createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const outDir = path.resolve('qa/catalog');
+// Software-rendered CI runs at a few fps, so waits scale up there.
+const SLOW = process.env.CI ? 4 : 1;
 await fs.mkdir(outDir, { recursive: true });
 
 const chromePath = process.env.ARCADE_CHROME || (process.platform === 'win32' && existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
@@ -38,13 +40,13 @@ const report = { catalog: {}, facilities: {}, memoryMatrix: {}, errors };
 async function toLobby() {
   if ((await st()).mode !== 'lobby') {
     await page.evaluate(() => window.arcadeQA.exit());
-    await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
+    await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 * SLOW });
   }
 }
 async function enter(id) {
   await toLobby();
   await page.evaluate(g => window.arcadeQA.enter(g), id);
-  await page.waitForFunction(g => window.arcadeQA.state().game?.id === g, id, { timeout: 12000 });
+  await page.waitForFunction(g => window.arcadeQA.state().game?.id === g, id, { timeout: 12000 * SLOW });
 }
 async function tap(key) { await page.keyboard.down(key); await page.waitForTimeout(110); await page.keyboard.up(key); await page.waitForTimeout(70); }
 async function selectTile(idx) {
@@ -57,15 +59,15 @@ async function selectTile(idx) {
   }
   await tap('Space');
 }
-async function waitInput() { await page.waitForFunction(() => { const g = window.arcadeQA.state().game; return g && (g.phase === 'input' || g.state === 'over'); }, undefined, { timeout: 20000 }); }
+async function waitInput() { await page.waitForFunction(() => { const g = window.arcadeQA.state().game; return g && (g.phase === 'input' || g.state === 'over'); }, undefined, { timeout: 20000 * SLOW }); }
 
 try {
   await page.goto(`${base}/arcade/?qa=1`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-avatar').disabled, undefined, { timeout: 30000 });
+  await page.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-avatar').disabled, undefined, { timeout: 30000 * SLOW });
   await page.locator('#boot-avatar').click();
-  await page.waitForSelector('#av-preview', { timeout: 10000 });
+  await page.waitForSelector('#av-preview', { timeout: 10000 * SLOW });
   await page.locator('[data-a="save-play"]').click();
-  await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
+  await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 * SLOW });
 
   const cat = await page.evaluate(async () => {
     const d = await import('/arcade/js/data.js');
@@ -94,7 +96,7 @@ try {
     if (rounds === 0) await page.screenshot({ path: path.join(outDir, 'memory-matrix-input.png') });
     const seq = (await st()).game.sequence;
     for (const i of seq) await selectTile(i);
-    await page.waitForFunction(r => (window.arcadeQA.state().game?.level || 0) > r + 1, rounds, { timeout: 8000 });
+    await page.waitForFunction(r => (window.arcadeQA.state().game?.level || 0) > r + 1, rounds, { timeout: 8000 * SLOW });
   }
   const mid = (await st()).game;
   assert(mid.score > 0 && mid.mistakes === 0 && mid.level === 4, `expected round 4 with score, got ${JSON.stringify(mid)}`);
@@ -111,7 +113,7 @@ try {
     await selectTile(wrong);
     await page.waitForTimeout(300);
   }
-  await page.waitForFunction(() => window.arcadeQA.state().game?.state === 'over', undefined, { timeout: 8000 });
+  await page.waitForFunction(() => window.arcadeQA.state().game?.state === 'over', undefined, { timeout: 8000 * SLOW });
   await page.waitForTimeout(900);
   await page.screenshot({ path: path.join(outDir, 'memory-matrix-gameover.png') });
   report.memoryMatrix.loss = 'game over after 3 mistakes';
