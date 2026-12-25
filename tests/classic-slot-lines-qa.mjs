@@ -4,6 +4,8 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { openArcade, assert } from './lib/arcade-harness.mjs';
+// Software-rendered CI runs at a few fps, so waits scale up there.
+const SLOW = process.env.CI ? 4 : 1;
 
 const outDir = path.resolve('qa/classic-slots');
 const h = await openArcade({ outDir, url: '/arcade/lounge.html?qa=1' });
@@ -16,8 +18,8 @@ const queueStops = (symbols, stops) => page.evaluate(([n, idx]) => {
   Math.random = () => (q.length ? q.shift() : orig());
 }, [symbols.length, stops]);
 async function startCasino() {
-  await page.locator('#lounge-start:not([disabled])').click({ timeout: 60000 });
-  await page.waitForFunction(() => window.loungeQA?.state().mode === 'walk', undefined, { timeout: 30000 });
+  await page.locator('#lounge-start:not([disabled])').click({ timeout: 60000 * SLOW });
+  await page.waitForFunction(() => window.loungeQA?.state().mode === 'walk', undefined, { timeout: 30000 * SLOW });
 }
 async function seat(id) {
   await page.locator('#lounge-directory-btn').click();
@@ -27,7 +29,7 @@ async function seat(id) {
 }
 async function spinAndSettle() {
   await page.locator('[data-a=spin]').click();
-  await page.waitForFunction(() => !window.loungeQA.state().game.busy && !document.querySelector('.lounge-reel-row.spinning'), undefined, { timeout: 15000 });
+  await page.waitForFunction(() => !window.loungeQA.state().game.busy && !document.querySelector('.lounge-reel-row.spinning'), undefined, { timeout: 15000 * SLOW });
   await page.waitForTimeout(150);
 }
 const EGYPT = ['SCARAB', 'ANKH', 'SUN', 'CROWN', 'GEM', 'WILD'];
@@ -89,7 +91,7 @@ try {
 
   // Three-reel machine: 5 lines, rules text explains lines.
   await page.locator('#lounge-leave').click();
-  await page.waitForFunction(() => window.loungeQA.state().mode === 'walk', undefined, { timeout: 8000 });
+  await page.waitForFunction(() => window.loungeQA.state().mode === 'walk', undefined, { timeout: 8000 * SLOW });
   await seat('fruit');
   g = await game();
   assert(g.lines === 5 && await page.locator('.reel-cell').count() === 9, '3-reel machine opens on 5 lines with a 3x3 window');

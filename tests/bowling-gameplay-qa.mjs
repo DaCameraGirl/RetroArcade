@@ -5,6 +5,8 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { openArcade, assert } from './lib/arcade-harness.mjs';
+// Software-rendered CI runs at a few fps, so waits scale up there.
+const SLOW = process.env.CI ? 4 : 1;
 
 const src = await fs.readFile(new URL('../arcade/js/games/neon_bowling.js', import.meta.url), 'utf8');
 const s0 = src.indexOf('function computeBowlingScores'); let d = 0, e = src.indexOf('{', s0);
@@ -17,7 +19,7 @@ const { page } = h;
 const report = { deliveries: [], errors: h.errors };
 
 async function ready() {
-  await page.waitForFunction(() => { const g = window.arcadeQA.state().game; return g && (g.over || (!g.rolling && g.pinsetterTimer <= 0 && g.activePlayer === 0)); }, undefined, { timeout: 45000 });
+  await page.waitForFunction(() => { const g = window.arcadeQA.state().game; return g && (g.over || (!g.rolling && g.pinsetterTimer <= 0 && g.activePlayer === 0)); }, undefined, { timeout: 45000 * SLOW });
   await page.waitForTimeout(250);
   return h.game();
 }
@@ -38,9 +40,9 @@ async function deliver(aimTarget, powerTarget, angleKey = null) {
   }
 await page.keyboard.down('Space');
   const t0 = Date.now();
-  while (Date.now() - t0 < 4000) { const g = await h.game(); if (g.rolling || (g.lastPower ?? 0) >= powerTarget) break; const pw = await page.locator('[data-bowl="power"]').inputValue().catch(() => '0'); if (+pw >= powerTarget * 100) break; }
+  while (Date.now() - t0 < 4000 * SLOW) { const g = await h.game(); if (g.rolling || (g.lastPower ?? 0) >= powerTarget) break; const pw = await page.locator('[data-bowl="power"]').inputValue().catch(() => '0'); if (+pw >= powerTarget * 100) break; }
   await page.keyboard.up('Space');
-  await page.waitForFunction(() => window.arcadeQA.state().game?.rolling, undefined, { timeout: 8000 });
+  await page.waitForFunction(() => window.arcadeQA.state().game?.rolling, undefined, { timeout: 8000 * SLOW });
 }
 
 try {
@@ -56,12 +58,12 @@ try {
     await deliver(gutterBall ? 90 : [0, -12, 12, 0, 20, -20][n % 6], [0.72, 0.6, 0.85, 0.7, 0.78][n % 5], gutterBall ? 'ArrowUp' : null);
     if (gutterBall) report.gutterAttempt = { angle: await page.locator('[data-bowl="angle"]').inputValue().catch(() => '?') };
     if (n === 0) { await page.waitForTimeout(700); await h.shot('bowling-ball-rolling.png'); await page.waitForTimeout(1300); await h.shot('bowling-pin-impact.png'); }
-    await page.waitForFunction(() => { const g = window.arcadeQA.state().game; return !g || !g.rolling || g.over; }, undefined, { timeout: 20000 });
+    await page.waitForFunction(() => { const g = window.arcadeQA.state().game; return !g || !g.rolling || g.over; }, undefined, { timeout: 20000 * SLOW });
     const after = await h.game();
     report.deliveries.push({ n, frame: after.currentFrame + 1, gutter: !!after.lastDelivery?.gutter, knocked: after.lastDelivery?.knocked, intendedGutter: gutterBall });
     n++;
   }
-  await page.waitForSelector('#modal button', { timeout: 60000 });
+  await page.waitForSelector('#modal button', { timeout: 60000 * SLOW });
   const g = await h.game();
   const expected = scoreRolls(g.rolls).total;
   report.rolls = g.rolls; report.pinfall = g.pinfall; report.expected = expected;
