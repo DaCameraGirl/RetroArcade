@@ -125,6 +125,19 @@ const SFX = {
   starPocket:     [{ wave: 'sine', f0: 784, f1: 784, dur: .7, vol: .16, arp: [0, 4, 7, 12, 16], arpRate: .07, decay: 2.2 }],
   pokerChips:     [{ wave: 'noise', f0: 1, f1: 1, dur: .14, vol: .14, decay: 12, lp: .9, arp: [0, 3, 0], arpRate: .04 }, { wave: 'sine', f0: 3136, f1: 3136, dur: .05, vol: .04, decay: 20 }],
   carouselOrgan:  [{ wave: 'square', f0: 392, f1: 392, dur: 1.2, vol: .06, arp: [0, 4, 7, 4, 0, 4, 7, 12], arpRate: .14, decay: 1, lp: .3, vib: 5, vibDepth: .01 }, { wave: 'tri', f0: 196, f1: 196, dur: 1.2, vol: .08, arp: [0, 0, 7, 7], arpRate: .28, decay: 1 }],
+  // Exotic 3D Slot Salon synthesized chime signatures (unique scale & timbre per theme).
+  slotGarden:     [{ wave: 'sine', f0: 523, f1: 523, dur: .42, vol: .14, arp: [0, 4, 7, 11, 14], arpRate: .07, decay: 2.8 }],
+  slotParadise:   [{ wave: 'tri', f0: 587, f1: 587, dur: .38, vol: .14, arp: [0, 5, 9, 12, 17], arpRate: .065, decay: 2.6 }],
+  slotSovereign:  [{ wave: 'sine', f0: 440, f1: 440, dur: .44, vol: .13, arp: [0, 7, 12, 19], arpRate: .08, decay: 2.4 }, { wave: 'tri', f0: 880, f1: 880, dur: .14, vol: .08, decay: 6 }],
+  slotPharaoh:    [{ wave: 'tri', f0: 392, f1: 392, dur: .46, vol: .15, arp: [0, 1, 4, 5, 7, 8, 12], arpRate: .06, decay: 2.5 }],
+  slotAtlantis:   [{ wave: 'sine', f0: 330, f1: 330, dur: .5, vol: .14, arp: [0, 3, 7, 10, 15], arpRate: .085, vib: 6, vibDepth: .02, decay: 2.2 }],
+  slotNebula:     [{ wave: 'sine', f0: 659, f1: 659, dur: .52, vol: .12, arp: [0, 7, 14, 19, 24], arpRate: .08, vib: 4, vibDepth: .015, decay: 2.0 }],
+  slotCaldera:    [{ wave: 'saw', f0: 196, f1: 196, dur: .42, vol: .09, arp: [0, 3, 6, 12], arpRate: .085, lp: .28, decay: 2.8 }, { wave: 'noise', f0: 1, f1: 1, dur: .18, vol: .09, decay: 5, lp: .2 }],
+  slotImperial:   [{ wave: 'tri', f0: 523, f1: 523, dur: .48, vol: .15, arp: [0, 2, 4, 7, 9, 12], arpRate: .065, decay: 2.4 }],
+  slotGlacier:    [{ wave: 'sine', f0: 1046, f1: 1046, dur: .45, vol: .11, arp: [0, 7, 12, 16, 19], arpRate: .075, decay: 3.0 }],
+  slotRainforest: [{ wave: 'tri', f0: 440, f1: 440, dur: .42, vol: .14, arp: [0, 4, 5, 9, 12], arpRate: .065, decay: 2.8 }],
+  slotCrown:      [{ wave: 'pulse25', f0: 392, f1: 392, dur: .5, vol: .10, arp: [0, 4, 7, 12, 16], arpRate: .08, decay: 2.4 }],
+  slotDeco:       [{ wave: 'square', f0: 494, f1: 494, dur: .44, vol: .09, arp: [0, 3, 7, 10, 14], arpRate: .07, lp: .38, decay: 2.6 }],
 };
 
 function renderSfx(segments) {

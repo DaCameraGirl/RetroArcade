@@ -4,8 +4,9 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
-import { WORLDS, PLANTS, TUTORIAL_STEPS, levelConfig } from './doom/data.js';
-import { buildPlantModel, buildGiantSunflower, buildGnomeModel, buildZombieModel, buildWorldScenery } from './doom/models.js';
+import { attachArcadePlayerAvatar, avatarBone } from '../lobby/avatar.js';
+import { WORLDS, PLANTS, TUTORIAL_STEPS, STAR_UPGRADES, getActiveUpgrades, levelConfig } from './doom/data.js';
+import { buildPlantModel, buildGiantSunflower, buildGnomeModel, buildZombieModel, buildWorldScenery, buildObstacleModel, buildGuardianStaff } from './doom/models.js';
 import { createDoomUI } from './doom/ui.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -32,18 +33,33 @@ function saveProgress(p) {
   try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch {}
 }
 
-function buildMower() {
+function buildMower(reinforced = false) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(.7, .3, .58), new THREE.MeshPhysicalMaterial({ color: 0xe63946, metalness: .45, roughness: .25, clearcoat: .8 }));
+  const body = new THREE.Mesh(new THREE.BoxGeometry(.7, .3, .58), new THREE.MeshPhysicalMaterial({ color: 0x244886, metalness: .5, roughness: .24, clearcoat: .85 }));
   body.position.y = .22; g.add(body);
-  const motor = new THREE.Mesh(new THREE.CylinderGeometry(.15, .17, .22, 10), new THREE.MeshStandardMaterial({ color: 0xc8d2e0, metalness: .8, roughness: .2 }));
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(.72, .06, .6), new THREE.MeshStandardMaterial({ color: 0xd7b77a, metalness: .82, roughness: .22 }));
+  stripe.position.y = .14; g.add(stripe);
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(.11, .22, 4), new THREE.MeshStandardMaterial({ color: 0xd7b77a, metalness: .9, roughness: .18 }));
+  crest.rotation.z = -Math.PI / 2; crest.position.set(.42, .24, 0); crest.visible = reinforced; g.add(crest);
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(.15, .17, .22, 10), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: .82, roughness: .2 }));
   motor.position.y = .43; g.add(motor);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .68, 8), new THREE.MeshStandardMaterial({ color: 0xd0d4de, metalness: .7 }));
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .68, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: .72 }));
   handle.rotation.z = .65; handle.position.set(-.36, .52, 0); g.add(handle);
+  const wheels = [];
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x161d2c, roughness: .7 });
+  const spokeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: .75, roughness: .25 });
   for (const sx of [-.24, .24]) for (const sz of [-.32, .32]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .08, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: .7 }));
-    w.rotation.x = Math.PI / 2; w.position.set(sx, .13, sz); g.add(w);
+    const wp = new THREE.Group();
+    wp.position.set(sx, .13, sz);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .08, 12), tireMat);
+    w.rotation.x = Math.PI / 2; wp.add(w);
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(.2, .035, .095), spokeMat);
+    wp.add(spoke);
+    g.add(wp);
+    wheels.push(wp);
   }
+  g.userData.wheels = wheels;
+  g.userData.crest = crest;
   return g;
 }
 
@@ -86,16 +102,22 @@ function playSunflowerChorus() {
 
 export function createGardenOfDoom(ctx) {
   const id = 'garden-of-doom';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#2d70b3'); scene.fog = new THREE.Fog('#2d70b3', 18, 45);
-  const hemiLight = new THREE.HemisphereLight(0xd8f0ff, 0x244a28, 2.5);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#1d4a7e'); scene.fog = new THREE.Fog('#235288', 18, 45);
+  const hemiLight = new THREE.HemisphereLight(0xd8f0ff, 0x1c2e38, 2.5);
   scene.add(hemiLight);
   const sunLight = new THREE.DirectionalLight(0xfff0c8, 2.4); sunLight.position.set(-5, 11, 6); scene.add(sunLight);
   const cursorLight = new THREE.PointLight(0xfff2b0, 0, 8);
   cursorLight.position.set(0, 2.5, 0); scene.add(cursorLight);
 
-  const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, .1, 80);
+  const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 80);
   camera.userData.customFit = true;
-  const boardCorners = [-5.98, 6.85].flatMap(x => [-3.1, 3.1].map(z => new THREE.Vector3(x, 0, z)));
+  const boardCorners = [
+    ...[-6.15, 7.05].flatMap(x => [-3.65, 4.25].map(z => new THREE.Vector3(x, 0, z))),
+    new THREE.Vector3(-5.65, 2.55, -3.55),
+    new THREE.Vector3(-5.55, 2.35, 4.05),
+    new THREE.Vector3(6.85, 2.75, -2.5),
+    new THREE.Vector3(6.85, 2.75, 2.5),
+  ];
   const projectedCorner = new THREE.Vector3();
   let viewportWidth = 0, viewportHeight = 0;
   let priorTop = 0, priorBottom = 0;
@@ -113,13 +135,13 @@ export function createGardenOfDoom(ctx) {
     priorBottom = bottomEdge;
     const aspect = viewportWidth / viewportHeight;
     camera.aspect = aspect;
-    camera.fov = aspect < 1 ? 55 : 46;
-    const top = Math.max(topEdge + 7, Math.min(114, viewportHeight * .31));
-    const bottom = Math.max(bottomEdge + 7, Math.min(82, viewportHeight * .25));
+    camera.fov = aspect < 1 ? 56 : 45;
+    const top = topEdge > 0 ? Math.min(viewportHeight * .42, topEdge + 8) : Math.min(104, viewportHeight * .24);
+    const bottom = bottomEdge > 0 ? Math.min(viewportHeight * .35, bottomEdge + 8) : Math.min(82, viewportHeight * .22);
     camera.setViewOffset(viewportWidth, viewportHeight, 0, (bottom - top) / 2, viewportWidth, viewportHeight);
-    for (let scale = 1; scale <= 5; scale += .065) {
-      camera.position.set(.6, 9.2 * scale, 9.8 * scale);
-      camera.lookAt(.6, .18, 0);
+    for (let scale = 1; scale <= 5.5; scale += .06) {
+      camera.position.set(.45, 9.0 * scale, 9.6 * scale);
+      camera.lookAt(.45, .25, .2);
       camera.updateMatrixWorld();
       if (boardCorners.every(corner => {
         projectedCorner.copy(corner).project(camera);
@@ -130,6 +152,23 @@ export function createGardenOfDoom(ctx) {
     fitFog();
   }
   fitBoardCamera();
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Garden of Doom player', position: [-5.55, 0, 4.05], rotationY: Math.PI - 0.58, scale: 1.32, grip: 'mallet' });
+  const avPlinth = new THREE.Mesh(new THREE.CylinderGeometry(.56, .64, .06, 8), new THREE.MeshStandardMaterial({ color: 0x1e2c44, roughness: .7, metalness: .25 }));
+  avPlinth.position.set(-5.55, .02, 4.05); scene.add(avPlinth);
+  const avPlinthTrim = new THREE.Mesh(new THREE.TorusGeometry(.57, .022, 6, 16), new THREE.MeshStandardMaterial({ color: 0xd7b77a, metalness: .85, roughness: .22 }));
+  avPlinthTrim.rotation.x = Math.PI / 2; avPlinthTrim.position.set(-5.55, .05, 4.05); scene.add(avPlinthTrim);
+  let staffGroup = null;
+  function syncAvatarEquipment() {
+    if (staffGroup || !playerAv.ready) return;
+    const avRoot = scene.getObjectByName('Garden of Doom player');
+    if (!avRoot) return;
+    const hand = avatarBone(avRoot, 'RightHand', 'MiddleHand.R', 'Palm.R');
+    if (!hand) return;
+    staffGroup = buildGuardianStaff();
+    staffGroup.position.set(0.02, 0.04, 0.02);
+    staffGroup.rotation.set(Math.PI * 0.48, 0, -0.14);
+    hand.add(staffGroup);
+  }
 
   const worldGroup = new THREE.Group(); scene.add(worldGroup);
   const tileGroup = new THREE.Group(); scene.add(tileGroup);
@@ -140,13 +179,13 @@ export function createGardenOfDoom(ctx) {
   scene.add(giantSun);
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 750);
-  const cursorMat = new THREE.MeshBasicMaterial({ color: 0x52ff7a, transparent: true, opacity: .6 });
+  const cursorMat = new THREE.MeshBasicMaterial({ color: 0x48b884, transparent: true, opacity: .6 });
   const cursor = new THREE.Mesh(new THREE.BoxGeometry(TILE * .92, .09, TILE * .92), cursorMat);
   cursor.position.y = .06; scene.add(cursor);
 
   const tutRing = new THREE.Mesh(
     new THREE.RingGeometry(.42, .56, 24),
-    new THREE.MeshBasicMaterial({ color: 0xd8bd72, side: THREE.DoubleSide, transparent: true, opacity: .9 })
+    new THREE.MeshBasicMaterial({ color: 0xd7b77a, side: THREE.DoubleSide, transparent: true, opacity: .9 })
   );
   tutRing.rotation.x = -Math.PI / 2; tutRing.position.y = .1; tutRing.visible = false;
   scene.add(tutRing);
@@ -154,18 +193,19 @@ export function createGardenOfDoom(ctx) {
   const peaGeo = new THREE.SphereGeometry(.16, 12, 10);
   const spikeGeo = new THREE.ConeGeometry(.09, .36, 6); spikeGeo.rotateZ(-Math.PI / 2);
   const melonGeo = new THREE.SphereGeometry(.26, 12, 10);
-  const peaMat = new THREE.MeshBasicMaterial({ color: 0x7eff72, toneMapped: false });
-  const frostMat = new THREE.MeshBasicMaterial({ color: 0x62e8ff, toneMapped: false });
-  const pumpkinMat = new THREE.MeshBasicMaterial({ color: 0xff7818, toneMapped: false });
-  const melonMat = new THREE.MeshBasicMaterial({ color: 0x38d848, toneMapped: false });
-  const roseMat = new THREE.MeshBasicMaterial({ color: 0xff3068, toneMapped: false });
-  const cocoMat = new THREE.MeshStandardMaterial({ color: 0x7c4820, roughness: .75 });
+  const peaMat = new THREE.MeshBasicMaterial({ color: 0x58c488, toneMapped: false });
+  const frostMat = new THREE.MeshBasicMaterial({ color: 0x70b8f0, toneMapped: false });
+  const pumpkinMat = new THREE.MeshBasicMaterial({ color: 0xe88a32, toneMapped: false });
+  const melonMat = new THREE.MeshBasicMaterial({ color: 0x369e66, toneMapped: false });
+  const roseMat = new THREE.MeshBasicMaterial({ color: 0xd83a68, toneMapped: false });
+  const cocoMat = new THREE.MeshStandardMaterial({ color: 0x5a687c, roughness: .45, metalness: .35 });
   const sunGeo = new THREE.SphereGeometry(.34, 14, 10);
-  const sunMat = new THREE.MeshBasicMaterial({ color: 0xd8bd72, toneMapped: false });
+  const sunMat = new THREE.MeshBasicMaterial({ color: 0xd7b77a, toneMapped: false });
   const cloudGeo = new THREE.SphereGeometry(.55, 10, 8);
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0x62f568, transparent: true, opacity: .38 });
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0x4ca882, transparent: true, opacity: .38 });
 
   const progress = loadProgress();
+  let activeUpgrades = getActiveUpgrades(progress);
   let currentLevel = progress.unlocked;
   let selectedCard = 0, cursorLane = 2, cursorCol = 2, shovelMode = false;
   let plants = [], enemies = [], shots = [], sunOrbs = [], mowers = [], obstacles = [], poisonClouds = [], beams = [], gnomes = [], tileMeshes = [];
@@ -175,15 +215,16 @@ export function createGardenOfDoom(ctx) {
   let missionStartScore = 0;
   let chorusCd = 0, singTimer = 0, waveWarned = false;
   let uiTimer = 0;
+  let avPlantPulse = 0, avAltPulse = 0;
   let tutorialActive = false, tutStep = 0;
 
   const ZOMBIE_TYPES = [
-    { id: 'walker', hp: 5, speed: .45, dmg: 1, scale: 1.05, score: 80, skin: 0x70b868, cloth: 0x48587a },
-    { id: 'cone', hp: 10, speed: .42, dmg: 1, scale: 1.08, score: 130, skin: 0x70b868, cloth: 0x5c4878, armor: 'cone' },
-    { id: 'bucket', hp: 16, speed: .38, dmg: 1.2, scale: 1.1, score: 180, skin: 0x68a864, cloth: 0x3a485a, armor: 'bucket' },
-    { id: 'runner', hp: 5, speed: .95, dmg: 1.2, scale: 1.0, score: 140, skin: 0x82c46a, cloth: 0xc83848, fast: true },
-    { id: 'crawler', hp: 6, speed: .78, dmg: 1.0, scale: .92, score: 130, skin: 0x5c9858, cloth: 0x3b483a, crawl: true },
-    { id: 'giant', hp: 28, speed: .28, dmg: 2.5, scale: 1.48, score: 350, skin: 0x589852, cloth: 0x683828, giant: true },
+    { id: 'walker', hp: 5, speed: .45, dmg: 1, scale: 1.05, score: 80, skin: 0x629678, cloth: 0x3b4d70 },
+    { id: 'cone', hp: 10, speed: .42, dmg: 1, scale: 1.08, score: 130, skin: 0x629678, cloth: 0x4a3d6e, armor: 'cone' },
+    { id: 'bucket', hp: 16, speed: .38, dmg: 1.2, scale: 1.1, score: 180, skin: 0x5c8c72, cloth: 0x304056, armor: 'bucket' },
+    { id: 'runner', hp: 5, speed: .95, dmg: 1.2, scale: 1.0, score: 140, skin: 0x6da082, cloth: 0xb0324e, fast: true },
+    { id: 'crawler', hp: 6, speed: .78, dmg: 1.0, scale: .92, score: 130, skin: 0x4e7864, cloth: 0x2d3f4a, crawl: true },
+    { id: 'giant', hp: 28, speed: .28, dmg: 2.5, scale: 1.48, score: 350, skin: 0x4a7460, cloth: 0x34425c, giant: true },
   ];
 
   function unlockedPlants() {
@@ -211,7 +252,7 @@ export function createGardenOfDoom(ctx) {
     modalReturn = () => {
       state = previous;
       if (state === 'menu') ui.showTitleMenu(progress);
-      else if (state === 'mission-intro') ui.showBriefing(lc, tutorialActive);
+      else if (state === 'mission-intro') ui.showBriefing(lc, tutorialActive, progress);
       else if (missionResult) ui.showResult(missionResult);
       syncUI();
     };
@@ -261,7 +302,7 @@ export function createGardenOfDoom(ctx) {
         state = state === 'paused' ? 'playing' : 'paused';
         syncUI();
       }
-      else if (act === 'shovel') { shovelMode = !shovelMode; Audio.sfx('select'); syncUI(); }
+      else if (act === 'shovel') { shovelMode = !shovelMode; avAltPulse = 0.25; Audio.sfx('select'); syncUI(); }
       else if (act === 'upgrade') { plantOrUpgradeAt(cursorCol, cursorLane, true); }
       else if (act === 'special') { activateChorus(); }
       else if (act === 'next-mission') {
@@ -274,12 +315,19 @@ export function createGardenOfDoom(ctx) {
     },
   });
 
+  function upgradeCostFor(plant) {
+    if (!plant || plant.tier >= 3) return 0;
+    const discount = !tutorialActive && activeUpgrades.has('golden_fertilizer') ? 15 : 0;
+    return Math.max(15, plant.tier * 75 - discount);
+  }
+
   function syncUI() {
     const avail = unlockedPlants();
     if (selectedCard >= avail.length) selectedCard = 0;
     const hoveredPlant = plants.find(p => p.col === cursorCol && p.lane === cursorLane) || null;
     ui.render({
-      state, lc, sun, cooldowns, avail, selectedCard, shovelMode, hoveredPlant, chorusCd, tutorialActive, tutStep,
+      state, lc, sun, cooldowns, avail, selectedCard, shovelMode, hoveredPlant, upgradeCost: upgradeCostFor(hoveredPlant),
+      chorusCd, tutorialActive, tutStep,
       defeated: defeatedCount, totalWave, outpostsLeft: outpostsLeft(), mowersLeft: mowers.filter(m => !m.used).length,
     });
   }
@@ -317,7 +365,8 @@ export function createGardenOfDoom(ctx) {
   function collectSunOrb(index) {
     const o = sunOrbs[index];
     if (!o) return;
-    sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xd8bd72, 8);
+    sun += o.amount; Audio.sfx('pickup'); fx.burst(o.mesh.position, 0xd7b77a, 8);
+    avPlantPulse = Math.max(avPlantPulse, 0.28);
     scene.remove(o.mesh);
     if (o.marker) removeOwned(o.marker);
     sunOrbs.splice(index, 1);
@@ -352,19 +401,21 @@ export function createGardenOfDoom(ctx) {
 
   function activateChorus() {
     if (state !== 'playing' || chorusCd > 0 || sun < 100) { Audio.sfx('hit', { vol: .25 }); return false; }
-    sun -= 100; chorusCd = 14; singTimer = 2.8;
+    const sovereign = !tutorialActive && activeUpgrades.has('sovereign_chorus');
+    sun -= 100; chorusCd = sovereign ? 11 : 14; singTimer = 2.8;
+    avAltPulse = 0.9;
     const lyric = playSunflowerChorus();
-    fx.ring(giantSun.position, 0xd8bd72, 2.6);
-    fx.burst(giantSun.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xd8bd72, 18);
+    fx.ring(giantSun.position, 0xd7b77a, 2.6);
+    fx.burst(giantSun.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xd7b77a, 18);
     for (const p of plants) {
-      p.hp = Math.min(p.maxHp, p.hp + 3);
+      p.hp = sovereign ? p.maxHp : Math.min(p.maxHp, p.hp + 3);
       p.timer = Math.min(p.timer, 0.1);
-      fx.burst(p.mesh.position, 0x78ff9a, 6);
+      fx.burst(p.mesh.position, 0xd7b77a, 6);
     }
     for (const e of enemies) {
       if (e.alive) {
-        damageEnemy(e, 8);
-        e.chill = Math.max(e.chill, 2.2);
+        damageEnemy(e, sovereign ? 14 : 8);
+        e.chill = Math.max(e.chill, sovereign ? 3.4 : 2.2);
       }
     }
     ui.showWave(`🌻 "${lyric.toUpperCase()}" 🎵`, 2800);
@@ -379,7 +430,7 @@ export function createGardenOfDoom(ctx) {
     if (shovelMode) return existing ? 'shovel' : 'blocked';
     if (existing) {
       if (existing.tier >= 3) return 'blocked';
-      return sun >= existing.tier * 75 ? 'upgrade' : 'blocked';
+      return sun >= upgradeCostFor(existing) ? 'upgrade' : 'blocked';
     }
     const avail = unlockedPlants();
     const def = avail[selectedCard] || avail[0];
@@ -400,20 +451,23 @@ export function createGardenOfDoom(ctx) {
       removeOwned(existing.mesh);
       plants.splice(plants.indexOf(existing), 1);
       shovelMode = false;
+      avAltPulse = 0.42;
       Audio.sfx('pop');
-      fx.burst(existing.mesh.position, 0xffaa44, 8);
+      fx.burst(existing.mesh.position, 0xd7b77a, 8);
       if (tutorialActive && tutStep === 5) advanceTutorial(6);
       hud();
       return true;
     }
     if (existing) {
       if (existing.tier >= 3) return false;
-      const upCost = existing.tier * 75;
+      const upCost = upgradeCostFor(existing);
       if (sun < upCost) { Audio.sfx('hit', { vol: .25 }); return false; }
-      sun -= upCost; existing.tier++; existing.hp += 6; existing.maxHp += 6;
+      const hpGain = !tutorialActive && activeUpgrades.has('golden_fertilizer') ? 9 : 6;
+      sun -= upCost; existing.tier++; existing.hp += hpGain; existing.maxHp += hpGain;
       existing.mesh.userData.tierCrown.visible = true;
       existing.mesh.scale.setScalar(1.2 + existing.tier * .08);
-      Audio.sfx('power'); fx.ring(existing.mesh.position, 0xffe048, .9);
+      avPlantPulse = 0.45;
+      Audio.sfx('power'); fx.ring(existing.mesh.position, 0xd7b77a, .9);
       if (tutorialActive && tutStep === 3) advanceTutorial(4);
       hud();
       return true;
@@ -429,6 +483,7 @@ export function createGardenOfDoom(ctx) {
     mesh.position.set(colX(col), 0, laneZ(lane));
     scene.add(mesh);
     plants.push({ mesh, def, col, lane, tier: 1, hp: def.hp, maxHp: def.hp, timer: def.id === 'jalapeno' ? .7 : def.rate * .35, eatClock: 0, recoil: 0, hurtFlash: 0, swallow: 0 });
+    avPlantPulse = 0.42;
     shotsFired++; Audio.sfx('power'); fx.ring(mesh.position, def.color, .75);
     if (tutorialActive && tutStep === 1 && def.id === 'savage_sun') advanceTutorial(2);
     else if (tutorialActive && tutStep === 2 && def.id === 'cactus') advanceTutorial(3);
@@ -934,6 +989,7 @@ export function createGardenOfDoom(ctx) {
       uiTimer = .1;
       syncUI();
     }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
 
@@ -970,7 +1026,7 @@ export function createGardenOfDoom(ctx) {
     pause() { if (state === 'playing') { state = 'paused'; syncUI(); } },
     resume() { if (state === 'paused' && !modalReturn) { state = 'playing'; syncUI(); } },
     restart() { score = missionStartScore; ui.hideModal(); build(false); },
-    dispose() { window.removeEventListener('keydown', onKey); ui.dispose(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); spikeGeo.dispose(); melonGeo.dispose(); peaMat.dispose(); frostMat.dispose(); pumpkinMat.dispose(); melonMat.dispose(); roseMat.dispose(); cocoMat.dispose(); sunGeo.dispose(); sunMat.dispose(); cloudGeo.dispose(); cloudMat.dispose(); },
+    dispose() { playerAv.dispose(); window.removeEventListener('keydown', onKey); ui.dispose(); fx.dispose(); disposeTree(scene); peaGeo.dispose(); spikeGeo.dispose(); melonGeo.dispose(); peaMat.dispose(); frostMat.dispose(); pumpkinMat.dispose(); melonMat.dispose(); roseMat.dispose(); cocoMat.dispose(); sunGeo.dispose(); sunMat.dispose(); cloudGeo.dispose(); cloudMat.dispose(); },
     qaSetLevel(lv) { tutorialActive = false; ui.hideModal(); currentLevel = clamp(lv, 1, 30); build(false); },
     qaSpawnBoss() { spawnZombie(true, 2); },
     qaBoard() {

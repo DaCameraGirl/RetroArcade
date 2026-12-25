@@ -64,9 +64,9 @@ export const GAMES = [
   { id: 'claw-crane-mania', title: 'CLAW CRANE MANIA', tag: 'Grab 3D plushies & rare trophies', a: '#ff6af0', b: '#6fae8c', ticketRate: 350, music: 'g-claw',
     controls: 'Move Claw: WASD/Arrows. Drop & Grab: Space or A.',
     ctrl: { kb: 'WASD / Arrows Move Claw · Space: Drop Claw', mouse: 'N/A (Keyboard or Touch)', touch: 'Virtual Stick · A: Drop Claw' } },
-  { id: 'turbo-drift-gp', title: 'TURBO DRIFT GP', tag: 'Synthwave hover-kart racing', a: '#b86a82', b: '#ffb43f', ticketRate: 460, music: 'g-drift',
-    controls: 'Steer: A/D or Left/Right. Boost: Space or W.',
-    ctrl: { kb: 'A/D Steer · W/Space: Boost', mouse: 'N/A (Keyboard or Touch)', touch: 'Virtual Stick · A: Boost' } },
+  { id: 'memory-matrix', title: 'MEMORY MATRIX', tag: 'Recall the crystal sequence', a: '#4f7df3', b: '#d8bd72', ticketRate: 420, music: 'g-orbit',
+    controls: 'Watch the tiles light up, then repeat the sequence. Aim: mouse, touch or arrows. Select: click, tap or Space.',
+    ctrl: { kb: 'WASD/Arrows Move Cursor · Space: Select Tile', mouse: 'Click a tile', touch: 'Tap a tile' } },
   { id: 'rhythm-beatdown', title: 'RHYTHM BEATDOWN', tag: 'Play the four-lane theater stage', a: '#6fae8c', b: '#c48b9f', ticketRate: 420, music: 'g-rhythm',
     controls: 'Hit Lanes 1-4: A, S, D, F or Arrow Keys.',
     ctrl: { kb: 'A / S / D / F (or Left/Down/Up/Right)', mouse: 'Use lane keys', touch: 'Tap the four lane pads as notes reach the rings' } },
@@ -111,6 +111,14 @@ function refineAccent(hex) {
 }
 for (const game of GAMES) { game.a = refineAccent(game.a); game.b = refineAccent(game.b); }
 
+// Games with a dedicated room, court, table or pavilion. They are reached at
+// their facility only, never duplicated as an ordinary cabinet.
+export const FACILITY_GAME_IDS = new Set(['neon-pool', 'neon-pong', 'neon-bowling', 'neon-hoops', 'royal-greens-golf', 'grand-slam-tennis', 'apex-gp']);
+for (const game of GAMES) game.facility = FACILITY_GAME_IDS.has(game.id);
+export const CABINET_GAMES = GAMES.filter(g => !g.facility);
+// Retired duplicate games. Their saved scores stay in storage untouched.
+export const RETIRED_GAMES = { 'turbo-drift-gp': { reason: 'Duplicated the Apex Grand Prix motorsport pavilion', replacedBy: 'memory-matrix' } };
+
 export const gameById = id => GAMES.find(g => g.id === id);
 
 // Per game: first play, score milestone, and one skill achievement reported
@@ -137,7 +145,7 @@ const perGame = {
   'cosmic-pinball': [['score', 8000, 'Pinball Wizard', 'Score 8,000 in Cosmic Pinball'], ['multiball', null, 'Multiball Mania', 'Trigger multiball in Cosmic Pinball']],
   'skee-roll-blitz': [['score', 3000, 'Ring Sniper', 'Score 3,000 in Skee-Roll Blitz'], ['bullseye', null, '100-Point Roll', 'Hit the top ring in Skee-Roll Blitz']],
   'claw-crane-mania': [['score', 1500, 'Claw Legend', 'Score 1,500 in Claw Crane Mania'], ['grab', null, 'Lucky Grab', 'Grab a rare prize in Claw Crane Mania']],
-  'turbo-drift-gp': [['score', 5000, 'Apex Drifter', 'Score 5,000 in Turbo Drift GP'], ['lap', null, 'Speed Demon', 'Complete a high-speed run in Turbo Drift GP']],
+  'memory-matrix': [['score', 4000, 'Total Recall', 'Score 4,000 in Memory Matrix'], ['recall', null, 'Crystal Mind', 'Clear round 5 in Memory Matrix']],
   'rhythm-beatdown': [['score', 4000, 'Synth Maestro', 'Score 4,000 in Rhythm Beatdown'], ['combo', null, 'Beat Streak', 'Hit a 15-note combo in Rhythm Beatdown']],
   'target-gallery': [['score', 3500, 'Sharpshooter', 'Score 3,500 in Laser Target Gallery'], ['gold', null, 'Gold Mech Hit', 'Blast a golden target in Laser Target Gallery']],
   'neon-bowling': [['score', 1500, 'Kingpin', 'Score 1,500 in Championship Bowling'], ['strike', null, 'Perfect Strike', 'Bowl a strike in Championship Bowling'], ['turkey', null, 'Turkey Time', 'Bowl 3 strikes in a row'], ['champ', null, 'Alley Champion', 'Win the Bowling Tournament']],
@@ -214,7 +222,7 @@ export const DAILY_CHALLENGES = [
   { id: 'dc-pinball', game: 'cosmic-pinball', title: 'Flipper Frenzy', desc: 'Score 2,500+ in Cosmic Pinball', targetScore: 2500, reward: 140 },
   { id: 'dc-skee', game: 'skee-roll-blitz', title: 'Ring Master', desc: 'Score 1,200+ in Skee-Roll Blitz', targetScore: 1200, reward: 130 },
   { id: 'dc-claw', game: 'claw-crane-mania', title: 'Claw Striker', desc: 'Score 600+ in Claw Crane Mania', targetScore: 600, reward: 135 },
-  { id: 'dc-drift', game: 'turbo-drift-gp', title: 'Turbo Lap', desc: 'Score 1,800+ in Turbo Drift GP', targetScore: 1800, reward: 150 },
+  { id: 'dc-matrix', game: 'memory-matrix', title: 'Sharp Recall', desc: 'Score 1,500+ in Memory Matrix', targetScore: 1500, reward: 140 },
   { id: 'dc-rhythm', game: 'rhythm-beatdown', title: 'Synth Star', desc: 'Score 1,500+ in Rhythm Beatdown', targetScore: 1500, reward: 140 },
   { id: 'dc-gallery', game: 'target-gallery', title: 'Laser Ace', desc: 'Score 1,400+ in Laser Target Gallery', targetScore: 1400, reward: 140 },
   { id: 'dc-bowl', game: 'neon-bowling', title: 'Strike King', desc: 'Score 600+ in Championship Bowling', targetScore: 600, reward: 135 },
@@ -294,13 +302,14 @@ export function getWeeklyChallenge() {
 // ?area= arrivals (lounge.html?area=casino-observatory, ./?area=bowling). Positions are floor
 // points (x, y, z) on that area's page.
 export const RESORT_AREAS = [
-  { id: 'main', page: 'arcade', name: 'Main Arcade Hall', desc: '30 cabinets, the Prize Counter and the jukebox', pos: [3.5, 0, 7] },
+  { id: 'main', page: 'arcade', name: 'Main Arcade Hall', desc: '23 cabinets, the Prize Counter and the jukebox', pos: [3.5, 0, 7] },
   { id: 'bowling', page: 'arcade', name: 'Championship Bowling Alley', desc: 'Hardwood lanes, ten-frame scoring, AI and two-player', pos: [-6.5, 0, -13.6] },
   { id: 'motorsport', page: 'arcade', name: 'Motorsport Pavilion', desc: 'Apex Grand Prix circuits and racing cockpits', pos: [6.5, 0, -14.2] },
   { id: 'billiards', page: 'arcade', name: 'Executive Billiards Club', desc: '8-Ball and 9-Ball, table tennis and the lounge', pos: [12.5, 0, 1.5] },
   { id: 'sports', page: 'arcade', name: 'Sports Pavilion', desc: 'Grand Hoops, Royal Greens Golf and Grand Slam Tennis', pos: [-12.5, 0, 4.4] },
   { id: 'casino-atrium', page: 'casino', name: 'Casino Atrium and Grand Bar', desc: 'The marble atrium, the bar and the arcade doorway', pos: [0, 0, 8.2] },
-  { id: 'casino-slots', page: 'casino', name: 'Grand Slot Lounge', desc: 'Nine classic slot cabinets', pos: [-15, 0, -1.2] },
+  { id: 'casino-slots', page: 'casino', name: 'Grand Slot Lounge', desc: 'Twelve classic & exotic slot cabinets', pos: [-15, 0, -1.2] },
+  { id: 'casino-exotic', page: 'casino', name: 'Exotic 3D Slot Salon', desc: 'Nine signature themed 3D slot worlds in the dedicated north wing', pos: [0, 0, -16.2] },
   { id: 'casino-salon', page: 'casino', name: 'The Grand Salon', desc: 'Aurora Cascade, Lantern Festival and Lucky Carousel', pos: [-14.4, 0, 5.3] },
   { id: 'casino-tables', page: 'casino', name: 'Card and Table Salon', desc: 'Video poker, draw poker, blackjack, sic bo and roulette', pos: [4.6, 0, 2.1] },
   { id: 'casino-observatory', page: 'casino', name: 'The Observatory', desc: "Grand Hold'em, Grand Craps and the Starfall Peg Board", pos: [14, 0, 0] },

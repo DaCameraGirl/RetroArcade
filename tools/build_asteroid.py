@@ -1,17 +1,31 @@
 """Build the Rock Drift asteroid GLB in Blender 5.1.
 
 Run: blender --background --factory-startup --python tools/build_asteroid.py
+Pass -- --output PATH to stage a new GLB for review.
 The mesh is original; its embedded rock maps are the ambientCG Rock030 CC0 set.
 """
+import argparse
 from pathlib import Path
 import random
+import sys
 
 import bpy
 from mathutils import noise
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "arcade/assets/models/asteroid.glb"
+DEFAULT_OUTPUT = ROOT / "arcade/assets/models/asteroid.glb"
 TEX = ROOT / "arcade/assets/textures"
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--output", type=Path, help="Write a new review GLB at this path.")
+args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
+output = args.output.resolve() if args.output is not None else DEFAULT_OUTPUT
+if args.output is not None:
+    if output.suffix.lower() != ".glb":
+        parser.error("--output must end in .glb")
+    if output.exists():
+        parser.error(f"review output already exists: {output}")
+    output.parent.mkdir(parents=True, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
@@ -57,5 +71,5 @@ links.new(normal.outputs["Color"], normal_map.inputs["Color"])
 links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
 rock.data.materials.append(material)
 
-bpy.ops.export_scene.gltf(filepath=str(OUT), export_format="GLB", use_selection=True, export_apply=True)
-print(f"Exported {OUT}")
+bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB", use_selection=True, export_apply=True)
+print(f"Exported {output}")

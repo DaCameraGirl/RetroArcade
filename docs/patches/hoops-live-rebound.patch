@@ -1,0 +1,212 @@
+diff --git a/arcade/js/games/neon_hoops.js b/arcade/js/games/neon_hoops.js
+index 7f1d32f..4987fa9 100644
+--- a/arcade/js/games/neon_hoops.js
++++ b/arcade/js/games/neon_hoops.js
+@@ -384,6 +384,9 @@ export function createNeonHoops(ctx) {
+   const _camTarget = new THREE.Vector3();
+   const _camLook = new THREE.Vector3();
+ 
++  let looseTimer = 0, passThrown = false, passes = 0, pickups = 0, maxBallStep = 0, skipStepCheck = true, maxBallStepState = '', prevStepState = '';
++  const lastBallPos = new THREE.Vector3(), catchFrom = new THREE.Vector3(), _catchTo = new THREE.Vector3();
++  let catchT = 1;
+   function getRimWorld(out = _tmpRim) {
+     return out.set(hoopGroup.position.x, RIM_Y, hoopGroup.position.z + RIM_Z_LOCAL);
+   }
+@@ -432,6 +435,59 @@ export function createNeonHoops(ctx) {
+     pYaw = Math.atan2(rimW.x - pPos.x, rimW.z - pPos.z) + Math.PI;
+   }
+ 
++  // After a shot settles the ball stays live: it rolls, bounces off the walls
++  // and is collected by walking to it. In timed play a courtside rebounder
++  // lobs it back after a short delay. No hand-to-floor teleports.
++  function settleShot() {
++    if (mode === '3pt') { resetPossession(true); skipStepCheck = true; return; } // next ball from the rack
++    state = 'loose';
++    looseTimer = 0;
++    passThrown = false;
++    pShootAnim = Math.max(pShootAnim, 0.83);
++    pJumpY = 0; pJumpPhase = 0;
++    dots.forEach(d => { d.visible = false; });
++  }
++
++  function updateLooseBall(dt) {
++    looseTimer += dt;
++    ball.position.addScaledVector(ballVel, dt);
++    ballVel.y -= GRAVITY * dt;
++    if (ball.position.y < BALL_R) {
++      ball.position.y = BALL_R;
++      if (Math.abs(ballVel.y) > 0.6) { ballVel.y = Math.abs(ballVel.y) * 0.58; if (ballVel.y > 0.9) Audio.sfx('bounce', { vol: 0.2 }); }
++      else ballVel.y = 0;
++      const roll = Math.exp(-0.9 * dt);
++      ballVel.x *= roll; ballVel.z *= roll;
++      ball.rotation.x += ballVel.z * dt / BALL_R;
++      ball.rotation.z -= ballVel.x * dt / BALL_R;
++    }
++    // Padded walls around the court
++    const minX = -8.6, maxX = 8.6, minZ = -9.2, maxZ = 8.0; // same envelope as the in-flight bounds
++    if (ball.position.x < minX || ball.position.x > maxX) { ball.position.x = clamp(ball.position.x, minX, maxX); ballVel.x *= -0.5; }
++    if (ball.position.z < minZ || ball.position.z > maxZ) { ball.position.z = clamp(ball.position.z, minZ, maxZ); ballVel.z *= -0.5; }
++
++    const passDelay = mode === 'arcade' ? 0.9 : 3.0;
++    if (!passThrown && looseTimer > passDelay) {
++      // Rebounder lob: a real ballistic pass that arrives at chest height
++      passThrown = true;
++      const T = clamp(Math.hypot(pPos.x - ball.position.x, pPos.z - ball.position.z) / 7, 0.6, 1.25);
++      const tx = pPos.x, tz = pPos.z, ty = 1.15;
++      ballVel.set((tx - ball.position.x) / T, (ty - ball.position.y) / T + 0.5 * GRAVITY * T, (tz - ball.position.z) / T);
++      passes++;
++      Audio.sfx('whoosh', { vol: 0.35 });
++    }
++    const hd = Math.hypot(ball.position.x - pPos.x, ball.position.z - pPos.z);
++    if (hd < 0.7 && ball.position.y < 1.7) {
++      pickups++;
++      catchFrom.copy(ball.position);
++      resetPossession(false);
++      catchT = 0; // ease the ball from where it was caught into the dribbling hand
++      Audio.sfx('pickup', { vol: 0.4 });
++    } else if (looseTimer > 6) {
++      passThrown = false; looseTimer = passDelay; // retry the pass if it was missed
++    }
++  }
++
+   function syncModeButtons() {
+     ui.querySelectorAll('[data-nh^="mode:"]').forEach(b => {
+       const m = b.dataset.nh.split(':')[1];
+@@ -447,6 +503,7 @@ export function createNeonHoops(ctx) {
+     timer = 60; ballsLeft = 15; elapsed = 0; over = false; paused = false;
+     hoopGroup.position.x = 0;
+     resetPossession(true);
++    skipStepCheck = true;
+     syncModeButtons();
+     lastBannerKey = '';
+   }
+@@ -511,9 +568,9 @@ export function createNeonHoops(ctx) {
+     const fwd = _tmpFwd.set(-Math.sin(pYaw), 0, -Math.cos(pYaw));
+     const rgt = _tmpRgt.set(-fwd.z, 0, fwd.x);
+     if (playerAv?.rightHand) {
+-      playerAv.rightHand.getWorldPosition(handWorld);
+-      releaseOrigin.copy(handWorld).addScaledVector(fwd, 0.06);
+-      releaseOrigin.y += 0.09;
++      // Launch from where the ball is held right now. Reading the hand here would
++      // sample it mid-frame before the shooting arm pose is reapplied.
++      releaseOrigin.copy(ball.position);
+     } else {
+       releaseOrigin.copy(pPos).addScaledVector(fwd, 0.36).addScaledVector(rgt, 0.10);
+       releaseOrigin.y = 2.02 + pJumpY;
+@@ -572,7 +629,7 @@ export function createNeonHoops(ctx) {
+     const status = mode === 'arcade' ? `${Math.ceil(timer)}s` : mode === '3pt' ? `${ballsLeft} BALLS` : 'PRACTICE';
+     ctx.hud({
+       score,
+-      level: streak >= 3 ? `FIRE ×${Math.min(5, streak)}` : `${currentShotInfo.type} · ${difficulty.toUpperCase()}`,
++      level: streak >= 3 ? `FIRE ×${Math.min(5, streak)}` : `${mode === 'arcade' ? 'TIMED' : mode === '3pt' ? '3-PT CONTEST' : 'PRACTICE'} · ${currentShotInfo.label} · ${difficulty.toUpperCase()}`,
+       lives: status,
+       extra: `${made}/${shotsFired} MADE`,
+     });
+@@ -597,7 +654,7 @@ export function createNeonHoops(ctx) {
+   function animateAvatar(dt, axX = 0) {
+     if (!playerAv) return;
+     const speed = Math.hypot(pVel.x, pVel.z);
+-    isMoving = speed > 0.25 && state === 'dribbling';
++    isMoving = speed > 0.25 && (state === 'dribbling' || state === 'loose');
+ 
+     if (state === 'shooting' || pJumpY > 0.01 || landTimer > 0) {
+       playerAv.animator.play('Idle', { fade: 0.08 });
+@@ -613,7 +670,7 @@ export function createNeonHoops(ctx) {
+       if (axX < -0.25) targetDribbleHand = 0;
+       else if (axX > 0.25) targetDribbleHand = 1;
+       dribbleHandBlend = damp(dribbleHandBlend, targetDribbleHand, 11, dt);
+-      gatherBlend = damp(gatherBlend, charging ? 1 : 0, charging ? 18 : 14, dt);
++      gatherBlend = damp(gatherBlend, charging ? 1 : 0, charging ? 9 : 8, dt); // ~0.25s natural gather, no snap
+       if (recoverTimer > 0) recoverTimer = Math.max(0, recoverTimer - dt);
+     } else {
+       gatherBlend = 1;
+@@ -758,6 +815,7 @@ export function createNeonHoops(ctx) {
+     pause() { paused = true; charging = false; },
+     resume() { paused = false; },
+     restart() { startSession(); updateHud(); },
++    qaResetBallStep() { maxBallStep = 0; },
+     dispose() { disposed = true; ui.remove(); fx.dispose(); disposeTree(scene); },
+     qa: () => ({
+       id, score, level: 1, lives: mode === 'arcade' ? Math.ceil(timer) : ballsLeft,
+@@ -766,7 +824,7 @@ export function createNeonHoops(ctx) {
+       ball: ball.position.toArray(),
+       player: [pPos.x, pPos.y + pJumpY, pPos.z],
+       shotType: currentShotInfo.type,
+-      isMoving, netPulse,
++      isMoving, netPulse, passes, pickups, maxBallStep, maxBallStepState, looseTimer,
+       callout: ui.querySelector('#nh-callout')?.textContent || '',
+     }),
+     update(dt) {
+@@ -827,8 +885,8 @@ export function createNeonHoops(ctx) {
+       const ax = Input.axis();
+       const sprinting = Input.down('run');
+ 
+-      // Player court movement (always responsive while dribbling!)
+-      if (state === 'dribbling') {
++      // Player court movement (always responsive while dribbling or chasing a rebound)
++      if (state === 'dribbling' || state === 'loose') {
+         const maxSpeed = sprinting ? 6.2 : 4.2;
+         const targetVx = ax.x * maxSpeed;
+         const targetVz = -ax.y * maxSpeed; // W/Up moves toward hoop (-Z)
+@@ -929,6 +987,12 @@ export function createNeonHoops(ctx) {
+           ball.position.copy(pPos).addScaledVector(rgt, THREE.MathUtils.lerp(sideSign, 0.0, gatherBlend)).addScaledVector(fwd, 0.30);
+           ball.position.y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(BALL_R, 0.92, dribbleBounce), 1.64 + power * 0.06, gatherBlend);
+         }
++        if (catchT < 1) {
++          catchT = Math.min(1, catchT + dt / 0.22);
++          const e = 1 - Math.pow(1 - catchT, 3);
++          _catchTo.copy(ball.position);
++          ball.position.lerpVectors(catchFrom, _catchTo, e);
++        }
+         ball.rotation.x += dt * (Math.hypot(pVel.x, pVel.z) * 2.2) * (1 - gatherBlend);
+ 
+         // Trajectory preview dots from shooting hand / facing vector (works from corner 3PT angles!)
+@@ -1010,6 +1074,18 @@ export function createNeonHoops(ctx) {
+           }
+         }
+ 
++        // Net drag: a made ball slows and is centred as it drops through the cords
++        if (scoredThisShot) {
++          const nd = Math.hypot(ball.position.x - rx, ball.position.z - rz);
++          if (nd < RIM_R + 0.05 && ball.position.y < RIM_Y && ball.position.y > RIM_Y - 0.5) {
++            const k = Math.exp(-7 * dt);
++            ballVel.x = ballVel.x * k + (rx - ball.position.x) * 3 * dt;
++            ballVel.z = ballVel.z * k + (rz - ball.position.z) * 3 * dt;
++            ballVel.y = Math.max(ballVel.y, -2.6);
++            netPulse = Math.max(netPulse, 0.6);
++          }
++        }
++
+         // Backboard collision
+         const bz = hoopGroup.position.z + 0.06;
+         if (!scoredThisShot && ball.position.z - BALL_R < bz && ball.position.z > hoopGroup.position.z - 0.35 &&
+@@ -1057,7 +1133,7 @@ export function createNeonHoops(ctx) {
+               ctx.gameOver(score);
+               return;
+             }
+-            resetPossession(mode === '3pt');
++            settleShot();
+           }
+         } else if (shotTimer > 3.6 || ball.position.z < -9.4 || ball.position.z > 8.2 || Math.abs(ball.position.x) > 8.8) {
+           if (!scoredThisShot) streak = 0;
+@@ -1067,10 +1143,19 @@ export function createNeonHoops(ctx) {
+             ctx.gameOver(score);
+             return;
+           }
+-          resetPossession(mode === '3pt');
++          settleShot();
+         }
++      } else if (state === 'loose') {
++        updateLooseBall(dt);
+       }
+ 
++      // Track the fastest ball movement so QA can prove the ball never teleports.
++      const step = ball.position.distanceTo(lastBallPos) / Math.max(dt, 1e-3); // metres per second
++      if (!skipStepCheck && step > maxBallStep) { maxBallStep = step; maxBallStepState = prevStepState + '->' + state; }
++      prevStepState = state;
++      skipStepCheck = false;
++      lastBallPos.copy(ball.position);
++
+       wasDown = fireHeld;
+       const pEl = ui.querySelector('#nh-power');
+       if (pEl) pEl.style.width = `${Math.round(power * 100)}%`;

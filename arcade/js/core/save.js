@@ -7,7 +7,7 @@ const MAX_TICKETS_EARNED = 9999999;
 
 const DEFAULT = () => ({
   version: SCHEMA_VERSION,
-  boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], plays: {}, dailyDone: {}, weeklyDone: {}, gameUnlocks: {},
+  boards: {}, ach: {}, tickets: 0, ticketsEarned: 0, prizes: [], clawInventory: {}, plays: {}, dailyDone: {}, weeklyDone: {}, gameUnlocks: {},
   profile: { name: 'GUEST', title: 'Resort Guest', joined: new Date().toISOString().slice(0, 10) },
   stats: { totalTimeSec: 0, tourneyWins: 0, winsByGame: {} },
   settings: {
@@ -43,6 +43,10 @@ function migrate(raw) {
   d.tickets = Math.min(999999, Math.max(0, Math.floor(num(raw.tickets))));
   d.ticketsEarned = Math.min(9999999, Math.max(d.tickets, Math.floor(num(raw.ticketsEarned))));
   d.prizes = [...new Set(Array.isArray(raw.prizes) ? raw.prizes.filter(p => typeof p === 'string') : [])];
+  d.clawInventory = {};
+  for (const [k, v] of Object.entries(obj(raw.clawInventory))) {
+    if (typeof k === 'string' && Number.isFinite(v) && v > 0) d.clawInventory[k] = Math.floor(v);
+  }
   d.plays = {};
   for (const [k, value] of Object.entries(obj(raw.plays))) d.plays[k] = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   d.dailyDone = obj(raw.dailyDone);
@@ -179,6 +183,14 @@ export const Save = {
   },
   ownsPrize(id) { return data.prizes.includes(id); },
   addPrize(id) { if (!data.prizes.includes(id)) { data.prizes.push(id); persist(); } },
+  addClawPrize(id) {
+    if (!id || typeof id !== 'string') return 0;
+    data.clawInventory = data.clawInventory || {};
+    data.clawInventory[id] = (data.clawInventory[id] || 0) + 1;
+    persist();
+    return data.clawInventory[id];
+  },
+  getClawInventory() { return { ...(data.clawInventory || {}) }; },
   redeemPrize(prize) {
     if (!prize || typeof prize.id !== 'string' || !prize.id || this.ownsPrize(prize.id)) return false;
     const cost = prize.cost ?? 0;

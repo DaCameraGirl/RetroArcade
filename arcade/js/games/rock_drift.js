@@ -4,15 +4,17 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { canvasTexture, model, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 export function createRockDrift(ctx) {
   const id = 'rock-drift';
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#04050f');
-  scene.fog = new THREE.Fog('#04050f', 24, 52);
-  scene.add(new THREE.HemisphereLight(0x90a8ff, 0x1b1133, 2.3));
-  const sun = new THREE.DirectionalLight(0xffdfb8, 2.1); sun.position.set(-5, 9, 7); scene.add(sun);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#091022');
+  scene.fog = new THREE.Fog('#091022', 24, 52);
+  scene.add(new THREE.HemisphereLight(0x9cb8f0, 0x152a4e, 2.3));
+  const sun = new THREE.DirectionalLight(0xeef4ff, 2.1); sun.position.set(-5, 9, 7); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 80);
   camera.position.set(0, 11.4, 13.8); camera.lookAt(0, 0, 0);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Rock Drift player', position: [-8.2, -0.5, 6.8], rotationY: Math.PI - 0.55, scale: 1.5, grip: 'blaster' });
 
   // Deep-space nebula backdrop & glowing wrap arena frame (no solid table floor).
   const stars = new Float32Array(1400 * 3);
@@ -20,24 +22,24 @@ export function createRockDrift(ctx) {
   const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(stars, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xbde0ff, size: .065 })));
   const gasBands = canvasTexture(512, 256, (g, width, height) => {
-    const tones = ['#b39a84', '#927769', '#c1ac91', '#7a6159', '#afa08e'];
+    const tones = ['#233966', '#33528c', '#4a78c2', '#192a4d', '#8fb3d9'];
     for (let row = 0; row < height; row++) {
       g.fillStyle = tones[Math.floor(row / 12 + Math.sin(row / 14)) % tones.length];
       g.fillRect(0, row, width, 1);
     }
     for (let n = 0; n < 200; n++) {
       const y = n * 53 % height;
-      g.fillStyle = n % 2 ? '#fae2bc18' : '#4433381c';
+      g.fillStyle = n % 2 ? '#e2e8f01a' : '#0d132424';
       g.fillRect(n * 137 % width, y, 105, 2);
     }
   });
   const gasGiant = new THREE.Mesh(new THREE.SphereGeometry(4.3, 48, 36),
-    new THREE.MeshStandardMaterial({ map: gasBands, roughness: .89 }));
+    new THREE.MeshStandardMaterial({ map: gasBands, roughness: .85 }));
   gasGiant.position.set(-8.3, -.7, -15.4); scene.add(gasGiant);
   const rings = new THREE.Mesh(new THREE.RingGeometry(4.65, 6.1, 65),
-    new THREE.MeshStandardMaterial({ color: 0xc0a890, side: THREE.DoubleSide, transparent: true, opacity: .44, roughness: .96 }));
+    new THREE.MeshStandardMaterial({ color: 0xd7b77a, side: THREE.DoubleSide, transparent: true, opacity: .44, roughness: .82 }));
   rings.rotation.x = Math.PI / 2.7; rings.rotation.z = .24; gasGiant.add(rings);
-  const boundMat = new THREE.MeshStandardMaterial({ color: 0x748b98, transparent: true, opacity: .42, roughness: .64 });
+  const boundMat = new THREE.MeshStandardMaterial({ color: 0x4a78c2, transparent: true, opacity: .48, roughness: .54 });
   const framePts = [[-6.9, -6.9], [6.9, -6.9], [6.9, 6.9], [-6.9, 6.9], [-6.9, -6.9]];
   for (let i = 0; i < 4; i++) {
     const [x1, z1] = framePts[i], [x2, z2] = framePts[i + 1];
@@ -47,11 +49,11 @@ export function createRockDrift(ctx) {
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 650);
   const ship = new THREE.Group(); ship.position.set(0, .35, 0); scene.add(ship);
-  const hull = new THREE.Mesh(new THREE.ConeGeometry(.34, .85, 5), new THREE.MeshStandardMaterial({ color: 0xffb43f, metalness: .5, roughness: .25 }));
+  const hull = new THREE.Mesh(new THREE.ConeGeometry(.34, .85, 5), new THREE.MeshStandardMaterial({ color: 0xd7b77a, metalness: .65, roughness: .22 }));
   hull.rotation.x = -Math.PI / 2; ship.add(hull);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(.16, .56, 8), new THREE.MeshBasicMaterial({ color: 0xff9d3b, toneMapped: false }));
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(.16, .56, 8), new THREE.MeshBasicMaterial({ color: 0x8fb3d9, toneMapped: false }));
   flame.rotation.x = Math.PI / 2; flame.position.z = .55; flame.visible = false; ship.add(flame);
-  const shipShield = new THREE.Mesh(new THREE.SphereGeometry(.65, 14, 10), new THREE.MeshBasicMaterial({ color: 0x8d88c9, transparent: true, opacity: .32, wireframe: true }));
+  const shipShield = new THREE.Mesh(new THREE.SphereGeometry(.65, 14, 10), new THREE.MeshBasicMaterial({ color: 0x4a78c2, transparent: true, opacity: .38, wireframe: true }));
   shipShield.visible = false; ship.add(shipShield);
   let disposed = false;
   model('ship_a', { height: .62 }).then(fig => {
@@ -83,9 +85,9 @@ export function createRockDrift(ctx) {
   }
   function spawnSaucer() {
     const mesh = new THREE.Group(); mesh.position.set(-6.4, .45, -3.5); scene.add(mesh);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(.32, .45, .14, 14), new THREE.MeshStandardMaterial({ color: 0xff5a9f, emissive: 0x881042, metalness: .6 }));
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(.32, .45, .14, 14), new THREE.MeshStandardMaterial({ color: 0x4a78c2, emissive: 0x152a4e, metalness: .72, roughness: .24 }));
     mesh.add(disc);
-    mesh.add(glowSprite('#ff62b0', 1.2, .45));
+    mesh.add(glowSprite('#d7b77a', 1.2, .45));
     const item = { mesh, tier: 2, size: .45, vx: 2.3 + level * .2, vz: 0, rx: 0, ry: 2.5, saucer: true };
     rocks.push(item);
     model('ship_b', { height: .48 }).then(fig => {
@@ -134,11 +136,14 @@ export function createRockDrift(ctx) {
     ship.rotation.y = facing;
     ship.position.x += vx * dt; ship.position.z += vz * dt; wrap(ship);
     shipShield.visible = invincible > 0;
+    if (shipShield.visible) shipShield.rotation.y += dt * 3;
     ship.visible = invincible <= 0 || Math.floor(elapsed * 14) % 2 === 0;
     if (Input.pressed('alt')) {
-      fx.ring(ship.position, 0x8d88c9, 1.4);
+      fx.ring(ship.position, 0x4a78c2, 1.4);
       ship.position.set(Math.random() * 10 - 5, .35, Math.random() * 10 - 5);
-      vx = vz = 0; Audio.sfx('whoosh'); fx.ring(ship.position, 0x8fb3d9, 1.4);
+      vx = vz = 0;
+      invincible = Math.max(invincible, 1.0);
+      Audio.sfx('whoosh'); fx.ring(ship.position, 0xd7b77a, 1.4);
     }
     if (Input.down('fire') && shotTimer <= 0) {
       shotTimer = .17; shotsFired++;
@@ -159,7 +164,7 @@ export function createRockDrift(ctx) {
           score += saucer ? 500 : tier === 3 ? 50 : tier === 2 ? 100 : 150;
           if (saucer) ctx.achieve('rock-drift:saucer');
           if (score >= 20000) ctx.achieve('rock-drift:score');
-          fx.explosion(p, saucer ? 0xff62b0 : 0xffb43f, tier * .22); Audio.sfx('explode'); ctx.hud({ score });
+          fx.explosion(p, saucer ? 0xd7b77a : 0x8fb3d9, tier * .22); Audio.sfx('explode'); ctx.hud({ score });
           if (!saucer && tier > 1) { addRock(p.x + .25, p.z, tier - 1); addRock(p.x - .25, p.z, tier - 1); }
           break;
         }
@@ -185,13 +190,14 @@ export function createRockDrift(ctx) {
       if (r.mesh.position.distanceTo(ship.position) < r.size + .3) hurt();
     }
     if (!rocks.some(r => !r.saucer)) { level++; Audio.sfx('levelup'); buildLevel(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'ROCK DRIFT', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); buildLevel(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; elapsed = 0; shotsFired = saucerShotsFired = 0; state = 'playing'; buildLevel(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); boltGeo.dispose(); boltMat.dispose(); enemyBoltMat.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); boltGeo.dispose(); boltMat.dispose(); enemyBoltMat.dispose(); },
     qa() { return { id, score, lives, level, state, enemies: rocks.length, bullets: bullets.length, enemyBolts: enemyBolts.length, shotsFired, saucers: rocks.filter(r => r.saucer).length, saucerShotsFired, player: ship.position.toArray(), elapsed }; },
   };
 }

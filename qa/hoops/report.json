@@ -1,0 +1,27 @@
+{
+  "timed": {
+    "shots": 6,
+    "made": 1,
+    "score": 375,
+    "passes": 1,
+    "pickups": 6,
+    "maxBallStep": 10.469,
+    "at": "dribbling->dribbling"
+  },
+  "practice": {
+    "walked": true,
+    "collectedOnFoot": true,
+    "viaPass": false,
+    "maxBallStep": 9.47,
+    "at": "shooting->in_flight"
+  },
+  "contest": {
+    "buttons": [
+      "PLAY AGAIN",
+      "LEAVE CABINET"
+    ],
+    "restart": "play again resets the session"
+  },
+  "errors": [],
+  "pass": true
+}

@@ -24,7 +24,7 @@ const ALL_29 = [
   'sky-shield', 'critter-crossing', 'garden-wyrm', 'pyramid-pogo', 'burrow-blaster',
   'girder-gauntlet', 'feather-fury', 'sky-joust', 'garden-of-doom', 'whack-a-bot',
   'neon-pool', 'neon-pong', 'neon-air-hockey', 'cosmic-pinball', 'skee-roll-blitz',
-  'claw-crane-mania', 'turbo-drift-gp', 'rhythm-beatdown', 'target-gallery',
+  'claw-crane-mania', 'memory-matrix', 'rhythm-beatdown', 'target-gallery',
   'neon-bowling', 'neon-shuffleboard',
   'neon-hoops', 'royal-greens-golf', 'grand-slam-tennis',
 ];

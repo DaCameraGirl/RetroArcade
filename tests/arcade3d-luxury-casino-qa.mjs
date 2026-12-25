@@ -124,9 +124,9 @@ try {
   const stations = {};
   const wallet = () => page.evaluate(() => window.loungeQA.state().game);
   const cabinetOutlines = await page.evaluate(() => window.loungeQA.cabinetOutlines());
-  assert.deepEqual(Object.keys(cabinetOutlines).sort(), [...GRAND_SLOTS, 'fruit', 'neon', 'haunt'].sort());
+  for (const id of [...GRAND_SLOTS, 'fruit', 'neon', 'haunt']) assert.ok(cabinetOutlines[id], 'missing classic cabinet outline: ' + id);
   assert.ok(Object.values(cabinetOutlines).every(points => points.length >= 14));
-  assert.equal(new Set(Object.values(cabinetOutlines).map(points => JSON.stringify(points))).size, 9);
+  assert.equal(new Set(Object.values(cabinetOutlines).map(points => JSON.stringify(points))).size, Object.keys(cabinetOutlines).length);
   async function takeSeat(id) {
     await page.locator('#lounge-directory-btn').click();
     await page.locator(`[data-lounge-station=${id}]`).click();
@@ -148,6 +148,8 @@ try {
     const st = await page.evaluate(() => window.loungeQA.state());
     assert.equal(st.avatarVisible, true);
     stations[id] = { seated: true, ...(cabinetOutlines[id] ? { outline: cabinetOutlines[id] } : {}) };
+    // Classic machines open on max lines; these checks use the original single-line rule.
+    if (await page.locator('[data-a=lines]').count()) while ((await wallet()).lines !== 1) await page.locator('[data-a=lines]').click();
     if (GRAND_SLOTS.includes(id)) {
       await page.locator('.lounge-reel .reel-symbol').first().waitFor();
       await capture(page, `grand-slot-${id}`);
@@ -295,6 +297,8 @@ try {
   if (!rouletteOnly && !tablesOnly) {
     await takeSeat('diamond');
     await page.evaluate(() => { Math.random = () => .001; });
+    // Single-line play keeps this recovery check on the original 30x + jackpot payout.
+    while ((await wallet()).lines !== 1) await page.locator('[data-a=lines]').click();
     const preReload = await wallet();
     await page.locator('[data-a=spin]').click();
     const inFlight = await wallet();
@@ -335,8 +339,12 @@ try {
   await phone.goto(base, { waitUntil: 'domcontentloaded' });
   await capture(phone, 'grand-entrance-mobile');
   await phone.getByRole('link', { name: 'Enter the casino' }).tap();
-  await phone.waitForURL(/\/arcade\/lounge(?:\.html)?\/?$/);
-  await phone.goto(`${phone.url()}?qa=1`);
+  await phone.waitForURL(/\/arcade\/lounge(?:\.html)?\/?\?enter=1$/);
+  await phone.waitForFunction(() => document.querySelector('#lounge-boot')?.classList.contains('hidden') && !document.querySelector('#lounge-hud')?.classList.contains('hidden'), undefined, { timeout: 60_000 });
+  const qaUrl = new URL(phone.url());
+  qaUrl.searchParams.delete('enter');
+  qaUrl.searchParams.set('qa', '1');
+  await phone.goto(qaUrl.toString());
   try {
     await phone.waitForFunction(() => !!window.loungeQA);
     await phone.evaluate(() => { window.loungeQA.skipRender = true; });

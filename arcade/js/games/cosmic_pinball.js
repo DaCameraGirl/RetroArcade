@@ -4,7 +4,8 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { avatarBone, loadCustomAvatar } from '../lobby/avatar.js';
+import { avatarBone, avatarArm, poseAvatarFingers, EQUIPMENT_GRIPS, loadCustomAvatar } from '../lobby/avatar.js';
+import { PINBALL_MACHINES, machineLayout } from './pinball_themes.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -85,6 +86,43 @@ export function createCosmicPinball(ctx) {
   // Lockdown bar
   const lockdown = new THREE.Mesh(new THREE.BoxGeometry(W + .7, .1, .3), darkChrome);
   lockdown.position.set(0, .3, D / 2 + .3); scene.add(lockdown);
+  // 4 sculpted chrome cabinet legs with rubber leveling feet resting on the floor (y = -1.15)
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: .82 });
+  for (const lx of [-(W / 2 + .28), W / 2 + .28]) {
+    for (const lz of [-(D / 2 + .18), D / 2 + .18]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.065, .05, .86, 12), chrome);
+      leg.position.set(lx, -.72, lz); scene.add(leg);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(.09, .105, .06, 12), footMat);
+      foot.position.set(lx, -1.12, lz); scene.add(foot);
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(.14, .16, .14), darkChrome);
+      bracket.position.set(lx, -.34, lz); scene.add(bracket);
+    }
+  }
+  // Raised chrome side-rail trim strips along the cabinet top edge
+  for (const sx of [-(W / 2 + .24), W / 2 + .24]) {
+    const railTrim = new THREE.Mesh(new THREE.BoxGeometry(.055, .045, D + .56), chrome);
+    railTrim.position.set(sx, .305, 0); scene.add(railTrim);
+  }
+  // Front coin-door bezel with twin glowing amber coin-return buttons & key lock plate
+  const coinDoor = new THREE.Group();
+  coinDoor.position.set(0, -.64, D / 2 + .335);
+  coinDoor.add(new THREE.Mesh(new THREE.BoxGeometry(1.18, .66, .04), darkChrome));
+  const amberBtn = new THREE.MeshStandardMaterial({ color: 0xffb84a, emissive: 0xd87c18, emissiveIntensity: .85, roughness: .2 });
+  for (const bx of [-.24, .24]) {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(.14, .18, .025), amberBtn);
+    slot.position.set(bx, .06, .028); coinDoor.add(slot);
+  }
+  const keyLock = new THREE.Mesh(new THREE.CylinderGeometry(.032, .032, .03, 12), chrome);
+  keyLock.rotation.x = Math.PI / 2; keyLock.position.set(0, -.12, .03); coinDoor.add(keyLock);
+  scene.add(coinDoor);
+  // Subtle angled tempered glass sheet over the playfield catching specular highlights
+  const playGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(W + .16, D + .14),
+    new THREE.MeshPhysicalMaterial({ color: 0xdceeff, transparent: true, opacity: .055, roughness: .05, metalness: .1, clearcoat: 1, depthWrite: false, envMapIntensity: 1.4 })
+  );
+  playGlass.rotation.x = -Math.PI / 2;
+  playGlass.position.set(0, .285, 0);
+  scene.add(playGlass);
 
   // ---------------------------------------------------------------- playfield art
   const playfieldArt = canvasTexture(1024, 2048, (g, w, h) => {
@@ -231,6 +269,15 @@ export function createCosmicPinball(ctx) {
   scoreTexture.colorSpace = THREE.SRGBColorSpace;
   const dmdBezel = new THREE.Mesh(new THREE.BoxGeometry(3.3, .92, .06), darkChrome);
   dmdBezel.position.set(0, .54, .16); backbox.add(dmdBezel);
+  // Backbox chrome surround & twin brass speaker grilles flanking the DMD
+  for (const bx of [-2.08, 2.08]) {
+    const grille = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .05, 20), brass);
+    grille.rotation.x = Math.PI / 2; grille.position.set(bx, .54, .165); backbox.add(grille);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .055, 16), footMat);
+    cone.rotation.x = Math.PI / 2; cone.position.set(bx, .54, .17); backbox.add(cone);
+  }
+  const backTrim = new THREE.Mesh(new THREE.BoxGeometry(W + .66, .08, .56), chrome);
+  backTrim.position.set(0, 2.52, -.1); backbox.add(backTrim);
   const scoreScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.12, .78), new THREE.MeshBasicMaterial({ map: scoreTexture, toneMapped: false }));
   scoreScreen.position.set(0, .54, .195); backbox.add(scoreScreen);
   const dotMask = (() => {
@@ -451,6 +498,192 @@ export function createCosmicPinball(ctx) {
   ui.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 24px));background:rgba(12,16,30,.92);border:1px solid #4f6fb8;border-radius:10px;padding:6px 12px;font-family:monospace;font-size:12px;color:#e8eeff;pointer-events:none;z-index:26;text-align:center;white-space:pre-line';
   document.body.appendChild(ui);
 
+  // Miniature 3D centerpiece sculpture mounted above the upper arch + live playfield pulse light
+  const centerpieceMount = new THREE.Group();
+  centerpieceMount.position.set(0, .72, -3.55);
+  scene.add(centerpieceMount);
+  const pulseLight = new THREE.PointLight(0x8fb3d9, 0, 7.5, 1.8);
+  pulseLight.position.set(0, .9, -1.2);
+  scene.add(pulseLight);
+
+  function buildSculpture(type, accentHex, altHex) {
+    const g = new THREE.Group();
+    const mA = new THREE.MeshPhysicalMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: .38, roughness: .18, metalness: .35, clearcoat: 1 });
+    const mB = new THREE.MeshStandardMaterial({ color: altHex, metalness: .88, roughness: .22 });
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(.26, .34, .12, 16), darkChrome);
+    ped.position.y = -.26; g.add(ped);
+    if (type === 'pyramid') {
+      const p = new THREE.Mesh(new THREE.ConeGeometry(.32, .56, 4), mA); p.position.y = .08; p.rotation.y = Math.PI / 4; g.add(p);
+      const r = new THREE.Mesh(new THREE.TorusGeometry(.36, .022, 8, 24), mB); r.rotation.x = Math.PI / 2; r.position.y = .04; g.add(r);
+    } else if (type === 'trident') {
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(.024, .028, .66, 10), mB));
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(.42, .04, .04), mB); bar.position.y = .22; g.add(bar);
+      for (const sx of [-1, 0, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.032, sx ? .18 : .26, 6), mA); c.position.set(sx * .19, sx ? .31 : .38, 0); g.add(c); }
+    } else if (type === 'crown') {
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(.28, .22, .22, 12, 1, true), mB));
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const sp = new THREE.Mesh(new THREE.ConeGeometry(.045, .18, 5), mB); sp.position.set(Math.cos(a) * .25, .18, Math.sin(a) * .25); g.add(sp); }
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), mA));
+    } else if (type === 'volcano') {
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(.14, .34, .44, 10), footMat); cone.position.y = 0; g.add(cone);
+      const magma = new THREE.Mesh(new THREE.OctahedronGeometry(.14, 0), mA); magma.position.y = .32; g.add(magma);
+    } else if (type === 'glacier') {
+      g.add(new THREE.Mesh(new THREE.ConeGeometry(.14, .64, 6), mA));
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; const s = new THREE.Mesh(new THREE.ConeGeometry(.08, .38, 5), mA); s.position.set(Math.cos(a) * .18, -.08, Math.sin(a) * .18); s.rotation.z = -Math.cos(a) * .35; g.add(s); }
+    } else if (type === 'lighthouse') {
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(.11, .18, .54, 12), mB));
+      const dome = new THREE.Mesh(new THREE.ConeGeometry(.13, .12, 10), footMat); dome.position.y = .45; g.add(dome);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(.10, 14, 10), mA); beacon.position.y = .34; g.add(beacon);
+    } else if (type === 'dragon') {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(.16, 18, 14), mA); orb.position.y = .1; g.add(orb);
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(.27, .042, 10, 28, Math.PI * 1.65), mB); coil.rotation.set(.8, .4, 0); coil.position.y = .1; g.add(coil);
+      const crest = new THREE.Mesh(new THREE.ConeGeometry(.07, .24, 5), mB); crest.position.set(.21, .28, 0); crest.rotation.z = -.5; g.add(crest);
+    } else if (type === 'lotus') {
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(.09, 14, 10), mB));
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        const petal = new THREE.Mesh(new THREE.ConeGeometry(.08, .28, 4), mA);
+        petal.position.set(Math.cos(a) * .17, .08, Math.sin(a) * .17);
+        petal.rotation.set(Math.sin(a) * .75, 0, -Math.cos(a) * .75); g.add(petal);
+      }
+    } else if (type === 'clockwork') {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.26, .035, 8, 24), mB); rim.position.y = .12; g.add(rim);
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2;
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(.055, .10, .045), mB);
+        tooth.position.set(Math.cos(a) * .31, .12 + Math.sin(a) * .31, 0); tooth.rotation.z = a; g.add(tooth);
+      }
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .07, 12), mA); core.rotation.x = Math.PI / 2; core.position.y = .12; g.add(core);
+    } else if (type === 'anchor') {
+      const shank = new THREE.Mesh(new THREE.CylinderGeometry(.03, .035, .56, 10), mB); shank.position.y = .08; g.add(shank);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(.34, .045, .045), mB); stock.position.y = .26; g.add(stock);
+      const fluke = new THREE.Mesh(new THREE.TorusGeometry(.22, .032, 8, 20, Math.PI), mA); fluke.rotation.z = Math.PI; fluke.position.y = .02; g.add(fluke);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.065, .016, 6, 16), mB); ring.position.y = .39; g.add(ring);
+    } else if (type === 'compass') {
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(.27, .03, 8, 28), mB); bezel.rotation.x = Math.PI / 2; bezel.position.y = .06; g.add(bezel);
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2;
+        const pt = new THREE.Mesh(new THREE.ConeGeometry(.055, .28, 4), i === 0 ? mA : mB);
+        pt.position.set(Math.cos(a) * .16, .08, Math.sin(a) * .16); pt.rotation.set(Math.sin(a) * Math.PI / 2, 0, -Math.cos(a) * Math.PI / 2); g.add(pt);
+      }
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.09, 0), mA); gem.position.y = .12; g.add(gem);
+    } else if (type === 'phoenix') {
+      const body = new THREE.Mesh(new THREE.ConeGeometry(.10, .38, 6), mA); body.position.y = .14; g.add(body);
+      for (const sx of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(.38, .12, .03), mB);
+        wing.position.set(sx * .22, .20, 0); wing.rotation.z = sx * .42; g.add(wing);
+      }
+    } else if (type === 'chalice') {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.035, .10, .28, 12), mB); stem.position.y = -.04; g.add(stem);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(.22, .09, .26, 16), mB); cup.position.y = .20; g.add(cup);
+      const glowOrb = new THREE.Mesh(new THREE.SphereGeometry(.10, 14, 10), mA); glowOrb.position.y = .34; g.add(glowOrb);
+    } else if (type === 'aurora') {
+      for (let i = -3; i <= 3; i++) {
+        const h = .48 - Math.abs(i) * .06;
+        const ray = new THREE.Mesh(new THREE.BoxGeometry(.04, h, .03), i % 2 ? mA : mB);
+        ray.position.set(Math.sin(i * .28) * h * .38, Math.cos(i * .28) * h * .38 - .06, 0); ray.rotation.z = -i * .28; g.add(ray);
+      }
+    } else {
+      // Cosmic Orrery
+      const planet = new THREE.Mesh(new THREE.SphereGeometry(.18, 20, 16), mA); planet.position.y = .1; g.add(planet);
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(.32, .022, 8, 32), mB); r1.rotation.x = .6; r1.position.y = .1; g.add(r1);
+      const r2 = new THREE.Mesh(new THREE.TorusGeometry(.25, .016, 8, 28), mA); r2.rotation.y = .9; r2.position.y = .1; g.add(r2);
+      const moon = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), mB); moon.position.set(.32, .1, 0); g.add(moon);
+    }
+    return g;
+  }
+
+  let machineIdx = 0;
+  let activeMachine = PINBALL_MACHINES[0];
+  let sculptureMesh = buildSculpture(activeMachine.sculpture, activeMachine.accent, activeMachine.accentAlt);
+  centerpieceMount.add(sculptureMesh);
+
+  function paintMachineCanvas(tex, draw) {
+    const g = tex.image.getContext('2d');
+    draw(g, tex.image.width, tex.image.height);
+    tex.needsUpdate = true;
+  }
+
+  function applyMachine(index) {
+    machineIdx = ((index % PINBALL_MACHINES.length) + PINBALL_MACHINES.length) % PINBALL_MACHINES.length;
+    activeMachine = PINBALL_MACHINES[machineIdx];
+    lacquer.color.setHex(activeMachine.lacquer);
+    flipRubberMat.color.setHex(activeMachine.rubber);
+    pulseLight.color.setHex(activeMachine.accent);
+    const layout = machineLayout(machineIdx);
+    bumpers.forEach((b, i) => {
+      const [lx, lz, , lpts] = layout[i % layout.length];
+      b.x = lx; b.z = lz; b.pts = lpts;
+      b.group.position.set(b.x, 0, b.z);
+      const col = activeMachine.bumperColors[i % activeMachine.bumperColors.length];
+      b.col = col;
+      b.lamp.material.color.setHex(col);
+      b.lamp.material.emissive.setHex(col);
+      b.group.children.forEach(c => { if (c.geometry?.type === 'CircleGeometry') c.material.color.setHex(col); });
+    });
+    paintMachineCanvas(sideArt, (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, activeMachine.sideGrad[0]); grad.addColorStop(.5, activeMachine.sideGrad[1]); grad.addColorStop(1, activeMachine.sideGrad[2]);
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(255,255,255,.72)';
+      for (let i = 0; i < 80; i++) { g.beginPath(); g.arc((i * 113.7) % w, (i * 41.3) % h, i % 6 ? .9 : 1.8, 0, Math.PI * 2); g.fill(); }
+      g.font = 'bold italic 68px Georgia, serif'; g.fillStyle = '#f4d58d'; g.textAlign = 'center';
+      g.fillText(activeMachine.title, w * .5, h * .74);
+    });
+    paintMachineCanvas(playfieldArt, (g, w, h) => {
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      activeMachine.fieldGrad.forEach((c, i) => bg.addColorStop(i / (activeMachine.fieldGrad.length - 1), c));
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.globalAlpha = .45; g.strokeStyle = '#' + new THREE.Color(activeMachine.accentAlt).getHexString(); g.lineWidth = 3;
+      for (const [rx, ry] of [[360, 560], [250, 400], [140, 230]]) { g.beginPath(); g.ellipse(w * .46, h * .4, rx, ry, -.24, 0, Math.PI * 2); g.stroke(); }
+      g.globalAlpha = 1;
+      for (let i = 0; i < 650; i++) { g.fillStyle = i % 9 === 0 ? '#ffe9be' : '#d8e4ff'; g.globalAlpha = i % 7 === 0 ? .82 : .32; g.beginPath(); g.arc((i * 137.508 + 41) % w, (i * 79.137 + 113) % h, i % 11 === 0 ? 2.1 : 1, 0, Math.PI * 2); g.fill(); }
+      g.globalAlpha = 1;
+      const apron = g.createLinearGradient(0, h * .86, 0, h); apron.addColorStop(0, 'rgba(10,12,26,0)'); apron.addColorStop(1, '#08090f');
+      g.fillStyle = apron; g.fillRect(0, h * .86, w, h * .14);
+      g.font = 'bold italic 84px Georgia, serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(244,213,141,.86)';
+      g.fillText(activeMachine.title, w * .44, h * .69);
+      g.font = '32px Georgia, serif'; g.fillStyle = 'rgba(220,232,255,.76)';
+      g.fillText(`— ${activeMachine.subtitle} —`, w * .44, h * .715);
+      g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineWidth = 4;
+      for (const x of [.3, .43, .56, .69]) { g.beginPath(); g.moveTo(w * x, h * .07); g.lineTo(w * x, h * .14); g.stroke(); }
+    });
+    paintMachineCanvas(translite, (g, w, h) => {
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, activeMachine.skyGrad[0]); sky.addColorStop(1, activeMachine.skyGrad[1]);
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 200; i++) { g.fillStyle = `rgba(255,244,220,${i % 5 ? .35 : .85})`; g.fillRect((i * 97.3) % w, (i * 53.9) % h, i % 9 ? 1.5 : 3, i % 9 ? 1.5 : 3); }
+      g.font = 'bold italic 104px Georgia, serif'; g.textAlign = 'center';
+      g.lineWidth = 10; g.strokeStyle = '#0d0c18'; g.strokeText(activeMachine.title, w * .5, h * .46);
+      const gold = g.createLinearGradient(0, h * .2, 0, h * .5); gold.addColorStop(0, '#fff4cf'); gold.addColorStop(1, '#d59a3a');
+      g.fillStyle = gold; g.fillText(activeMachine.title, w * .5, h * .46);
+      g.font = 'bold 42px Georgia, serif'; g.fillStyle = '#e8e4da';
+      g.fillText('P I N B A L L', w * .5, h * .65);
+    });
+    centerpieceMount.remove(sculptureMesh);
+    disposeTree(sculptureMesh);
+    sculptureMesh = buildSculpture(activeMachine.sculpture, activeMachine.accent, activeMachine.accentAlt);
+    centerpieceMount.add(sculptureMesh);
+    if (pickerSelect) pickerSelect.value = String(machineIdx);
+    message(activeMachine.title, activeMachine.mission, 2.2);
+  }
+
+  // Compact, unobstructed 15-machine selector in top-left below HUD
+  const picker = document.createElement('div');
+  picker.style.cssText = 'position:fixed;top:62px;left:12px;z-index:27;display:flex;align-items:center;gap:6px;background:rgba(12,16,30,.86);border:1px solid rgba(216,189,114,.55);border-radius:999px;padding:4px 10px;font:600 11px/1 system-ui,sans-serif;color:#f4e4bc;pointer-events:auto';
+  const pickerSelect = document.createElement('select');
+  pickerSelect.setAttribute('aria-label', 'Select pinball machine');
+  pickerSelect.style.cssText = 'background:transparent;color:#f4e4bc;border:0;outline:0;font:600 11px/1 system-ui,sans-serif;cursor:pointer;max-width:165px';
+  PINBALL_MACHINES.forEach((m, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = `${i + 1}/15 · ${m.title}`;
+    opt.style.cssText = 'background:#101422;color:#f4e4bc';
+    pickerSelect.appendChild(opt);
+  });
+  pickerSelect.addEventListener('change', () => applyMachine(Number(pickerSelect.value)));
+  picker.appendChild(pickerSelect);
+  document.body.appendChild(picker);
+
   const fx = new Fx(scene, ctx.renderer.preset.particles, 320);
   const primary = { x: 2.06, y: BR, z: 3.05, vx: 0, vz: 0, mesh: ballMesh, shadow: makeShadow(), route: null, routeCooldown: 0, lastFlip: -9 };
   let balls = [primary], multiballQueued = false, multiballCount = 0, routeHits = 0;
@@ -495,10 +728,12 @@ export function createCosmicPinball(ctx) {
     avatar.root.rotation.y = Math.PI;
     avatar.root.scale.setScalar(.86);
     const arms = [avatarBone(avatar.root, 'LeftArm', 'UpperArm.L'), avatarBone(avatar.root, 'RightArm', 'UpperArm.R')];
+    const armRigs = [avatarArm(avatar.root, 'Left'), avatarArm(avatar.root, 'Right')];
     const fore = [avatarBone(avatar.root, 'LeftForeArm', 'LowerArm.L'), avatarBone(avatar.root, 'RightForeArm', 'LowerArm.R')];
     const spine = avatarBone(avatar.root, 'Spine1', 'Spine');
-    operator = { ...avatar, arms, fore, spine, rest: arms.map(arm => arm?.quaternion.clone()), foreRest: fore.map(f => f?.quaternion.clone()),
-      spineRest: spine?.quaternion.clone(), nudge: 0 };
+    armRigs.forEach(rig => { if (rig) poseAvatarFingers(rig, EQUIPMENT_GRIPS.relaxed); });
+    operator = { ...avatar, arms, armRigs, fore, spine, rest: arms.map(arm => arm?.quaternion.clone()), foreRest: fore.map(f => f?.quaternion.clone()),
+      spineRest: spine?.quaternion.clone(), nudge: 0, gripState: [false, false] };
     scene.add(avatar.root);
   }).catch(error => console.warn('Pinball operator unavailable', error));
   // Stage 1 opens quickly; later stages ask for progressively more bumper work.
@@ -926,6 +1161,10 @@ export function createCosmicPinball(ctx) {
         fore.quaternion.copy(operator.foreRest[i]);
         fore.rotateX(active ? -.42 : -.3);
       }
+      if (operator.armRigs?.[i] && operator.gripState[i] !== active) {
+        operator.gripState[i] = active;
+        poseAvatarFingers(operator.armRigs[i], active ? EQUIPMENT_GRIPS.paddle : EQUIPMENT_GRIPS.relaxed);
+      }
     });
     if (operator.spine && operator.spineRest) {
       operator.spine.quaternion.copy(operator.spineRest);
@@ -1007,11 +1246,20 @@ export function createCosmicPinball(ctx) {
     }
     if ((leftUp && prevAngL < FLIP_UP && flipL.rotation.y >= FLIP_UP) || (rightUp && prevAngR > -FLIP_UP && flipR.rotation.y <= -FLIP_UP)) Audio.sfx('tick', { vol: .25 });
 
+    let maxFlash = 0;
     for (const bmp of bumpers) {
       bmp.flash = Math.max(0, bmp.flash - dt);
+      maxFlash = Math.max(maxFlash, bmp.flash);
       bmp.lamp.material.emissiveIntensity = .25 + bmp.flash * 9;
       bmp.glow.material.opacity = bmp.flash * 3.5;
       bmp.skirt.position.y = .085 - bmp.flash * .25;
+      const vib = bmp.flash > .05 ? Math.sin(elapsed * 85 + bmp.x * 12) * bmp.flash * .032 : 0;
+      bmp.group.position.set(bmp.x + vib, 0, bmp.z + vib * .7);
+    }
+    pulseLight.intensity = maxFlash * 5.5 + (balls.length > 1 ? 1.4 + Math.sin(elapsed * 10) * .8 : 0);
+    if (sculptureMesh) {
+      sculptureMesh.rotation.y = elapsed * (balls.length > 1 ? 2.2 : .65);
+      sculptureMesh.position.y = Math.sin(elapsed * 2.2) * .04;
     }
     for (const sling of slings) {
       sling.kick = Math.max(0, sling.kick - dt);
@@ -1082,13 +1330,14 @@ export function createCosmicPinball(ctx) {
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update,
     render() {},
-    pause() { paused = true; flipTouches.clear(); keysHeld.clear(); ui.style.display = 'none'; },
-    resume() { paused = false; ui.style.display = 'block'; },
+    pause() { paused = true; flipTouches.clear(); keysHeld.clear(); ui.style.display = 'none'; picker.style.display = 'none'; },
+    resume() { paused = false; ui.style.display = 'block'; picker.style.display = 'flex'; },
     restart() { reset(); },
-    dispose() { disposed = true; listeners.abort(); removeResizeListener?.(); ui.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { disposed = true; listeners.abort(); removeResizeListener?.(); ui.remove(); picker.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       const ball = balls[0] || primary;
       return { id, score, lives, level: stage, shotsFired, inPlunger, ballSaveTimer, bumperHits,
+        machineId: activeMachine.id, machineTitle: activeMachine.title, machineCount: PINBALL_MACHINES.length,
         chargeHits, chargeGoal: chargeGoal(), flippers: [flipL.rotation.y, flipR.rotation.y],
         ballsInPlay: balls.length, multiballCount, routeHits, recoveredBalls,
         activeRoutes: balls.filter(item => item.route).map(item => item.route.name),
@@ -1098,5 +1347,6 @@ export function createCosmicPinball(ctx) {
           litInserts: inserts.filter(lamp => lamp.on).length } };
     },
     qaLaunch(pwr = 0.85) { firePlunger(pwr); },
+    selectMachine(index) { applyMachine(index); },
   };
 }

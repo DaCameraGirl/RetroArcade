@@ -1,0 +1,48 @@
+{
+  "catalog": {
+    "games": 30,
+    "cabinets": 23,
+    "facilities": [
+      "neon-pool",
+      "neon-pong",
+      "neon-bowling",
+      "neon-hoops",
+      "royal-greens-golf",
+      "grand-slam-tennis",
+      "apex-gp"
+    ]
+  },
+  "facilities": {
+    "neon-pool": "launched",
+    "neon-pong": "launched",
+    "neon-bowling": "launched",
+    "neon-hoops": "launched",
+    "royal-greens-golf": "launched",
+    "grand-slam-tennis": "launched",
+    "apex-gp": "launched"
+  },
+  "memoryMatrix": {
+    "afterThreeRounds": {
+      "score": 650,
+      "level": 4
+    },
+    "loss": "game over after 3 mistakes",
+    "resultButtons": [
+      "PLAY AGAIN",
+      "LEAVE CABINET"
+    ],
+    "restart": "play again reset to round 1",
+    "leakCheck": {
+      "before": {
+        "geometries": 762,
+        "textures": 316
+      },
+      "after": {
+        "geometries": 762,
+        "textures": 316
+      }
+    }
+  },
+  "errors": [],
+  "pass": true
+}

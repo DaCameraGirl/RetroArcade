@@ -5,6 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { canvasTexture, disposeTree } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -226,6 +227,7 @@ export function createTargetGallery(ctx) {
   indicator.setAttribute('role', 'status');
   document.body.appendChild(indicator);
 
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Target Gallery player', position: [-3.4, -0.6, 4.4], rotationY: Math.PI - 0.55, scale: 1.25, grip: 'blaster' });
   const fx = new Fx(scene, ctx.renderer.preset.particles, 260);
   const reticle = new THREE.Vector2();
   const ray = new THREE.Raycaster();
@@ -459,6 +461,7 @@ export function createTargetGallery(ctx) {
       return true;
     });
 
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
     const accuracy = shotsFired ? Math.round(hits / shotsFired * 100) : 100;
     ctx.hud({ score, lives: Math.ceil(timeLeft / 15), level: `WAVE ${level} · ${waveName(level)} · ${Math.ceil(timeLeft)}s · ${accuracy}%${streak >= 3 ? ` · STREAK ${streak}` : ''}` });
@@ -472,7 +475,7 @@ export function createTargetGallery(ctx) {
     resume() { paused = false; indicator.hidden = false; },
     restart() { indicator.hidden = false; reset(); },
     dispose() {
-      removeResizeListener?.(); indicator.remove(); fx.dispose();
+      playerAv.dispose(); removeResizeListener?.(); indicator.remove(); fx.dispose();
       for (const target of Object.values(samples)) disposeTree(target);
       disposeTree(scene);
     },

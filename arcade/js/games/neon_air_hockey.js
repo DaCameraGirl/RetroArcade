@@ -4,7 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, disposeTree } from '../core/assets.js';
-import { createEquipmentAvatar, poseAvatarArm } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm, poseAthleticStance, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -43,11 +43,11 @@ export function createNeonAirHockey(ctx) {
     if (Math.abs(aspect - framedAspect) < .01) return;
     framedAspect = aspect;
     if (aspect < .9) {
-      const width = 6.2, fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(27)) ));
+      const width = 6.2, fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(27))));
       const vfov = Math.max(fov, THREE.MathUtils.radToDeg(2 * Math.atan((width / 2) / (11.6 * aspect))));
       camera.fov = Math.min(80, vfov);
-      camera.position.set(.5, 10.9, 5.0);
-      camera.lookAt(0, -.6, -.3);
+      camera.position.set(0.35, 11.4, 6.8);
+      camera.lookAt(0, 0, 0.35);
     } else {
       camera.fov = 46;
       camera.position.set(2.2, 13.4, 11.2);
@@ -228,23 +228,39 @@ export function createNeonAirHockey(ctx) {
   const playerFigure = createEquipmentAvatar(scene, Save.settings.avatar, 'Air Hockey player', FIG);
   const opponentFigure = createEquipmentAvatar(scene, { gender: 'male', outfit: 'smart', hairStyle: 'short', skinColor: '#bd8461', hairColor: '#17110e', clothingColor: '#34383f', pantsColor: '#1a2033' }, 'Air Hockey opponent', FIG);
   const malletGrip = new THREE.Vector3();
-  const stance = { p1: 0, p2: 0 };
+  const stance = { p1: -0.36, p2: 0.36 };
+  const stanceZ = { p1: STAND_Z, p2: STAND_Z };
   const railRest = new THREE.Vector3(), restPole = new THREE.Vector3(), gripPole = new THREE.Vector3(), gripFingers = new THREE.Vector3();
-  // Each player stands at their end, slides along it with the mallet, leans in
-  // as the mallet moves away, and keeps the free hand on the rail.
+  // Each player stands on their right-shoulder side, steps forward dynamically
+  // as the mallet pushes toward center, bends into an athletic stance, and
+  // keeps the free hand planted along the end rail for balance.
   function poseFigure(fig, key, m, side, dt) {
-    const target = clamp(m.x + side * .75, -W / 2 - .3, W / 2 + .3);
-    stance[key] += (target - stance[key]) * (1 - Math.exp(-dt * 7));
-    const reach = Math.abs(side * STAND_Z - m.z);
-    const lean = clamp(.22 + (reach - 1.2) * .3, .22, 1.0);
-    const rig = fig.pose(stance[key], FLOOR_Y, side * STAND_Z, side === 1 ? Math.PI : 0, lean, true);
+    const targetX = clamp(m.x - side * 0.36, -W / 2 - 0.3, W / 2 + 0.3);
+    const dampK = 1 - Math.exp(-dt * 16);
+    stance[key] += (targetX - stance[key]) * dampK;
+    const push = clamp((D / 2 - Math.abs(m.z)) / (D / 2 - REACH_Z), 0, 1);
+    const targetZ = THREE.MathUtils.lerp(STAND_Z, 3.55, push);
+    stanceZ[key] += (targetZ - stanceZ[key]) * dampK;
+    const reach = Math.abs(side * stanceZ[key] - m.z);
+    const lean = clamp(0.22 + (reach - 0.85) * 0.34, 0.22, 0.88);
+    const rig = fig.pose(stance[key], FLOOR_Y, side * stanceZ[key], side === 1 ? Math.PI : 0, lean, true);
     if (!rig) return;
-    malletGrip.set(m.x, .34, m.z);
-    gripPole.set(side * 1.2, -.4, side * .8);
-    gripFingers.copy(malletGrip).add(restPole.set(0, -.3, -side * .3));
-    poseAvatarArm(rig.right, malletGrip, gripPole, gripFingers);
-    railRest.set(stance[key] - side * .35, .3, side * (D / 2 + .22));
-    poseAvatarArm(rig.left, railRest, restPole.set(side * .4, -1, side * .6), null);
+    const dx = m.x - stance[key];
+    const lateralLean = clamp(-side * (dx * 0.36 + m.vx * 0.025), -0.35, 0.35);
+    const coilY = clamp(-side * (dx * 0.32 - push * 0.12), -0.45, 0.45);
+    poseAthleticStance(rig, {
+      crouch: 0.22 + push * 0.26,
+      stride: push * 0.34,
+      leanX: lateralLean,
+      leanY: coilY,
+      floorY: FLOOR_Y,
+    });
+    malletGrip.set(m.x, 0.34, m.z);
+    gripPole.set(side * 1.2, -0.4, side * 0.8);
+    gripFingers.copy(malletGrip).add(restPole.set(0, -0.3, -side * 0.3));
+    poseAvatarArm(rig.right, malletGrip, gripPole, gripFingers, EQUIPMENT_GRIPS.mallet);
+    railRest.set(clamp(stance[key] - side * 0.22, -1.8, 1.8), 0.28, side * (D / 2 + 0.16));
+    poseAvatarArm(rig.left, railRest, restPole.set(-side * 0.8, -0.35, side * 0.5), null, EQUIPMENT_GRIPS.relaxed);
   }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 280);
@@ -254,7 +270,9 @@ export function createNeonAirHockey(ctx) {
   let p1 = { x: 0, z: 2.5, vx: 0, vz: 0 }, p2 = { x: 0, z: -2.5, vx: 0, vz: 0 };
   let pk = { x: 0, z: 0, vx: 0, vz: 0 };
   let p1Goals = 0, p2Goals = 0, score = 0, lives = 5, shotsFired = 0, elapsed = 0;
-  let goalTimer = 0, goalMsg = '', botClock = 0, botTargetX = 0, botTargetZ = -2.4;
+  let goalTimer = 0, goalMsg = '', botClock = 0, botErr = 0, botTargetX = 0, botTargetZ = -2.75;
+  let p1SurgeTimer = 0, p2SurgeTimer = 0;
+  let pointerActive = false, pointerTargetX = 0, pointerTargetZ = 2.5;
 
   // Separate 2P key tracking so P1 (WASD/Mouse) and P2 (Arrows) don't collide
   const keys = new Set();
@@ -326,6 +344,7 @@ export function createNeonAirHockey(ctx) {
     const spd = DIFFICULTIES[difficulty].baseHit * 0.68;
     pk.vx = (Math.random() - .5) * 1.4;
     pk.vz = dir * spd;
+    p1SurgeTimer = 0; p2SurgeTimer = 0;
   }
 
   function reset() {
@@ -333,6 +352,12 @@ export function createNeonAirHockey(ctx) {
     p2 = { x: 0, z: -2.5, vx: 0, vz: 0 };
     p1Goals = 0; p2Goals = 0; score = 0; lives = 5; shotsFired = 0; elapsed = 0;
     goalTimer = 0; goalMsg = '';
+    botClock = 0; botErr = 0; botTargetX = 0; botTargetZ = -2.65;
+    p1SurgeTimer = 0; p2SurgeTimer = 0;
+    pointerActive = false; pointerTargetX = 0; pointerTargetZ = p1.z;
+    stance.p1 = p1.x - 0.36; stance.p2 = p2.x + 0.36;
+    const initZ = THREE.MathUtils.lerp(STAND_Z, 3.55, clamp((D / 2 - Math.abs(p1.z)) / (D / 2 - REACH_Z), 0, 1));
+    stanceZ.p1 = initZ; stanceZ.p2 = initZ;
     p2Mesh.visible = mode !== 'practice';
     p1Mesh.position.set(p1.x, 0, p1.z); p2Mesh.position.set(p2.x, 0, p2.z);
     resetPuck(1);
@@ -403,39 +428,48 @@ export function createNeonAirHockey(ctx) {
 
     const prof = DIFFICULTIES[difficulty];
 
-    // P1 Control: smooth mouse raycast on table OR WASD (and Arrows if not in 2P)
-    const ox = p1.x, oz = p1.z;
-    if (Input.pointer.moved && mode !== '2p') {
+    // P1 Control: smooth table-plane pointer/touch drag OR virtual stick / WASD
+    const stickAxis = Input.axis();
+    let kx = 0, ky = 0;
+    if (keys.has('KeyA') || (mode !== '2p' && keys.has('ArrowLeft'))) kx -= 1;
+    if (keys.has('KeyD') || (mode !== '2p' && keys.has('ArrowRight'))) kx += 1;
+    if (keys.has('KeyW') || (mode !== '2p' && keys.has('ArrowUp'))) ky += 1;
+    if (keys.has('KeyS') || (mode !== '2p' && keys.has('ArrowDown'))) ky -= 1;
+    const ax = mode === '2p' ? (Input.stick.active ? Input.stick.x : kx) : (Math.abs(stickAxis.x) > 0.05 ? stickAxis.x : kx);
+    const ay = mode === '2p' ? (Input.stick.active ? Input.stick.y : ky) : (Math.abs(stickAxis.y) > 0.05 ? stickAxis.y : ky);
+    const manualAxis = Math.abs(ax) > 0.04 || Math.abs(ay) > 0.04;
+    if (manualAxis) {
+      pointerActive = false;
+    } else if (mode !== '2p' && (Input.pointer.moved || Input.pointer.down)) {
       camera.updateMatrixWorld();
       raycaster.setFromCamera(new THREE.Vector2(Input.pointer.ndcX, Input.pointer.ndcY), camera);
       if (raycaster.ray.intersectPlane(tablePlane, pointerWorld)) {
-        const tx = clamp(pointerWorld.x, -W / 2 + MR, W / 2 - MR);
-        const tz = clamp(pointerWorld.z, REACH_Z, D / 2 - MR);
-        const s = 1 - Math.exp(-dt * 24);
-        p1.x += (tx - p1.x) * s;
-        p1.z += (tz - p1.z) * s;
-      }
-    } else {
-      let ax = 0, ay = 0;
-      if (keys.has('KeyA') || (mode !== '2p' && keys.has('ArrowLeft'))) ax -= 1;
-      if (keys.has('KeyD') || (mode !== '2p' && keys.has('ArrowRight'))) ax += 1;
-      if (keys.has('KeyW') || (mode !== '2p' && keys.has('ArrowUp'))) ay += 1;
-      if (keys.has('KeyS') || (mode !== '2p' && keys.has('ArrowDown'))) ay -= 1;
-      const len = Math.hypot(ax, ay) || 1;
-      if (ax || ay) {
-        p1.x = clamp(p1.x + (ax / len) * dt * 6.8, -W / 2 + MR, W / 2 - MR);
-        p1.z = clamp(p1.z - (ay / len) * dt * 6.8, REACH_Z, D / 2 - MR);
+        pointerTargetX = clamp(pointerWorld.x, -W / 2 + MR, W / 2 - MR);
+        pointerTargetZ = clamp(pointerWorld.z, REACH_Z, D / 2 - MR);
+        pointerActive = true;
       }
     }
     if (Input.pressed('fire')) {
-      p1.z = clamp(p1.z - .42, REACH_Z, D / 2 - MR);
+      p1SurgeTimer = 0.12;
       shotsFired++;
     }
-    p1.vx = (p1.x - ox) / Math.max(.012, dt);
-    p1.vz = (p1.z - oz) / Math.max(.012, dt);
+    let p1BaseVx = 0, p1BaseVz = 0;
+    if (manualAxis) {
+      const len = Math.max(1, Math.hypot(ax, ay));
+      p1BaseVx = (ax / len) * 6.8;
+      p1BaseVz = -(ay / len) * 6.8;
+    } else if (pointerActive && mode !== '2p') {
+      const blend = (1 - Math.exp(-dt * 24)) / Math.max(1e-4, dt);
+      p1BaseVx = (pointerTargetX - p1.x) * blend;
+      p1BaseVz = p1SurgeTimer > 0 ? 0 : (pointerTargetZ - p1.z) * blend;
+      if (!Input.pointer.down && p1SurgeTimer > 0) pointerTargetZ = p1.z;
+      if (!Input.pointer.down && Math.hypot(pointerTargetX - p1.x, pointerTargetZ - p1.z) < 0.015) {
+        pointerActive = false;
+      }
+    }
 
     // P2 / Bot / Practice Control
-    const bx0 = p2.x, bz0 = p2.z;
+    let p2BaseVx = 0, p2BaseVz = 0;
     if (mode === '2p') {
       let bx = 0, by = 0;
       if (keys.has('ArrowLeft') || keys.has('KeyJ')) bx -= 1;
@@ -444,27 +478,59 @@ export function createNeonAirHockey(ctx) {
       if (keys.has('ArrowDown') || keys.has('KeyK')) by -= 1;
       const len = Math.hypot(bx, by) || 1;
       if (bx || by) {
-        p2.x = clamp(p2.x + (bx / len) * dt * 6.8, -W / 2 + MR, W / 2 - MR);
-        p2.z = clamp(p2.z - (by / len) * dt * 6.8, -D / 2 + MR, -REACH_Z);
+        p2BaseVx = (bx / len) * 6.8;
+        p2BaseVz = -(by / len) * 6.8;
       }
+      if (keys.has('Enter') && p2SurgeTimer <= 0) p2SurgeTimer = 0.12;
     } else if (mode === 'bot') {
       botClock -= dt;
-      if (botClock <= 0) {
+      const botTick = botClock <= 0;
+      if (botTick) {
         botClock = prof.botReact;
-        const err = (Math.random() - .5) * prof.botError;
-        botTargetX = pk.z < 0 ? clamp(pk.x + err, -W / 2 + MR, W / 2 - MR) : clamp(pk.x * .35 + err * .5, -1.1, 1.1);
+        botErr = (Math.random() - .5) * prof.botError;
+      }
+      const puckBehindBot = pk.z < p2.z + PR * 0.5;
+      if (puckBehindBot) {
+        // Flank around the puck in X before dropping behind it so the bot never knocks it into its own goal.
+        const clearDist = PR + MR + 0.24;
+        const canFlankOut = Math.abs(pk.x) + clearDist < W / 2 - MR;
+        const flankDir = canFlankOut ? (pk.x >= 0 ? 1 : -1) : (pk.x >= 0 ? -1 : 1);
+        const flankX = clamp(pk.x + flankDir * clearDist, -W / 2 + MR, W / 2 - MR);
+        const xClear = Math.abs(p2.x - pk.x) >= PR + MR + 0.14;
+        botTargetX = flankX;
+        botTargetZ = xClear
+          ? clamp(pk.z - 0.36, -D / 2 + MR, -REACH_Z)
+          : Math.max(p2.z, clamp(pk.z + PR + MR + 0.18, -D / 2 + MR, -REACH_Z));
+      } else if (botTick) {
+        botTargetX = pk.z < 0 ? clamp(pk.x + botErr, -W / 2 + MR, W / 2 - MR) : clamp(pk.x * .35 + botErr * .5, -1.1, 1.1);
         botTargetZ = pk.z < -REACH_Z ? clamp(pk.z - .22, -D / 2 + MR, -REACH_Z) : -2.65;
       }
-      p2.x += clamp(botTargetX - p2.x, -prof.botSpeed * dt, prof.botSpeed * dt);
-      p2.z += clamp(botTargetZ - p2.z, -prof.botSpeed * 0.85 * dt, prof.botSpeed * 0.85 * dt);
+      p2BaseVx = clamp((botTargetX - p2.x) / Math.max(dt, 0.008), -prof.botSpeed, prof.botSpeed);
+      p2BaseVz = clamp((botTargetZ - p2.z) / Math.max(dt, 0.008), -prof.botSpeed * 0.85, prof.botSpeed * 0.85);
     }
-    p2.vx = (p2.x - bx0) / Math.max(.012, dt);
-    p2.vz = (p2.z - bz0) / Math.max(.012, dt);
 
-    // Sub-stepped puck physics for accurate collisions
+    // Sub-stepped mallet surge + puck physics so fast strikes never tunnel
     const SUB = 3;
     const sdt = dt / SUB;
     for (let s = 0; s < SUB; s++) {
+      const p1SurgeStep = p1SurgeTimer > 0 ? Math.min(sdt, p1SurgeTimer) : 0;
+      p1SurgeTimer -= p1SurgeStep;
+      const p1Ox = p1.x, p1Oz = p1.z;
+      p1.x = clamp(p1.x + p1BaseVx * sdt, -W / 2 + MR, W / 2 - MR);
+      p1.z = clamp(p1.z + p1BaseVz * sdt - p1SurgeStep * 3.8, REACH_Z, D / 2 - MR);
+      p1.vx = (p1.x - p1Ox) / Math.max(0.004, sdt);
+      p1.vz = (p1.z - p1Oz) / Math.max(0.004, sdt);
+
+      if (mode !== 'practice') {
+        const p2SurgeStep = p2SurgeTimer > 0 ? Math.min(sdt, p2SurgeTimer) : 0;
+        p2SurgeTimer -= p2SurgeStep;
+        const p2Ox = p2.x, p2Oz = p2.z;
+        p2.x = clamp(p2.x + p2BaseVx * sdt, -W / 2 + MR, W / 2 - MR);
+        p2.z = clamp(p2.z + p2BaseVz * sdt + p2SurgeStep * 3.8, -D / 2 + MR, -REACH_Z);
+        p2.vx = (p2.x - p2Ox) / Math.max(0.004, sdt);
+        p2.vz = (p2.z - p2Oz) / Math.max(0.004, sdt);
+      }
+
       pk.x += pk.vx * sdt;
       pk.z += pk.vz * sdt;
       pk.vx *= Math.pow(.88, sdt);

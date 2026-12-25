@@ -1,4 +1,4 @@
-import { WORLDS, PLANTS, TUTORIAL_STEPS, levelConfig, plantPortrait } from './data.js';
+import { WORLDS, PLANTS, TUTORIAL_STEPS, STAR_UPGRADES, countStars, getActiveUpgrades, levelConfig, plantPortrait } from './data.js';
 
 export function createDoomUI(callbacks) {
   const root = document.createElement('div');
@@ -13,29 +13,30 @@ export function createDoomUI(callbacks) {
     body:has(#doom-ui-root) #touch { display:none; }
     #doom-ui-root button { pointer-events:auto; font-family:inherit; }
     .doom-top { position:fixed; top:50px; left:50%; transform:translateX(-50%); display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:center; width:max-content; max-width:96vw; pointer-events:none; }
-    .doom-pill { background:rgba(10,16,28,.88); border:1px solid rgba(120,255,154,.45); border-radius:999px; padding:4px 10px; font-size:11px; display:flex; align-items:center; gap:6px; box-shadow:0 4px 16px rgba(0,0,0,.45); pointer-events:auto; max-width:52vw; overflow:hidden; text-overflow:ellipsis; }
-    .doom-btn { cursor:pointer; background:rgba(24,38,54,.92); color:#dff; border:1px solid rgba(120,255,154,.55); border-radius:999px; padding:4px 9px; font-size:11px; font-weight:700; transition:transform .12s, background .12s; }
-    .doom-btn:hover { transform:translateY(-1px); background:#234438; }
-    .doom-wave { position:fixed; top:176px; left:50%; transform:translateX(-50%); background:linear-gradient(90deg,rgba(190,22,52,.92),rgba(110,12,38,.92)); border:2px solid #ff8899; padding:8px 20px; border-radius:12px; font-weight:900; letter-spacing:1.2px; font-size:16px; text-shadow:0 2px 8px #000; box-shadow:0 6px 24px rgba(255,40,80,.45); animation:doomPulse .7s ease-in-out infinite alternate; display:none; }
-    .doom-tut { position:fixed; top:92px; left:50%; transform:translateX(-50%); width:min(540px,92vw); background:rgba(12,20,34,.94); border:2px solid #d8bd72; border-radius:14px; padding:10px 14px; box-shadow:0 8px 30px rgba(0,0,0,.6); pointer-events:auto; display:none; }
-    .doom-tut-arrow { display:inline-block; color:#d8bd72; font-size:18px; animation:doomBounce .65s ease-in-out infinite alternate; margin-right:6px; }
-    .doom-dock { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:none; width:max-content; max-width:calc(100vw - 12px); box-sizing:border-box; background:rgba(10,15,24,.94); padding:6px; border-radius:14px; border:1.5px solid rgba(120,255,154,.5); box-shadow:0 10px 30px rgba(0,0,0,.65); align-items:stretch; gap:5px; pointer-events:auto; }
+    .doom-pill { background:rgba(13,19,36,.9); border:1px solid rgba(215,183,122,.5); border-radius:999px; padding:4px 10px; font-size:11px; display:flex; align-items:center; gap:6px; box-shadow:0 4px 16px rgba(0,0,0,.45); pointer-events:auto; max-width:52vw; overflow:hidden; text-overflow:ellipsis; color:#e2e8f0; }
+    .doom-btn { cursor:pointer; background:rgba(21,42,78,.92); color:#e2e8f0; border:1px solid rgba(143,179,217,.52); border-radius:999px; padding:4px 9px; font-size:11px; font-weight:700; transition:transform .12s, background .12s; }
+    .doom-btn:hover { transform:translateY(-1px); background:#23447a; }
+    .doom-wave { position:fixed; top:96px; left:50%; transform:translateX(-50%); background:linear-gradient(90deg,rgba(148,28,58,.94),rgba(78,16,38,.94)); border:2px solid #d7b77a; padding:8px 20px; border-radius:12px; font-weight:900; letter-spacing:1.1px; font-size:15px; color:#f8fafc; text-shadow:0 2px 8px #000; box-shadow:0 6px 24px rgba(13,19,36,.65); animation:doomPulse .7s ease-in-out infinite alternate; display:none; max-width:90vw; text-align:center; }
+    .doom-tut { position:fixed; top:92px; left:50%; transform:translateX(-50%); width:min(540px,92vw); background:rgba(13,19,36,.94); border:2px solid #d7b77a; border-radius:14px; padding:10px 14px; box-shadow:0 8px 30px rgba(0,0,0,.6); pointer-events:auto; display:none; }
+    .doom-tut-arrow { display:inline-block; color:#d7b77a; font-size:18px; animation:doomBounce .65s ease-in-out infinite alternate; margin-right:6px; }
+    .doom-dock { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:none; width:max-content; max-width:calc(100vw - 12px); box-sizing:border-box; background:rgba(13,19,36,.95); padding:6px; border-radius:14px; border:1.5px solid rgba(215,183,122,.55); box-shadow:0 10px 30px rgba(0,0,0,.65); align-items:stretch; gap:5px; pointer-events:auto; }
     .doom-seeds { display:flex; min-width:0; gap:5px; overflow-x:auto; padding:3px; touch-action:pan-x; }
     .doom-tools { display:flex; flex-direction:column; gap:3px; justify-content:center; flex:none; }
-    .doom-sun-box { display:flex; flex-direction:column; justify-content:center; align-items:center; background:linear-gradient(180deg,#3d2c08,#221804); border:2px solid #d8bd72; border-radius:10px; padding:4px 10px; min-width:62px; }
-    .doom-card { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:78px; flex:none; padding:5px 3px; border-radius:10px; border:2px solid #3f556e; background:linear-gradient(160deg,#243850 0%,#121d2b 65%,#0c131d 100%); color:#fff; cursor:pointer; }
-    .doom-card.sel { border-color:#78ff9a; box-shadow:inset 0 0 10px rgba(120,255,154,.3); }
+    .doom-sun-box { display:flex; flex-direction:column; justify-content:center; align-items:center; background:linear-gradient(180deg,#1a2f56,#0d1324); border:2px solid #d7b77a; border-radius:10px; padding:4px 10px; min-width:62px; }
+    .doom-card { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:78px; flex:none; padding:5px 3px; border-radius:10px; border:2px solid #3c5478; background:linear-gradient(160deg,#1c3258 0%,#111e36 65%,#0d1324 100%); color:#e2e8f0; cursor:pointer; }
+    .doom-card.sel { border-color:#d7b77a; box-shadow:inset 0 0 10px rgba(215,183,122,.34); }
     .doom-card.off { opacity:.52; }
     .doom-card-cd { position:absolute; left:0; bottom:0; right:0; background:rgba(0,0,0,.62); pointer-events:none; }
-    .doom-modal { position:fixed; inset:0; background:rgba(5,9,18,.9); z-index:45; display:none; align-items:center; justify-content:center; padding:16px; pointer-events:auto; overflow:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
-    .doom-modal-box { background:linear-gradient(180deg,#121d2e,#0b111d); border:2px solid rgba(120,255,154,.55); border-radius:16px; padding:18px 20px; width:min(740px,95vw); max-height:90dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; box-shadow:0 16px 48px rgba(0,0,0,.75); }
-    .doom-cta { cursor:pointer; background:linear-gradient(180deg,#2fd46b,#199646); color:#04160a; font-weight:900; border:none; border-radius:10px; padding:10px 18px; font-size:14px; letter-spacing:.5px; }
-    .doom-cta.sec { background:#1e2d40; color:#cfe8ff; border:1px solid #486280; }
-    @keyframes doomPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.05); } }
+    .doom-modal { position:fixed; inset:0; background:rgba(7,11,22,.9); z-index:45; display:none; align-items:center; justify-content:center; padding:16px; pointer-events:auto; overflow:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+    .doom-modal-box { background:linear-gradient(180deg,#152a4e,#0d1324); border:2px solid rgba(215,183,122,.58); border-radius:16px; padding:18px 20px; width:min(740px,95vw); max-height:90dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; box-shadow:0 16px 48px rgba(0,0,0,.75); }
+    .doom-cta { cursor:pointer; background:linear-gradient(180deg,#e4c78e,#c9a467); color:#0d1324; font-weight:900; border:none; border-radius:10px; padding:10px 18px; font-size:14px; letter-spacing:.5px; }
+    .doom-cta.sec { background:#152a4e; color:#e2e8f0; border:1px solid #4a78c2; }
+    @keyframes doomPulse { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.04); } }
     @media (max-width: 900px), (max-height: 520px), (pointer: coarse) {
       .doom-top { top:max(46px, calc(env(safe-area-inset-top) + 44px)); gap:4px; max-width:calc(100vw - 116px); }
       .doom-pill { font-size:10px; padding:3px 7px; max-width:94vw; }
       .doom-btn { font-size:10px; padding:3px 7px; }
+      .doom-wave { top:max(84px, calc(env(safe-area-inset-top) + 78px)); padding:5px 14px; font-size:13px; max-width:88vw; }
       .doom-dock { bottom:max(6px, env(safe-area-inset-bottom)); padding:4px; }
       .doom-sun-box { min-width:34px; padding:3px; flex:none; }
       .doom-card { width:58px; padding:3px 2px; min-height:50px; }
@@ -50,6 +51,7 @@ export function createDoomUI(callbacks) {
       .doom-top .doom-pill { min-width:0; max-width:160px; white-space:nowrap; }
       .doom-top .doom-pill span { overflow:hidden; text-overflow:ellipsis; }
       .doom-top .doom-btn { flex:none; }
+      .doom-wave { top:max(72px, calc(env(safe-area-inset-top) + 68px)); padding:4px 12px; font-size:12px; }
       .doom-tools { flex-direction:row; width:auto; align-items:center; }
       .doom-tools .doom-btn { width:64px; }
     }
@@ -82,7 +84,7 @@ export function createDoomUI(callbacks) {
   const dock = document.createElement('div');
   dock.className = 'doom-dock';
   dock.innerHTML = `
-    <div class="doom-sun-box"><span>☀</span><b style="color:#d8bd72"></b><small>SUN</small></div>
+    <div class="doom-sun-box"><span>☀</span><b style="color:#d7b77a"></b><small style="color:#cbd5e1">SUN</small></div>
     <div class="doom-seeds" aria-label="Plant cards"></div>
     <div class="doom-tools">
       <button class="doom-btn" data-act="upgrade">UPGRADE</button>
@@ -103,19 +105,29 @@ export function createDoomUI(callbacks) {
   modal.appendChild(modalBox);
   root.appendChild(modal);
 
-  let margins = {};
+  let margins = { topEdge: 88, bottomEdge: 88 };
   let marginWidth = 0, marginHeight = 0;
   function measureBoardMargins() {
     marginWidth = innerWidth;
     marginHeight = innerHeight;
+    const topBox = topBar.getBoundingClientRect();
+    if (tutBox.style.display !== 'none' && topBox.height) {
+      const desiredTop = Math.ceil(topBox.bottom + 6);
+      if (tutBox.style.top !== `${desiredTop}px`) tutBox.style.top = `${desiredTop}px`;
+    }
+    const tutRect = tutBox.style.display !== 'none' ? tutBox.getBoundingClientRect() : null;
     const dockBox = dock.getBoundingClientRect();
-    margins = dockBox.height ? {
-      topEdge: Math.max(topBar.getBoundingClientRect().bottom, tutBox.getBoundingClientRect().bottom),
-      bottomEdge: innerHeight - dockBox.top,
-    } : {};
+    const compact = innerWidth <= 900 || innerHeight <= 520;
+    const fallbackTop = compact ? 82 : 90;
+    const fallbackBottom = compact ? 70 : 94;
+    margins = {
+      topEdge: topBox.height ? Math.max(topBox.bottom, tutRect?.bottom || 0) : fallbackTop,
+      bottomEdge: dockBox.height ? Math.max(0, innerHeight - dockBox.top) : fallbackBottom,
+    };
   }
   const layoutObserver = new ResizeObserver(measureBoardMargins);
   for (const element of [topBar, tutBox, dock]) layoutObserver.observe(element);
+  measureBoardMargins();
 
   let voiceOn = false;
   let lastSpoken = '';
@@ -137,6 +149,12 @@ export function createDoomUI(callbacks) {
   function showWave(msg, ms = 2400) {
     waveBanner.textContent = msg;
     waveBanner.style.display = 'block';
+    if (tutBox.style.display !== 'none') {
+      const tutBottom = tutBox.getBoundingClientRect().bottom;
+      waveBanner.style.top = `${Math.min(Math.round(innerHeight * 0.34), Math.ceil(tutBottom + 6))}px`;
+    } else {
+      waveBanner.style.top = '';
+    }
     clearTimeout(waveBanner._t);
     waveBanner._t = setTimeout(() => { waveBanner.style.display = 'none'; }, ms);
   }
@@ -178,14 +196,15 @@ export function createDoomUI(callbacks) {
     lastTutorial = tutorialKey;
     tutBox.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div><span class="doom-tut-arrow">⬇</span><b style="color:#d8bd72;font-size:13px">${step.title}</b></div>
+        <div><span class="doom-tut-arrow">⬇</span><b style="color:#d7b77a;font-size:13px">${step.title}</b></div>
         <div style="display:flex;gap:6px">
           <button class="doom-btn" data-act="voice">${voiceOn ? 'VOICE ON' : 'VOICE OFF'}</button>
           <button class="doom-btn" data-act="skip-tut">SKIP TUTORIAL</button>
         </div>
       </div>
-      <div style="margin-top:5px;font-size:12px;color:#e6f2ff">${step.text}</div>
+      <div style="margin-top:5px;font-size:12px;color:#e2e8f0">${step.text}</div>
     `;
+    measureBoardMargins();
     speak(step.voice);
   }
 
@@ -197,7 +216,7 @@ export function createDoomUI(callbacks) {
     dock.style.display = 'flex';
     const avail = state.avail;
     const existing = state.hoveredPlant;
-    const upCost = existing && existing.tier < 3 ? existing.tier * 75 : 0;
+    const upCost = existing && existing.tier < 3 ? (state.upgradeCost ?? existing.tier * 75) : 0;
     const chorusCd = Math.ceil(state.chorusCd);
     const chorusReady = chorusCd <= 0 && state.sun >= 100;
 
@@ -207,7 +226,7 @@ export function createDoomUI(callbacks) {
           <div class="doom-card-cd"></div>
           ${plantPortrait(p)}
           <div style="font-size:10px;font-weight:800;line-height:1.1;text-align:center">${p.name.replace('Savage ', '').replace('Killer ', '').replace('Venus ', '').replace('Angry ', '')}</div>
-          <div style="font-size:10px;color:#d8bd72;font-weight:700"></div>
+          <div style="font-size:10px;color:#d7b77a;font-weight:700"></div>
         </button>`).join('');
     }
     const updateLabel = (node, label) => { if (node.textContent !== label) node.textContent = label; };
@@ -225,18 +244,21 @@ export function createDoomUI(callbacks) {
     upgradeButton.disabled = !upCost || upCost > state.sun || state.shovelMode;
     updateLabel(upgradeButton, upCost ? `T${existing.tier + 1} · ☀${upCost}` : 'UPGRADE');
     shovelButton.setAttribute('aria-pressed', state.shovelMode);
-    shovelButton.style.background = state.shovelMode ? '#4a2010' : '';
+    shovelButton.style.background = state.shovelMode ? '#6b223a' : '';
+    shovelButton.style.borderColor = state.shovelMode ? '#d7b77a' : '';
     chorusButton.disabled = !chorusReady;
     updateLabel(chorusButton, `CHORUS ${chorusCd > 0 ? `${chorusCd}s` : '☀100'}`);
   }
 
   function showTitleMenu(progress) {
     modal.style.display = 'flex';
-    const starsTotal = Object.values(progress.stars).reduce((a, b) => a + b, 0);
+    const starsTotal = countStars(progress.stars);
+    const active = getActiveUpgrades(progress);
+    const nextUpgrade = STAR_UPGRADES.find(u => starsTotal < u.stars);
     modalBox.innerHTML = `
       <div style="text-align:center">
-        <h2 style="margin:4px 0 8px;font-size:28px;color:#d8bd72;text-shadow:0 2px 14px rgba(216,189,114,.35)">🌻 GARDEN OF DOOM 🧟</h2>
-        <p style="color:#cfe2ff;font-size:13px;max-width:520px;margin:0 auto 14px">
+        <h2 style="margin:4px 0 8px;font-size:28px;color:#d7b77a;text-shadow:0 2px 14px rgba(215,183,122,.35)">🌻 GARDEN OF DOOM 🧟</h2>
+        <p style="color:#e2e8f0;font-size:13px;max-width:520px;margin:0 auto 14px">
           Defend your lawn across 6 worlds & 30 missions! Collect sunlight, grow singing & chomping Killer Plants, upgrade your defense, and unleash the Giant Singing Sunflower.
         </p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
@@ -244,29 +266,35 @@ export function createDoomUI(callbacks) {
           <button class="doom-cta sec" data-act="start-camp">▶ ${progress.stars[30] ? 'REPLAY FINALE' : `CONTINUE (LV ${progress.unlocked}/30)`}</button>
           <button class="doom-cta sec" data-act="open-map">🗺 WORLD MAP (★ ${starsTotal}/90)</button>
         </div>
-        <div style="font-size:11px;color:#8fa8c8">Controls: Click tiles & sun orbs directly, OR use WASD/Arrows + Space to plant, R for Shovel, F for Doom Chorus.</div>
+        <div style="font-size:11px;color:#8fb3d9;margin-bottom:6px">
+          Star Upgrades Unlocked: <b style="color:#d7b77a">${active.ids.size}/${STAR_UPGRADES.length}</b>${nextUpgrade ? ` · Next: <b>${nextUpgrade.name}</b> at ★${nextUpgrade.stars}` : ' · All Grand Upgrades Active!'}
+        </div>
+        <div style="font-size:11px;color:#94a3b8">Controls: Click tiles & sun orbs directly, OR use WASD/Arrows + Space to plant, R for Shovel, F for Doom Chorus.</div>
       </div>
     `;
   }
 
-  function showBriefing(lc, tutorialActive) {
+  function showBriefing(lc, tutorialActive, progress = {}) {
     modal.style.display = 'flex';
     const newPlants = PLANTS.filter(p => p.unlock === lc.lv);
+    const active = getActiveUpgrades(progress);
+    const startSun = tutorialActive ? 125 : lc.startSun + (active.has('solar_overcharge') ? 50 : 0);
     modalBox.innerHTML = `
       <div style="text-align:center">
-        <div style="font-size:11px;color:#78ff9a;font-weight:800">WORLD ${lc.worldIdx + 1}: ${lc.world.name.toUpperCase()} · MISSION ${lc.lv}/30</div>
-        <h2 style="margin:6px 0;color:#d8bd72">${tutorialActive ? 'INTERACTIVE TUTORIAL' : lc.mission.label.toUpperCase()}</h2>
-        <p style="color:#dff0ff;font-size:14px;margin:6px auto 12px;max-width:480px">${tutorialActive ? 'Learn sunlight, planting, defending lanes, upgrading, special abilities, and shoveling step-by-step!' : lc.mission.desc}</p>
-        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;font-size:12px;color:#b8d4f0">
-          <span>☀ Start Sun: <b>${tutorialActive ? 125 : lc.startSun}</b></span>
+        <div style="font-size:11px;color:#8fb3d9;font-weight:800">WORLD ${lc.worldIdx + 1}: ${lc.world.name.toUpperCase()} · MISSION ${lc.lv}/30${lc.milestone ? ` · <span style="color:#d7b77a">${lc.milestone.toUpperCase()}</span>` : ''}</div>
+        <h2 style="margin:6px 0;color:#d7b77a">${tutorialActive ? 'INTERACTIVE TUTORIAL' : lc.mission.label.toUpperCase()}</h2>
+        <p style="color:#e2e8f0;font-size:14px;margin:6px auto 12px;max-width:480px">${tutorialActive ? 'Learn sunlight, planting, defending lanes, upgrading, special abilities, and shoveling step-by-step!' : lc.mission.desc}</p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;font-size:12px;color:#cbd5e1">
+          <span>☀ Start Sun: <b>${startSun}</b></span>
           <span>🧟 Wave Size: <b>${tutorialActive ? 3 : lc.waveCount}</b></span>
-          ${lc.isBoss ? `<span style="color:#ff6878">👑 Boss: <b>${lc.world.bossName}</b></span>` : ''}
+          ${lc.isBoss ? `<span style="color:#e0586d">👑 Boss: <b>${lc.world.bossName}</b></span>` : ''}
           ${!tutorialActive ? `<span>Setup time · <b>${lc.setupTime}s</b></span>` : ''}
         </div>
-        ${!tutorialActive && newPlants.length ? `<div style="background:rgba(120,255,154,.1);border:1px solid #78ff9a;border-radius:10px;padding:8px;margin-bottom:14px">
-          <div style="font-size:11px;color:#78ff9a;font-weight:800">NEW PLANT UNLOCKED!</div>
-          <div style="font-size:13px;font-weight:700">${newPlants.map(p => `${p.name} (☀${p.cost}) — ${p.desc}`).join('<br>')}</div>
+        ${!tutorialActive && newPlants.length ? `<div style="background:rgba(74,120,194,.16);border:1px solid #d7b77a;border-radius:10px;padding:8px;margin-bottom:14px">
+          <div style="font-size:11px;color:#d7b77a;font-weight:800">NEW PLANT UNLOCKED!</div>
+          <div style="font-size:13px;font-weight:700;color:#e2e8f0">${newPlants.map(p => `${p.name} (☀${p.cost}) — ${p.desc}`).join('<br>')}</div>
         </div>` : ''}
+        ${!tutorialActive && active.ids.size ? `<div style="font-size:11px;color:#8fb3d9;margin-bottom:12px">Active Star Upgrades: <b style="color:#d7b77a">${STAR_UPGRADES.filter(u => active.has(u.id)).map(u => u.name).join(' · ')}</b></div>` : ''}
         <div style="display:flex;gap:10px;justify-content:center">
           <button class="doom-cta" data-act="begin-mission">START MISSION ▶</button>
           <button class="doom-cta sec" data-act="open-map">WORLD MAP</button>
@@ -277,6 +305,16 @@ export function createDoomUI(callbacks) {
 
   function showWorldMap(progress, currentLevel, closeLabel) {
     modal.style.display = 'flex';
+    const starsTotal = countStars(progress.stars);
+    const upgradesHtml = STAR_UPGRADES.map(u => {
+      const unlocked = starsTotal >= u.stars;
+      return `<div style="flex:1 1 155px;background:${unlocked ? 'rgba(215,183,122,.14)' : 'rgba(13,19,36,.65)'};border:1px solid ${unlocked ? '#d7b77a' : '#2c3d5e'};border-radius:9px;padding:7px 9px;font-size:11px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;color:${unlocked ? '#d7b77a' : '#8fb3d9'}">
+          <span>${unlocked ? '★' : '☆'} ${u.name}</span><span>${u.stars}★</span>
+        </div>
+        <div style="color:#cbd5e1;font-size:10px;margin-top:2px">${u.desc}</div>
+      </div>`;
+    }).join('');
     const worldsHtml = WORLDS.map((w, wi) => {
       const lvBtns = Array.from({ length: 5 }, (_, si) => {
         const lv = wi * 5 + si + 1;
@@ -284,19 +322,20 @@ export function createDoomUI(callbacks) {
         const open = lv <= progress.unlocked;
         const stars = progress.stars[lv] || 0;
         const starStr = stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : (cfg.isBoss ? 'BOSS' : cfg.mission.label.split(' ')[0].toUpperCase());
-        return `<button data-lv="${lv}" ${open ? '' : 'disabled'} style="padding:7px 9px;border-radius:8px;border:1.5px solid ${lv === currentLevel ? '#78ff9a' : open ? '#4a607a' : '#262b36'};background:${open ? '#182432' : '#101218'};color:${open ? '#fff' : '#555'};cursor:${open ? 'pointer' : 'not-allowed'};font-size:11px;min-width:92px">
-          <div style="font-weight:800">Lv ${lv}</div><div style="color:${cfg.isBoss ? '#ff6278' : '#d8bd72'};font-size:10px">${starStr}</div></button>`;
+        return `<button data-lv="${lv}" ${open ? '' : 'disabled'} style="padding:7px 9px;border-radius:8px;border:1.5px solid ${lv === currentLevel ? '#d7b77a' : open ? '#4a78c2' : '#263044'};background:${open ? '#152a4e' : '#0d1324'};color:${open ? '#e2e8f0' : '#64748b'};cursor:${open ? 'pointer' : 'not-allowed'};font-size:11px;min-width:92px">
+          <div style="font-weight:800">Lv ${lv}${cfg.milestone ? ' ◆' : ''}</div><div style="color:${cfg.isBoss ? '#e0586d' : '#d7b77a'};font-size:10px">${starStr}</div></button>`;
       }).join('');
-      return `<div style="background:rgba(255,255,255,.04);border:1px solid #303a4c;border-radius:10px;padding:10px 12px;margin:6px 0">
-        <div style="font-weight:800;color:#78ff9a;margin-bottom:6px;font-size:13px">World ${wi + 1}: ${w.name} · Boss: ${w.bossName}</div>
+      return `<div style="background:rgba(255,255,255,.04);border:1px solid #2e4268;border-radius:10px;padding:10px 12px;margin:6px 0">
+        <div style="font-weight:800;color:#8fb3d9;margin-bottom:6px;font-size:13px">World ${wi + 1}: ${w.name} · Boss: <span style="color:#d7b77a">${w.bossName}</span></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${lvBtns}</div>
       </div>`;
     }).join('');
     modalBox.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <h3 style="margin:0;color:#d8bd72">6-WORLD CAMPAIGN MAP</h3>
+        <h3 style="margin:0;color:#d7b77a">6-WORLD CAMPAIGN MAP · ★ ${starsTotal}/90</h3>
         <button class="doom-btn" data-act="close-modal">${closeLabel}</button>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${upgradesHtml}</div>
       ${worldsHtml}
     `;
   }
@@ -304,10 +343,10 @@ export function createDoomUI(callbacks) {
   function showHelp() {
     modal.style.display = 'flex';
     modalBox.innerHTML = `
-      <h3 style="margin-top:0;color:#d8bd72">HOW TO PLAY GARDEN OF DOOM</h3>
-      <ul style="font-size:13px;line-height:1.6;color:#d8e8ff;padding-left:18px">
-        <li><b>Collect Sun (☀):</b> Click glowing yellow Sun Orbs falling from the sky or grown by Sunflowers.</li>
-        <li><b>Planting:</b> Click a Plant Card at the bottom, then click any <b>GREEN</b> tile on the lawn (or move with WASD and press Space).</li>
+      <h3 style="margin-top:0;color:#d7b77a">HOW TO PLAY GARDEN OF DOOM</h3>
+      <ul style="font-size:13px;line-height:1.6;color:#e2e8f0;padding-left:18px">
+        <li><b>Collect Sun (☀):</b> Click glowing golden Sun Orbs falling from the sky or grown by Sunflowers.</li>
+        <li><b>Planting:</b> Click a Plant Card at the bottom, then click any highlighted tile on the lawn (or move with WASD and press Space).</li>
         <li><b>Upgrading:</b> Click an existing plant (or press Space on it) to upgrade it up to Tier 3!</li>
         <li><b>Shovel (R):</b> Click SHOVEL then click a plant to remove it and refund 50% Sun.</li>
         <li><b>Doom Chorus (F):</b> Spend ☀100 to unleash the Giant Singing Sunflower, boosting plants and blasting zombies!</li>
@@ -318,15 +357,18 @@ export function createDoomUI(callbacks) {
     `;
   }
 
-  function showResult({ win, lv, stars, score, unlockedPlant, isTutorial }) {
+  function showResult({ win, lv, stars, score, unlockedPlant, unlockedUpgrades = [], isTutorial }) {
     modal.style.display = 'flex';
     modalBox.innerHTML = `
       <div style="text-align:center">
-        <h2 style="margin:0 0 6px;font-size:26px;color:${win ? '#78ff9a' : '#ff6278'}">${win ? (isTutorial ? 'TUTORIAL COMPLETE!' : lv === 30 ? 'CAMPAIGN COMPLETE!' : `MISSION ${lv} VICTORY!`) : 'THE ZOMBIES ATE YOUR LAWN!'}</h2>
-        ${win ? `<div style="font-size:26px;color:#d8bd72;margin-bottom:6px">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : ''}
-        <div style="font-size:14px;color:#cfe2ff;margin-bottom:10px">Score: <b>${score}</b></div>
-        ${unlockedPlant ? `<div style="background:rgba(120,255,154,.12);border:1px solid #78ff9a;border-radius:10px;padding:8px;margin-bottom:12px;font-size:12px">
-          🎁 Unlocked: <b>${unlockedPlant.name}</b> — ${unlockedPlant.desc}
+        <h2 style="margin:0 0 6px;font-size:26px;color:${win ? '#d7b77a' : '#e0586d'}">${win ? (isTutorial ? 'TUTORIAL COMPLETE!' : lv === 30 ? 'CAMPAIGN COMPLETE!' : `MISSION ${lv} VICTORY!`) : 'THE ZOMBIES ATE YOUR LAWN!'}</h2>
+        ${win ? `<div style="font-size:26px;color:#d7b77a;margin-bottom:6px">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : ''}
+        <div style="font-size:14px;color:#e2e8f0;margin-bottom:10px">Score: <b>${score}</b></div>
+        ${unlockedPlant ? `<div style="background:rgba(74,120,194,.16);border:1px solid #8fb3d9;border-radius:10px;padding:8px;margin-bottom:10px;font-size:12px;color:#e2e8f0">
+          🎁 Unlocked: <b style="color:#d7b77a">${unlockedPlant.name}</b> — ${unlockedPlant.desc}
+        </div>` : ''}
+        ${unlockedUpgrades.length ? `<div style="background:rgba(215,183,122,.16);border:1px solid #d7b77a;border-radius:10px;padding:8px;margin-bottom:12px;font-size:12px;color:#e2e8f0">
+          ⭐ Star Upgrade Unlocked: ${unlockedUpgrades.map(u => `<b style="color:#d7b77a">${u.name}</b> (${u.desc})`).join('<br>')}
         </div>` : ''}
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
           ${win && lv < 30 ? `<button class="doom-cta" data-act="next-mission">${isTutorial ? 'START MISSION 1 ▶' : `NEXT MISSION (LV ${lv + 1}) ▶`}</button>` : ''}
@@ -354,7 +396,7 @@ export function createDoomUI(callbacks) {
       if (marginWidth !== innerWidth || marginHeight !== innerHeight) measureBoardMargins();
       return margins;
     },
-    render(state) { renderTop(state); renderTutorial(state); renderDock(state); },
+    render(state) { renderTop(state); renderTutorial(state); renderDock(state); measureBoardMargins(); },
     showWave,
     clearWave,
     showTitleMenu,

@@ -4,10 +4,11 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { pbr, canvasTexture, disposeTree } from '../core/assets.js';
-import { createEquipmentAvatar, poseAvatarArm, avatarBone } from '../lobby/avatar.js';
+import { createEquipmentAvatar, poseAvatarArm, avatarBone, EQUIPMENT_GRIPS } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
-const TW = 4.6, TD = 7.8, NET_H = 0.44, GRAV = -15.5, BALL_R = 0.115;
+const TW = 4.6, TD = 7.8, NET_H = 0.44, GRAV = -15.5, BALL_R = 0.10;
+const SWING_DUR = 0.24, SERVE_TOSS_DUR = 0.34;
 // World scale follows the table: 4.6 units = 1.525 m, so 1 m = 3.02 units.
 // The playing surface stands 76 cm high and players are about 1.75 m tall.
 const FLOOR = -2.29, PLAYER_SCALE = 2.95;
@@ -287,12 +288,13 @@ export function createNeonPong(ctx) {
     createEquipmentAvatar(scene, { gender: 'male', clothingColor: '#25656b', pantsColor: '#242a34' }, 'Ping Pong opponent', PLAYER_SCALE),
   ];
   const paddleGrip = new THREE.Vector3();
+  const paddleBlade = new THREE.Vector3();
   p2.position.set(0, .58, -TD / 2 - .22); scene.add(p2);
 
-  // Ball (drawn at regulation 40 mm; collision keeps a forgiving radius),
+  // Ball (visual radius matched closely to BALL_R collision radius),
   // soft contact shadow and a short motion trail.
   const ballMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f0, roughness: .35 });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(.072, 18, 14), ballMat);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), ballMat);
   scene.add(ball);
   const shadowTex = canvasTexture(64, 64, (g, w, h) => {
     const grad = g.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w / 2);
@@ -319,37 +321,90 @@ export function createNeonPong(ctx) {
     trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
   }
 
-  // Players: full-size athletes posed behind the paddle hand
+  // Players: full-size athletes posed behind the paddle hand with smooth stance, footwork & spine coil
   const playerRigs = new WeakMap();
   function stanceBones(root) {
     if (playerRigs.has(root)) return playerRigs.get(root);
     const bone = (...n) => { const b = avatarBone(root, ...n); return b && { b, rest: b.quaternion.clone() }; };
-    const rig = { thighs: [bone('LeftUpLeg', 'UpperLeg.L'), bone('RightUpLeg', 'UpperLeg.R')], shins: [bone('LeftLeg', 'LowerLeg.L'), bone('RightLeg', 'LowerLeg.R')] };
+    const rig = {
+      thighs: [bone('LeftUpLeg', 'UpperLeg.L'), bone('RightUpLeg', 'UpperLeg.R')],
+      shins: [bone('LeftLeg', 'LowerLeg.L'), bone('RightLeg', 'LowerLeg.R')],
+      spine: bone('Spine1', 'Spine', 'Abdomen'),
+      posX: null, posZ: null, yaw: null, lean: 0.22, bend: 0.24, coil: 0, stride: 0, latVel: 0,
+    };
     playerRigs.set(root, rig);
     return rig;
   }
-  const relaxedTarget = new THREE.Vector3(), relaxedPole = new THREE.Vector3(), handTarget = new THREE.Vector3();
-  function posePlayer(participant, grip, side, readiness) {
+  function swingArc(rem) {
+    if (rem <= 0) return 0;
+    const u = clamp(1 - rem / SWING_DUR, 0, 1);
+    if (u < 0.32) return -0.58 * Math.sin((u / 0.32) * Math.PI * 0.5);
+    if (u < 0.64) {
+      const k = (u - 0.32) / 0.32;
+      const s = k * k * (3 - 2 * k);
+      return THREE.MathUtils.lerp(-0.58, 1.0, s);
+    }
+    const k = (u - 0.64) / 0.36;
+    return THREE.MathUtils.lerp(1.0, 0, k * k);
+  }
+  const relaxedTarget = new THREE.Vector3(), relaxedPole = new THREE.Vector3();
+  const handTarget = new THREE.Vector3(), bladeTarget = new THREE.Vector3(), rightPole = new THREE.Vector3();
+  function posePlayer(participant, grip, blade, pivot, side, readiness, dt, padVx, arc, swingSide, serveBallPos) {
     const k = PLAYER_SCALE;
-    // Stand about an arm's length behind and to the backhand side of the grip.
-    const z = side * Math.max(TD / 2 + .9, Math.abs(grip.z) + 1.05);
-    const reach = Math.abs(z - grip.z);
-    const lean = clamp(.16 + reach * .12 + readiness * .1, .18, .5);
-    const rig = participant.pose(grip.x - side * .22 * k, FLOOR, z, side === 1 ? Math.PI : 0, lean, true);
+    const targetZ = side * Math.max(TD / 2 + .9, Math.abs(grip.z) + 1.05);
+    const targetX = grip.x - side * .22 * k;
+    const reach = Math.abs(targetZ - grip.z);
+    const targetLean = clamp(.16 + reach * .12 + readiness * .1, .18, .5);
+    const targetBend = .2 + readiness * .18 + Math.abs(arc) * .06;
+    const targetCoil = side * swingSide * arc * 0.42;
+
+    // Peek or initialize smoothed stance values once avatar rig is ready
+    const probeRig = participant.pose(targetX, FLOOR, targetZ, side === 1 ? Math.PI : 0, targetLean, true);
+    if (!probeRig) return;
+    const st = stanceBones(probeRig.root);
+    if (st.posX === null) { st.posX = targetX; st.posZ = targetZ; st.yaw = side === 1 ? Math.PI : 0; }
+    st.latVel = THREE.MathUtils.damp(st.latVel, clamp(padVx, -9, 9), 10, dt);
+    st.stride += Math.abs(st.latVel) * dt * 2.2;
+    st.posX = THREE.MathUtils.damp(st.posX, targetX, 16, dt);
+    st.posZ = THREE.MathUtils.damp(st.posZ, targetZ, 16, dt);
+    st.lean = THREE.MathUtils.damp(st.lean, targetLean, 12, dt);
+    st.bend = THREE.MathUtils.damp(st.bend, targetBend, 10, dt);
+    st.coil = THREE.MathUtils.damp(st.coil, targetCoil, 18, dt);
+    const targetYaw = (side === 1 ? Math.PI : 0) + clamp(st.latVel * 0.035, -0.22, 0.22) + st.coil * 0.22;
+    st.yaw = THREE.MathUtils.damp(st.yaw, targetYaw, 14, dt);
+
+    const rig = participant.pose(st.posX, FLOOR, st.posZ, st.yaw, st.lean, true);
     if (!rig) return;
-    // Athletic stance: knees flexed, lower when the rally is live.
-    const st = stanceBones(rig.root);
-    const bend = .2 + readiness * .18;
-    st.thighs.forEach(t => { if (t) { t.b.quaternion.copy(t.rest); t.b.rotateX(-bend); } });
-    st.shins.forEach(s => { if (s) { s.b.quaternion.copy(s.rest); s.b.rotateX(bend * 1.6); } });
-    rig.root.position.y = FLOOR - bend * .32;
+    if (st.spine) {
+      if (st.spine.b !== rig.torso) {
+        st.spine.b.quaternion.copy(st.spine.rest);
+      }
+      st.spine.b.rotateY(st.coil);
+      st.spine.b.rotateZ(clamp(-st.latVel * 0.02, -0.14, 0.14));
+    }
+    const step = Math.sin(st.stride) * clamp(Math.abs(st.latVel) * 0.045, 0, 0.22);
+    if (st.thighs[0]) { st.thighs[0].b.quaternion.copy(st.thighs[0].rest); st.thighs[0].b.rotateX(-(st.bend + step)); }
+    if (st.thighs[1]) { st.thighs[1].b.quaternion.copy(st.thighs[1].rest); st.thighs[1].b.rotateX(-(st.bend - step)); }
+    if (st.shins[0]) { st.shins[0].b.quaternion.copy(st.shins[0].rest); st.shins[0].b.rotateX((st.bend + step) * 1.55); }
+    if (st.shins[1]) { st.shins[1].b.quaternion.copy(st.shins[1].rest); st.shins[1].b.rotateX((st.bend - step) * 1.55); }
+    rig.root.position.y = FLOOR - st.bend * .32;
     rig.root.updateMatrixWorld(true);
-    poseAvatarArm(rig.right, handTarget.copy(grip), new THREE.Vector3(side * .8, -.4, side * .6),
-      grip.clone().add(new THREE.Vector3(0, .2, -side * .1)));
-    // Free hand held out for balance in front of the body.
-    relaxedTarget.set(grip.x - side * .5 * k, FLOOR + 1.15 * k * .5 + .9, z - side * .35 * k);
-    relaxedPole.set(-side * .6, -.6, side * .4);
-    poseAvatarArm(rig.left, relaxedTarget, relaxedPole);
+
+    rightPole.set(side * (.76 + swingSide * .18), -.4, side * .6);
+    poseAvatarArm(rig.right, handTarget.copy(grip), rightPole, bladeTarget.copy(blade), EQUIPMENT_GRIPS.paddle);
+    if (rig.right?.wrist) {
+      rig.right.wrist.rotateY(pivot.rotation.y * (side === 1 ? 1 : -1));
+    }
+
+    if (serveBallPos) {
+      relaxedTarget.copy(serveBallPos);
+      relaxedPole.set(-side * .55, -.5, side * .55);
+      poseAvatarArm(rig.left, relaxedTarget, relaxedPole, serveBallPos.clone().add(new THREE.Vector3(0, .12, -side * .08)), [.22, .20, .24, .28, .32]);
+    } else {
+      relaxedTarget.set(st.posX - side * .35 * k, FLOOR + 1.15 * k * .5 + .9, st.posZ - side * .35 * k);
+      relaxedPole.set(-side * .6, -.6, side * .4);
+      poseAvatarArm(rig.left, relaxedTarget, relaxedPole, null, EQUIPMENT_GRIPS.relaxed);
+    }
   }
 
   const fx = new Fx(scene, ctx.renderer.preset.particles, 450);
@@ -363,7 +418,7 @@ export function createNeonPong(ctx) {
     if (e.type === 'keydown' && state !== 'paused' && !e.target?.closest?.('#modal')) keys2p.add(e.code);
     else keys2p.delete(e.code);
   };
-  const clearKeys = () => keys2p.clear();
+  const clearKeys = () => { keys2p.clear(); activeTouchId = null; };
   window.addEventListener('keydown', onKey);
   window.addEventListener('keyup', onKey);
   window.addEventListener('blur', clearKeys);
@@ -380,6 +435,14 @@ export function createNeonPong(ctx) {
   let spinX = 0, spinY = 0; // sidespin, topspin(+)/backspin(-)
   let p1Swing = 0, p1SwingSide = 1, p2Swing = 0, p2SwingSide = 1;
   let p1PrevX = 0, p2PrevX = 0, p1SmashCD = 0, p2SmashCD = 0;
+  let p1TargetX = 0, p1TargetZ = TD / 2 + .22;
+  let serveToss = 0, serveTossSmash = false;
+  const serveStartPos = new THREE.Vector3(), serveHandPos = new THREE.Vector3();
+  const canvas = document.getElementById('gl');
+  const paddlePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.58);
+  const aimRay = new THREE.Raycaster(), aimNdc = new THREE.Vector2(), aimHit = new THREE.Vector3();
+  let activeTouchId = null, touchLastX = 0, touchLastY = 0, touchDownTime = 0, touchTravel = 0;
+  let pointerMode = 'mouse';
   let botServeTimer = 0, botReactTimer = 0, botTargetX = 0;
   let statusMsg = '', winner = 0, matchScore = 0, elapsed = 0, shotsFired = 0, rally = 0;
   let selectedPaddle = Save.settings.pongPaddle || 'neon-cyan';
@@ -441,20 +504,38 @@ export function createNeonPong(ctx) {
     return (p1Games + p2Games + switches) % 2 + 1;
   }
 
+  function triggerSwing(who, sideDir) {
+    if (who === 1) { p1Swing = SWING_DUR; p1SwingSide = sideDir; }
+    else { p2Swing = SWING_DUR; p2SwingSide = sideDir; }
+  }
+
+  function startServeToss(smash = false) {
+    if (state !== 'serve' || serveToss > 0) return;
+    serveToss = SERVE_TOSS_DUR;
+    serveTossSmash = smash;
+    const pad = server === 1 ? p1 : p2;
+    const side = server === 1 ? 1 : -1;
+    serveStartPos.set(pad.position.x - side * 0.34, 0.66, pad.position.z - side * 0.34);
+  }
+
   function setupServe() {
     server = currentServer();
     state = 'serve';
+    serveToss = 0;
+    serveTossSmash = false;
     bounceCountOnSide = 0;
     bouncedOwnServe = false;
     lastHitter = server;
     rally = 0;
     vx = vy = vz = spinX = spinY = 0;
+    p1TargetX = p1.position.x;
+    p1TargetZ = p1.position.z;
     if (server === 1) {
-      bx = p1.position.x; by = .78; bz = TD / 2 - .2;
+      bx = p1.position.x - 0.34; by = .66; bz = p1.position.z - .34;
       statusMsg = mode === 'bot' ? 'YOUR SERVE · Click or SPACE to serve!' : 'P1 SERVE · SPACE to serve!';
     } else {
-      bx = p2.position.x; by = .78; bz = -TD / 2 + .2;
-      botServeTimer = 0.75;
+      bx = p2.position.x + 0.34; by = .66; bz = p2.position.z + .34;
+      botServeTimer = 0.65;
       statusMsg = mode === 'bot' ? 'BOT SERVING...' : 'P2 SERVE · ENTER / SHIFT to serve!';
     }
     hud();
@@ -462,6 +543,7 @@ export function createNeonPong(ctx) {
 
   function launchServe(who, smash = false) {
     state = 'playing';
+    serveToss = 0;
     lastHitter = who;
     bounceCountOnSide = 0;
     bouncedOwnServe = false;
@@ -476,8 +558,8 @@ export function createNeonPong(ctx) {
     vz = dir * (smash ? 8.8 : 7.45);
     spinX = (Math.random() - .5) * 1.2;
     spinY = smash ? 1.4 : 0.6;
-    if (who === 1) { p1Swing = 0.2; p1SwingSide = bx >= p1.position.x ? 1 : -1; }
-    else { p2Swing = 0.2; p2SwingSide = bx >= p2.position.x ? 1 : -1; }
+    if (who === 1 && p1Swing <= 0.04) triggerSwing(1, 1);
+    else if (who === 2 && p2Swing <= 0.04) triggerSwing(2, 1);
     Audio.sfx(smash ? 'pongSmash' : 'pongHit', { vol: .65 });
     statusMsg = mode === 'tutorial' && tutStep === 0
       ? 'TUTORIAL 2/4: Move sideways & forward/back to return 2 shots!'
@@ -614,8 +696,11 @@ export function createNeonPong(ctx) {
       return;
     }
     if (e.target.closest('[data-smash]')) {
-      if (state === 'serve' && (server === 1 || mode === '2p')) launchServe(server, false);
-      else if (state === 'playing') p1SmashCD = 0.28;
+      if (state === 'serve' && (server === 1 || mode === '2p')) startServeToss(false);
+      else if (state === 'playing') {
+        p1SmashCD = 0.28;
+        if (p1Swing <= 0.04) triggerSwing(1, bx >= p1.position.x ? 1 : -1);
+      }
       return;
     }
     if (e.target.closest('[data-menu]')) { state = 'menu'; statusMsg = ''; renderUI(); return; }
@@ -634,6 +719,71 @@ export function createNeonPong(ctx) {
     renderUI();
   }
 
+  const onPongPointerDown = e => {
+    if (state !== 'playing' && state !== 'serve') return;
+    if (e.target !== canvas) return;
+    if (e.pointerType === 'mouse') {
+      pointerMode = 'mouse';
+      if (e.button === 0) {
+        if (state === 'serve' && server === 1) startServeToss(false);
+        else if (state === 'playing' && mode !== '2p') {
+          p1SmashCD = 0.26;
+          if (p1Swing <= 0.04) triggerSwing(1, bx >= p1.position.x ? 1 : -1);
+        }
+      }
+      return;
+    }
+    if (activeTouchId !== null) return;
+    pointerMode = 'touch';
+    activeTouchId = e.pointerId;
+    touchLastX = e.clientX;
+    touchLastY = e.clientY;
+    touchDownTime = performance.now();
+    touchTravel = 0;
+  };
+  const onPongPointerMove = e => {
+    if (state !== 'playing' && state !== 'serve') return;
+    if (mode === '2p') return;
+    if (e.pointerType === 'mouse') {
+      pointerMode = 'mouse';
+      if (e.target !== canvas && !e.buttons) return;
+      const rect = canvas.getBoundingClientRect();
+      aimNdc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      camera.updateMatrixWorld();
+      aimRay.setFromCamera(aimNdc, camera);
+      if (aimRay.ray.intersectPlane(paddlePlane, aimHit)) {
+        p1TargetX = clamp(aimHit.x, -TW / 2 + .25, TW / 2 - .25);
+        p1TargetZ = clamp(aimHit.z, 1.35, TD / 2 + .45);
+      }
+      return;
+    }
+    if (e.pointerId !== activeTouchId) return;
+    const dx = e.clientX - touchLastX;
+    const dy = e.clientY - touchLastY;
+    touchTravel += Math.hypot(dx, dy);
+    touchLastX = e.clientX;
+    touchLastY = e.clientY;
+    const w = Math.max(240, canvas?.clientWidth || innerWidth);
+    const h = Math.max(240, canvas?.clientHeight || innerHeight);
+    p1TargetX = clamp(p1TargetX + (dx / w) * (TW + 1.4), -TW / 2 + .25, TW / 2 - .25);
+    p1TargetZ = clamp(p1TargetZ + (dy / h) * 4.2, 1.35, TD / 2 + .45);
+  };
+  const onPongPointerUp = e => {
+    if (e.pointerType === 'mouse' || e.pointerId !== activeTouchId) return;
+    if (e.type === 'pointerup' && touchTravel < 14 && performance.now() - touchDownTime < 260) {
+      if (state === 'serve' && server === 1) startServeToss(false);
+      else if (state === 'playing' && mode !== '2p') {
+        p1SmashCD = 0.26;
+        if (p1Swing <= 0.04) triggerSwing(1, bx >= p1.position.x ? 1 : -1);
+      }
+    }
+    activeTouchId = null;
+  };
+  window.addEventListener('pointerdown', onPongPointerDown);
+  window.addEventListener('pointermove', onPongPointerMove);
+  window.addEventListener('pointerup', onPongPointerUp);
+  window.addEventListener('pointercancel', onPongPointerUp);
+
   function updatePaddles(dt) {
     p1PrevX = p1.position.x; p2PrevX = p2.position.x;
     p1PrevZ = p1.position.z; p2PrevZ = p2.position.z;
@@ -648,18 +798,32 @@ export function createNeonPong(ctx) {
       const p2z = (keys2p.has('ArrowDown') ? 1 : 0) - (keys2p.has('ArrowUp') ? 1 : 0);
       p2.position.x = clamp(p2.position.x + p2x * dt * 7.2, -TW / 2 + .25, TW / 2 - .25);
       p2.position.z = clamp(p2.position.z + p2z * dt * 4.6, -TD / 2 - .45, -1.3);
-      if (keys2p.has('Space')) p1SmashCD = 0.25;
-      if (keys2p.has('Enter') || keys2p.has('ShiftRight')) p2SmashCD = 0.25;
+      if (keys2p.has('Space')) {
+        p1SmashCD = 0.25;
+        if (state === 'playing' && p1Swing <= 0.04) triggerSwing(1, bx >= p1.position.x ? 1 : -1);
+      }
+      if (keys2p.has('Enter') || keys2p.has('ShiftRight')) {
+        p2SmashCD = 0.25;
+        if (state === 'playing' && p2Swing <= 0.04) triggerSwing(2, bx <= p2.position.x ? 1 : -1);
+      }
     } else {
       const a = Input.axis();
       if (Math.abs(a.x) + Math.abs(a.y) > .08) {
-        p1.position.x = clamp(p1.position.x + a.x * dt * 7.8 * padBoost, -TW / 2 + .25, TW / 2 - .25);
-        p1.position.z = clamp(p1.position.z - a.y * dt * 4.8, 1.3, TD / 2 + .45);
-      } else if (Input.pointer.moved || Input.pointer.down) {
-        p1.position.x = clamp(Input.pointer.ndcX * (TW / 2 + 0.35), -TW / 2 + .25, TW / 2 - .25);
-        p1.position.z = clamp(TD / 2 + 0.2 - Input.pointer.ndcY * 1.4, 1.4, TD / 2 + .45);
+        p1TargetX = clamp(p1.position.x + a.x * dt * 7.8 * padBoost, -TW / 2 + .25, TW / 2 - .25);
+        p1TargetZ = clamp(p1.position.z - a.y * dt * 4.8, 1.3, TD / 2 + .45);
+        p1.position.x = p1TargetX;
+        p1.position.z = p1TargetZ;
+      } else {
+        p1.position.x = THREE.MathUtils.damp(p1.position.x, p1TargetX, pointerMode === 'touch' ? 24 : 20, dt);
+        p1.position.z = THREE.MathUtils.damp(p1.position.z, p1TargetZ, pointerMode === 'touch' ? 24 : 20, dt);
       }
-      if (Input.pressed('fire') || Input.pointer.clicked) p1SmashCD = 0.25;
+      if (Input.pressed('fire')) {
+        if (state === 'serve' && server === 1) startServeToss(false);
+        else if (state === 'playing') {
+          p1SmashCD = 0.25;
+          if (p1Swing <= 0.04) triggerSwing(1, bx >= p1.position.x ? 1 : -1);
+        }
+      }
 
       // Bot AI tracking (steady rally partner in tutorial mode)
       const prof = mode === 'tutorial' ? BOT_PROFILES.medium : BOT_PROFILES[difficulty];
@@ -672,21 +836,53 @@ export function createNeonPong(ctx) {
       p2.position.x += clamp(botTargetX - p2.position.x, -dt * prof.speed, dt * prof.speed);
     }
 
-    // Animate paddle tilt (forehand / backhand) + swing
+    // Smooth vertical paddle tracking within [0.38, 1.02]
+    const p1TargetY = state === 'playing' && vz > 0 ? clamp(by, 0.38, 1.02) : 0.58;
+    const p2TargetY = state === 'playing' && vz < 0 ? clamp(by, 0.38, 1.02) : 0.58;
+    p1.position.y = THREE.MathUtils.damp(p1.position.y, p1TargetY, 10, dt);
+    p2.position.y = THREE.MathUtils.damp(p2.position.y, p2TargetY, 10, dt);
+
+    // Auto-swing cleanly as the ball arrives in playing state
+    if (state === 'playing') {
+      if (lastHitter === 2 && bounceCountOnSide > 0 && vz > 0 && p1Swing <= 0.02) {
+        if (bz > p1.position.z - Math.max(0.9, vz * 0.14) && bz < p1.position.z + 0.25 && Math.abs(bx - p1.position.x) < 1.2) {
+          triggerSwing(1, bx >= p1.position.x ? 1 : -1);
+        }
+      }
+      if (lastHitter === 1 && bounceCountOnSide > 0 && vz < 0 && p2Swing <= 0.02) {
+        if (bz < p2.position.z + Math.max(0.9, -vz * 0.14) && bz > p2.position.z - 0.25 && Math.abs(bx - p2.position.x) < 1.2) {
+          triggerSwing(2, bx <= p2.position.x ? 1 : -1);
+        }
+      }
+    }
+
+    // Animate paddle tilt (forehand / backhand) + anticipatory backswing & follow-through
     p1Swing = Math.max(0, p1Swing - dt);
     p2Swing = Math.max(0, p2Swing - dt);
     p1SmashCD = Math.max(0, p1SmashCD - dt);
     p2SmashCD = Math.max(0, p2SmashCD - dt);
 
     const p1Pivot = p1.userData.pivot;
-    const p1Tilt = clamp((bx - p1.position.x) * 0.45, -0.6, 0.6);
-    p1Pivot.rotation.z = p1Tilt + (p1Swing > 0 ? p1SwingSide * (p1Swing / 0.2) * 0.7 : 0);
-    p1Pivot.rotation.x = p1Swing > 0 ? -(p1Swing / 0.2) * 0.85 : -0.15;
+    const p1Arc = swingArc(p1Swing);
+    const p1Tilt = clamp((bx - p1.position.x) * 0.42, -0.58, 0.58);
+    const p1PaddleZ = p1Tilt + p1SwingSide * p1Arc * 0.52;
+    const p1PaddleX = -0.15 - p1Arc * 0.78;
+    const p1TargetRotY = p1SwingSide * p1Arc * 0.48;
+    p1Pivot.rotation.z = THREE.MathUtils.damp(p1Pivot.rotation.z, p1PaddleZ, 24, dt);
+    p1Pivot.rotation.x = THREE.MathUtils.damp(p1Pivot.rotation.x, p1PaddleX, 24, dt);
+    p1Pivot.rotation.y = THREE.MathUtils.damp(p1Pivot.rotation.y, p1TargetRotY, 24, dt);
+    p1Pivot.position.z = THREE.MathUtils.damp(p1Pivot.position.z, -p1Arc * 0.14, 24, dt);
 
     const p2Pivot = p2.userData.pivot;
-    const p2Tilt = clamp((bx - p2.position.x) * 0.45, -0.6, 0.6);
-    p2Pivot.rotation.z = p2Tilt + (p2Swing > 0 ? p2SwingSide * (p2Swing / 0.2) * 0.7 : 0);
-    p2Pivot.rotation.x = p2Swing > 0 ? (p2Swing / 0.2) * 0.85 : 0.15;
+    const p2Arc = swingArc(p2Swing);
+    const p2Tilt = clamp((bx - p2.position.x) * 0.42, -0.58, 0.58);
+    const p2TargetZ = p2Tilt - p2SwingSide * p2Arc * 0.52;
+    const p2TargetX = 0.15 + p2Arc * 0.78;
+    const p2TargetRotY = p2SwingSide * p2Arc * 0.48;
+    p2Pivot.rotation.z = THREE.MathUtils.damp(p2Pivot.rotation.z, p2TargetZ, 24, dt);
+    p2Pivot.rotation.x = THREE.MathUtils.damp(p2Pivot.rotation.x, p2TargetX, 24, dt);
+    p2Pivot.rotation.y = THREE.MathUtils.damp(p2Pivot.rotation.y, p2TargetRotY, 24, dt);
+    p2Pivot.position.z = THREE.MathUtils.damp(p2Pivot.position.z, p2Arc * 0.14, 24, dt);
   }
 
   function update(dt) {
@@ -702,11 +898,71 @@ export function createNeonPong(ctx) {
     if (state === 'menu' || state === 'over' || state === 'paused') return;
     dt = Math.min(dt, .05); elapsed += dt;
     updatePaddles(dt);
+
+    // Update serve toss & left-hand ball position before posing athletes
+    if (state === 'serve') {
+      const pad = server === 1 ? p1 : p2;
+      const side = server === 1 ? 1 : -1;
+      if (serveToss <= 0) {
+        bx = pad.position.x - side * 0.34;
+        by = 0.66;
+        bz = pad.position.z - side * 0.34;
+        serveHandPos.set(bx, by, bz);
+        if (server === 1) {
+          if (keys2p.has('Space')) startServeToss(false);
+        } else {
+          if (mode === 'bot' || mode === 'tutorial') {
+            botServeTimer -= dt;
+            if (botServeTimer <= 0) startServeToss(false);
+          } else if (keys2p.has('Enter') || keys2p.has('ShiftRight')) {
+            startServeToss(false);
+          }
+        }
+      } else {
+        serveToss = Math.max(0, serveToss - dt);
+        const u = 1 - serveToss / SERVE_TOSS_DUR;
+        let handOffsetY = 0;
+        if (u < 0.25) handOffsetY = -0.08 * Math.sin((u / 0.25) * Math.PI * 0.5);
+        else if (u < 0.55) handOffsetY = THREE.MathUtils.lerp(-0.08, 0.16, (u - 0.25) / 0.30);
+        else handOffsetY = THREE.MathUtils.lerp(0.16, 0, (u - 0.55) / 0.45);
+        serveHandPos.set(pad.position.x - side * 0.34, 0.66 + handOffsetY, pad.position.z - side * 0.34);
+
+        if (u < 0.40) {
+          bx = serveHandPos.x; by = serveHandPos.y; bz = serveHandPos.z;
+        } else {
+          const k = (u - 0.40) / 0.60;
+          bx = THREE.MathUtils.lerp(serveStartPos.x, pad.position.x, k);
+          bz = THREE.MathUtils.lerp(serveStartPos.z, pad.position.z - side * 0.25, k);
+          by = THREE.MathUtils.lerp(0.82, 0.78, k) + Math.sin(k * Math.PI) * 0.68;
+        }
+        if (u >= 0.65) {
+          if (server === 1 && p1Swing <= 0.02) triggerSwing(1, 1);
+          else if (server === 2 && p2Swing <= 0.02) triggerSwing(2, 1);
+        }
+        if (serveToss <= 0) launchServe(server, serveTossSmash);
+      }
+    }
+
+    const p1VxRaw = (p1.position.x - p1PrevX) / Math.max(dt, .001);
+    const p1VzRaw = (p1.position.z - p1PrevZ) / Math.max(dt, .001);
+    const p2VxRaw = (p2.position.x - p2PrevX) / Math.max(dt, .001);
+    const p2VzRaw = (p2.position.z - p2PrevZ) / Math.max(dt, .001);
+    const p1Vx = clamp(p1VxRaw, -12, 12);
+    const p1Vz = clamp(p1VzRaw, -9, 9);
+    const p2Vx = clamp(p2VxRaw, -12, 12);
+    const p2Vz = clamp(p2VzRaw, -9, 9);
+
     const live = state === 'playing' ? 1 : 0;
-    p1.userData.pivot.localToWorld(paddleGrip.set(0, -.55, 0));
-    posePlayer(competitors[0], paddleGrip, 1, live);
-    p2.userData.pivot.localToWorld(paddleGrip.set(0, -.55, 0));
-    posePlayer(competitors[1], paddleGrip, -1, live);
+    p1.updateMatrixWorld(true);
+    p2.updateMatrixWorld(true);
+    const p1Pivot = p1.userData.pivot;
+    p1Pivot.localToWorld(paddleGrip.set(0, -.55, 0));
+    p1Pivot.localToWorld(paddleBlade.set(0, -.15, 0));
+    posePlayer(competitors[0], paddleGrip, paddleBlade, p1Pivot, 1, live, dt, p1Vx, swingArc(p1Swing), p1SwingSide, state === 'serve' && server === 1 ? serveHandPos : null);
+    const p2Pivot = p2.userData.pivot;
+    p2Pivot.localToWorld(paddleGrip.set(0, -.55, 0));
+    p2Pivot.localToWorld(paddleBlade.set(0, -.15, 0));
+    posePlayer(competitors[1], paddleGrip, paddleBlade, p2Pivot, -1, live, dt, p2Vx, swingArc(p2Swing), p2SwingSide, state === 'serve' && server === 2 ? serveHandPos : null);
     drawScoreboard(mode === 'bot' ? `YOU|${BOT_PROFILES[difficulty].label.toUpperCase()} BOT` : 'PLAYER 1|PLAYER 2');
     crowdExcite = Math.max(0, crowdExcite - dt * .6);
     for (let i = 0; i < crowdBase.length; i++) {
@@ -721,18 +977,6 @@ export function createNeonPong(ctx) {
     heads.instanceMatrix.needsUpdate = true;
 
     if (state === 'serve') {
-      if (server === 1) {
-        bx = p1.position.x; by = .78; bz = TD / 2 - .22;
-        if (Input.pressed('fire') || Input.pointer.clicked || keys2p.has('Space')) launchServe(1, false);
-      } else {
-        bx = p2.position.x; by = .78; bz = -TD / 2 + .22;
-        if (mode === 'bot' || mode === 'tutorial') {
-          botServeTimer -= dt;
-          if (botServeTimer <= 0) launchServe(2, false);
-        } else if (keys2p.has('Enter') || keys2p.has('ShiftRight')) {
-          launchServe(2, false);
-        }
-      }
       ball.position.set(bx, by, bz);
       ballShadow.position.set(bx, .012, bz);
       resetTrail();
@@ -740,10 +984,6 @@ export function createNeonPong(ctx) {
       return;
     }
 
-    const p1Vx = (p1.position.x - p1PrevX) / Math.max(dt, .001);
-    const p1Vz = (p1.position.z - p1PrevZ) / Math.max(dt, .001);
-    const p2Vx = (p2.position.x - p2PrevX) / Math.max(dt, .001);
-    const p2Vz = (p2.position.z - p2PrevZ) / Math.max(dt, .001);
     const steps = Math.max(1, Math.ceil(dt * 180));
     for (let step = 0; step < steps && state === 'playing'; step++) {
       simulateBall(dt / steps, p1Vx, p1Vz, p2Vx, p2Vz);
@@ -823,7 +1063,7 @@ export function createNeonPong(ctx) {
       spinY = smash ? 2.2 : (p1Vz > 0.6 ? -0.6 : 0.8);
       vy = returnLift(-2.65);
       lastHitter = 1; bounceCountOnSide = 0; bouncedOwnServe = true;
-      p1Swing = 0.22; p1SwingSide = bx >= p1.position.x ? 1 : -1;
+      if (p1Swing <= 0.06) triggerSwing(1, bx >= p1.position.x ? 1 : -1);
       shotsFired++; rally++;
       if (rally >= 3) renderUI();
       if (mode === 'tutorial') {
@@ -850,7 +1090,7 @@ export function createNeonPong(ctx) {
       spinY = smash ? 1.9 : 0.7;
       vy = returnLift(2.65);
       lastHitter = 2; bounceCountOnSide = 0; bouncedOwnServe = true;
-      p2Swing = 0.22; p2SwingSide = bx >= p2.position.x ? 1 : -1;
+      if (p2Swing <= 0.06) triggerSwing(2, bx <= p2.position.x ? 1 : -1);
       rally++;
       if (rally >= 3) renderUI();
       fx.burst(ball.position, smash ? 0xd8bd72 : 0xc48b9f, smash ? 14 : 8);
@@ -890,7 +1130,7 @@ export function createNeonPong(ctx) {
     pause() { clearKeys(); if (state === 'playing' || state === 'serve') { stateBeforePause = state; state = 'paused'; } },
     resume() { if (state === 'paused') state = stateBeforePause; },
     restart: restartMatch,
-    dispose() { competitors.forEach(avatar => avatar.dispose()); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', clearKeys); ui.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { competitors.forEach(avatar => avatar.dispose()); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', clearKeys); window.removeEventListener('pointerdown', onPongPointerDown); window.removeEventListener('pointermove', onPongPointerMove); window.removeEventListener('pointerup', onPongPointerUp); window.removeEventListener('pointercancel', onPongPointerUp); ui.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       return {
         id, score: winner === 1 ? matchScore : (p1Games * 400 + p1Pts * 40), lives: 1, level: 1,

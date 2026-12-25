@@ -5,6 +5,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx } from '../core/fx.js';
 import { model, pbr, canvasTexture, disposeTree, Animator } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -27,20 +28,19 @@ function botVoice(line, pitch = 0.65) {
 }
 
 const AI_LOGOS = [
-  { code: 'CL', sym: '✳', bg: '#ea580c', fg: '#fff7ed' },
-  { code: 'GPT', sym: '✺', bg: '#059669', fg: '#ecfdf5' },
-  { code: 'GEM', sym: '✦', bg: '#2563eb', fg: '#eff6ff' },
-  { code: 'GRK', sym: '⊘', bg: '#1e293b', fg: '#f8fafc' },
-  { code: 'LL', sym: '∞', bg: '#7c3aed', fg: '#f5f3ff' },
+  { id: 'chatgpt',  code: 'GPT',  name: 'ChatGPT',  sym: '✺', bg: '#059669', fg: '#ecfdf5', hex: 0x10a37f, accent: 0x6ee7b7 },
+  { id: 'claude',   code: 'CLD',  name: 'Claude',   sym: '✳', bg: '#c86a3a', fg: '#fff7ed', hex: 0xd97745, accent: 0xfcd3a1 },
+  { id: 'gemini',   code: 'GEM',  name: 'Gemini',   sym: '✦', bg: '#3b66d4', fg: '#eff6ff', hex: 0x4f7df3, accent: 0xc4b5fd },
+  { id: 'deepseek', code: 'DS',   name: 'DeepSeek', sym: '◈', bg: '#0369a1', fg: '#e0f2fe', hex: 0x0284c7, accent: 0x7dd3fc },
+  { id: 'copilot',  code: 'CPL',  name: 'Copilot',  sym: '⋈', bg: '#0f766e', fg: '#f0fdfa', hex: 0x0d9488, accent: 0x99f6e4 },
 ];
 let aiLogoIdx = 0;
 
-function makeAiBadgeTex(kind) {
-  const ai = AI_LOGOS[(aiLogoIdx++) % AI_LOGOS.length];
+function makeAiBadgeTex(kind, ai) {
   return canvasTexture(128, 128, (g, w, h) => {
-    g.fillStyle = kind === 'bomb' ? '#dc2626' : kind === 'gold' ? '#ca8a04' : ai.bg;
+    g.fillStyle = kind === 'bomb' ? '#b91c1c' : kind === 'gold' ? '#b8953f' : ai.bg;
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#ffffff';
+    g.strokeStyle = kind === 'gold' ? '#fff4d6' : '#ffffff';
     g.lineWidth = 6;
     g.strokeRect(5, 5, w - 10, h - 10);
     g.fillStyle = kind === 'bomb' || kind === 'gold' ? '#ffffff' : ai.fg;
@@ -48,41 +48,90 @@ function makeAiBadgeTex(kind) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(kind === 'bomb' ? '⚠' : kind === 'gold' ? '★' : ai.sym, w / 2, h * 0.36);
-    g.font = 'bold 28px monospace';
+    g.font = 'bold 26px monospace';
     g.fillText(kind === 'bomb' ? 'BUG' : kind === 'gold' ? 'VIP' : ai.code, w / 2, h * 0.74);
   });
 }
 
 function buildBotVisual(kind) {
+  const ai = AI_LOGOS[(aiLogoIdx++) % AI_LOGOS.length];
   const g = new THREE.Group();
-  const color = kind === 'gold' ? 0xffe048 : kind === 'bomb' ? 0xff3b52 : kind === 'boss' ? 0xc84bff : 0x48d8ff;
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .35, metalness: .6, roughness: .22, clearcoat: .8 });
-  const r = kind === 'boss' ? .52 : .35;
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(r * .85, r, r * 1.3, 12), bodyMat);
-  torso.position.y = r * .65; g.add(torso);
-  const badge = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.15, r * 1.15), new THREE.MeshBasicMaterial({ map: makeAiBadgeTex(kind) }));
-  badge.position.set(0, r * .7, r * .92); g.add(badge);
+  g.userData.aiId = kind === 'bomb' ? 'bomb' : kind === 'gold' ? 'gold' : kind === 'boss' ? 'boss' : ai.id;
+  const color = kind === 'gold' ? 0xd9b86c : kind === 'bomb' ? 0xd93a4f : kind === 'boss' ? 0x7c3aed : ai.hex;
+  const accentCol = kind === 'gold' ? 0xfff3c4 : kind === 'bomb' ? 0xffb4b4 : kind === 'boss' ? 0xe9d5ff : ai.accent;
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.22, metalness: 0.45, roughness: 0.26, clearcoat: 0.65 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accentCol, emissive: accentCol, emissiveIntensity: 0.35, metalness: 0.5, roughness: 0.25 });
+  const r = kind === 'boss' ? 0.52 : 0.36;
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.86, r, r * 1.28, 14), bodyMat);
+  torso.position.y = r * 0.64; g.add(torso);
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.18, r * 1.18), new THREE.MeshBasicMaterial({ map: makeAiBadgeTex(kind, ai) }));
+  badge.position.set(0, r * 0.68, r * 0.92); g.add(badge);
+
   const head = new THREE.Group(); head.position.y = r * 1.65; g.add(head);
-  head.add(new THREE.Mesh(new RoundedBoxGeometry(r * 1.24, r * .91, r * 1.03, 3, r * .13), bodyMat));
-  const bezel = new THREE.Mesh(new RoundedBoxGeometry(r * 1.10, r * .44, r * .12, 2, r * .048),
-    new THREE.MeshStandardMaterial({ color: '#1e2a3a', roughness: .30, metalness: .54 }));
-  bezel.position.set(0, r * .05, r * .50);
+  head.add(new THREE.Mesh(new RoundedBoxGeometry(r * 1.26, r * 0.92, r * 1.04, 3, r * 0.14), bodyMat));
+  const bezel = new THREE.Mesh(new RoundedBoxGeometry(r * 1.10, r * 0.44, r * 0.12, 2, r * 0.05),
+    new THREE.MeshStandardMaterial({ color: '#141c2c', roughness: 0.28, metalness: 0.55 }));
+  bezel.position.set(0, r * 0.06, r * 0.50);
   head.add(bezel);
   for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .2, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xd8bd72 : 0xffffff }));
-    eye.position.set(sx * r * .31, r * .05, r * .58); head.add(eye);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(r * .22, r * .75, r * .22), bodyMat);
-    arm.position.set(sx * r * 1.05, r * .75, 0); arm.rotation.z = sx * .45; g.add(arm);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r * 0.19, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xfcd34d : 0xf8fafc }));
+    eye.position.set(sx * r * 0.30, r * 0.06, r * 0.58); head.add(eye);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(r * 0.22, r * 0.72, r * 0.22), bodyMat);
+    arm.position.set(sx * r * 1.05, r * 0.74, 0); arm.rotation.z = sx * 0.45; g.add(arm);
   }
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(r * .6, r * .16, r * .1), new THREE.MeshBasicMaterial({ color: 0x101420 }));
-  mouth.position.set(0, -r * .22, r * .48); head.add(mouth);
-  const ant = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, r * .7, 6), new THREE.MeshStandardMaterial({ color: 0xd0d8e8, metalness: .8 }));
-  ant.position.y = r * .7; head.add(ant);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(r * .18, 8, 6), new THREE.MeshBasicMaterial({ color: kind === 'bomb' ? 0xff2840 : 0x78ff9a }));
-  bulb.position.y = r * 1.1; head.add(bulb);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(r * 0.56, r * 0.14, r * 0.1), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+  mouth.position.set(0, -r * 0.22, r * 0.48); head.add(mouth);
+
+  // Distinct, recognizable AI silhouette crest on top of each bot's head
+  let crest = null;
+  if (kind === 'bomb') {
+    crest = new THREE.Mesh(new THREE.ConeGeometry(r * 0.26, r * 0.7, 6), accentMat);
+    crest.position.y = r * 0.85; head.add(crest);
+  } else if (ai.id === 'chatgpt') {
+    // Emerald swirl ring halo
+    crest = new THREE.Mesh(new THREE.TorusGeometry(r * 0.34, r * 0.08, 8, 18), accentMat);
+    crest.position.y = r * 0.90; crest.rotation.x = Math.PI / 4; head.add(crest);
+  } else if (ai.id === 'claude') {
+    // Terracotta sunburst crown rays
+    crest = new THREE.Group();
+    crest.position.y = r * 0.72;
+    for (let i = 0; i < 6; i++) {
+      const ray = new THREE.Mesh(new THREE.ConeGeometry(r * 0.08, r * 0.42, 5), accentMat);
+      const a = (i / 6) * Math.PI * 2;
+      ray.position.set(Math.cos(a) * r * 0.22, 0.08, Math.sin(a) * r * 0.22);
+      ray.rotation.z = -Math.cos(a) * 0.55;
+      ray.rotation.x = Math.sin(a) * 0.55;
+      crest.add(ray);
+    }
+    head.add(crest);
+  } else if (ai.id === 'gemini') {
+    // Gleaming 4-point star gem
+    crest = new THREE.Mesh(new THREE.OctahedronGeometry(r * 0.32, 0), accentMat);
+    crest.scale.set(0.85, 1.35, 0.85);
+    crest.position.y = r * 0.94; head.add(crest);
+  } else if (ai.id === 'deepseek') {
+    // Ocean dorsal whale fin crest
+    crest = new THREE.Mesh(new THREE.ConeGeometry(r * 0.20, r * 0.62, 4), accentMat);
+    crest.scale.set(0.45, 1, 1.25);
+    crest.position.set(0, r * 0.76, -0.04); crest.rotation.x = -0.38; head.add(crest);
+  } else {
+    // Copilot twin aviation visor wings
+    crest = new THREE.Group();
+    crest.position.y = r * 0.76;
+    for (const sx of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(r * 0.46, r * 0.14, r * 0.28), accentMat);
+      wing.position.set(sx * r * 0.42, 0.06, 0);
+      wing.rotation.z = sx * 0.32;
+      crest.add(wing);
+    }
+    head.add(crest);
+  }
+
   g.userData.updateBot = t => {
-    head.rotation.z = Math.sin(t * 14) * .16;
-    mouth.scale.y = 0.8 + Math.abs(Math.sin(t * 18)) * 0.9;
+    head.rotation.z = Math.sin(t * 14) * 0.14;
+    mouth.scale.y = 0.8 + Math.abs(Math.sin(t * 18)) * 0.85;
+    if (crest) crest.rotation.y = t * (ai.id === 'gemini' || ai.id === 'chatgpt' ? 2.6 : 0.8);
   };
   return g;
 }
@@ -93,7 +142,8 @@ export function createWhackABot(ctx) {
   scene.add(new THREE.HemisphereLight(0xffe9cf, 0x56534c, 1.8));
   const key = new THREE.DirectionalLight(0xffeee0, 1.9); key.position.set(-5, 11, 7); scene.add(key);
   const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 70);
-  camera.position.set(0, 9.8, 10.6); camera.lookAt(0, .2, 0);
+  camera.position.set(0, 9.8, 10.6);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Whack-a-Bot player', position: [-4.6, -0.4, 5.6], rotationY: Math.PI - 0.55, scale: 1.35, grip: 'mallet' }); camera.lookAt(0, .2, 0);
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const playfield = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -299,6 +349,7 @@ export function createWhackABot(ctx) {
       round++;
       buildBoard();
     }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
     hud();
   }
@@ -307,7 +358,7 @@ export function createWhackABot(ctx) {
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); buildBoard(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; round = 1; combo = 0; elapsed = 0; shotsFired = whacks = 0; state = 'playing'; buildBoard(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); ringGeo.dispose(); ringMat.dispose(); pitGeo.dispose(); pitMat.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); ringGeo.dispose(); ringMat.dispose(); pitGeo.dispose(); pitMat.dispose(); },
     qa() { return { id, score, lives, level: round, state, holes: holes.length, activeBots: holes.filter(h => h.active).length, lastSwing, swingReady: swing <= 0,
       retracting: holes.filter(h => h.retract > 0).length, shotsFired, whacks, bullets: 0, player: [cursorX, 0, cursorZ], elapsed }; },
   };

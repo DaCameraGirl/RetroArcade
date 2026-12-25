@@ -1,0 +1,29 @@
+{
+  "browsers": {
+    "chromium": {
+      "pass": true,
+      "title": "RetroArcade Grand",
+      "casinoTitle": "Casino | RetroArcade Grand",
+      "hasArcade": true,
+      "hasCasino": true,
+      "errors": []
+    },
+    "firefox": {
+      "pass": true,
+      "title": "RetroArcade Grand",
+      "casinoTitle": "Casino | RetroArcade Grand",
+      "hasArcade": true,
+      "hasCasino": true,
+      "errors": []
+    },
+    "webkit": {
+      "pass": true,
+      "title": "RetroArcade Grand",
+      "casinoTitle": "Casino | RetroArcade Grand",
+      "hasArcade": true,
+      "hasCasino": true,
+      "errors": []
+    }
+  },
+  "pass": true
+}

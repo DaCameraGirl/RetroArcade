@@ -11,6 +11,7 @@ const RELAXED_GRIP = [.12, .10, .16, .22, .27];
 const EQUIPMENT_GRIP = [.40, .57, .69, .76, .80];
 const GAIN = .6; // linear mean of the tint-ready detail textures
 const digitRest = new WeakMap();
+const stanceCache = new WeakMap();
 
 export const AVATAR_OPTIONS = {
   genders: ['female', 'male'],
@@ -123,6 +124,93 @@ export function poseAvatarArm(arm, target, pole, fingers, grip = fingers ? EQUIP
   poseAvatarFingers(arm, grip);
 }
 
+function getStanceBones(root) {
+  if (stanceCache.has(root)) return stanceCache.get(root);
+  const capture = (...names) => {
+    const bone = avatarBone(root, ...names);
+    return bone ? { bone, rest: bone.quaternion.clone() } : null;
+  };
+  const torso = avatarBone(root, 'Spine', 'Abdomen');
+  const cache = {
+    leftThigh: capture('LeftUpLeg', 'UpperLeg.L'),
+    rightThigh: capture('RightUpLeg', 'UpperLeg.R'),
+    leftShin: capture('LeftLeg', 'LowerLeg.L'),
+    rightShin: capture('RightLeg', 'LowerLeg.R'),
+    leftFoot: capture('LeftFoot', 'Foot.L'),
+    rightFoot: capture('RightFoot', 'Foot.R'),
+    torso: torso ? { bone: torso, rest: torso.quaternion.clone() } : null,
+    baseY: null,
+    lastY: null,
+  };
+  stanceCache.set(root, cache);
+  return cache;
+}
+
+/**
+ * Pose an avatar's legs, feet, and torso into a grounded athletic stance.
+ * Rest quaternions are cached per root in a WeakMap so repeated calls never accumulate,
+ * and root.position.y only drops by the actual kinematic knee flexion when leg bones exist.
+ */
+export function poseAthleticStance(rig, { crouch = 0.22, stride = 0, leanX = 0, leanY = 0, floorY = null, includeTorso = true } = {}) {
+  const root = rig?.root || rig;
+  if (!root) return;
+  const cache = getStanceBones(root);
+  const c = THREE.MathUtils.clamp(crouch, 0, 0.72);
+  const s = THREE.MathUtils.clamp(stride, -0.75, 0.75);
+  const lx = THREE.MathUtils.clamp(leanX, -0.55, 0.55);
+  const ly = THREE.MathUtils.clamp(leanY, -0.75, 0.75);
+
+  const lThighX = -(c + s * 0.40) - Math.max(0, -lx) * 0.08;
+  const rThighX = -(c - s * 0.40) - Math.max(0, lx) * 0.08;
+  const lShinX = Math.max(0.04, c * 1.75 + Math.max(0, s) * 0.30 + Math.max(0, -s) * 0.10 + Math.max(0, -lx) * 0.14);
+  const rShinX = Math.max(0.04, c * 1.75 + Math.max(0, -s) * 0.30 + Math.max(0, s) * 0.10 + Math.max(0, lx) * 0.14);
+  const lFootX = THREE.MathUtils.clamp(-(lThighX + lShinX) * 0.85, -0.55, 0.45);
+  const rFootX = THREE.MathUtils.clamp(-(rThighX + rShinX) * 0.85, -0.55, 0.45);
+
+  const applyX = (entry, angle) => {
+    if (!entry) return;
+    entry.bone.quaternion.copy(entry.rest);
+    entry.bone.rotateX(angle);
+  };
+  applyX(cache.leftThigh, lThighX);
+  applyX(cache.rightThigh, rThighX);
+  applyX(cache.leftShin, lShinX);
+  applyX(cache.rightShin, rShinX);
+  applyX(cache.leftFoot, lFootX);
+  applyX(cache.rightFoot, rFootX);
+
+  // Only lower root.position.y by the real knee-bend pelvis drop when leg bones are present.
+  const hasLegs = Boolean(cache.leftThigh && cache.rightThigh && cache.leftShin && cache.rightShin);
+  let drop = 0;
+  if (hasLegs) {
+    const lDrop = 0.43 * (1 - Math.cos(lThighX)) + 0.41 * (1 - Math.cos(lThighX + lShinX));
+    const rDrop = 0.43 * (1 - Math.cos(rThighX)) + 0.41 * (1 - Math.cos(rThighX + rShinX));
+    drop = Math.max(0, Math.min(lDrop, rDrop));
+  }
+  const scaleY = root.scale?.y || 1;
+  if (floorY !== null && Number.isFinite(floorY)) {
+    root.position.y = floorY - drop * scaleY;
+  } else {
+    if (cache.baseY === null || Math.abs(root.position.y - cache.lastY) > 1e-4) {
+      cache.baseY = root.position.y;
+    }
+    root.position.y = cache.baseY - drop * scaleY;
+  }
+  cache.lastY = root.position.y;
+
+  if (includeTorso) {
+    const torsoObj = rig?.torso && rig?.torsoRest ? { bone: rig.torso, rest: rig.torsoRest } : cache.torso;
+    if (torsoObj) {
+      torsoObj.bone.quaternion.copy(torsoObj.rest);
+      const forwardLean = rig?._forwardLean ?? 0;
+      if (forwardLean) torsoObj.bone.rotateX(forwardLean);
+      if (ly) torsoObj.bone.rotateY(ly);
+      if (lx) torsoObj.bone.rotateZ(-lx);
+    }
+  }
+  root.updateMatrixWorld(true);
+}
+
 export function createEquipmentAvatar(scene, config, name, scale = 1) {
   let disposed = false;
   let rig;
@@ -132,24 +220,79 @@ export function createEquipmentAvatar(scene, config, name, scale = 1) {
     root.scale.setScalar(scale);
     root.visible = false;
     const torso = avatarBone(root, 'Spine', 'Abdomen');
-    rig = { root, torso, torsoRest: torso?.quaternion.clone(), left: avatarArm(root, 'Left'), right: avatarArm(root, 'Right') };
+    rig = { root, torso, torsoRest: torso?.quaternion.clone(), left: avatarArm(root, 'Left'), right: avatarArm(root, 'Right'), _forwardLean: 0 };
     scene.add(root);
   }).catch(error => console.warn(`${name} unavailable`, error));
   return {
-    pose(x, y, z, yaw, lean, visible = true) {
+    get rig() { return rig || null; },
+    pose(x, y, z, yaw, lean = 0, visible = true, opts = null) {
       if (!rig) return null;
       const { root, torso, torsoRest } = rig;
       root.visible = visible;
       if (!visible) return null;
       root.position.set(x, y, z);
       root.rotation.y = yaw;
-      if (torso) { torso.quaternion.copy(torsoRest); torso.rotateX(lean); }
-      root.updateMatrixWorld(true);
+      rig._forwardLean = lean;
+      if (torso && torsoRest) {
+        torso.quaternion.copy(torsoRest);
+        torso.rotateX(lean);
+        if (opts?.leanY) torso.rotateY(opts.leanY);
+        if (opts?.leanX) torso.rotateZ(-opts.leanX);
+      }
+      if (opts && (opts.crouch !== undefined || opts.stride !== undefined)) {
+        poseAthleticStance(rig, {
+          crouch: opts.crouch ?? 0.22,
+          stride: opts.stride ?? 0,
+          leanX: opts.leanX ?? 0,
+          leanY: opts.leanY ?? 0,
+          floorY: opts.floorY ?? y,
+        });
+      } else {
+        root.updateMatrixWorld(true);
+      }
       return rig;
     },
     hide() { if (rig) rig.root.visible = false; },
     dispose() { disposed = true; },
   };
+}
+
+export const EQUIPMENT_GRIPS = {
+  relaxed:    [.12, .10, .16, .22, .27],
+  basketball: [.28, .26, .24, .28, .32],
+  bowling:    [.52, .68, .72, .42, .35],
+  racket:     [.45, .64, .74, .80, .82],
+  cue:        [.40, .58, .70, .76, .80],
+  paddle:     [.42, .52, .66, .74, .78],
+  mallet:     [.38, .55, .65, .72, .75],
+  club:       [.44, .62, .74, .79, .82],
+  blaster:    [.48, .34, .72, .78, .82],
+};
+
+// Reusable phase-driven equipment pose helper: drives two-handed or single-hand
+// IK targets with equipment-specific finger grips and torso lean for prepare /
+// action / release / followThrough / recover states.
+export function applyEquipmentPhase(rig, gripName, phase, blend = 1, anchors = {}) {
+  if (!rig) return;
+  const k = THREE.MathUtils.clamp(blend, 0, 1);
+  const grip = EQUIPMENT_GRIPS[gripName] || EQUIPMENT_GRIPS.cue;
+  const phaseLean = {
+    idle: 0.04, prepare: -0.08, action: 0.18,
+    release: 0.24, followThrough: 0.30, recover: 0.08,
+  }[phase] ?? 0;
+  if (rig.torso && rig.torsoRest) {
+    rig.torso.quaternion.copy(rig.torsoRest);
+    rig.torso.rotateX(phaseLean * k);
+  }
+  const releaseOpen = phase === 'release' || phase === 'followThrough';
+  const activeGrip = releaseOpen ? EQUIPMENT_GRIPS.relaxed : grip;
+  if (anchors.right && rig.right) {
+    poseAvatarArm(rig.right, anchors.right, anchors.rightPole || new THREE.Vector3(1, -.25, .4), anchors.rightFingers || null, activeGrip);
+  }
+  if (anchors.left && rig.left) {
+    const leftGrip = anchors.leftGrip || (releaseOpen ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.basketball);
+    poseAvatarArm(rig.left, anchors.left, anchors.leftPole || new THREE.Vector3(-1, -.25, .4), anchors.leftFingers || null, leftGrip);
+  }
 }
 
 export function poseTableAvatar(participant, grip, floorY, endZ, side = 1, maxReach = 1.45) {
@@ -487,6 +630,8 @@ export async function loadCustomAvatar(raw = {}) {
   attachBodyJewelry(root, cfg);
 
   for (const side of ['Left', 'Right']) {
+    const hand = avatarBone(root, side + 'Hand', 'Palm' + (side === 'Left' ? '.L' : '.R'));
+    if (hand) hand.scale.setScalar(0.86);
     const arm = avatarArm(root, side);
     if (arm) poseAvatarFingers(arm, RELAXED_GRIP);
   }
@@ -495,4 +640,125 @@ export async function loadCustomAvatar(raw = {}) {
   playAvatarFace(animator, root);
   animator.update(0.02);
   return { root, animator, cfg };
+}
+
+// Reusable reactive arcade player avatar helper for cabinet/shooter games.
+// Places the player's selected avatar without obstructing gameplay and drives
+// torso lean + arm gestures directly from real Input axis / fire / alt actions.
+export function attachArcadePlayerAvatar(scene, config, opts = {}) {
+  const {
+    name = 'Arcade player avatar',
+    position = [0, 0, 0],
+    rotationY = Math.PI,
+    scale = 1,
+    leanAmount = 0.16,
+    grip = null,
+  } = opts;
+  let disposed = false, av = null;
+  let rightArm = null, rightRest = null, leftArm = null, leftRest = null;
+  let rightForeArm = null, rightForeRest = null, leftForeArm = null, leftForeRest = null;
+  let spine = null, spineRest = null, legEntries = [];
+  let gesture = 0, altGesture = 0, followThrough = 0, lx = 0, ly = 0, stanceWeight = 1, breath = Math.random() * Math.PI * 2;
+  let wasAction = false;
+
+  loadCustomAvatar(config).then(loaded => {
+    if (disposed) { disposeTree(loaded.root); return; }
+    av = loaded;
+    av.root.name = name;
+    av.root.position.set(position[0], position[1], position[2]);
+    av.root.rotation.y = rotationY;
+    av.root.scale.setScalar(scale);
+    rightArm = avatarBone(av.root, 'RightArm', 'UpperArm.R');
+    rightRest = rightArm?.quaternion.clone() || null;
+    leftArm = avatarBone(av.root, 'LeftArm', 'UpperArm.L');
+    leftRest = leftArm?.quaternion.clone() || null;
+    rightForeArm = avatarBone(av.root, 'RightForeArm', 'LowerArm.R');
+    rightForeRest = rightForeArm?.quaternion.clone() || null;
+    leftForeArm = avatarBone(av.root, 'LeftForeArm', 'LowerArm.L');
+    leftForeRest = leftForeArm?.quaternion.clone() || null;
+    spine = avatarBone(av.root, 'Spine1', 'Spine', 'Abdomen');
+    spineRest = spine?.quaternion.clone() || null;
+    const sc = getStanceBones(av.root);
+    legEntries = [sc.leftThigh, sc.rightThigh, sc.leftShin, sc.rightShin, sc.leftFoot, sc.rightFoot].filter(Boolean);
+    if (grip && EQUIPMENT_GRIPS[grip]) {
+      const rArm = avatarArm(av.root, 'Right');
+      if (rArm) poseAvatarFingers(rArm, EQUIPMENT_GRIPS[grip]);
+    }
+    scene.add(av.root);
+  }).catch(() => {});
+
+  return {
+    update(dt, inputAxis = { x: 0, y: 0 }, actionActive = false, altActive = false) {
+      if (!av || disposed) return;
+      const step = Math.min(0.05, Math.max(0, dt || 0));
+      breath += step * 1.9;
+      const ax = inputAxis?.x || 0, ay = inputAxis?.y || 0;
+      const mag = Math.hypot(ax, ay);
+      const moving = mag > 0.22;
+      const running = mag > 0.72;
+      av.animator.play(moving ? 'Walking' : 'Idle', { fade: 0.16, speed: running ? 1.32 : moving ? 0.96 : 1 });
+      av.animator.update(step);
+      lx = THREE.MathUtils.damp(lx, ax, 10, step);
+      ly = THREE.MathUtils.damp(ly, ay, 10, step);
+      stanceWeight = THREE.MathUtils.damp(stanceWeight, moving ? 0 : 1, 10, step);
+      if (actionActive && !wasAction) followThrough = 1;
+      wasAction = Boolean(actionActive);
+      gesture = THREE.MathUtils.damp(gesture, actionActive ? 1 : 0, 14, step);
+      altGesture = THREE.MathUtils.damp(altGesture, altActive ? 1 : 0, 13, step);
+      followThrough = THREE.MathUtils.damp(followThrough, 0, 6.5, step);
+      const idleBreath = moving ? 0 : Math.sin(breath) * 0.018;
+      av.root.rotation.y = rotationY - lx * 0.26;
+      const weightShift = lx * 0.055 * scale;
+      av.root.position.x = position[0] - Math.cos(rotationY) * weightShift;
+      av.root.position.z = position[2] + Math.sin(rotationY) * weightShift;
+      if (stanceWeight > 0.02) {
+        const animQuats = stanceWeight < 0.99 ? legEntries.map(e => e.bone.quaternion.clone()) : null;
+        const kneeBend = 0.08 + Math.min(0.14, Math.abs(lx) * 0.13 + gesture * 0.05);
+        const stride = THREE.MathUtils.clamp(lx * 0.16, -0.22, 0.22);
+        poseAthleticStance(av, { crouch: kneeBend, stride, floorY: position[1], includeTorso: false });
+        if (animQuats) {
+          legEntries.forEach((e, i) => {
+            animQuats[i].slerp(e.bone.quaternion, stanceWeight);
+            e.bone.quaternion.copy(animQuats[i]);
+          });
+          av.root.position.y = THREE.MathUtils.lerp(position[1], av.root.position.y, stanceWeight);
+        }
+      } else {
+        av.root.position.y = position[1];
+      }
+      if (spine && spineRest) {
+        spine.quaternion.copy(spineRest);
+        spine.rotateZ(-lx * leanAmount * 1.15);
+        spine.rotateX(ly * leanAmount * 0.8 + gesture * 0.14 + followThrough * 0.07 + idleBreath);
+      }
+      if (rightArm && rightRest) {
+        rightArm.quaternion.copy(rightRest);
+        rightArm.rotateX(-0.28 - gesture * 0.54 - followThrough * 0.14 - altGesture * 0.26 + idleBreath * 0.7);
+        rightArm.rotateZ(-lx * 0.14);
+      }
+      if (rightForeArm && rightForeRest) {
+        rightForeArm.quaternion.copy(rightForeRest);
+        rightForeArm.rotateX(-0.22 - gesture * 0.42 - altGesture * 0.18 + followThrough * 0.24);
+      }
+      if (leftArm && leftRest) {
+        leftArm.quaternion.copy(leftRest);
+        leftArm.rotateX(-0.22 - altGesture * 0.50 + ly * 0.22 + idleBreath * 0.6);
+        leftArm.rotateZ(lx * 0.18);
+      }
+      if (leftForeArm && leftForeRest) {
+        leftForeArm.quaternion.copy(leftForeRest);
+        leftForeArm.rotateX(-0.18 - altGesture * 0.38 - Math.max(0, ly) * 0.12);
+      }
+    },
+    get visible() { return Boolean(av?.root?.visible); },
+    get ready() { return Boolean(av); },
+    dispose() {
+      disposed = true;
+      if (av?.root) {
+        av.root.parent?.remove(av.root);
+        disposeTree(av.root);
+        av = null;
+      }
+    },
+  };
 }

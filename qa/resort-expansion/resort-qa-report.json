@@ -2,153 +2,153 @@
   "cabinets": {
     "spore-runner": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1215
+      "fps": 0,
+      "geometries": 667
     },
     "brick-blitz": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1306
+      "fps": 0,
+      "geometries": 714
     },
     "rock-drift": {
       "ok": true,
-      "fps": 24,
-      "geometries": 1301
+      "fps": 0,
+      "geometries": 704
     },
     "orbit-siege": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1305
+      "fps": 0,
+      "geometries": 801
     },
     "swarm-strike": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1410
+      "fps": 0,
+      "geometries": 822
     },
     "sky-shield": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1312
+      "fps": 0,
+      "geometries": 719
     },
     "critter-crossing": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1403
+      "fps": 0,
+      "geometries": 813
     },
     "garden-wyrm": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1489
+      "fps": 0,
+      "geometries": 870
     },
     "pyramid-pogo": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1338
+      "fps": 0,
+      "geometries": 721
     },
     "burrow-blaster": {
       "ok": true,
-      "fps": 22,
-      "geometries": 1461
+      "fps": 0,
+      "geometries": 855
     },
     "girder-gauntlet": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1499
+      "fps": 0,
+      "geometries": 893
     },
     "feather-fury": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1491
+      "fps": 0,
+      "geometries": 907
     },
     "sky-joust": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1619
+      "fps": 0,
+      "geometries": 932
     },
     "garden-of-doom": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1637
+      "fps": 0,
+      "geometries": 1077
     },
     "whack-a-bot": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1448
+      "fps": 0,
+      "geometries": 846
     },
     "neon-pool": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1492
+      "fps": 0,
+      "geometries": 902
     },
     "neon-pong": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1473
+      "fps": 0,
+      "geometries": 888
     },
     "neon-air-hockey": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1465
+      "fps": 0,
+      "geometries": 891
     },
     "cosmic-pinball": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1449
+      "fps": 0,
+      "geometries": 1005
     },
     "skee-roll-blitz": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1450
+      "fps": 0,
+      "geometries": 892
     },
     "claw-crane-mania": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1458
+      "fps": 0,
+      "geometries": 878
     },
-    "turbo-drift-gp": {
+    "memory-matrix": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1444
+      "fps": 0,
+      "geometries": 840
     },
     "rhythm-beatdown": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1444
+      "fps": 0,
+      "geometries": 927
     },
     "target-gallery": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1446
+      "fps": 0,
+      "geometries": 883
     },
     "neon-bowling": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1469
+      "fps": 0,
+      "geometries": 886
     },
     "neon-shuffleboard": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1446
+      "fps": 0,
+      "geometries": 883
     },
     "neon-hoops": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1482
+      "fps": 0,
+      "geometries": 883
     },
     "royal-greens-golf": {
       "ok": true,
-      "fps": 20,
-      "geometries": 1462
+      "fps": 0,
+      "geometries": 874
     },
     "grand-slam-tennis": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1463
+      "fps": 0,
+      "geometries": 941
     },
     "apex-gp": {
       "ok": true,
-      "fps": 21,
-      "geometries": 1442
+      "fps": 0,
+      "geometries": 872
     }
   },
   "phases": {
@@ -158,15 +158,36 @@
       "pinfall": 0,
       "lives": 10,
       "level": 1,
-      "mode": "vs-ai",
+      "mode": "solo",
       "shotsFired": 1,
+      "playerDeliveries": 1,
+      "opponentDeliveries": 0,
+      "activePlayer": 0,
+      "inPit": false,
+      "ballAssetLoaded": true,
+      "pinAssetLoaded": true,
+      "assetErrors": [],
+      "rolling": true,
+      "over": false,
+      "currentFrame": 0,
+      "rollInFrame": 0,
+      "pinsetterTimer": 0,
+      "rolls": [],
+      "lastDelivery": {
+        "release": 0,
+        "angle": 0,
+        "power": 0.854,
+        "spin": 1,
+        "standing": 10
+      },
+      "cameraAspect": 1.6,
       "bullets": 0,
       "player": [
-        0.3163878398208614,
+        0,
         0.21,
-        0.5843359538338113
+        4.1329833323077905
       ],
-      "elapsed": 1.5698999999999077
+      "elapsed": 0.6567000000000116
     },
     "billiards": {
       "id": "neon-pool",
@@ -193,100 +214,113 @@
         {
           "id": 0,
           "active": true,
-          "x": 0.33539510508783515,
-          "z": 2.6566081185936885
+          "x": -0.010851988181141725,
+          "z": -1.1882364561882672
         },
         {
           "id": 1,
           "active": true,
-          "x": 0,
-          "z": -1.55
+          "x": 0.19501318937589537,
+          "z": -1.5333694832227496
         },
         {
           "id": 2,
           "active": true,
-          "x": -0.1612,
-          "z": -1.8321
+          "x": -0.2478959400493222,
+          "z": -1.8948373744598612
         },
         {
           "id": 3,
           "active": true,
-          "x": 0.1612,
-          "z": -1.8321
+          "x": 0.3522747000868064,
+          "z": -1.853681091196614
         },
         {
           "id": 4,
           "active": true,
-          "x": -0.3224,
-          "z": -2.1142000000000003
+          "x": -0.8928401692179347,
+          "z": -2.598030618121764
         },
         {
           "id": 9,
           "active": true,
-          "x": 0,
-          "z": -2.1142000000000003
+          "x": -0.08787082815318704,
+          "z": -2.2256141756754424
         },
         {
           "id": 5,
           "active": true,
-          "x": 0.3224,
-          "z": -2.1142000000000003
+          "x": 0.6168875432721999,
+          "z": -2.3640161083770987
         },
         {
           "id": 6,
           "active": true,
-          "x": -0.1612,
-          "z": -2.3963
+          "x": -0.2720668669054664,
+          "z": -2.5014184857113317
         },
         {
           "id": 7,
           "active": true,
-          "x": 0.1612,
-          "z": -2.3963
+          "x": 0.2630361228458176,
+          "z": -2.4805460150395953
         },
         {
           "id": 8,
           "active": true,
-          "x": 0,
-          "z": -2.6784
+          "x": 0.08431423692633286,
+          "z": -2.822313687629434
         }
       ],
       "spinX": 0,
       "spinY": 0,
       "power": 0.72,
-      "aimAngle": -3.052561621679931,
+      "aimAngle": 0,
+      "aimLocked": false,
       "remainingSolids": 7,
       "remainingStripes": 1,
       "bullets": 0,
       "player": [
-        0.33539510508783515,
+        -0.010851988181141725,
         0.155,
-        2.6566081185936885
+        -1.1882364561882672
       ],
-      "elapsed": 0.6332999999999301
+      "elapsed": 0.6166999999999535
     },
     "motorsport": {
       "id": "apex-gp",
-      "score": 2160,
+      "score": 0,
       "level": 1,
       "lives": 3,
       "mode": "race",
       "circuit": "harbor",
       "vehicle": "valkyrie",
+      "previewLoaded": false,
       "camMode": "cockpit",
+      "state": "racing",
+      "rigLoaded": true,
+      "boardingAvatar": false,
+      "speed": 0,
+      "steering": 0,
+      "heading": -1.5782382899855953,
+      "sampleIndex": 0,
+      "finishPlace": 0,
+      "bestLap": null,
+      "champRound": 0,
+      "champPoints": 0,
       "shotsFired": 0,
       "player": [
-        0.22994208681157616,
-        0.04,
-        39.91349171626635
+        0.013767504821440174,
+        0.02,
+        40.150051228868485
       ],
-      "elapsed": 1.523500000000117
+      "elapsed": 0.3766000000000349
     },
     "resort": {
       "posBowl": [
         -6.5,
         0,
-        -14.2
+        -13.6
       ],
       "posMotor": [
         6.5,

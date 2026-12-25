@@ -4,6 +4,7 @@ import { Audio } from '../core/audio.js';
 import { Save } from '../core/save.js';
 import { Fx, glowSprite } from '../core/fx.js';
 import { model, pbr, disposeTree, Animator } from '../core/assets.js';
+import { attachArcadePlayerAvatar } from '../lobby/avatar.js';
 
 const clamp = THREE.MathUtils.clamp;
 const STRATA = ['#e09648', '#bf6a2c', '#924220', '#5e221a'];
@@ -14,7 +15,8 @@ export function createBurrowBlaster(ctx) {
   scene.add(new THREE.HemisphereLight(0xffe9c6, 0x64503e, 1.9));
   const sun = new THREE.DirectionalLight(0xffe6c8, 2.1); sun.position.set(-4, 10, 9); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, .1, 80);
-  camera.position.set(0, 9.5, 14.8); camera.lookAt(0, 0, .2);
+  camera.position.set(0, 9.5, 14.8);
+  const playerAv = attachArcadePlayerAvatar(scene, Save.settings.avatar, { name: 'Burrow Blaster player', position: [-7.6, -0.5, 7.6], rotationY: Math.PI - 0.5, scale: 1.45, grip: 'blaster' }); camera.lookAt(0, 0, .2);
 
   // Underground cavern backdrop, textured bedrock, mineral crystals, and grassy surface strip
   const floor = new THREE.Mesh(new THREE.BoxGeometry(14.6, .22, 12.6), pbr('soil', { repeat: 5, color: 0x855f45, roughness: .97 }));
@@ -53,7 +55,7 @@ export function createBurrowBlaster(ctx) {
   // Visible extendable air-pump harpoon hose.
   const hoseGeo = new THREE.CylinderGeometry(.045, .045, 1, 8);
   hoseGeo.rotateX(Math.PI / 2); hoseGeo.translate(0, 0, -.5);
-  const hose = new THREE.Mesh(hoseGeo, new THREE.MeshBasicMaterial({ color: 0x62f7ff, toneMapped: false }));
+  const hose = new THREE.Mesh(hoseGeo, new THREE.MeshBasicMaterial({ color: 0x8fb3d9, toneMapped: false }));
   hose.position.y = .4; hose.visible = false; player.add(hose);
 
   const soilGeo = new THREE.BoxGeometry(.94, .44, .98);
@@ -65,7 +67,7 @@ export function createBurrowBlaster(ctx) {
   let score = 0, lives = 3, level = 1, state = 'ready', elapsed = 0, facing = 0, invuln = 0, tunnelsDug = 0, shotsFired = 0, pumpTarget = null, hoseLen = 0, pumpCooldown = 0;
 
   function build() {
-    if (digSoil) { scene.remove(digSoil); digSoil.geometry.dispose(); digSoil = null; }
+    if (digSoil) { scene.remove(digSoil); digSoil.dispose(); digSoil = null; }
     for (const r of fallingRocks) scene.remove(r.mesh); fallingRocks = [];
     for (const e of enemies) scene.remove(e.mesh); enemies = [];
     digCells.clear(); pumpTarget = null; hose.visible = false;
@@ -160,7 +162,7 @@ export function createBurrowBlaster(ctx) {
         pumpCooldown = .22;
         pumpTarget.inflate++;
         Audio.sfx('pump');
-        fx.burst(pumpTarget.mesh.position, 0x62f7ff, 7);
+        fx.burst(pumpTarget.mesh.position, 0x8fb3d9, 7);
         if (pumpTarget.inflate >= 3) {
           const p = pumpTarget.mesh.position.clone();
           scene.remove(pumpTarget.mesh); enemies.splice(enemies.indexOf(pumpTarget), 1);
@@ -219,13 +221,14 @@ export function createBurrowBlaster(ctx) {
       }
     }
     if (!enemies.length) { level++; Audio.sfx('levelup'); build(); }
+    playerAv.update(dt, Input.axis(), Input.down('fire'), Input.down('alt'));
     fx.update(dt, camera);
   }
   return { id, title: 'BURROW BLASTER', scene, camera,
     start() { state = 'playing'; Save.countPlay(id); ctx.achieve(`${id}:play`); build(); },
     update, render() {}, pause() { state = 'paused'; }, resume() { if (state === 'paused') state = 'playing'; },
     restart() { score = 0; lives = 3; level = 1; elapsed = 0; tunnelsDug = shotsFired = 0; state = 'playing'; build(); },
-    dispose() { disposed = true; fx.dispose(); disposeTree(scene); hoseGeo.dispose(); soilGeo.dispose(); soilMat.dispose(); rockGeo.dispose(); },
+    dispose() { disposed = true; playerAv.dispose(); fx.dispose(); disposeTree(scene); hoseGeo.dispose(); soilGeo.dispose(); soilMat.dispose(); rockGeo.dispose(); },
     qa() { return { id, score, lives, level, state, enemies: enemies.length, bullets: hose.visible ? 1 : 0, shotsFired, tunnelsDug, soilCells: digCells.size, fallingRocks: fallingRocks.filter(r => r.falling).length, inflatedEnemies: enemies.filter(e => e.inflate > 0).length, player: player.position.toArray(), elapsed }; },
   };
 }
