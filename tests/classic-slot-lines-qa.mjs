@@ -13,10 +13,14 @@ const { page } = h;
 const report = { errors: h.errors };
 const game = () => page.evaluate(() => window.loungeQA.state().game);
 // Queue exact reel stops: index into the machine's symbol strip, one per reel.
-const queueStops = (symbols, stops) => page.evaluate(([n, idx]) => {
-  const q = idx.map(i => (i + .5) / n), orig = window.__origRandom || (window.__origRandom = Math.random);
+// Each reel draws three weighted cells (top, centre, bottom). A stop index
+// sets the centre symbol; top and bottom are its strip neighbours, as before.
+const W5 = [2, 3, 4, 5, 6, 1];
+const queueStops = (symbols, stops, weights = W5) => page.evaluate(([n, idx, w]) => {
+  const total = w.reduce((a, b) => a + b, 0), at = i => { i = (i + n) % n; return (w.slice(0, i).reduce((a, b) => a + b, 0) + w[i] / 2) / total; };
+  const q = idx.flatMap(i => [at(i - 1), at(i), at(i + 1)]), orig = window.__origRandom || (window.__origRandom = Math.random);
   Math.random = () => (q.length ? q.shift() : orig());
-}, [symbols.length, stops]);
+}, [symbols.length, stops, weights]);
 async function startCasino() {
   await page.locator('#lounge-start:not([disabled])').click({ timeout: 60000 * SLOW });
   await page.waitForFunction(() => window.loungeQA?.state().mode === 'walk', undefined, { timeout: 30000 * SLOW });
@@ -90,7 +94,27 @@ try {
   await h.shot('egypt-after-free-spins.png');
 
   // Three-reel machine: 5 lines, rules text explains lines.
-  await page.locator('#lounge-leave').click();
+    // Paytable and a hidden-prize pick bonus with a full reveal.
+  assert(await page.locator('.slot-paytable tbody tr').count() === 6, 'paytable lists all six symbols');
+  const pb = (await game()).bank.credits;
+  await queueStops(EGYPT, [0, 0, 0, 3, 4]);
+  await spinAndSettle();
+  g = await game();
+  assert(g.bonus === 'scarab', 'three scarabs open the bonus: ' + g.bonus);
+  const afterTriggerBonus = g.bank.credits;
+  assert(afterTriggerBonus === pb - g.bet + g.lastWin, 'bonus trigger spin accounted');
+  await page.locator('[data-a=bonus-1]').click();
+  await page.locator('.bonus-card').first().waitFor();
+  assert(await page.locator('.bonus-card').count() === 3 && await page.locator('.bonus-card.chosen').count() === 1, 'all three prizes revealed, one chosen');
+  const prize = Number((await page.locator('.bonus-card.chosen b').textContent()).replace(/,/g, ''));
+  g = await game();
+  assert(g.bank.credits === afterTriggerBonus + prize && prize > 0, `bonus prize credited: ${prize}`);
+  report.bonus = { prize, revealed: await page.locator('.bonus-card b').allTextContents() };
+  await page.waitForTimeout(800);
+  await h.shot('egypt-bonus-reveal.png');
+  await page.locator('[data-a=bonus-done]').click();
+  await page.locator('.lounge-reel-row').waitFor();
+await page.locator('#lounge-leave').click();
   await page.waitForFunction(() => window.loungeQA.state().mode === 'walk', undefined, { timeout: 8000 * SLOW });
   await seat('fruit');
   g = await game();
@@ -116,3 +140,4 @@ try {
   console.log(JSON.stringify(report, null, 2));
   if (!report.pass) process.exitCode = 1;
 }
+

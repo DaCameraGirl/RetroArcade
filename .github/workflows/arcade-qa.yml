@@ -52,6 +52,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/bowling-scoring-rules.mjs
       - run: node tests/classic-slot-lines-rules.mjs
+      - run: node tests/classic-slot-math-rules.mjs
       - run: node tests/catalog-dedup-qa.mjs
       - run: node tests/hoops-gameplay-qa.mjs
       - run: node tests/bowling-gameplay-qa.mjs
