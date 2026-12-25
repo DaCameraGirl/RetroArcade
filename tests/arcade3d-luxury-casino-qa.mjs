@@ -161,7 +161,9 @@ try {
       assert.equal((await wallet()).bank.credits, debit.bank.credits);
       await page.locator('[data-a=bonus-0]').waitFor();
       const placed = await wallet();
-      assert.equal(placed.bank.credits, debit.bank.credits + before.bet * 30 + debit.bank.jackpot);
+      // Five scatters on the centre line: the paytable's five-of-a-kind scatter pay plus the jackpot.
+      const fivePay = await page.evaluate(id => import('/arcade/js/lounge/slot-math.js').then(m => import('/arcade/js/lounge/data.js').then(d => m.payFor(d.STATIONS.find(s => s.id === id), d.STATIONS.find(s => s.id === id).scatter, 5))), id);
+      assert.equal(placed.bank.credits, debit.bank.credits + before.bet * fivePay + debit.bank.jackpot);
       assert.equal(placed.bank.jackpot, 5000);
       assert.equal(placed.bank.pendingSpin, null);
       await page.locator('[data-a=bonus-0]').click();

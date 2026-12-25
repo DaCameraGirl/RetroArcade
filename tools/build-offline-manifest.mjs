@@ -52,7 +52,11 @@ const full = [...new Set([...core, ...assets])].sort();
 const hash = crypto.createHash('sha256');
 // The version follows the file list and asset sizes, so CI flags added,
 // removed or resized assets; code is always fetched network-first.
-for (const f of full) hash.update(f + (assets.includes(f) ? ':' + fs.statSync(path.join(root, f)).size : '') + '\n');
+// Text assets are measured without carriage returns so Windows and Linux
+// checkouts agree.
+const TEXT = /\.(json|gltf|svg|txt|md|csv|obj|mtl|xml|html|css|js)$/i;
+const sizeOf = f => TEXT.test(f) ? fs.readFileSync(path.join(root, f), 'utf8').replace(/\r/g, '').length : fs.statSync(path.join(root, f)).size;
+for (const f of full) hash.update(f + (assets.includes(f) ? ':' + sizeOf(f) : '') + '\n');
 const bytes = full.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
 const manifest = { version: hash.digest('hex').slice(0, 16), core, assets };
 const out = path.join(root, 'offline-manifest.json');
