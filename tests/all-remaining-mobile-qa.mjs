@@ -24,7 +24,7 @@ const GAMES = [
   // Batch 2
   { id: 'skee-roll-blitz', a: 'ROLL', b: 'FINE' },
   { id: 'cosmic-pinball', a: 'LAUNCH', b: 'NUDGE' },
-  { id: 'turbo-drift-gp', a: 'BOOST', b: '' },
+  { id: 'memory-matrix', a: 'SELECT', b: '' },
   { id: 'apex-gp', a: 'GAS', b: 'BRAKE' },
   { id: 'target-gallery', a: 'FIRE', b: '' },
   // Batch 3

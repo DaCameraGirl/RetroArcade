@@ -23,7 +23,7 @@ const MIME = {
 const ALL_30 = [
   'neon-hoops', 'grand-slam-tennis', 'neon-bowling', 'rhythm-beatdown', 'claw-crane-mania',
   'royal-greens-golf', 'neon-pool', 'neon-air-hockey', 'neon-pong', 'neon-shuffleboard',
-  'skee-roll-blitz', 'cosmic-pinball', 'turbo-drift-gp', 'apex-gp', 'target-gallery',
+  'skee-roll-blitz', 'cosmic-pinball', 'memory-matrix', 'apex-gp', 'target-gallery',
   'spore-runner', 'brick-blitz', 'rock-drift', 'orbit-siege', 'swarm-strike',
   'sky-shield', 'critter-crossing', 'garden-wyrm', 'pyramid-pogo', 'burrow-blaster',
   'girder-gauntlet', 'feather-fury', 'sky-joust', 'garden-of-doom', 'whack-a-bot',

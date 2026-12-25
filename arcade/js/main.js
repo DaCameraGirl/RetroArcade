@@ -53,7 +53,7 @@ const TOUCH_LABELS = {
   // Batch 2 (motorsport, pinball, gallery, skee)
   'skee-roll-blitz':   { a: 'ROLL', b: 'FINE', stick: true },
   'cosmic-pinball':    { a: 'LAUNCH', b: 'NUDGE', stick: true },
-  'turbo-drift-gp':    { a: 'BOOST', b: '', stick: true },
+  'memory-matrix':     { a: 'SELECT', b: '', stick: true },
   'apex-gp':           { a: 'GAS', b: 'BRAKE', stick: true },
   'target-gallery':    { a: 'FIRE', b: '', stick: true },
   // Batch 3 (classic arcade & shooters)
@@ -359,7 +359,7 @@ function boot() {
     room.setLightBudget(renderer.preset.lights);
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
       updateAvatar(cfg) { player.rebuildAvatar(cfg); },
-      enterGame(id) { const c = room.cabinets.find(x => x.game.id === id) || (room.sportsStations || []).find(x => x.game.id === id) || (room.wingStations || []).find(x => x.game.id === id); if (c) enterCabinet(c); },
+      enterGame(id) { const c = room.cabinets.find(x => x.game.id === id) || (room.recTables || []).find(x => x.game.id === id) || (room.sportsStations || []).find(x => x.game.id === id) || (room.wingStations || []).find(x => x.game.id === id); if (c) enterCabinet(c); },
       onPrize(p) { room.addPrize(p); achieve('lobby:prize'); if (Save.data.prizes.length >= 5) achieve('lobby:collector'); },
       resumeGame, restartGame, exitCabinet,
       setPreset(v) { renderer.setPreset(v); room.setLightBudget(renderer.preset.lights); ensureHdrEnv(); room.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; if (game) game.scene.environment = renderer.preset.reflect ? renderer.hdrEnv || null : null; }, applyCrt() { renderer.crt = Save.settings.crt; },
@@ -432,7 +432,7 @@ function boot() {
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
       state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
       scene: () => (mode === 'playing' && game ? game.scene : room.scene), camera: () => (mode === 'playing' && game ? game.camera : player.camera), three: THREE, renderInfo: () => ({ ...renderer.renderer.info.render, programs: renderer.renderer.info.programs?.length, ...renderer.renderer.info.memory }),
-      start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
+      start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.recTables || []).find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
       approach: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.recTables || []).find(t => t.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) { const front = new THREE.Vector3(0, 0, 1.25).applyQuaternion(c.group.quaternion).add(c.group.position); player.teleport(front.x, front.z); } },
       enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },
       poolQa: () => game,

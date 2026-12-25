@@ -19,7 +19,7 @@ import { createNeonAirHockey } from './neon_air_hockey.js';
 import { createCosmicPinball } from './cosmic_pinball.js';
 import { createSkeeRollBlitz } from './skee_roll_blitz.js';
 import { createClawCraneMania } from './claw_crane_mania.js';
-import { createTurboDriftGP } from './turbo_drift_gp.js';
+import { createMemoryMatrix } from './memory_matrix.js';
 import { createRhythmBeatdown } from './rhythm_beatdown.js';
 import { createTargetGallery } from './target_gallery.js';
 import { createNeonBowling } from './neon_bowling.js';
@@ -51,7 +51,7 @@ const REGISTRY = {
   'cosmic-pinball': createCosmicPinball,
   'skee-roll-blitz': createSkeeRollBlitz,
   'claw-crane-mania': createClawCraneMania,
-  'turbo-drift-gp': createTurboDriftGP,
+  'memory-matrix': createMemoryMatrix,
   'rhythm-beatdown': createRhythmBeatdown,
   'target-gallery': createTargetGallery,
   'neon-bowling': createNeonBowling,

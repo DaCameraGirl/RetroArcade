@@ -29,7 +29,7 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const errors = [];
-const GAMES = ['neon-air-hockey', 'skee-roll-blitz', 'cosmic-pinball', 'rhythm-beatdown', 'whack-a-bot', 'apex-gp', 'turbo-drift-gp', 'neon-shuffleboard'];
+const GAMES = ['neon-air-hockey', 'skee-roll-blitz', 'cosmic-pinball', 'rhythm-beatdown', 'whack-a-bot', 'apex-gp', 'memory-matrix', 'neon-shuffleboard'];
 
 async function frames(page, n = 8) {
   await page.evaluate(count => new Promise(res => {

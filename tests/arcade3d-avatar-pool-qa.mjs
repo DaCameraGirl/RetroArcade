@@ -231,7 +231,7 @@ try {
   await verifyPoolMode('bot', 'enterRecPool', 'RecRoom-BOT');
 
   // Test all 8 new games + Garden of Doom enter/play/exit + screenshot
-  const newGames = ['neon-air-hockey', 'cosmic-pinball', 'skee-roll-blitz', 'claw-crane-mania', 'turbo-drift-gp', 'rhythm-beatdown', 'target-gallery', 'neon-bowling', 'neon-shuffleboard'];
+  const newGames = ['neon-air-hockey', 'cosmic-pinball', 'skee-roll-blitz', 'claw-crane-mania', 'memory-matrix', 'rhythm-beatdown', 'target-gallery', 'neon-bowling', 'neon-shuffleboard'];
   for (const gid of ['garden-of-doom', ...newGames]) {
     await page.evaluate(id => window.arcadeQA.enter(id), gid);
     await page.waitForFunction(id => window.arcadeQA.state().game?.id === id, gid, { timeout: 10000 });

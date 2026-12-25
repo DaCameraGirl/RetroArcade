@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { GAMES, PRIZES } from '../data.js';
+import { GAMES, CABINET_GAMES, PRIZES } from '../data.js';
 import { pbr, model, canvasTexture, Animator } from '../core/assets.js';
 import { buildCabinet } from './cabinet.js';
 import { glowSprite } from '../core/fx.js';
@@ -263,7 +263,7 @@ export function createRoom() {
   videoWall.position.set(0, 1.65, -10.62); scene.add(videoWall);
 
   // Cabinets face the center aisle in two outer banks (9 left, 9 right) + center island (7).
-  const cabinets = GAMES.map((game, i) => {
+  const cabinets = CABINET_GAMES.map((game, i) => {
     const cabinet = buildCabinet(game);
     let cx, cz, ry, px, pSide;
     if (i < 18) {
@@ -306,7 +306,7 @@ export function createRoom() {
   footrest.rotateX(Math.PI / 2);
   footrest.translate(0, .225, 0);
   for (const [geometry, material] of [[stoolTop, upholsteryMat], [stoolColumn, brass], [footrest, brass]]) {
-    const count = Math.min(18, GAMES.length);
+    const count = Math.min(18, CABINET_GAMES.length);
     const seats = new THREE.InstancedMesh(geometry, material, count);
     const transform = new THREE.Matrix4();
     for (let i = 0; i < count; i++) {

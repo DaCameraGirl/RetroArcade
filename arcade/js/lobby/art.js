@@ -279,6 +279,13 @@ export const MOTIFS = {
     g.moveTo(x, y - s * .1); g.lineTo(x + s * .18, y + s * .08); g.stroke();
     g.fillStyle = '#ff6af0'; g.beginPath(); g.arc(x + Math.sin(t * 2) * s * .06, y + s * .22, s * .14, 0, 7); g.fill();
   },
+  'memory-matrix'(g, x, y, s, t) {
+    const lit = Math.floor(t * 2) % 9;
+    for (let i = 0; i < 9; i++) {
+      g.fillStyle = i === lit ? '#d8bd72' : '#2b4a8f';
+      g.fillRect(x + ((i % 3) - 1.5) * s * .2 + s * .01, y + (Math.floor(i / 3) - 1.5) * s * .2 + s * .01, s * .18, s * .18);
+    }
+  },
   'turbo-drift-gp'(g, x, y, s, t) {
     g.strokeStyle = '#8fb3d9'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(x - s * .4, y + s * .35); g.lineTo(x - s * .12, y - s * .3); g.moveTo(x + s * .4, y + s * .35); g.lineTo(x + s * .12, y - s * .3); g.stroke();
