@@ -70,6 +70,8 @@ async function openSetup(id) {
   // Games that open on a setup panel: pick the first playable mode.
   const tries = { 'rhythm-beatdown': '[data-rb="start"]', 'neon-air-hockey': '[data-mode="bot"]' };
   if (tries[id]) { const b = await page.$(tries[id]); if (b) await b.click().catch(() => {}); }
+  // Memory Matrix ignores input while it shows the sequence; play once it asks for input.
+  if (id === 'memory-matrix') await page.waitForFunction(() => window.arcadeQA.state().game?.phase === 'input', undefined, { timeout: 60000 * SLOW });
   // Otherwise press the setup panel's main play button, if the game opened on one.
   const start = page.getByRole('button', { name: /^(play vs (bot|ai)|vs ai|solo|single race|quick (play|race)|start( (race|game|match|round))?|play|begin|tee off|race)$/i });
   for (let i = 0; i < await start.count(); i++) {
