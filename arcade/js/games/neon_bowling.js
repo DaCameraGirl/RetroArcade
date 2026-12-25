@@ -141,7 +141,9 @@ export function createNeonBowling(ctx) {
   const removeResizeListener = ctx.renderer.onResize?.((width, height) => {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    const wasCompact = isCompactViewport;
     layoutBowlingOverlay(width);
+    if (wasCompact !== isCompactViewport) renderOverlay();
   });
 
   // Warm architectural shell around the playable lanes.
@@ -182,22 +184,27 @@ export function createNeonBowling(ctx) {
   const pinMat = new THREE.MeshStandardMaterial({ map: pinTex, roughness: 0.22, metalness: 0.05 });
 
   // Build 3 polished lanes (Center = active lane, Left/Right = neighbor lanes for resort atmosphere)
+  const approachApronMat = new THREE.MeshStandardMaterial({ color: 0xd8c39f, roughness: 0.24, metalness: 0.05 });
   for (const lx of [-3.4, 0, 3.4]) {
     const lane = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 15.2), laneMat);
     lane.position.set(lx, -0.09, -0.4);
     scene.add(lane);
+    // Extend approach deck behind z=7.2 so the bowler's full 8.1 -> 6.2 approach stands on maple.
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 2.2), approachApronMat);
+    apron.position.set(lx, -0.09, 8.3);
+    scene.add(apron);
     for (const gx of [-1.28, 1.28]) {
       const gutter = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.08, 15.2),
+        new THREE.BoxGeometry(0.24, 0.08, 17.4),
         new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
       );
-      gutter.position.set(lx + gx, -0.1, -0.4);
+      gutter.position.set(lx + gx, -0.1, 0.7);
       scene.add(gutter);
       const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(0.06, 0.06, 15.2),
+        new THREE.BoxGeometry(0.06, 0.06, 17.4),
         brass
       );
-      rail.position.set(lx + gx * 1.09, 0.02, -0.4);
+      rail.position.set(lx + gx * 1.09, 0.02, 0.7);
       scene.add(rail);
     }
     // Overhead masking unit at pin deck
@@ -254,7 +261,7 @@ export function createNeonBowling(ctx) {
   const ballMat = new THREE.MeshPhysicalMaterial({ color: BALL_WEIGHTS[2].color, metalness: 0.38, roughness: 0.16, clearcoat: 1 });
   const ball = new THREE.Group();
   ball.name = 'Bowling ball';
-  const ballFallback = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), ballMat);
+  const ballFallback = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 18, 14), ballMat);
   ball.add(ballFallback);
   scene.add(ball);
 
@@ -274,15 +281,18 @@ export function createNeonBowling(ctx) {
   overlay.id = 'bowling-overlay';
   overlay.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;pointer-events:auto;background:rgba(9,6,24,0.88);border:1px solid rgba(143,179,217,0.45);border-radius:12px;padding:10px 14px;color:#f8fafc;font:600 12px/1.3 system-ui,sans-serif;min-width:min(94vw,680px);backdrop-filter:blur(6px)';
   document.body.appendChild(overlay);
+  let isCompactViewport = innerWidth <= 640;
+  let compactCardOpen = false;
   function layoutBowlingOverlay(width = innerWidth) {
-    const compact = width <= 600;
-    overlay.style.top = compact ? (document.body.classList.contains('touch') ? '102px' : '56px') : '';
+    const compact = width <= 640;
+    isCompactViewport = compact;
+    overlay.style.top = compact ? (document.body.classList.contains('touch') ? '96px' : '52px') : '';
     overlay.style.bottom = compact ? 'auto' : '16px';
     overlay.style.width = compact ? 'min(96vw, 680px)' : '';
     overlay.style.minWidth = compact ? '0' : 'min(94vw,680px)';
-    overlay.style.maxHeight = compact ? '38vh' : '';
+    overlay.style.maxHeight = compact ? '44vh' : '';
     overlay.style.overflowY = compact ? 'auto' : '';
-    overlay.style.padding = compact ? '8px' : '10px 14px';
+    overlay.style.padding = compact ? '7px 10px' : '10px 14px';
   }
   layoutBowlingOverlay();
 
@@ -298,7 +308,7 @@ export function createNeonBowling(ctx) {
   let gutter = false, releaseSpin = 0, physicsTime = 0;
   let lastDelivery = null;
   let playerDeliveries = 0, opponentDeliveries = 0;
-  let bx = 0, bz = 5.6, vx = 0, vz = 0;
+  let bx = 0, bz = 5.95, vx = 0, vz = 0;
   let pins = [];
   let players = [];
   let activePlayer = 0;
@@ -310,6 +320,8 @@ export function createNeonBowling(ctx) {
   let pinAsset = null, ballAssetLoaded = false, pinAssetLoaded = false;
   let avatarDisposed = false, bowler = null, releasePose = 1, approachTime = 0;
   let deliveryX = 0, deliveryByPlayer = false;
+  let ballReleased = false, autoApproaching = false, autoApproachTimer = 0;
+  let handOffsetX = 0.20, launchSwing = 0, launchElbow = -0.34;
   const heldBall = new THREE.Vector3();
   // Pinsetter cycle: knocked pins are swept into the pit and a fresh rack is
   // lowered, all inside the pinsetter window so delivery timing is unchanged.
@@ -332,65 +344,152 @@ export function createNeonBowling(ctx) {
     const foreArm = avatarBone(avatar.root, 'RightForeArm', 'LowerArm.R');
     const leftArm = avatarBone(avatar.root, 'LeftArm', 'UpperArm.L');
     const hand = avatarBone(avatar.root, 'RightHand', 'MiddleHand.R');
+    const leftUpLeg = avatarBone(avatar.root, 'LeftUpLeg', 'UpperLeg.L');
+    const rightUpLeg = avatarBone(avatar.root, 'RightUpLeg', 'UpperLeg.R');
+    const leftLeg = avatarBone(avatar.root, 'LeftLeg', 'LowerLeg.L');
+    const rightLeg = avatarBone(avatar.root, 'RightLeg', 'LowerLeg.R');
     const rightArmRig = avatarArm(avatar.root, 'Right');
     const leftArmRig = avatarArm(avatar.root, 'Left');
-    bowler = { ...avatar, arm, foreArm, leftArm, hand, rightArmRig, leftArmRig, armRest: arm?.quaternion.clone(), foreArmRest: foreArm?.quaternion.clone(), leftArmRest: leftArm?.quaternion.clone(), lastGripOpen: null };
+    bowler = {
+      ...avatar, arm, foreArm, leftArm, hand, rightArmRig, leftArmRig,
+      leftUpLeg, rightUpLeg, leftLeg, rightLeg,
+      armRest: arm?.quaternion.clone(), foreArmRest: foreArm?.quaternion.clone(),
+      leftArmRest: leftArm?.quaternion.clone(),
+      leftUpLegRest: leftUpLeg?.quaternion.clone(), rightUpLegRest: rightUpLeg?.quaternion.clone(),
+      leftLegRest: leftLeg?.quaternion.clone(), rightLegRest: rightLeg?.quaternion.clone(),
+      lastGripOpen: null,
+      swingAngle: 0, elbowAngle: -0.34, leanAngle: 0, balanceAngle: 0, slideBlend: 0,
+    };
     if (rightArmRig) poseAvatarFingers(rightArmRig, EQUIPMENT_GRIPS.bowling);
     if (leftArmRig) poseAvatarFingers(leftArmRig, EQUIPMENT_GRIPS.relaxed);
     spine = avatarBone(avatar.root, 'Spine', 'Abdomen');
     bowler.spineRest = spine?.quaternion.clone();
     avatar.root.name = 'Bowling participant';
     avatar.root.rotation.y = Math.PI;
-    avatar.root.position.set(.64, 0, 6.5);
+    avatar.root.position.set(0, 0, 0);
     avatar.root.scale.setScalar(.91);
+    avatar.root.updateMatrixWorld(true);
+    if (hand) {
+      hand.getWorldPosition(heldBall);
+      if (Math.abs(heldBall.x) > 0.05) handOffsetX = clamp(heldBall.x, 0.12, 0.35);
+    }
+    avatar.root.position.set(-handOffsetX, 0, READY_Z);
     scene.add(avatar.root);
   }).catch(error => console.warn('Bowling avatar unavailable', error));
 
-  // Ready stance behind the dots, a four-step approach while the power is
-  // charged, a slide at the foul line on release with the bowling arm swinging
-  // through, then a walk back to the ready spot while the pinsetter cycles.
-  const READY_Z = 6.92, LINE_Z = 6.5;
+  // Ready stance behind the dots (8.1), a multi-step approach while charging
+  // up to the foul line (6.2), a bent-knee slide lunge with synced pendulum
+  // release at releasePose ≈ 0.25, then a smooth turn and walk back during pinsetter.
+  const READY_Z = 8.1, LINE_Z = 6.2, RELEASE_POSE_AT = 0.25, AUTO_APPROACH_DURATION = 0.35;
   function poseBowler(dt) {
     if (!bowler) return;
     const human = rolling || pinsetterTimer > 0 ? deliveryByPlayer : !players[activePlayer]?.isAI;
     bowler.root.visible = human;
     if (!bowler.root.visible) return;
-    approachTime = charging ? Math.min(.9, approachTime + dt) : 0;
-    releasePose = Math.min(1, releasePose + dt / .63);
-    const stride = 1 - Math.max(0, 1 - releasePose * 3) ** 2;
-    const approach = THREE.MathUtils.smoothstep(approachTime, 0, .9);
+    if (autoApproaching) {
+      approachTime = Math.min(0.9, (autoApproachTimer / AUTO_APPROACH_DURATION) * 0.9);
+    } else if (charging) {
+      approachTime = Math.min(0.9, approachTime + dt);
+    } else if (!rolling) {
+      approachTime = Math.max(0, approachTime - dt * 2.5);
+    }
+    releasePose = rolling ? Math.min(1, releasePose + dt / 0.68) : 1;
+    const approach = THREE.MathUtils.smoothstep(approachTime, 0, 0.9);
+    const activeApproach = charging || autoApproaching;
+    const stride = THREE.MathUtils.smoothstep(releasePose, 0, RELEASE_POSE_AT);
     let targetZ = READY_Z - (READY_Z - LINE_Z) * approach;
-    if (rolling) targetZ = LINE_Z - .4 * stride;
+    if (rolling) targetZ = LINE_Z - 0.18 * stride;
     if (pinsetterTimer > 0) targetZ = READY_Z;
-    const walking = (charging && approachTime < .88) || (pinsetterTimer > 0 && Math.abs(bowler.root.position.z - READY_Z) > .08);
-    bowler.root.position.x = THREE.MathUtils.damp(bowler.root.position.x, (rolling ? deliveryX : aimX) + .64, 15, dt);
-    bowler.root.position.z = THREE.MathUtils.damp(bowler.root.position.z, targetZ, rolling ? 17 : 9, dt);
-    // The slide drops the hips a little and recovers through the follow-through.
-    bowler.root.position.y = rolling ? -.09 * Math.sin(Math.PI * Math.min(1, releasePose * 1.2)) : 0;
-    bowler.root.rotation.y = pinsetterTimer > 0 && walking ? 0 : Math.PI;
-    bowler.animator.play(walking ? 'Walking' : 'Idle', { fade: .16, speed: walking ? 1.15 : 1 });
+
+    const returning = pinsetterTimer > 0 && Math.abs(bowler.root.position.z - READY_Z) > 0.12;
+    const walking = (activeApproach && approachTime < 0.88) || returning;
+    const targetX = (rolling ? deliveryX : aimX) - handOffsetX;
+    const xRate = rolling && !ballReleased ? 26 : 15;
+    bowler.root.position.x = THREE.MathUtils.damp(bowler.root.position.x, targetX, xRate, dt);
+    bowler.root.position.z = THREE.MathUtils.damp(bowler.root.position.z, targetZ, rolling ? 16 : 9, dt);
+    bowler.root.position.y = 0;
+
+    // Smooth shortest-angle yaw turn during return & ready recovery (no 1-frame snap)
+    const targetYaw = returning ? 0 : Math.PI;
+    const yawDiff = ((targetYaw - bowler.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    bowler.root.rotation.y += yawDiff * (1 - Math.exp(-9 * dt));
+
+    bowler.animator.play(walking ? 'Walking' : 'Idle', { fade: 0.16, speed: walking ? (autoApproaching ? 1.55 : 1.15) : 1 });
     bowler.animator.update(dt);
+
+    const lungeCurve = rolling && deliveryByPlayer ? Math.sin(Math.PI * clamp((releasePose - 0.02) / 0.98, 0, 1)) : 0;
+    const targetSlide = pinsetterTimer > 0 ? 0 : lungeCurve;
+    bowler.slideBlend = THREE.MathUtils.damp(bowler.slideBlend, targetSlide, pinsetterTimer > 0 ? 9 : 16, dt);
+    const lunge = bowler.slideBlend;
+    if (lunge > 0.005) {
+      if (bowler.leftUpLeg && bowler.leftUpLegRest) {
+        bowler.leftUpLeg.quaternion.copy(bowler.leftUpLegRest);
+        bowler.leftUpLeg.rotateX(-0.56 * lunge);
+      }
+      if (bowler.leftLeg && bowler.leftLegRest) {
+        bowler.leftLeg.quaternion.copy(bowler.leftLegRest);
+        bowler.leftLeg.rotateX(0.84 * lunge);
+      }
+      if (bowler.rightUpLeg && bowler.rightUpLegRest) {
+        bowler.rightUpLeg.quaternion.copy(bowler.rightUpLegRest);
+        bowler.rightUpLeg.rotateX(0.28 * lunge);
+      }
+      if (bowler.rightLeg && bowler.rightLegRest) {
+        bowler.rightLeg.quaternion.copy(bowler.rightLegRest);
+        bowler.rightLeg.rotateX(0.36 * lunge);
+      }
+    }
+
+    let targetLean = 0;
+    let targetSwing = 0;
+    let targetElbow = -0.26;
+    let targetBalance = 0;
+    if (pinsetterTimer > 0) {
+      targetLean = 0;
+      targetSwing = 0;
+      targetElbow = -0.18;
+      targetBalance = 0;
+    } else if (rolling) {
+      targetLean = 0.40 * Math.sin(Math.PI * Math.min(1, releasePose * 1.1));
+      if (releasePose <= RELEASE_POSE_AT) {
+        const k = THREE.MathUtils.smoothstep(releasePose, 0, RELEASE_POSE_AT);
+        targetSwing = THREE.MathUtils.lerp(launchSwing, 0.18, k);
+        targetElbow = THREE.MathUtils.lerp(launchElbow, -0.12, k);
+      } else {
+        const k = clamp((releasePose - RELEASE_POSE_AT) / (1 - RELEASE_POSE_AT), 0, 1);
+        targetSwing = 0.18 + Math.sin(k * Math.PI * 0.85) * 0.82;
+        targetElbow = -0.12 - k * 0.56;
+      }
+      targetBalance = Math.sin(Math.PI * Math.min(1, releasePose * 1.1));
+    } else {
+      targetLean = activeApproach ? 0.14 * approach : 0;
+      targetSwing = activeApproach
+        ? -0.68 * approach - 0.18 * Math.sin(approachTime * 6.5) * (1 - approach)
+        : 0;
+      targetElbow = -0.34 - (activeApproach ? 0.18 * approach : 0);
+      targetBalance = activeApproach ? approach * 0.68 : 0;
+    }
+
+    const poseRate = pinsetterTimer > 0 ? 8 : (rolling ? 26 : 14);
+    bowler.leanAngle = THREE.MathUtils.damp(bowler.leanAngle, targetLean, poseRate, dt);
+    bowler.swingAngle = THREE.MathUtils.damp(bowler.swingAngle, targetSwing, poseRate, dt);
+    bowler.elbowAngle = THREE.MathUtils.damp(bowler.elbowAngle, targetElbow, poseRate, dt);
+    bowler.balanceAngle = THREE.MathUtils.damp(bowler.balanceAngle, targetBalance, poseRate, dt);
+
     if (spine && bowler.spineRest) {
       spine.quaternion.copy(bowler.spineRest);
-      const lean = rolling ? .38 * Math.sin(Math.PI * Math.min(1, releasePose * 1.1)) : charging ? .12 * approach : 0;
-      spine.rotateX(lean);
+      spine.rotateX(bowler.leanAngle);
     }
     if (bowler.arm) {
       bowler.arm.quaternion.copy(bowler.armRest);
-      // Pendulum: the ball swings back through the approach, then through and up.
-      const swing = rolling ? -.52 + Math.sin(Math.PI * releasePose) * 1.36
-        : -.58 * Math.sin(Math.PI * .5 * approach) - (charging ? .25 * Math.sin(approachTime * 7) * (1 - approach) : 0);
-      bowler.arm.rotateX(swing);
+      bowler.arm.rotateX(bowler.swingAngle);
     }
     if (bowler.foreArm && bowler.foreArmRest) {
       bowler.foreArm.quaternion.copy(bowler.foreArmRest);
-      // Elbow stays slightly bent holding the ball, extends cleanly through release, then folds on follow-through.
-      const elbow = rolling ? -.16 - Math.max(0, releasePose - .2) * .62
-        : -.38 - (charging ? .16 * approach : 0);
-      bowler.foreArm.rotateX(elbow);
+      bowler.foreArm.rotateX(bowler.elbowAngle);
     }
     if (bowler.rightArmRig) {
-      const gripOpen = rolling && releasePose > .14;
+      const gripOpen = rolling && deliveryByPlayer && releasePose >= RELEASE_POSE_AT;
       if (bowler.lastGripOpen !== gripOpen) {
         bowler.lastGripOpen = gripOpen;
         poseAvatarFingers(bowler.rightArmRig, gripOpen ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.bowling);
@@ -398,9 +497,8 @@ export function createNeonBowling(ctx) {
     }
     if (bowler.leftArm && bowler.leftArmRest) {
       bowler.leftArm.quaternion.copy(bowler.leftArmRest);
-      const balance = rolling ? Math.sin(Math.PI * Math.min(1, releasePose * 1.1)) : charging ? approach * .7 : 0;
-      bowler.leftArm.rotateZ(-balance * .55);
-      bowler.leftArm.rotateX(balance * .28);
+      bowler.leftArm.rotateZ(-bowler.balanceAngle * 0.55);
+      bowler.leftArm.rotateX(bowler.balanceAngle * 0.28);
     }
   }
   const assetErrors = [];
@@ -451,7 +549,7 @@ export function createNeonBowling(ctx) {
   loadModel('bowling_ball').then(gltf => {
     ball.remove(ballFallback);
     const modelBall = cloneEquipment(gltf.scene);
-    modelBall.scale.setScalar(0.76);
+    modelBall.scale.setScalar(1);
     ball.add(modelBall);
     ballAssetLoaded = true;
     setBallColor();
@@ -496,9 +594,12 @@ export function createNeonBowling(ctx) {
 
   function resetBall() {
     rolling = false;
+    ballReleased = false;
+    autoApproaching = false;
+    autoApproachTimer = 0;
     rollTimer = 0;
     bx = aimX;
-    bz = 5.6;
+    bz = 5.95;
     vx = vz = 0;
     charging = false;
     // A new delivery always needs a press that begins after the lane is ready.
@@ -569,34 +670,68 @@ export function createNeonBowling(ctx) {
       </div>`;
     }).join('');
 
+    const totalScore = players[activePlayer]?.score ?? 0;
+    const compactToggle = isCompactViewport
+      ? `<button type="button" data-bowling-toggle style="padding:2px 7px;border-radius:5px;border:1px solid #8fb3d9;background:#152a4e;color:#e2e8f0;font-size:10px;cursor:pointer">${compactCardOpen ? 'Card ▴' : 'Card ▾'}</button>`
+      : '';
+    const cardHidden = isCompactViewport && !compactCardOpen;
+
     overlay.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">
-        <div style="display:flex;gap:4px;flex-wrap:wrap">${modesHtml}</div>
-        <div style="display:flex;gap:6px;align-items:center;font-size:11px">
-          <button data-act="w-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">-</button>
-          <span style="color:#d8bd72">${bw.lb} lb</span>
-          <button data-act="w+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">+</button>
-          <span style="margin-left:6px">Spin:</span>
-          <button data-act="s-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">◀</button>
-          <span style="color:#8fb3d9;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
-          <button data-act="s+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">▶</button>
+      ${isCompactViewport ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;font-size:11px">
+          <span style="color:#d8bd72">F${Math.min(10, currentFrame + 1)}/10 · ${totalScore} pts · ${bw.lb}lb</span>
+          <div style="display:flex;gap:4px;align-items:center">
+            <span>Spin:</span>
+            <button data-act="s-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">◀</button>
+            <span style="color:#8fb3d9;min-width:20px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
+            <button data-act="s+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">▶</button>
+            ${compactToggle}
+          </div>
+        </div>
+      ` : ''}
+      <div data-bowling-card style="${cardHidden ? 'display:none;' : ''}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">
+          <div style="display:flex;gap:4px;flex-wrap:wrap">${modesHtml}</div>
+          <div style="display:flex;gap:6px;align-items:center;font-size:11px">
+            <button data-act="w-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">-</button>
+            <span style="color:#d8bd72">${bw.lb} lb</span>
+            <button data-act="w+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">+</button>
+            ${isCompactViewport ? '' : `
+              <span style="margin-left:6px">Spin:</span>
+              <button data-act="s-" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">◀</button>
+              <span style="color:#8fb3d9;min-width:22px;text-align:center">${spin > 0 ? `+${spin}` : spin}</span>
+              <button data-act="s+" style="padding:2px 6px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;cursor:pointer">▶</button>
+            `}
+          </div>
         </div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px">
+      <div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;align-items:center">
         <label>Release <input type="range" data-bowl="release" min="-92" max="92" value="${Math.round(aimX * 100)}"></label>
         <label>Angle <input type="range" data-bowl="angle" min="-14" max="14" value="${Math.round(aimAngle * 100)}"></label>
         <label>Power <input type="range" data-bowl="power" min="0" max="100" value="${Math.round(power * 100)}"></label>
-        <button type="button" data-bowl-release ${rolling || over || pinsetterTimer > 0 || p.isAI ? 'disabled' : ''}>Bowl</button>
+        <button type="button" data-bowl-release ${rolling || over || pinsetterTimer > 0 || p.isAI || autoApproaching ? 'disabled' : ''}>Bowl</button>
       </div>
       <div data-bowling-turn style="color:#b8ddf4;font-size:11px;font-weight:700;letter-spacing:.04em">${laneStatus}</div>
-      ${mode === 'practice' ? `<div style="font-size:11px;color:#94a3b8">PRACTICE MODE · Frame reset after 2 rolls · Turn: ${p.name}</div>` : rowsHtml}
+      <div style="${cardHidden ? 'display:none;' : ''}">
+        ${mode === 'practice' ? `<div style="font-size:11px;color:#94a3b8">PRACTICE MODE · Frame reset after 2 rolls · Turn: ${p.name}</div>` : rowsHtml}
+      </div>
       ${assetErrors.length ? `<div style="color:#fca5a5">Equipment load error: ${assetErrors.join('; ')}</div>` : ''}
     `;
   }
 
   overlay.addEventListener('click', e => {
+    if (e.target.closest('[data-bowling-toggle]')) {
+      compactCardOpen = !compactCardOpen;
+      renderOverlay();
+      return;
+    }
     if (e.target.closest('[data-bowl-release]')) {
-      if (!players[activePlayer]?.isAI) launchBall();
+      if (!rolling && !paused && !over && pinsetterTimer <= 0 && !players[activePlayer]?.isAI && !autoApproaching && !charging) {
+        autoApproaching = true;
+        autoApproachTimer = 0;
+        needsNeutral = true;
+        renderOverlay();
+      }
       return;
     }
     const m = e.target.closest('[data-mode]')?.dataset.mode;
@@ -654,6 +789,8 @@ export function createNeonBowling(ctx) {
   function launchBall(customAimX, customAngle, customPower, customSpin) {
     if (rolling || paused || over || pinsetterTimer > 0) return;
     rolling = true;
+    autoApproaching = false;
+    autoApproachTimer = 0;
     needsNeutral = true;
     charging = false;
     rollTimer = 0;
@@ -670,11 +807,14 @@ export function createNeonBowling(ctx) {
     if (deliveryByPlayer) playerDeliveries++;
     else opponentDeliveries++;
     releasePose = 0;
+    launchSwing = bowler ? bowler.swingAngle : 0;
+    launchElbow = bowler ? bowler.elbowAngle : -0.34;
+    ballReleased = !deliveryByPlayer || !bowler?.hand;
     const ang = customAngle ?? aimAngle;
     const pwr = customPower ?? power;
     const sp = customSpin ?? spin;
     bx = ax;
-    bz = 5.6;
+    bz = 5.95;
     const speed = (2.1 + pwr * 9.9) * bw.speedMul;
     vx = Math.sin(ang) * speed;
     vz = -Math.cos(ang) * speed;
@@ -969,35 +1109,43 @@ export function createNeonBowling(ctx) {
     }
 
     if (!rolling) {
-      const a = Input.axis();
-      aimX = clamp(aimX + a.x * dt * 1.8, -0.92, 0.92);
-      if (Input.pointer.moved && document.elementFromPoint(
-        Input.pointer.x, Input.pointer.y
-      )?.id === 'gl') aimX = clamp(Input.pointer.ndcX * 0.95, -0.92, 0.92);
-      aimAngle = clamp(aimAngle + a.y * dt * .18, -.14, .14);
-      bx = aimX;
+      if (autoApproaching) {
+        autoApproachTimer += dt;
+        if (autoApproachTimer >= AUTO_APPROACH_DURATION) {
+          autoApproaching = false;
+          launchBall();
+        }
+      } else {
+        const a = Input.axis();
+        aimX = clamp(aimX + a.x * dt * 1.8, -0.92, 0.92);
+        if (Input.pointer.moved && document.elementFromPoint(
+          Input.pointer.x, Input.pointer.y
+        )?.id === 'gl') aimX = clamp(Input.pointer.ndcX * 0.95, -0.92, 0.92);
+        aimAngle = clamp(aimAngle + a.y * dt * .18, -.14, .14);
+        bx = aimX;
 
-      const fireDown = Input.down('fire') || Input.pointer.down;
-      const freshPress = Input.pressed('fire') || Input.pointer.clicked;
-      if (needsNeutral) {
-        if (!fireDown) needsNeutral = false;
-      } else if (freshPress && !charging) charging = true;
-      if (charging && fireDown) {
-        power = clamp(power + powerDir * dt * 0.85, 0, 1.0);
-        if (power >= 1.0) powerDir = -1;
-        if (power <= 0) powerDir = 1;
-      } else if (charging && !fireDown) {
-        launchBall();
+        const fireDown = Input.down('fire') || Input.pointer.down;
+        const freshPress = Input.pressed('fire') || Input.pointer.clicked;
+        if (needsNeutral) {
+          if (!fireDown) needsNeutral = false;
+        } else if (freshPress && !charging) charging = true;
+        if (charging && fireDown) {
+          power = clamp(power + powerDir * dt * 0.85, 0, 1.0);
+          if (power >= 1.0) powerDir = -1;
+          if (power <= 0) powerDir = 1;
+        } else if (charging && !fireDown) {
+          launchBall();
+        }
+        if (a.x || Input.pointer.moved) overlay.querySelector('[data-bowl="release"]').value = Math.round(aimX * 100);
+        if (a.y) overlay.querySelector('[data-bowl="angle"]').value = Math.round(aimAngle * 100);
+        if (charging) overlay.querySelector('[data-bowl="power"]').value = Math.round(power * 100);
       }
       ball.visible = true;
-      aimArrow.visible = true;
+      aimArrow.visible = !autoApproaching;
       aimArrow.position.set(bx, 0.22, 4.85);
       aimArrow.rotation.y = -aimAngle;
-      if (a.x || Input.pointer.moved) overlay.querySelector('[data-bowl="release"]').value = Math.round(aimX * 100);
-      if (a.y) overlay.querySelector('[data-bowl="angle"]').value = Math.round(aimAngle * 100);
-      if (charging) overlay.querySelector('[data-bowl="power"]').value = Math.round(power * 100);
-      spinArc.visible = true;
-      spinArc.position.set(bx, 0.03, 5.6);
+      spinArc.visible = !autoApproaching;
+      spinArc.position.set(bx, 0.03, 5.95);
       camera.position.lerp(baseCamPos, clamp(dt * 4.2, 0, 1));
       camLookTarget.set(0, 0.35, -3.0);
       camLook.lerp(camLookTarget, clamp(dt * 4.5, 0, 1));
@@ -1005,13 +1153,23 @@ export function createNeonBowling(ctx) {
     } else {
       aimArrow.visible = false;
       spinArc.visible = false;
-      rollTimer += dt;
 
-      const bw = BALL_WEIGHTS[weightIdx];
-      physicsTime += dt;
-      while (physicsTime >= PHYSICS_STEP) {
-        stepLane(PHYSICS_STEP, bw);
-        physicsTime -= PHYSICS_STEP;
+      if (!ballReleased && deliveryByPlayer && bowler?.hand && releasePose >= RELEASE_POSE_AT) {
+        ballReleased = true;
+        bowler.root.updateMatrixWorld(true);
+        bowler.hand.getWorldPosition(heldBall);
+        bx = deliveryX;
+        bz = clamp(heldBall.z, 5.82, 6.08);
+      }
+
+      if (ballReleased) {
+        rollTimer += dt;
+        const bw = BALL_WEIGHTS[weightIdx];
+        physicsTime += dt;
+        while (physicsTime >= PHYSICS_STEP) {
+          stepLane(PHYSICS_STEP, bw);
+          physicsTime -= PHYSICS_STEP;
+        }
       }
       for (const p of pins) {
         if (p.scored) continue;
@@ -1026,7 +1184,7 @@ export function createNeonBowling(ctx) {
       camLook.lerp(camLookTarget, clamp(dt * 4.5, 0, 1));
       camera.lookAt(camLook);
 
-      if (!inPit && (bz < -6.4 || rollTimer > 5.2 || (rollTimer > .5 && Math.hypot(vx, vz) < .32))) {
+      if (ballReleased && !inPit && (bz < -6.4 || rollTimer > 5.2 || (rollTimer > .5 && Math.hypot(vx, vz) < .32))) {
         inPit = true;
         ball.visible = false;
         renderOverlay();
@@ -1038,13 +1196,12 @@ export function createNeonBowling(ctx) {
       }
     }
 
-    ball.position.set(bx, gutter && rolling ? .08 : 0.155, bz);
+    ball.position.set(bx, gutter && rolling ? 0.12 : BALL_RADIUS, bz);
     if (bowler?.hand && bowler.root.visible && pinsetterTimer <= 0) {
       bowler.hand.getWorldPosition(heldBall);
-      heldBall.y = Math.max(.155, heldBall.y - .10);
-      if (!rolling) ball.position.copy(heldBall);
-      else if (deliveryByPlayer && releasePose < .22) {
-        ball.position.lerp(heldBall, 1 - THREE.MathUtils.smoothstep(releasePose, 0, .22));
+      heldBall.y = Math.max(BALL_RADIUS, heldBall.y - 0.10);
+      if (!rolling || (deliveryByPlayer && !ballReleased)) {
+        ball.position.copy(heldBall);
       }
     }
     fx.update(dt, camera);
@@ -1058,7 +1215,7 @@ export function createNeonBowling(ctx) {
     start() { Save.countPlay(id); ctx.achieve(`${id}:play`); reset(); },
     update,
     render() {},
-    pause() { paused = true; charging = false; needsNeutral = true; overlay.style.display = 'none'; callout.hidden = true; },
+    pause() { paused = true; charging = false; autoApproaching = false; autoApproachTimer = 0; needsNeutral = true; overlay.style.display = 'none'; callout.hidden = true; },
     resume() { paused = false; overlay.style.display = 'block'; callout.hidden = false; },
     restart() { reset(); },
     dispose() { avatarDisposed = true; removeResizeListener?.(); overlay.remove(); callout.remove(); fx.dispose(); disposeTree(scene); },
@@ -1093,7 +1250,7 @@ export function createNeonBowling(ctx) {
     },
     qaRoll(pinfall) {
       if (!Number.isInteger(pinfall) || pinfall < 0 || pinfall > standingBeforeRoll ||
-        rolling || over || pinsetterTimer > 0 || players[activePlayer]?.isAI) return false;
+        rolling || autoApproaching || over || pinsetterTimer > 0 || players[activePlayer]?.isAI) return false;
       let remaining = pinfall;
       for (const pin of pins) {
         if (pin.down || remaining === 0) continue;

@@ -242,17 +242,38 @@ export function createNeonHoops(ctx) {
   let pJumpPhase = 0;
   let pShootAnim = 0;
   let dribblePhase = 0;
+  let dribbleHandBlend = 1; // 1 = right hand, 0 = left hand
+  let targetDribbleHand = 1;
+  let gatherBlend = 0;
+  let recoverTimer = 0;
+  let landTimer = 0;
+  let prevJumpY = 0;
   let isMoving = false;
   const handWorld = new THREE.Vector3();
+  const handWorldL = new THREE.Vector3();
   const armTarget = new THREE.Vector3();
+  const armTargetL = new THREE.Vector3();
   const armPole = new THREE.Vector3();
+  const armPoleL = new THREE.Vector3();
   const armFingers = new THREE.Vector3();
+  const armFingersL = new THREE.Vector3();
+  const _followR = new THREE.Vector3();
+  const _followL = new THREE.Vector3();
+  const _shootR = new THREE.Vector3();
+  const _shootL = new THREE.Vector3();
+  const _dribBallR = new THREE.Vector3();
+  const _dribBallL = new THREE.Vector3();
+  const _pocketBall = new THREE.Vector3();
 
   loadCustomAvatar(Save.settings.avatar).then(av => {
     if (disposed) { disposeTree(av.root); return; }
     av.root.name = 'Basketball player';
     av.root.position.copy(pPos);
     av.root.rotation.y = pYaw;
+    const legBone = (...names) => {
+      const b = avatarBone(av.root, ...names);
+      return b ? { bone: b, rest: b.quaternion.clone() } : null;
+    };
     playerAv = {
       ...av,
       rightArm: avatarArm(av.root, 'Right'),
@@ -261,6 +282,10 @@ export function createNeonHoops(ctx) {
       leftHand: avatarBone(av.root, 'LeftHand', 'Palm.L'),
       spine: avatarBone(av.root, 'Spine1', 'Spine', 'Abdomen'),
       spineRest: null,
+      leftUpLeg: legBone('LeftUpLeg', 'UpperLeg.L'),
+      rightUpLeg: legBone('RightUpLeg', 'UpperLeg.R'),
+      leftLeg: legBone('LeftLeg', 'LowerLeg.L'),
+      rightLeg: legBone('RightLeg', 'LowerLeg.R'),
     };
     playerAv.spineRest = playerAv.spine?.quaternion.clone() || null;
     scene.add(av.root);
@@ -346,14 +371,22 @@ export function createNeonHoops(ctx) {
   let releaseOrigin = new THREE.Vector3();
   const ballVel = new THREE.Vector3();
   const ballSpin = new THREE.Vector3();
-  let lastRacketBounce = 0;
+  let lastRimBounce = 0;
   let dribbleSoundCooldown = 0;
   let aimOffset = 0;
+  let lastPointerX = 0;
+  let wasPointerDown = false;
+  let suppressPointerShot = false;
   const _tmpRim = new THREE.Vector3();
   const _tmpVec = new THREE.Vector3();
+  const _tmpFwd = new THREE.Vector3();
+  const _tmpRgt = new THREE.Vector3();
   const _camTarget = new THREE.Vector3();
   const _camLook = new THREE.Vector3();
 
+  let looseTimer = 0, passThrown = false, passes = 0, pickups = 0, maxBallStep = 0, skipStepCheck = true, maxBallStepState = '', prevStepState = '';
+  const lastBallPos = new THREE.Vector3(), catchFrom = new THREE.Vector3(), _catchTo = new THREE.Vector3();
+  let catchT = 1;
   function getRimWorld(out = _tmpRim) {
     return out.set(hoopGroup.position.x, RIM_Y, hoopGroup.position.z + RIM_Z_LOCAL);
   }
@@ -368,11 +401,16 @@ export function createNeonHoops(ctx) {
   }
 
   function resetPossession(reposition = false) {
+    const wasFollowThrough = state === 'shooting' || (state === 'in_flight' && pShootAnim < 0.83);
     state = 'dribbling';
     hitRim = false;
     hitBoard = false;
     scoredThisShot = false;
     charging = false;
+    gatherBlend = 0;
+    recoverTimer = wasFollowThrough ? 0.18 : 0;
+    landTimer = 0;
+    prevJumpY = 0;
     power = 0;
     powerDir = 1;
     pShootAnim = 0;
@@ -384,8 +422,10 @@ export function createNeonHoops(ctx) {
     if (reposition) {
       if (mode === '3pt') {
         const rackIdx = clamp(Math.floor((15 - ballsLeft) / 3), 0, 4);
-        const rx = [-3.9, -2.0, 0, 2.0, 3.9][rackIdx];
-        pPos.set(rx, 0, -0.55 - Math.abs(rx) * -0.15);
+        const rx = [-4.2, -2.2, 0, 2.2, 4.2][rackIdx];
+        const arcR = 5.50;
+        const rimZ = HOOP_Z + RIM_Z_LOCAL;
+        pPos.set(rx, 0, rimZ + Math.sqrt(Math.max(1, arcR * arcR - rx * rx)));
       } else {
         pPos.set(0, 0, 1.4);
       }
@@ -393,6 +433,59 @@ export function createNeonHoops(ctx) {
     }
     const rimW = getRimWorld();
     pYaw = Math.atan2(rimW.x - pPos.x, rimW.z - pPos.z) + Math.PI;
+  }
+
+  // After a shot settles the ball stays live: it rolls, bounces off the walls
+  // and is collected by walking to it. In timed play a courtside rebounder
+  // lobs it back after a short delay. No hand-to-floor teleports.
+  function settleShot() {
+    if (mode === '3pt') { resetPossession(true); skipStepCheck = true; return; } // next ball from the rack
+    state = 'loose';
+    looseTimer = 0;
+    passThrown = false;
+    pShootAnim = Math.max(pShootAnim, 0.83);
+    pJumpY = 0; pJumpPhase = 0;
+    dots.forEach(d => { d.visible = false; });
+  }
+
+  function updateLooseBall(dt) {
+    looseTimer += dt;
+    ball.position.addScaledVector(ballVel, dt);
+    ballVel.y -= GRAVITY * dt;
+    if (ball.position.y < BALL_R) {
+      ball.position.y = BALL_R;
+      if (Math.abs(ballVel.y) > 0.6) { ballVel.y = Math.abs(ballVel.y) * 0.58; if (ballVel.y > 0.9) Audio.sfx('bounce', { vol: 0.2 }); }
+      else ballVel.y = 0;
+      const roll = Math.exp(-0.9 * dt);
+      ballVel.x *= roll; ballVel.z *= roll;
+      ball.rotation.x += ballVel.z * dt / BALL_R;
+      ball.rotation.z -= ballVel.x * dt / BALL_R;
+    }
+    // Padded walls around the court
+    const minX = -8.6, maxX = 8.6, minZ = -9.2, maxZ = 8.0; // same envelope as the in-flight bounds
+    if (ball.position.x < minX || ball.position.x > maxX) { ball.position.x = clamp(ball.position.x, minX, maxX); ballVel.x *= -0.5; }
+    if (ball.position.z < minZ || ball.position.z > maxZ) { ball.position.z = clamp(ball.position.z, minZ, maxZ); ballVel.z *= -0.5; }
+
+    const passDelay = mode === 'arcade' ? 0.9 : 3.0;
+    if (!passThrown && looseTimer > passDelay) {
+      // Rebounder lob: a real ballistic pass that arrives at chest height
+      passThrown = true;
+      const T = clamp(Math.hypot(pPos.x - ball.position.x, pPos.z - ball.position.z) / 7, 0.6, 1.25);
+      const tx = pPos.x, tz = pPos.z, ty = 1.15;
+      ballVel.set((tx - ball.position.x) / T, (ty - ball.position.y) / T + 0.5 * GRAVITY * T, (tz - ball.position.z) / T);
+      passes++;
+      Audio.sfx('whoosh', { vol: 0.35 });
+    }
+    const hd = Math.hypot(ball.position.x - pPos.x, ball.position.z - pPos.z);
+    if (hd < 0.7 && ball.position.y < 1.7) {
+      pickups++;
+      catchFrom.copy(ball.position);
+      resetPossession(false);
+      catchT = 0; // ease the ball from where it was caught into the dribbling hand
+      Audio.sfx('pickup', { vol: 0.4 });
+    } else if (looseTimer > 6) {
+      passThrown = false; looseTimer = passDelay; // retry the pass if it was missed
+    }
   }
 
   function syncModeButtons() {
@@ -410,10 +503,22 @@ export function createNeonHoops(ctx) {
     timer = 60; ballsLeft = 15; elapsed = 0; over = false; paused = false;
     hoopGroup.position.x = 0;
     resetPossession(true);
+    skipStepCheck = true;
     syncModeButtons();
     lastBannerKey = '';
   }
 
+  const guardHudPointer = e => {
+    if (e.target.closest('#nh-bar, [data-nh], button')) {
+      e.stopPropagation();
+      suppressPointerShot = true;
+      charging = false;
+      power = 0;
+      powerDir = 1;
+    }
+  };
+  ui.addEventListener('mousedown', guardHudPointer);
+  ui.addEventListener('pointerdown', guardHudPointer);
   ui.addEventListener('click', e => {
     const btn = e.target.closest('[data-nh]');
     if (!btn) return;
@@ -460,7 +565,16 @@ export function createNeonHoops(ctx) {
     shotTimer = 0;
 
     const rimWorld = getRimWorld();
-    releaseOrigin.set(pPos.x, (playerAv ? 2.08 : 1.95) + pJumpY, pPos.z - 0.18);
+    const fwd = _tmpFwd.set(-Math.sin(pYaw), 0, -Math.cos(pYaw));
+    const rgt = _tmpRgt.set(-fwd.z, 0, fwd.x);
+    if (playerAv?.rightHand) {
+      // Launch from where the ball is held right now. Reading the hand here would
+      // sample it mid-frame before the shooting arm pose is reapplied.
+      releaseOrigin.copy(ball.position);
+    } else {
+      releaseOrigin.copy(pPos).addScaledVector(fwd, 0.36).addScaledVector(rgt, 0.10);
+      releaseOrigin.y = 2.02 + pJumpY;
+    }
     ball.position.copy(releaseOrigin);
     ballVel.copy(computeShotVelocity(releaseOrigin, rimWorld, releasePower, currentShotInfo, aimOffset));
     ballSpin.set(-9.5, 0, -aimOffset * 2.0);
@@ -515,18 +629,34 @@ export function createNeonHoops(ctx) {
     const status = mode === 'arcade' ? `${Math.ceil(timer)}s` : mode === '3pt' ? `${ballsLeft} BALLS` : 'PRACTICE';
     ctx.hud({
       score,
-      level: streak >= 3 ? `FIRE ×${Math.min(5, streak)}` : `${currentShotInfo.type} · ${difficulty.toUpperCase()}`,
+      level: streak >= 3 ? `FIRE ×${Math.min(5, streak)}` : `${mode === 'arcade' ? 'TIMED' : mode === '3pt' ? '3-PT CONTEST' : 'PRACTICE'} · ${currentShotInfo.label} · ${difficulty.toUpperCase()}`,
       lives: status,
       extra: `${made}/${shotsFired} MADE`,
     });
   }
 
-  function animateAvatar(dt) {
+  function applyKneeBend(bend, additive = false) {
+    if (!playerAv) return;
+    const thighs = [playerAv.leftUpLeg, playerAv.rightUpLeg];
+    const shins = [playerAv.leftLeg, playerAv.rightLeg];
+    for (const t of thighs) {
+      if (!t) continue;
+      if (!additive) t.bone.quaternion.copy(t.rest);
+      if (bend > 0.001) t.bone.rotateX(-bend);
+    }
+    for (const s of shins) {
+      if (!s) continue;
+      if (!additive) s.bone.quaternion.copy(s.rest);
+      if (bend > 0.001) s.bone.rotateX(bend * 1.75);
+    }
+  }
+
+  function animateAvatar(dt, axX = 0) {
     if (!playerAv) return;
     const speed = Math.hypot(pVel.x, pVel.z);
-    isMoving = speed > 0.25 && state === 'dribbling';
+    isMoving = speed > 0.25 && (state === 'dribbling' || state === 'loose');
 
-    if (state === 'shooting' || pJumpY > 0.01) {
+    if (state === 'shooting' || pJumpY > 0.01 || landTimer > 0) {
       playerAv.animator.play('Idle', { fade: 0.08 });
     } else if (isMoving) {
       playerAv.animator.play(speed > 4.2 ? 'Running' : 'Walking', { fade: 0.14, speed: clamp(speed / 3.4, 0.85, 1.45) });
@@ -535,64 +665,146 @@ export function createNeonHoops(ctx) {
     }
     playerAv.animator.update(dt);
 
-    // Jump shot knee bend -> elevation -> release -> landing
-    let kneeDip = 0;
+    // Smoothly blend dribbling hand on lateral crossovers & gather/recovery states
+    if (state === 'dribbling') {
+      if (axX < -0.25) targetDribbleHand = 0;
+      else if (axX > 0.25) targetDribbleHand = 1;
+      dribbleHandBlend = damp(dribbleHandBlend, targetDribbleHand, 11, dt);
+      gatherBlend = damp(gatherBlend, charging ? 1 : 0, charging ? 9 : 8, dt); // ~0.25s natural gather, no snap
+      if (recoverTimer > 0) recoverTimer = Math.max(0, recoverTimer - dt);
+    } else {
+      gatherBlend = 1;
+      recoverTimer = 0;
+    }
+
+    // Jump shot knee bend -> elevation -> release -> landing flex (no underground sinking)
+    let kneeBend = 0;
     if (state === 'shooting') {
       pShootAnim += dt;
       if (pShootAnim < 0.14) {
-        kneeDip = -0.18 * (pShootAnim / 0.14);
+        const dipFrac = pShootAnim / 0.14;
+        kneeBend = THREE.MathUtils.lerp(0.32 * gatherBlend, 0.54, dipFrac);
         pJumpY = 0;
       } else {
         const airT = pShootAnim - 0.14;
         const jumpHeight = currentShotInfo.type === 'LAYUP' ? 0.56 : 0.44;
         pJumpY = Math.max(0, Math.sin(clamp(airT / 0.46, 0, 1) * Math.PI) * jumpHeight);
+        kneeBend = 0.22 * (1 - clamp(airT / 0.22, 0, 1)) + 0.12;
         if (airT >= 0.12) releaseBall();
       }
-    } else if (pJumpY > 0 || pJumpPhase > 0) {
+    } else if (pJumpY > 0 || pJumpPhase > 0 || state === 'in_flight') {
       pShootAnim += dt;
-      const airT = pShootAnim - 0.14;
-      const jumpHeight = currentShotInfo.type === 'LAYUP' ? 0.56 : 0.44;
-      pJumpY = Math.max(0, Math.sin(clamp(airT / 0.46, 0, 1) * Math.PI) * jumpHeight);
-      if (airT > 0.46) { pJumpY = 0; pJumpPhase = 0; }
+      if (pJumpY > 0 || pJumpPhase > 0) {
+        const airT = pShootAnim - 0.14;
+        const jumpHeight = currentShotInfo.type === 'LAYUP' ? 0.56 : 0.44;
+        pJumpY = Math.max(0, Math.sin(clamp(airT / 0.46, 0, 1) * Math.PI) * jumpHeight);
+        kneeBend = pJumpY > 0.01 ? 0.14 : 0;
+        if (airT > 0.46) { pJumpY = 0; pJumpPhase = 0; }
+      }
     }
 
-    playerAv.root.position.set(pPos.x, kneeDip + pJumpY, pPos.z);
+    if (prevJumpY > 0.04 && pJumpY <= 0.001) landTimer = 0.18;
+    prevJumpY = pJumpY;
+    if (landTimer > 0) {
+      landTimer = Math.max(0, landTimer - dt);
+      const landFrac = Math.sin((landTimer / 0.18) * Math.PI);
+      kneeBend = Math.max(kneeBend, 0.42 * landFrac);
+    }
+    if (state === 'dribbling' && gatherBlend > 0.01) {
+      kneeBend = Math.max(kneeBend, 0.34 * gatherBlend);
+    }
+
+    // Apply knee/hip flex; small hip drop keeps shoes planted on y=0 without sinking underground
+    if (kneeBend > 0.001) {
+      applyKneeBend(isMoving ? kneeBend * 0.45 : kneeBend, isMoving);
+    }
+    const hipDrop = kneeBend > 0.001 && !isMoving ? (1 - Math.cos(kneeBend)) * 0.42 : 0;
+    playerAv.root.position.set(pPos.x, Math.max(0, pJumpY - hipDrop), pPos.z);
     playerAv.root.rotation.y = pYaw;
     if (playerAv.spine && playerAv.spineRest) {
       playerAv.spine.quaternion.copy(playerAv.spineRest);
       if (state === 'shooting') playerAv.spine.rotateX(0.14);
+      else if (charging && gatherBlend > 0.2) playerAv.spine.rotateX(0.12 * gatherBlend);
       else if (isMoving) playerAv.spine.rotateX(0.09);
     }
     playerAv.root.updateMatrixWorld(true);
 
-    // Arm IK: dribbling bounce vs jump-shot elevation & follow-through
-    const forward = new THREE.Vector3(-Math.sin(pYaw), 0, -Math.cos(pYaw));
-    const right = new THREE.Vector3(-forward.z, 0, forward.x);
+    // Arm IK: crossover dribbling <-> two-handed shot gather <-> jump-shot release & smooth recovery
+    const forward = _tmpFwd.set(-Math.sin(pYaw), 0, -Math.cos(pYaw));
+    const right = _tmpRgt.set(-forward.z, 0, forward.x);
+    const dribbleBounce = Math.abs(Math.sin(dribblePhase));
+
+    // Compute crossover dribbling targets for right and left arms
+    const rActiveX = 0.34, rGuardX = 0.30, lActiveX = -0.34, lGuardX = -0.30;
+    const rDribY = THREE.MathUtils.lerp(0.96, 0.72 + dribbleBounce * 0.26, dribbleHandBlend);
+    const lDribY = THREE.MathUtils.lerp(0.72 + dribbleBounce * 0.26, 0.96, dribbleHandBlend);
+    const rDribX = THREE.MathUtils.lerp(rGuardX, rActiveX, dribbleHandBlend);
+    const lDribX = THREE.MathUtils.lerp(lActiveX, lGuardX, dribbleHandBlend);
+
+    const dribTargetR = armTarget.copy(pPos).addScaledVector(right, rDribX).addScaledVector(forward, 0.26);
+    dribTargetR.y = rDribY;
+    const dribTargetL = armTargetL.copy(pPos).addScaledVector(right, lDribX).addScaledVector(forward, 0.25);
+    dribTargetL.y = lDribY;
+
+    // Two-handed shot-gather pocket pose above shoulder/forehead height
+    const pocketY = 1.62 + pJumpY + power * 0.06;
+    const pocketR = new THREE.Vector3().copy(pPos).addScaledVector(right, 0.105).addScaledVector(forward, 0.25);
+    pocketR.y = pocketY;
+    const pocketL = new THREE.Vector3().copy(pPos).addScaledVector(right, -0.105).addScaledVector(forward, 0.24);
+    pocketL.y = pocketY - 0.015;
+
+    // Follow-through pose (used during release and smooth 0.18s recovery blend)
+    const followLift = 1;
+    _followR.copy(pPos).addScaledVector(right, 0.13).addScaledVector(forward, 0.26 + followLift * 0.2);
+    _followR.y = 1.56 + followLift * 0.58;
+    _followL.copy(pPos).addScaledVector(right, -0.12).addScaledVector(forward, 0.24);
+    _followL.y = 1.52 + followLift * 0.42;
+
     if (state === 'dribbling') {
-      const dribbleBounce = Math.abs(Math.sin(dribblePhase));
-      armTarget.copy(pPos).addScaledVector(right, 0.34).addScaledVector(forward, 0.28);
-      armTarget.y = 0.72 + dribbleBounce * 0.26;
-      armPole.copy(right).add(new THREE.Vector3(0, -0.5, 0)).normalize();
-      armFingers.copy(armTarget).add(new THREE.Vector3(0, -0.15, 0));
-      if (playerAv.rightArm) poseAvatarArm(playerAv.rightArm, armTarget, armPole, armFingers, EQUIPMENT_GRIPS.basketball);
-      if (playerAv.leftArm) {
-        _tmpVec.copy(pPos).addScaledVector(right, -0.32).addScaledVector(forward, 0.24);
-        _tmpVec.y = 0.96;
-        poseAvatarArm(playerAv.leftArm, _tmpVec, right.clone().negate().add(new THREE.Vector3(0, -0.5, 0)).normalize(), null, EQUIPMENT_GRIPS.relaxed);
+      // Blend dribbling -> two-handed shot-gather pocket when charging, and smoothly blend from follow-through if recovering
+      if (gatherBlend > 0.01) {
+        dribTargetR.lerp(pocketR, gatherBlend);
+        dribTargetL.lerp(pocketL, gatherBlend);
+      } else if (recoverTimer > 0) {
+        const recFrac = recoverTimer / 0.18;
+        dribTargetR.lerp(_followR, recFrac);
+        dribTargetL.lerp(_followL, recFrac);
       }
-    } else if (state === 'shooting' || pShootAnim < 0.65) {
+      const rPoleY = THREE.MathUtils.lerp(-0.5, -0.3, gatherBlend);
+      const rPoleF = THREE.MathUtils.lerp(0, -0.4, gatherBlend);
+      armPole.copy(right).add(new THREE.Vector3(0, rPoleY, 0)).addScaledVector(forward, rPoleF).normalize();
+      armPoleL.copy(right).negate().add(new THREE.Vector3(0, rPoleY, 0)).addScaledVector(forward, rPoleF).normalize();
+
+      // Fingers orient downward on active dribble and cup upward/forward in gather pocket
+      armFingers.copy(dribTargetR).addScaledVector(forward, 0.16 * gatherBlend).add(new THREE.Vector3(0, THREE.MathUtils.lerp(-0.15, 0.12, gatherBlend), 0));
+      armFingersL.copy(dribTargetL).addScaledVector(forward, 0.16 * gatherBlend).add(new THREE.Vector3(0, THREE.MathUtils.lerp(-0.08, 0.12, gatherBlend), 0));
+
+      const rGrip = gatherBlend > 0.35 || dribbleHandBlend > 0.5 ? EQUIPMENT_GRIPS.basketball : EQUIPMENT_GRIPS.relaxed;
+      const lGrip = gatherBlend > 0.35 || dribbleHandBlend < 0.5 ? EQUIPMENT_GRIPS.basketball : EQUIPMENT_GRIPS.relaxed;
+      if (playerAv.rightArm) poseAvatarArm(playerAv.rightArm, dribTargetR, armPole, armFingers, rGrip);
+      if (playerAv.leftArm) poseAvatarArm(playerAv.leftArm, dribTargetL, armPoleL, armFingersL, lGrip);
+    } else if (state === 'shooting' || pShootAnim < 0.83) {
       const lift = clamp((pShootAnim - 0.05) / 0.2, 0, 1);
       const ballGrip = pShootAnim > 0.24 ? EQUIPMENT_GRIPS.relaxed : EQUIPMENT_GRIPS.basketball;
-      armTarget.copy(pPos).addScaledVector(right, 0.14).addScaledVector(forward, 0.26 + lift * 0.2);
-      armTarget.y = 1.45 + pJumpY + lift * 0.68;
-      armPole.copy(right).add(new THREE.Vector3(0, -0.3, -0.4)).normalize();
-      armFingers.copy(armTarget).addScaledVector(forward, 0.22).add(new THREE.Vector3(0, 0.12, 0));
-      if (playerAv.rightArm) poseAvatarArm(playerAv.rightArm, armTarget, armPole, armFingers, ballGrip);
-      if (playerAv.leftArm) {
-        _tmpVec.copy(pPos).addScaledVector(right, -0.12).addScaledVector(forward, 0.24);
-        _tmpVec.y = 1.42 + pJumpY + lift * 0.48;
-        poseAvatarArm(playerAv.leftArm, _tmpVec, right.clone().negate().add(new THREE.Vector3(0, -0.3, -0.4)).normalize(), null, ballGrip);
+      const shootR = _shootR.copy(pPos).addScaledVector(right, 0.13).addScaledVector(forward, 0.25 + lift * 0.2);
+      shootR.y = 1.62 + pJumpY + lift * 0.52;
+      const shootL = _shootL.copy(pPos).addScaledVector(right, -0.115).addScaledVector(forward, 0.24);
+      shootL.y = 1.60 + pJumpY + lift * 0.38;
+
+      // Smooth 0.18s recovery blend from follow-through back toward dribbling pose after pShootAnim >= 0.65
+      let recT = 0;
+      if (state === 'in_flight' && pShootAnim >= 0.65) {
+        recT = clamp((pShootAnim - 0.65) / 0.18, 0, 1);
+        shootR.lerp(dribTargetR, recT);
+        shootL.lerp(dribTargetL, recT);
       }
+
+      armPole.copy(right).add(new THREE.Vector3(0, THREE.MathUtils.lerp(-0.3, -0.5, recT), 0)).addScaledVector(forward, -0.4 * (1 - recT)).normalize();
+      armPoleL.copy(right).negate().add(new THREE.Vector3(0, THREE.MathUtils.lerp(-0.3, -0.5, recT), 0)).addScaledVector(forward, -0.4 * (1 - recT)).normalize();
+      armFingers.copy(shootR).addScaledVector(forward, 0.22 * (1 - recT)).add(new THREE.Vector3(0, THREE.MathUtils.lerp(0.12, -0.12, recT), 0));
+      armFingersL.copy(shootL).addScaledVector(forward, 0.18 * (1 - recT)).add(new THREE.Vector3(0, THREE.MathUtils.lerp(0.10, -0.06, recT), 0));
+      if (playerAv.rightArm) poseAvatarArm(playerAv.rightArm, shootR, armPole, armFingers, ballGrip);
+      if (playerAv.leftArm) poseAvatarArm(playerAv.leftArm, shootL, armPoleL, armFingersL, ballGrip);
     }
     playerAv.root.updateMatrixWorld(true);
   }
@@ -603,6 +815,7 @@ export function createNeonHoops(ctx) {
     pause() { paused = true; charging = false; },
     resume() { paused = false; },
     restart() { startSession(); updateHud(); },
+    qaResetBallStep() { maxBallStep = 0; },
     dispose() { disposed = true; ui.remove(); fx.dispose(); disposeTree(scene); },
     qa: () => ({
       id, score, level: 1, lives: mode === 'arcade' ? Math.ceil(timer) : ballsLeft,
@@ -611,7 +824,7 @@ export function createNeonHoops(ctx) {
       ball: ball.position.toArray(),
       player: [pPos.x, pPos.y + pJumpY, pPos.z],
       shotType: currentShotInfo.type,
-      isMoving, netPulse,
+      isMoving, netPulse, passes, pickups, maxBallStep, maxBallStepState, looseTimer,
       callout: ui.querySelector('#nh-callout')?.textContent || '',
     }),
     update(dt) {
@@ -672,8 +885,8 @@ export function createNeonHoops(ctx) {
       const ax = Input.axis();
       const sprinting = Input.down('run');
 
-      // Player court movement (always responsive while dribbling!)
-      if (state === 'dribbling') {
+      // Player court movement (always responsive while dribbling or chasing a rebound)
+      if (state === 'dribbling' || state === 'loose') {
         const maxSpeed = sprinting ? 6.2 : 4.2;
         const targetVx = ax.x * maxSpeed;
         const targetVz = -ax.y * maxSpeed; // W/Up moves toward hoop (-Z)
@@ -716,17 +929,32 @@ export function createNeonHoops(ctx) {
           sweetEl.style.width = `${Math.round(currentShotInfo.tol * 200)}%`;
         }
 
-        // Mouse fine-aim offset while holding shot
-        if (Math.abs(Input.look.dx) > 0) aimOffset = clamp(aimOffset + Input.look.dx * 0.0025, -0.75, 0.75);
-        else aimOffset = damp(aimOffset, 0, 4, dt);
+        // Mouse / touch-pointer horizontal drag fine-aim offset while holding shot
+        if (Input.pointer.down && !suppressPointerShot) {
+          if (Input.pointer.clicked || !wasPointerDown) {
+            lastPointerX = Input.pointer.x;
+          } else {
+            const dragDx = Input.pointer.x - lastPointerX;
+            lastPointerX = Input.pointer.x;
+            if (Math.abs(dragDx) > 0) aimOffset = clamp(aimOffset + dragDx * 0.0028, -0.75, 0.75);
+          }
+        }
+        if (Math.abs(Input.look.dx) > 0) {
+          aimOffset = clamp(aimOffset + Input.look.dx * 0.0025, -0.75, 0.75);
+        } else if (!Input.pointer.down) {
+          aimOffset = damp(aimOffset, 0, 4, dt);
+        }
       } else {
         pVel.multiplyScalar(Math.exp(-8 * dt));
       }
 
-      animateAvatar(dt);
+      animateAvatar(dt, ax.x);
       ring.position.set(pPos.x, 0.015, pPos.z);
 
-      const fireHeld = Input.down('fire') || Input.pointer.down;
+      if (!Input.pointer.down) suppressPointerShot = false;
+      wasPointerDown = Input.pointer.down;
+      const pointerFire = Input.pointer.down && !suppressPointerShot;
+      const fireHeld = Input.down('fire') || pointerFire;
 
       if (state === 'dribbling') {
         if (fireHeld) {
@@ -739,23 +967,51 @@ export function createNeonHoops(ctx) {
           beginShot();
         }
 
-        // Position ball synced to right hand / court bounce
+        // Position ball synced to active dribbling hand or two-handed shot-gather pocket
         const dribbleBounce = Math.abs(Math.sin(dribblePhase));
-        if (playerAv?.rightHand && !charging) {
+        const fwd = _tmpFwd.set(-Math.sin(pYaw), 0, -Math.cos(pYaw));
+        const rgt = _tmpRgt.set(-fwd.z, 0, fwd.x);
+        if (playerAv?.rightHand && playerAv?.leftHand) {
           playerAv.rightHand.getWorldPosition(handWorld);
-          const groundY = BALL_R;
-          ball.position.set(handWorld.x, THREE.MathUtils.lerp(groundY, handWorld.y - 0.08, dribbleBounce), handWorld.z);
+          playerAv.leftHand.getWorldPosition(handWorldL);
+          _dribBallR.set(handWorld.x, THREE.MathUtils.lerp(BALL_R, handWorld.y - 0.08, dribbleBounce), handWorld.z);
+          _dribBallL.set(handWorldL.x, THREE.MathUtils.lerp(BALL_R, handWorldL.y - 0.08, dribbleBounce), handWorldL.z);
+          ball.position.lerpVectors(_dribBallL, _dribBallR, dribbleHandBlend);
+          if (gatherBlend > 0.01) {
+            _pocketBall.addVectors(handWorld, handWorldL).multiplyScalar(0.5).addScaledVector(fwd, 0.05);
+            _pocketBall.y += 0.04;
+            ball.position.lerp(_pocketBall, gatherBlend);
+          }
         } else {
-          const fwd = new THREE.Vector3(-Math.sin(pYaw), 0, -Math.cos(pYaw));
-          const rgt = new THREE.Vector3(-fwd.z, 0, fwd.x);
-          ball.position.copy(pPos).addScaledVector(rgt, charging ? 0.12 : 0.34).addScaledVector(fwd, 0.32);
-          ball.position.y = charging ? 1.48 : THREE.MathUtils.lerp(BALL_R, 0.92, dribbleBounce);
+          const sideSign = THREE.MathUtils.lerp(-0.34, 0.34, dribbleHandBlend);
+          ball.position.copy(pPos).addScaledVector(rgt, THREE.MathUtils.lerp(sideSign, 0.0, gatherBlend)).addScaledVector(fwd, 0.30);
+          ball.position.y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(BALL_R, 0.92, dribbleBounce), 1.64 + power * 0.06, gatherBlend);
         }
-        ball.rotation.x += dt * (Math.hypot(pVel.x, pVel.z) * 2.2);
+        if (catchT < 1) {
+          catchT = Math.min(1, catchT + dt / 0.22);
+          const e = 1 - Math.pow(1 - catchT, 3);
+          _catchTo.copy(ball.position);
+          ball.position.lerpVectors(catchFrom, _catchTo, e);
+        }
+        ball.rotation.x += dt * (Math.hypot(pVel.x, pVel.z) * 2.2) * (1 - gatherBlend);
 
-        // Trajectory preview dots
+        // Trajectory preview dots from shooting hand / facing vector (works from corner 3PT angles!)
         const previewPwr = charging ? power : currentShotInfo.sweet;
-        const pOrigin = _tmpVec.set(pPos.x, 2.08, pPos.z - 0.18);
+        const speedNow = Math.hypot(pVel.x, pVel.z);
+        const shootYaw = (charging || speedNow <= 0.4)
+          ? pYaw
+          : Math.atan2(rimWorld.x - pPos.x, rimWorld.z - pPos.z) + Math.PI;
+        const sFwdX = -Math.sin(shootYaw), sFwdZ = -Math.cos(shootYaw);
+        const sRgtX = -sFwdZ, sRgtZ = sFwdX;
+        const pOrigin = _tmpVec.set(
+          pPos.x + sFwdX * 0.36 + sRgtX * 0.10,
+          2.16,
+          pPos.z + sFwdZ * 0.36 + sRgtZ * 0.10
+        );
+        if (charging && playerAv?.rightHand) {
+          playerAv.rightHand.getWorldPosition(handWorld);
+          pOrigin.set(handWorld.x + sFwdX * 0.06, Math.max(2.08, handWorld.y + 0.44), handWorld.z + sFwdZ * 0.06);
+        }
         const pVelPreview = computeShotVelocity(pOrigin, rimWorld, previewPwr, currentShotInfo, aimOffset);
         for (let i = 0; i < dots.length; i++) {
           const t = (i + 1) * 0.075;
@@ -770,8 +1026,10 @@ export function createNeonHoops(ctx) {
       } else if (state === 'shooting') {
         dots.forEach(d => { d.visible = false; });
         if (playerAv?.rightHand) {
+          const fwd = _tmpFwd.set(-Math.sin(pYaw), 0, -Math.cos(pYaw));
           playerAv.rightHand.getWorldPosition(handWorld);
-          ball.position.copy(handWorld).add(new THREE.Vector3(0, 0.09, 0));
+          ball.position.copy(handWorld).addScaledVector(fwd, 0.05);
+          ball.position.y += 0.09;
         }
       } else if (state === 'in_flight') {
         shotTimer += dt;
@@ -816,6 +1074,18 @@ export function createNeonHoops(ctx) {
           }
         }
 
+        // Net drag: a made ball slows and is centred as it drops through the cords
+        if (scoredThisShot) {
+          const nd = Math.hypot(ball.position.x - rx, ball.position.z - rz);
+          if (nd < RIM_R + 0.05 && ball.position.y < RIM_Y && ball.position.y > RIM_Y - 0.5) {
+            const k = Math.exp(-7 * dt);
+            ballVel.x = ballVel.x * k + (rx - ball.position.x) * 3 * dt;
+            ballVel.z = ballVel.z * k + (rz - ball.position.z) * 3 * dt;
+            ballVel.y = Math.max(ballVel.y, -2.6);
+            netPulse = Math.max(netPulse, 0.6);
+          }
+        }
+
         // Backboard collision
         const bz = hoopGroup.position.z + 0.06;
         if (!scoredThisShot && ball.position.z - BALL_R < bz && ball.position.z > hoopGroup.position.z - 0.35 &&
@@ -835,8 +1105,8 @@ export function createNeonHoops(ctx) {
           const nx = (ball.position.x - rx) / (hDist || 1);
           const nz = (ball.position.z - rz) / (hDist || 1);
           const nowT = elapsed;
-          if (nowT - lastRacketBounce > 0.08) {
-            lastRacketBounce = nowT;
+          if (nowT - lastRimBounce > 0.08) {
+            lastRimBounce = nowT;
             ballVel.x = ballVel.x * -0.35 + nx * 1.35;
             ballVel.z = ballVel.z * -0.35 + nz * 1.35;
             ballVel.y = Math.max(0.8, Math.abs(ballVel.y) * 0.45 + 0.9);
@@ -863,7 +1133,7 @@ export function createNeonHoops(ctx) {
               ctx.gameOver(score);
               return;
             }
-            resetPossession(mode === '3pt');
+            settleShot();
           }
         } else if (shotTimer > 3.6 || ball.position.z < -9.4 || ball.position.z > 8.2 || Math.abs(ball.position.x) > 8.8) {
           if (!scoredThisShot) streak = 0;
@@ -873,9 +1143,18 @@ export function createNeonHoops(ctx) {
             ctx.gameOver(score);
             return;
           }
-          resetPossession(mode === '3pt');
+          settleShot();
         }
+      } else if (state === 'loose') {
+        updateLooseBall(dt);
       }
+
+      // Track the fastest ball movement so QA can prove the ball never teleports.
+      const step = ball.position.distanceTo(lastBallPos) / Math.max(dt, 1e-3); // metres per second
+      if (!skipStepCheck && step > maxBallStep) { maxBallStep = step; maxBallStepState = prevStepState + '->' + state; }
+      prevStepState = state;
+      skipStepCheck = false;
+      lastBallPos.copy(ball.position);
 
       wasDown = fireHeld;
       const pEl = ui.querySelector('#nh-power');
