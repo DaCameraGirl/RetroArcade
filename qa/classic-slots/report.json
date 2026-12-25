@@ -6,12 +6,20 @@
       2,
       3
     ],
-    "lastWin": 180,
-    "result": "3 winning lines · paid 180"
+    "lastWin": 810,
+    "result": "3 winning lines · paid 810"
   },
   "freeSpins": {
-    "winsDuringFree": 72,
-    "final": "2 winning lines · paid 22 · FREE SPIN · FEATURE COMPLETE"
+    "winsDuringFree": 92,
+    "final": "3 winning lines · paid 54 · FREE SPIN · FEATURE COMPLETE"
+  },
+  "bonus": {
+    "prize": 120,
+    "revealed": [
+      "400",
+      "120",
+      "240"
+    ]
   },
   "pass": true
 }

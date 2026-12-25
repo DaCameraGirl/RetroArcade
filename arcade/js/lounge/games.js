@@ -2,7 +2,8 @@ import { Audio } from '../core/audio.js';
 import { STATIONS } from './data.js';
 import { slotSymbolUrl } from './symbols.js';
 import { reelFrame } from './slot-reels.js';
-import { evaluateLines, lineOptions, validLines, triggersFreeSpins, FREE_SPIN_AWARD, windowFor } from './slot-lines.js';
+import { evaluateLines, lineOptions, validLines, triggersFreeSpins, FREE_SPIN_AWARD, windowFor, validGrid } from './slot-lines.js';
+import { bonusThemes, lineResult, drawGrid, shuffledAwards, paytable, HAUNTED_SPINS, JACKPOT_SEED, JACKPOT_CONTRIBUTION } from './slot-math.js';
 import { validPendingWin } from './salon-slots.js';
 import { createSalonGame, reducedEffects } from './salon-game.js';
 import { createSpecialtyGame, validSpecial } from './specialty-game.js';
@@ -20,28 +21,7 @@ const SLOT_SFX = {
   caldera: 'slotCaldera', imperial: 'slotImperial', glacier: 'slotGlacier',
   rainforest: 'slotRainforest', crown: 'slotCrown', deco: 'slotDeco',
 };
-const bonusThemes = {
-  'fruit-pick': { title: 'Orchard Bonus', choices: ['Red basket', 'Green basket', 'Gold basket'], awards: [4, 8, 12] },
-  scarab: { title: 'Pharaoh’s Treasure Chamber', choices: ['Scarab chest', 'Ankh chest', 'Sun chest'], awards: [6, 12, 20] },
-  'pearl-dive': { title: 'Deep-Sea Dive', choices: ['Coral reef', 'Sunken wreck', 'Pearl bed'], awards: [5, 11, 19] },
-  'jungle-trail': { title: 'Hidden Jungle Trail', choices: ['Canopy', 'Temple', 'Emerald stream'], awards: [5, 10, 18] },
-  'orbit-pick': { title: 'Orbital Expedition', choices: ['Moon base', 'Ring system', 'Nebula'], awards: [7, 12, 24] },
-  'vault-keys': { title: 'Unlock the Dragon’s Vault', choices: ['Ruby key', 'Fire key', 'Obsidian key'], awards: [6, 13, 25] },
-  'jewel-case': { title: 'The Crown Collection', choices: ['Diamond case', 'Sapphire case', 'Crown case'], awards: [8, 14, 22] },
-  sevens: { title: '777 Multiplier', choices: ['Bronze', 'Silver', 'Platinum'], awards: [5, 10, 20] },
-  'conservatory-bloom': { title: 'Emerald Conservatory Bloom', choices: ['Lotus glasshouse', 'Orchid terrace', 'Gilded fountain'], awards: [6, 12, 22] },
-  'lagoon-chest': { title: 'Solstice Lagoon Treasure', choices: ['Coral cove', 'Palm pavilion', 'Sunset pearl'], awards: [6, 11, 20] },
-  'chrono-vault': { title: 'Sovereign Chrono Vault', choices: ['Gold calibre', 'Sapphire rotor', 'Tourbillon crown'], awards: [8, 15, 26] },
-  'anubis-tomb': { title: 'Royal Anubis Chamber', choices: ['Canopic seal', 'Golden scarab', 'Sun sarcophagus'], awards: [6, 12, 22] },
-  'sunken-vault': { title: 'Atlantis Abyss Vault', choices: ['Trident gate', 'Pearl chamber', 'Abyssal throne'], awards: [6, 12, 21] },
-  'star-chart': { title: 'Celestial Orrery Alignment', choices: ['Lunar ring', 'Solar eclipse', 'Grand nebula'], awards: [7, 14, 24] },
-  'magma-forge': { title: 'Obsidian Caldera Forge', choices: ['Basalt anvil', 'Ember core', 'Phoenix crest'], awards: [7, 13, 25] },
-  'dynasty-seal': { title: 'Imperial Dynasty Treasury', choices: ['Jade seal', 'Lantern hall', 'Dragon throne'], awards: [8, 14, 26] },
-  'crystal-cavern': { title: 'Arctic Aurora Cavern', choices: ['Ice prism', 'Frost crown', 'Aurora vault'], awards: [6, 12, 21] },
-  'canopy-temple': { title: 'Emerald Canopy Sanctuary', choices: ['Mist terrace', 'Jaguar gate', 'Golden falls'], awards: [6, 11, 20] },
-  'royal-vault': { title: 'Imperial Treasury Vault', choices: ['Scepter case', 'Chalice alcove', 'Crown vault'], awards: [8, 15, 26] },
-  'deco-gala': { title: 'Gatsby Grand Gala', choices: ['Champagne tower', 'Sunburst safe', 'Diamond penthouse'], awards: [8, 14, 25] },
-};
+
 
 function validFreeSpins(v) {
   if (!v || typeof v !== 'object') return null;
@@ -129,45 +109,15 @@ function celebrate(text, theme = '') {
   setTimeout(() => t.classList.add('hidden'), 2800);
   Audio.sfx('cheer');
 }
-// The machine's single-line rule, applied to the symbols on one payline.
-function lineResult(s, reels, wager) {
-  const n = reels.length;
-  if (s.id === 'fruit') {
-    const triple = reels.every(r => r === reels[0]);
-    if (triple && reels[0] === 'SEVEN') return { win: wager * 80, label: 'TRIPLE SEVEN', jackpot: true };
-    if (triple) return { win: wager * 12, label: 'THREE ' + reels[0], bonus: reels[0] === 'CHERRY' ? 'fruit-pick' : null };
-    if (reels.filter(r => r === 'CHERRY').length >= 2) return { win: wager * 3, label: 'CHERRY PAIR' };
-    return { win: 0, label: 'No fruit line' };
-  }
-  if (s.id === 'neon') {
-    if (reels.every(r => r === 'SEVEN')) return { win: wager * 100, label: 'NEON 777', jackpot: true };
-    if (reels.every(r => r === reels[0])) return { win: wager * 16, label: 'TRIPLE ' + reels[0], bonus: reels[0] === 'STAR' ? 'sevens' : null };
-    if (reels.filter(r => r === 'SEVEN').length === 2) return { win: wager * 4, label: 'DOUBLE SEVEN' };
-    if (reels.filter(r => r === 'STAR').length >= 2) return { win: wager * 2, label: 'STAR BONUS', bonus: 'sevens' };
-    return { win: 0, label: 'No neon line' };
-  }
-  const target = reels.find(symbol => symbol !== 'WILD') || s.symbols[0];
-  let run = 1;
-  for (let i = 1; i < n; i++) {
-    if (reels[i] === target || reels[i] === 'WILD') run++;
-    else break;
-  }
-  const base = run >= 5 ? 30 : run === 4 ? 8 : run === 3 ? 3 : 0;
-  const scatter = reels.filter(symbol => symbol === s.scatter).length;
-  const bonus = scatter >= 3 ? s.bonus : null;
-  const jackpot = reels.every(symbol => symbol === s.scatter);
-  return { win: base * wager, label: base ? `${run} ${target} IN A ROW` : 'No line win', bonus, jackpot };
+function resultFor(s, reels, wager, lineCount = 1, grid) {
+  return evaluateLines(s, reels, wager, lineCount, (symbols, w) => lineResult(s, symbols, w), grid);
 }
 
-function resultFor(s, reels, wager, lineCount = 1) {
-  return evaluateLines(s, reels, wager, lineCount, (symbols, w) => lineResult(s, symbols, w));
-}
-
-function creditResult(s, reels, wager, lineCount = 1, free = false) {
-  const result = resultFor(s, reels, wager, lineCount);
+function creditResult(s, reels, wager, lineCount = 1, free = false, grid) {
+  const result = resultFor(s, reels, wager, lineCount, grid);
   const paid = credit(result.win + (result.jackpot ? bank.jackpot : 0));
-  if (result.jackpot) bank.jackpot = 5000;
-  if (bonusThemes[result.bonus]) bank.earnedBonuses[s.id] = { type: result.bonus, wager };
+  if (result.jackpot) bank.jackpot = JACKPOT_SEED;
+  if (bonusThemes[result.bonus]) bank.earnedBonuses[s.id] = { type: result.bonus, wager, order: shuffledAwards(bonusThemes[result.bonus].awards) };
   result.freeSpinsAwarded = false;
   if (!free && triggersFreeSpins(s, reels)) { bank.freeSpins = { id: s.id, left: FREE_SPIN_AWARD, wager, lines: result.lines }; result.freeSpinsAwarded = true; }
   bank.pendingSpin = null;
@@ -188,7 +138,7 @@ function recoverSpin() {
   const station = STATIONS.find(s => s.kind === 'slot' && s.id === pending.id);
   if (station && BETS.includes(pending.wager) && Array.isArray(pending.reels) &&
       pending.reels.length === station.reels && pending.reels.every(symbol => station.symbols.includes(symbol))) {
-    creditResult(station, pending.reels, pending.wager, validLines(station.reels, pending.lines) ? pending.lines : 1, !!pending.free);
+    creditResult(station, pending.reels, pending.wager, validLines(station.reels, pending.lines) ? pending.lines : 1, !!pending.free, validGrid(station, pending.grid, pending.reels) ? pending.grid : undefined);
   } else {
     bank.pendingSpin = null;
     save();
@@ -208,7 +158,7 @@ function slotView() {
   // Each reel shows a 3-row window; winning cells glow and winning lines are drawn over the reels.
   const lit = new Set();
   if (!state.spinning) for (const h of lastHits) h.rows.forEach((row, reel) => lit.add(`${reel}:${row}`));
-  const symbols = state.reels.map((v, i) => `<div class="lounge-reel ${state.win > 0 ? 'win' : ''}" style="--i:${i}"><div class="reel-film">${windowFor(s, v).map((sym, row) =>
+  const symbols = state.reels.map((v, i) => `<div class="lounge-reel ${state.win > 0 ? 'win' : ''}" style="--i:${i}"><div class="reel-film">${(validGrid(s, state.grid, state.reels) ? state.grid[i] : windowFor(s, v)).map((sym, row) =>
     `<div class="reel-cell${lit.has(`${i}:${row}`) ? ' hit' : ''}">${symbolTile(sym)}</div>`).join('')}</div></div>`).join('');
   const n = s.reels, linesSvg = state.spinning ? '' : lastHits.map((h, k) => `<polyline class="pay-line" style="--k:${k}" points="${h.rows.map((row, reel) => `${(reel + .5) * 100 / n},${(row + .5) * 100 / 3}`).join(' ')}"/>`).join('');
   const fsLeft = bank.freeSpins?.id === s.id ? bank.freeSpins.left : 0;
@@ -223,7 +173,7 @@ function slotView() {
       <div class="lounge-buttons">${button('bet-down', 'BET −', busy || !!fsLeft)}${button('lines', `LINES ${fsLeft ? bank.freeSpins.lines : lines}`, busy || !!fsLeft)}${button('spin', busy ? 'SPINNING...' : fsLeft ? `FREE SPIN (${fsLeft})` : 'SPIN', busy || (!fsLeft && bank.credits < bet))}${button('bet-up', 'BET +', busy || !!fsLeft)}</div>
       ${bank.credits < 5 ? button('refill', 'REFILL FREE CREDITS') : ''}
     </div>
-    <div class="lounge-rules">${rules(s)}</div>
+    ${paytableView(s, fsLeft ? bank.freeSpins.wager / bank.freeSpins.lines : bet / lines)}<div class="lounge-rules">${rules(s)}</div>
   </section>`;
 }
 function animateSlot(station, state) {
@@ -254,9 +204,9 @@ function animateSlot(station, state) {
   paint(performance.now());
 }
 
-function presentSpin(station, reels, manual) {
+function presentSpin(station, reels, manual, grid) {
   const state = {
-    reels, manual, spinning: true, win: 0, started: performance.now(),
+    reels, grid, manual, spinning: true, win: 0, started: performance.now(),
     from: spinState.get(station.id)?.reels || station.symbols.slice(0, station.reels),
     stopAt: reels.map((_, index) => (manual ? 560 : 440) + index * (manual ? 165 : 95)),
   };
@@ -266,38 +216,49 @@ function presentSpin(station, reels, manual) {
   animateSlot(station, state);
   return state.stopAt.at(-1) + 100;
 }
+// Paytable in credits at the current line bet, with each symbol's art.
+function paytableView(s, lineBet) {
+  const rows = paytable(s);
+  if (!rows) return '';
+  const c = v => fmt(Math.floor(v * lineBet));
+  return `<table class="slot-paytable" aria-label="Paytable at the current line bet"><thead><tr><th>Symbol</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>${rows.map(({ symbol, pays }) => `<tr${symbol === s.scatter ? ' class="scatter"' : symbol === 'WILD' ? ' class="wild"' : ''}><td>${symbolTile(symbol)}</td>${pays.map(v => `<td>${c(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
 function rules(s) {
   const n = s.reels, opts = lineOptions(n).join(', ');
-  const extra = ` Choose ${opts} lines; the total bet is split evenly across the active lines and each line pays left to right from reel 1. Bonus rounds and the jackpot are judged on the centre line.${n === 5 && s.symbols.includes('WILD') && s.bonus !== 'haunted' ? ` WILD on the centre row of reels 2, 3 and 4 awards ${FREE_SPIN_AWARD} free spins at the same bet and lines.` : ''} Fictional credits only: no cash value, no purchases, no prizes.`;
+  const extra = ` Choose ${opts} lines; the total bet is split evenly across the active lines and each line pays left to right from reel 1. Every cell is drawn independently, so each line has the same long-run return (about 92–98% of fictional credits wagered). Bonus rounds and the jackpot are judged on the centre line; bonus prizes are hidden until you choose.${n === 5 && s.symbols.includes('WILD') && s.bonus !== 'haunted' ? ` WILD on the centre row of reels 2, 3 and 4 awards ${FREE_SPIN_AWARD} free spins at the same bet and lines.` : ''} Fictional credits only: no cash value, no purchases, no prizes.`;
   return baseRules(s) + extra;
 }
 function baseRules(s) {
-  if (s.id === 'fruit') return 'Three reels · three matching fruit pay 12× · two cherries pay 3× · triple 7 pays 80× plus the virtual jackpot · triple cherry triggers Orchard Bonus.';
-  if (s.id === 'egypt') return 'Five reels · adjacent left-to-right symbols + WILD pay · three scarabs open the Treasure Chest bonus.';
-  if (s.id === 'ocean') return 'Five reels · adjacent left-to-right symbols + WILD pay · three pearls start a Deep-Sea Bonus Dive.';
-  if (s.id === 'neon') return 'Three reels · two sevens pay 4× · triple 7 pays 100× plus the virtual jackpot · 2+ stars trigger the Neon 777 Multiplier.';
-  if (s.id === 'haunt') return 'Five reels · adjacent left-to-right symbols + WILD pay · three ghosts trigger three Haunted Free Spins.';
-  return `Three matching symbols pay 3×, four pay 8×, five pay 30×. Three ${s.scatter} symbols open ${bonusThemes[s.bonus].title}. Five pay the shared virtual jackpot.`;
+  if (s.id === 'fruit') return 'Three reels · three bells pay 18× · other matching fruit pay 9× · cherry, cherry from reel 1 pays 3× · a cherry on reel 1 pays 1× · triple 7 pays 60× plus the virtual jackpot · triple cherry opens the Orchard Bonus.';
+  if (s.id === 'neon') return 'Three reels · triple diamond pays 16× · other triples pay 10× · two sevens pay 6× · two stars pay 2× · triple 7 pays 80× plus the virtual jackpot · triple star opens the 777 Multiplier.';
+  const feature = s.bonus === 'haunted' ? `three ${s.scatter} symbols start ${HAUNTED_SPINS} Haunted Free Spins` : `three ${s.scatter} symbols open ${bonusThemes[s.bonus].title}`;
+  return `Five reels · 3, 4 or 5 in a row from reel 1 pay the amounts in the table · WILD substitutes · ${feature} · five ${s.scatter} on the centre line pay the shared virtual jackpot.`;
+}
+// After a pick, every hidden prize is turned over so the choice reads as fair.
+function bonusReveal(theme, order, chosen, wager) {
+  $('#lounge-game-content').innerHTML = `<section class="lounge-bonus revealed theme-${active.station.id}"><h2>${theme.title}</h2><p>Every prize revealed · virtual credits only.</p>
+    <div class="lounge-bonus-choices">${theme.choices.map((label, i) => `<div class="bonus-card${i === chosen ? ' chosen' : ''}" style="--i:${i}"><span>${label}</span><b>${fmt(order[i] * wager)}</b><small>${i === chosen ? 'YOUR PICK' : 'NOT CHOSEN'}</small></div>`).join('')}</div>
+    <div class="lounge-buttons">${button('bonus-done', 'RETURN TO REELS')}</div></section>`;
 }
 function bonusView(type) {
   const theme = bonusThemes[type];
   $('#lounge-game-content').innerHTML = `<section class="lounge-bonus theme-${active.station.id}"><h2>${theme.title}</h2><p>Choose one reward. All prizes use virtual credits.</p>
     <div class="lounge-bonus-choices">${theme.choices.map((label, i) => button('bonus-' + i, label)).join('')}</div></section>`;
 }
-function settle(s, reels, wager, free = false, lineCount = 1) {
+function settle(s, reels, wager, free = false, lineCount = 1, grid) {
   if (bank.pendingSpin?.id !== s.id) return;
-  const { result, paid } = creditResult(s, reels, wager, lineCount, free);
+  const { result, paid } = creditResult(s, reels, wager, lineCount, free, grid);
   lastHits = result.hits;
   Audio.sfx(paid ? (paid >= wager * 10 ? 'levelup' : 'coin') : 'tick', { vol: paid ? .6 : .3 });
   lastWinAmount = paid;
   if (result.jackpot && paid) celebrate(`${s.title} VIRTUAL JACKPOT · +${fmt(paid)} CREDITS!`, s.id);
   else if (paid) celebrate(`${s.title} · +${fmt(paid)} CREDITS!`);
   save(); meters();
-  const state = { reels, spinning: false, win: paid }; spinState.set(s.id, state); active.displayState = state;
+  const state = { reels, grid, spinning: false, win: paid }; spinState.set(s.id, state); active.displayState = state;
   busy = false; pendingBonus = result.bonus;
   if (result.bonus === 'haunted') {
-    status('THE MANOR AWAKENS! Three free haunted spins.');
-    hauntedFreeSpins(s, 3);
+    status(`THE MANOR AWAKENS! ${HAUNTED_SPINS} free haunted spins.`);
+    hauntedFreeSpins(s, HAUNTED_SPINS);
     return;
   }
   const freeNote = result.freeSpinsAwarded ? ` · ${FREE_SPIN_AWARD} FREE SPINS AWARDED` : free ? ` · FREE SPIN${bank.freeSpins?.id === s.id ? ` · ${bank.freeSpins.left} LEFT` : ' · FEATURE COMPLETE'}` : '';
@@ -308,18 +269,18 @@ function settle(s, reels, wager, free = false, lineCount = 1) {
 function hauntedFreeSpins(s, count) {
   if (count <= 0) { busy = false; pendingBonus = null; status('Haunted bonus complete.'); slotView(); return; }
   busy = true;
-  const reels = Array.from({ length: s.reels }, () => pick(s.symbols));
-  const duration = presentSpin(s, reels, false);
+  const grid = drawGrid(s), reels = grid.map(cell => cell[1]);
+  const duration = presentSpin(s, reels, false, grid);
   timer = setTimeout(() => {
-    const result = resultFor(s, reels, bet, lines);
+    const result = resultFor(s, reels, bet, lines, grid);
     lastHits = result.hits;
     const paid = result.win + (reels.filter(r => r === 'GHOST').length >= 2 ? bet * 2 : 0);
     const credited = credit(paid); save(); meters();
     lastWinAmount = credited;
-    const stop = { reels, spinning: false, win: credited }; spinState.set(s.id, stop); active.displayState = stop;
+    const stop = { reels, grid, spinning: false, win: credited }; spinState.set(s.id, stop); active.displayState = stop;
     Audio.sfx(credited ? 'cheer' : 'tick');
     if (credited) celebrate('HAUNTED FREE SPIN · +' + fmt(credited));
-    status(`Haunted free spin ${4 - count}/3 · +${fmt(credited)}`);
+    status(`Haunted free spin ${HAUNTED_SPINS + 1 - count}/${HAUNTED_SPINS} · +${fmt(credited)}`);
     slotView(); timer = setTimeout(() => hauntedFreeSpins(s, count - 1), 650);
   }, duration);
 }
@@ -329,14 +290,14 @@ function spin() {
   const s = active.station; busy = true; pendingBonus = null; lastWinAmount = 0; lastHits = [];
   const fs = bank.freeSpins?.id === s.id ? bank.freeSpins : null;
   const wager = fs ? fs.wager : bet, lineCount = fs ? fs.lines : lines;
-  const reels = Array.from({ length: s.reels }, () => pick(s.symbols));
+  const grid = drawGrid(s), reels = grid.map(cell => cell[1]);
   const previousJackpot = bank.jackpot, previousFree = fs ? { ...fs } : null;
   if (fs) { fs.left -= 1; if (fs.left <= 0) bank.freeSpins = null; }
   else {
     bank.credits -= wager;
-    bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + Math.max(1, Math.floor(wager * .08)));
+    bank.jackpot = Math.min(MAX_CREDITS, bank.jackpot + Math.max(1, Math.floor(wager * JACKPOT_CONTRIBUTION)));
   }
-  bank.pendingSpin = { id: s.id, reels, wager, lines: lineCount, ...(fs ? { free: true } : {}) };
+  bank.pendingSpin = { id: s.id, reels, grid, wager, lines: lineCount, ...(fs ? { free: true } : {}) };
   if (!save()) {
     if (!fs) bank.credits += wager;
     bank.jackpot = previousJackpot; bank.pendingSpin = null; bank.freeSpins = previousFree;
@@ -347,9 +308,9 @@ function spin() {
   }
   meters();
   status('Reels spinning...');
-  const duration = presentSpin(s, reels, true);
+  const duration = presentSpin(s, reels, true, grid);
   Audio.sfx(SLOT_SFX[active.station.id] || 'start');
-  timer = setTimeout(() => settle(s, reels, wager, !!fs, lineCount), duration);
+  timer = setTimeout(() => settle(s, reels, wager, !!fs, lineCount, grid), duration);
 }
 
 const salon = createSalonGame({
@@ -536,11 +497,14 @@ function chooseBonus(index) {
   if (earned?.type !== pendingBonus || !BETS.includes(earned.wager)) return;
   const awards = bonusThemes[pendingBonus].awards;
   if (!Number.isInteger(index) || index < 0 || index >= awards.length) return;
-  const award = awards[index];
-  const prize = earned.wager * (pendingBonus === 'jewel-case' ? award : award + pick([0, 1, 3]));
+  const order = Array.isArray(earned.order) && earned.order.length === awards.length && earned.order.slice().sort((a, b) => a - b).join() === awards.slice().sort((a, b) => a - b).join() ? earned.order : awards;
+  const prize = earned.wager * order[index];
   delete bank.earnedBonuses[active.station.id];
+  const theme = bonusThemes[pendingBonus];
   lastWinAmount = credit(prize); save(); meters(); pendingBonus = null; Audio.sfx('cheer');
-  status('BONUS PRIZE · +' + fmt(lastWinAmount) + ' fictional credits'); slotView(); celebrate('BONUS · +' + fmt(lastWinAmount) + ' CREDITS!');
+  status('BONUS PRIZE · +' + fmt(lastWinAmount) + ' fictional credits');
+  bonusReveal(theme, order, index, earned.wager);
+  celebrate('BONUS · +' + fmt(lastWinAmount) + ' CREDITS!');
 }
 function refill() {
   const added = credit(2000);
@@ -625,6 +589,7 @@ export const LoungeGames = {
       const amount = Number(action.slice(6));
       if (BETS.includes(amount)) { bet = amount; rouletteView(); }
     }
+    else if (action === 'bonus-done') slotView();
     else if (action.startsWith('bonus-') && pendingBonus) chooseBonus(Number(action.slice(6)));
     else if (action === 'refill') refill();
   },

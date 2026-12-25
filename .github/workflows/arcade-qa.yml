@@ -9,6 +9,14 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/arcade-qa.yml'
+      - 'product/**'
+      - 'icons/**'
+      - 'sw.js'
+      - 'pwa.js'
+      - 'manifest.webmanifest'
+      - 'launch.json'
+      - 'offline-manifest.json'
+      - 'tools/**'
   push:
     branches: [main]
     paths:
@@ -19,6 +27,14 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/arcade-qa.yml'
+      - 'product/**'
+      - 'icons/**'
+      - 'sw.js'
+      - 'pwa.js'
+      - 'manifest.webmanifest'
+      - 'launch.json'
+      - 'offline-manifest.json'
+      - 'tools/**'
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -41,7 +57,7 @@ jobs:
   production-overhaul:
     name: Gameplay (production overhaul)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,6 +68,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/bowling-scoring-rules.mjs
       - run: node tests/classic-slot-lines-rules.mjs
+      - run: node tests/classic-slot-math-rules.mjs
+      - run: node tests/launch-contract-rules.mjs
       - run: node tests/catalog-dedup-qa.mjs
       - run: node tests/hoops-gameplay-qa.mjs
       - run: node tests/bowling-gameplay-qa.mjs
@@ -65,6 +83,32 @@ jobs:
             qa/hoops/
             qa/bowling/
             qa/classic-slots/
+          if-no-files-found: ignore
+  release-play:
+    name: Release (30-game play + offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/pwa-offline-qa.mjs
+      - run: node tests/live-30-gameplay-qa.mjs
+        env:
+          ARCADE_URL: local
+          ARCADE_QA_OUT: qa/live-30-ci
+          ARCADE_QA_PLAY_MS: '6000'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-play-evidence
+          path: |
+            qa/live-30-ci/
+            qa/pwa/
           if-no-files-found: ignore
   focused:
     name: Gameplay (${{ matrix.suite }})

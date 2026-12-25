@@ -161,3 +161,27 @@ button:disabled{opacity:.5;cursor:default}
 @media (prefers-reduced-motion: reduce){.lounge-reel-row.rows-3 .reel-cell.hit{animation:none}.pay-line{animation:none;stroke-dashoffset:0}}
 .lounge-slot.calm .reel-cell.hit{animation:none}.lounge-slot.calm .pay-line{animation:none;stroke-dashoffset:0}
 @media (max-width: 700px){#lounge-game-content .lounge-reel-row.rows-3 .lounge-reel{height:168px}#lounge-game-content .lounge-reel-row.rows-3 .reel-symbol{height:38px}}
+
+/* Classic slots: paytable and bonus pick in the house palette (midnight, sapphire, champagne). */
+.slot-paytable{width:min(560px,100%);margin:14px auto 4px;border-collapse:separate;border-spacing:0;font:13px/1.2 Georgia,'Times New Roman',serif;color:#e9eef8;background:linear-gradient(#0d1730,#070d1d);border:1px solid #c9ad6e66;border-radius:12px;overflow:hidden}
+.slot-paytable th{font:600 11px/1 system-ui,sans-serif;letter-spacing:.14em;color:#d8bd7a;padding:9px 8px;border-bottom:1px solid #c9ad6e44;text-align:center}
+.slot-paytable td{padding:5px 8px;text-align:center;border-bottom:1px solid #ffffff10;font-variant-numeric:tabular-nums}
+.slot-paytable td:first-child{display:flex;align-items:center;gap:8px;text-align:left}
+.slot-paytable td:first-child .reel-symbol{width:28px;height:28px;object-fit:contain}
+.slot-paytable td:first-child small{font:600 11px system-ui,sans-serif;letter-spacing:.08em;color:#c7d3ea}
+.slot-paytable tr.scatter td{background:#c9ad6e14}.slot-paytable tr.wild td{background:#3d6fd418}
+.slot-paytable tr:last-child td{border-bottom:0}
+#lounge-game-content .lounge-bonus{border:1px solid #c9ad6e;border-radius:18px;background:radial-gradient(120% 90% at 50% 0%,#1b2c57,#0a1124 70%);box-shadow:0 30px 80px #000a,inset 0 1px #ffffff1f;padding:34px 28px}
+#lounge-game-content .lounge-bonus h2{font:600 26px/1.2 Georgia,serif;letter-spacing:.04em;color:#ecd9a6}
+#lounge-game-content .lounge-bonus p{color:#c4cfe4;font:14px system-ui,sans-serif}
+#lounge-game-content .lounge-bonus button{border:1px solid #c9ad6e;border-radius:999px;background:linear-gradient(#22396f,#111d3c);color:#f4ead0;font:600 14px system-ui,sans-serif;letter-spacing:.08em;padding:14px 22px;min-height:48px}
+.lounge-bonus-choices{flex-wrap:wrap}
+.bonus-card{display:grid;gap:6px;min-width:150px;padding:18px 14px;border-radius:14px;border:1px solid #8fa6d655;background:linear-gradient(#14234a,#0b142c);color:#dfe7f6;animation:bonus-flip .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * .14s)}
+.bonus-card span{font:600 12px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#aebbd8}
+.bonus-card b{font:600 26px Georgia,serif;color:#f1e2b6}
+.bonus-card small{font:600 10px system-ui,sans-serif;letter-spacing:.16em;color:#7f8fb3}
+.bonus-card.chosen{border-color:#d8bd7a;box-shadow:0 0 0 1px #d8bd7a,0 14px 40px #c9ad6e33}.bonus-card.chosen small{color:#d8bd7a}
+@keyframes bonus-flip{from{opacity:0;transform:perspective(600px) rotateY(80deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bonus-card{animation:none}}
+@media (max-width:520px){.slot-paytable{font-size:12px}.bonus-card{min-width:42%}}
+#lounge-game-content .lounge-bonus.revealed .lounge-buttons{margin-top:22px}

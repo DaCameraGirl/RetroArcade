@@ -1,0 +1,127 @@
+{
+  "target": "local",
+  "started": "2026-12-25T21:38:23.994Z",
+  "games": {
+    "neon-pool": {
+      "pass": true,
+      "controlsChanged": 41,
+      "sampleChanges": [
+        "turn",
+        "isBreak",
+        "statusMsg",
+        "shotsFired",
+        "foulsCount",
+        "balls[0].x"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "neon-pong": {
+      "pass": true,
+      "controlsChanged": 8,
+      "sampleChanges": [
+        "server",
+        "p2Pts",
+        "shotsFired",
+        "ball[0]",
+        "ball[2]",
+        "player[0]"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "spore-runner": {
+      "pass": true,
+      "controlsChanged": 13,
+      "sampleChanges": [
+        "score",
+        "rivals[0].cell",
+        "rivals[1].cell",
+        "rivals[2].cell",
+        "rivals[3].cell",
+        "remaining"
+      ],
+      "scoreDuringPlay": 40,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "brick-blitz": {
+      "pass": true,
+      "controlsChanged": 8,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "state",
+        "bricks",
+        "balls",
+        "shotsFired"
+      ],
+      "scoreDuringPlay": 500,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "garden-wyrm": {
+      "pass": true,
+      "controlsChanged": 7,
+      "sampleChanges": [
+        "score",
+        "player[0]",
+        "player[2]",
+        "shotsFired",
+        "splits",
+        "segments"
+      ],
+      "scoreDuringPlay": 100,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "pyramid-pogo": {
+      "pass": true,
+      "controlsChanged": 5,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "state",
+        "enemies",
+        "pogoHops"
+      ],
+      "scoreDuringPlay": 700,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 50,
+      "backInLobby": true,
+      "errors": []
+    }
+  },
+  "errors": [],
+  "pass": true,
+  "scored": [
+    "spore-runner",
+    "brick-blitz",
+    "garden-wyrm",
+    "pyramid-pogo"
+  ]
+}

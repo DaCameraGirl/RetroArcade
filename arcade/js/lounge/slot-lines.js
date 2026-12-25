@@ -39,12 +39,17 @@ export function windowFor(station, symbol) {
 }
 export const gridFor = (station, reels) => reels.map(symbol => windowFor(station, symbol));
 
+// A stored grid is valid when it has three known symbols per reel and its
+// centre row matches the stored round.
+export const validGrid = (station, grid, reels) => Array.isArray(grid) && grid.length === station.reels &&
+  grid.every((cell, i) => Array.isArray(cell) && cell.length === 3 && cell.every(sym => station.symbols.includes(sym)) && (!reels || cell[1] === reels[i]));
+
 // lineEval(symbolsOnLine, wager) -> { win, label, bonus?, jackpot? } is the
 // machine's original single-line rule. It runs with a unit wager to read the
 // multiplier for each line.
-export function evaluateLines(station, reels, wager, lines, lineEval) {
+export function evaluateLines(station, reels, wager, lines, lineEval, drawn) {
   const count = validLines(station.reels, lines) ? lines : 1;
-  const grid = gridFor(station, reels);
+  const grid = validGrid(station, drawn, reels) ? drawn : gridFor(station, reels);
   const defs = lineSet(station.reels).slice(0, count);
   const hits = [];
   let multiplier = 0;

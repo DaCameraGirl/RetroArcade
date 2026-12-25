@@ -3,3 +3,5 @@ RetroArcade-frog-cabinet.zip
 spades-online/
 qa/**/*.webm
 node_modules/
+
+qa/**/videos/
