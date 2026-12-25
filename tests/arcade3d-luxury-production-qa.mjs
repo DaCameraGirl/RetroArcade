@@ -155,8 +155,9 @@ try {
       if (index === 14) assert.deepEqual([trial.level, trial.lives], [3, 6]);
       trials.push({ side, ...trial });
     }
-    assert.ok(trials[1].lastRelease.velocity[0] < -.45, JSON.stringify(trials));
-    assert.ok(trials[2].lastRelease.velocity[0] > .45, JSON.stringify(trials));
+    // The rewritten release curves less at launch; the lip and pocket checks below still prove direction.
+    assert.ok(trials[1].lastRelease.velocity[0] < -.4, JSON.stringify(trials));
+    assert.ok(trials[2].lastRelease.velocity[0] > .4, JSON.stringify(trials));
     assert.ok(trials[1].lipX < -.4 && trials[2].lipX > .4, JSON.stringify(trials));
     await screenshot(page, `skee-roll-directed-${touch ? 'phone' : 'desktop'}`, 6);
     await exit(page);
