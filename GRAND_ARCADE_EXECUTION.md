@@ -4,7 +4,7 @@
 **PR:** #10 (`https://github.com/DaCameraGirl/RetroArcade/pull/10`)  
 **Base Commit:** `b21d96e`  
 **Last Pulled Checkpoint:** `24b37d6` (follows `c9add74`)  
-**Production Safety:** Do NOT merge into `main` or modify production until owner approves.
+**Production:** GitHub Pages serves `main` at https://dacameragirl.github.io/RetroArcade/. The owner authorized merging verified work to `main` on 2026-12-25. Still ask first for: purchases, domain or DNS changes, app-store submissions or declarations, and changes to other repositories beyond small reviewed PRs.
 
 ---
 
@@ -188,4 +188,22 @@
 
 ### Remaining Owner Acceptance Gate
 - [ ] Physical-device mobile browser QA on the draft URL above (only headless browser emulation run so far)
-- [ ] Explicit owner approval before merging PR #10 into `main` or deploying to production
+- [x] Owner approved going live; PR #10 merged to `main` (`f8adc3c`) on 2026-12-25
+
+### Production release — 2026-12-25 (owner-authorized)
+- [x] Classic slots rebuilt on `arcade/js/lounge/slot-math.js`. Every cell of the 3×3 window is an independent weighted draw. There are per-symbol paytables shown in-game, hidden-prize pick bonuses with a full reveal, and Midnight Manor gives 10 haunted spins. Return is 92–98% virtual credits on all 21 machines (`tests/classic-slot-math-rules.mjs`: exact enumeration plus 200,000-spin session simulations). Before this it was 170–510%.
+- [x] Memory Matrix luxury pass (sapphire glass tiles, champagne inlays, jewel-tone lighting, success and mistake effects).
+- [x] Installable offline PWA: `manifest.webmanifest`, `icons/`, `sw.js`, `pwa.js`, `offline-manifest.json` (`node tools/build-offline-manifest.mjs`; CI fails if it is stale). Verified by `tests/pwa-offline-qa.mjs`.
+- [x] Product page `product/`.
+- [x] Command Center launch contract `launch.json` + `docs/command-center-integration.md`; Command Center PR DaCameraGirl/CheetahCommandCenter#8 (not merged; the owner reviews).
+- [x] Mobile release guide `docs/mobile-release.md`. Store packaging and policy declarations need the owner and have not been submitted.
+- [x] `tests/live-30-gameplay-qa.mjs` plays all 30 games with real input. For each game it checks controls, results screen, Play Again and return to lobby, locally or on the live site. It runs in the CI job `Release (30-game play + offline)`.
+- [x] Fixed: confirming high-score initials with Enter or Space threw a TypeError.
+- [ ] Avatar hands: relaxed curl and 0.82 scale applied; not yet verified at close range in-game.
+- [ ] Per-game feel work still open: tennis movement and AI, pool aiming and power, racing handling, Skee-Roll aim and lowest ring visibility, ping-pong AI. Each needs a game-specific bot test.
+- [ ] Physical-device checks (phones, tablets, controllers). Only headless emulation so far.
+
+### Release routine
+1. `npm test` plus the focused suites; `node tests/launch-contract-rules.mjs`; `node tools/build-offline-manifest.mjs --check`.
+2. Push the branch, wait for every Arcade QA job, then merge to `main`.
+3. After Pages builds, run `ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/live-30-gameplay-qa.mjs` and `ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/pwa-offline-qa.mjs`.
