@@ -3,13 +3,20 @@
   "target": "local",
   "checks": {
     "environment": {
-      "chandeliers": 4,
+      "chandeliers": 5,
       "coffered": 2,
       "plaques": [
+        "Exotic Slot Salon",
         "The Grand Bar",
         "Grand Slot Lounge",
         "Card & Table Salon",
         "Poker Salon",
+        "Imperial Showcase",
+        "The Grand Salon",
+        "The Observatory",
+        "Grand Hold'em",
+        "Grand Craps",
+        "Starfall",
         "Arcade & Sports Pavilion"
       ]
     },
@@ -22,14 +29,26 @@
       "dragon",
       "diamond",
       "neon",
-      "haunt"
+      "haunt",
+      "garden",
+      "paradise",
+      "sovereign",
+      "pharaoh",
+      "atlantis",
+      "nebula",
+      "caldera",
+      "imperial",
+      "glacier",
+      "rainforest",
+      "crown",
+      "deco"
     ],
     "slotRound": {
       "before": 2000,
-      "after": 2175,
+      "after": 1982,
       "wager": 25,
-      "win": 200,
-      "result": "4 EGG IN A ROW · paid 200"
+      "win": 7,
+      "result": "3 RUBY IN A ROW on line 10 · paid 7"
     },
     "staff": {
       "greeted": true,

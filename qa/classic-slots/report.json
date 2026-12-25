@@ -1,0 +1,17 @@
+{
+  "errors": [],
+  "multiLine": {
+    "hits": [
+      1,
+      2,
+      3
+    ],
+    "lastWin": 180,
+    "result": "3 winning lines · paid 180"
+  },
+  "freeSpins": {
+    "winsDuringFree": 72,
+    "final": "2 winning lines · paid 22 · FREE SPIN · FEATURE COMPLETE"
+  },
+  "pass": true
+}

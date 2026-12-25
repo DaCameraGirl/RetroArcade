@@ -1,72 +1,90 @@
 {
   "settings": {
     "desktop": {
-      "width": 641,
-      "scrollWidth": 641,
+      "width": 643,
+      "scrollWidth": 643,
       "top": 10,
       "bottom": 710,
       "height": 720,
-      "scrollHeight": 796,
-      "clientHeight": 696
+      "scrollHeight": 829,
+      "clientHeight": 698
     },
     "phone": {
-      "width": 296,
-      "scrollWidth": 296,
+      "width": 298,
+      "scrollWidth": 298,
       "top": 10,
       "bottom": 630,
       "height": 640,
-      "scrollHeight": 1187,
-      "clientHeight": 616
+      "scrollHeight": 1203,
+      "clientHeight": 618
     },
     "landscape": {
-      "width": 616,
-      "scrollWidth": 616,
+      "width": 618,
+      "scrollWidth": 618,
       "top": 10,
       "bottom": 310,
       "height": 320,
-      "scrollHeight": 783,
-      "clientHeight": 296
+      "scrollHeight": 799,
+      "clientHeight": 298
     }
   },
   "gameplay": {
     "rhythm": {
       "id": "rhythm-beatdown",
-      "score": 165,
-      "lives": 5,
+      "score": 315,
+      "lives": 10,
+      "phase": "playing",
+      "diffKey": "beginner",
+      "practiceMode": false,
+      "songId": "g-rhythm",
+      "latencyMs": 0,
       "level": 1,
       "shotsFired": 1,
       "combo": 1,
+      "maxCombo": 1,
       "feedback": "PERFECT",
-      "nextNote": 2.65,
+      "counts": {
+        "perfect": 1,
+        "great": 0,
+        "good": 0,
+        "early": 0,
+        "late": 0,
+        "miss": 0,
+        "offbeat": 0
+      },
+      "accuracy": 1,
+      "groove": 0.045,
+      "nextNote": 2.34375,
+      "nextLane": 1,
       "bullets": 0,
       "player": [
         0,
         0,
         2.2
       ],
-      "elapsed": 2.083500000000001
+      "elapsed": 1.8986666666666663
     },
     "neonNights": {
       "enterAndExit": 0,
-      "completedRhythm": 165
+      "completedRhythm": 315
     },
     "garden": {
       "corners": [
         [
-          34.29983336744215,
-          289.19036809273956
+          45.29079262693152,
+          297.062371376261
         ],
         [
-          12.371487128605168,
-          381.98105253684815
+          26.37879877572912,
+          383.37632386884036
         ],
         [
-          285.70016663255785,
-          289.19036809273956
+          280.35064380125215,
+          297.062371376261
         ],
         [
-          307.62851287139483,
-          381.98105253684815
+          300.1927357107104,
+          383.37632386884036
         ]
       ],
       "completed": {
@@ -80,45 +98,61 @@
         "tutorialActive": false,
         "tutStep": 0,
         "enemies": 0,
-        "plants": 2,
+        "plants": 1,
         "unlockedPlants": 4,
         "obstacles": 0,
-        "sig": "backyard:classic:8:125:",
+        "spawnedCount": 8,
+        "openingLanes": [
+          2,
+          2,
+          1,
+          3,
+          0
+        ],
+        "layout": [],
+        "sig": "backyard:classic:8:275:",
         "shots": 0,
-        "shotsFired": 2,
+        "shotsFired": 1,
         "bullets": 0,
-        "sun": 125,
-        "mowersLeft": 5,
+        "sun": 275,
+        "mowersLeft": 2,
         "player": [
           -3.3599999999999994,
           0.06,
           -2.48
         ],
-        "elapsed": 23.30890000000019
+        "elapsed": 43.09999999999968
       },
       "next": 2
     },
     "apex": {
       "id": "apex-gp",
-      "score": 2640,
+      "score": 0,
       "level": 1,
       "lives": 3,
       "mode": "timetrial",
       "circuit": "harbor",
       "vehicle": "valkyrie",
+      "previewLoaded": false,
       "camMode": "cockpit",
       "state": "racing",
       "rigLoaded": true,
       "boardingAvatar": false,
-      "speed": 3.0749999999999997,
-      "steering": -0.7606845575492464,
+      "speed": 3.3299999999999996,
+      "steering": -0.7471264636207366,
+      "heading": -1.6297454288496975,
+      "sampleIndex": 0,
+      "finishPlace": 0,
+      "bestLap": null,
+      "champRound": 0,
+      "champPoints": 0,
       "shotsFired": 0,
       "player": [
-        0.12473161700134289,
+        0.11989497586907692,
         0.02,
-        40.15323538216913
+        40.15277458433526
       ],
-      "elapsed": 0.43019999999999725
+      "elapsed": 0.5132999999999992
     },
     "pingPong": {
       "id": "neon-pong",
@@ -142,23 +176,32 @@
       "bounces": 0,
       "ball": [
         0,
-        0.5476695485464119,
+        0.532669548546412,
         3.9027450000000163
       ],
       "bullets": 0,
       "player": [
         0,
-        0.58,
+        0.462900489170053,
         4.12
       ],
-      "elapsed": 1.8866,
+      "elapsed": 2.149899999999998,
       "trace": [
         {
           "bounces": 0,
           "ball": [
-            0,
-            0.7627385,
-            3.5755000000000003
+            -0.34,
+            0.6453000385746744,
+            3.7800000000000002
+          ],
+          "rally": 0
+        },
+        {
+          "bounces": 0,
+          "ball": [
+            -0.13333333333333314,
+            1.4370312899502722,
+            3.8347058823529414
           ],
           "rally": 0
         },
@@ -166,8 +209,8 @@
           "bounces": 0,
           "ball": [
             0,
-            0.3260221299999999,
-            1.727850000000009
+            0.21194700000000022,
+            2.3090000000000077
           ],
           "rally": 0
         },
@@ -175,8 +218,17 @@
           "bounces": 0,
           "ball": [
             0,
-            0.6439511300000003,
-            -0.06714999999999235
+            0.6415898500000002,
+            0.5072500000000075
+          ],
+          "rally": 0
+        },
+        {
+          "bounces": 0,
+          "ball": [
+            0,
+            0.2446688500000004,
+            -1.287749999999993
           ],
           "rally": 0
         },
@@ -184,17 +236,8 @@
           "bounces": 1,
           "ball": [
             0,
-            0.24850212959999995,
-            -1.851349999999994
-          ],
-          "rally": 0
-        },
-        {
-          "bounces": 1,
-          "ball": [
-            0,
-            0.47316543959999996,
-            -3.578849999999988
+            0.5006491804,
+            -3.0260499999999904
           ],
           "rally": 0
         },
@@ -202,8 +245,8 @@
           "bounces": 0,
           "ball": [
             0,
-            0.9905466672805419,
-            -1.6659599999999841
+            0.8310551231320377,
+            -2.533799999999985
           ],
           "rally": 1
         },
@@ -211,8 +254,8 @@
           "bounces": 0,
           "ball": [
             0,
-            0.7391827427446178,
-            1.0460400000000158
+            0.9204911985961135,
+            0.17820000000001632
           ],
           "rally": 1
         },
@@ -220,8 +263,8 @@
           "bounces": 1,
           "ball": [
             0,
-            0.5189921095423761,
-            3.7911150000000164
+            0.2132285975100896,
+            2.8980750000000173
           ],
           "rally": 1
         }
@@ -230,7 +273,7 @@
     "shuffleboard": {
       "id": "neon-shuffleboard",
       "score": 0,
-      "botScore": 400,
+      "botScore": 600,
       "lives": 2,
       "level": 2,
       "turn": 1,
@@ -239,11 +282,19 @@
       "shotsFired": 8,
       "bullets": 0,
       "player": [
-        -0.6780600000000013,
+        -0.8,
         0.05,
         4.4
       ],
-      "elapsed": 19.623199999999926
+      "elapsed": 20.305699999999813,
+      "charging": false,
+      "charge": 0,
+      "knockOffs": 0,
+      "hangers": 0,
+      "abacus": [
+        0,
+        6
+      ]
     }
   },
   "errors": []

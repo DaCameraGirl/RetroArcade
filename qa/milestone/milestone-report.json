@@ -1,7 +1,7 @@
 {
   "p0": {
     "pass": true,
-    "dist0": 3.73,
+    "dist0": 2.24,
     "moved": true
   },
   "p1": {
@@ -12,7 +12,7 @@
     "airHockey": {
       "pass": true,
       "difficulty": "easy",
-      "puckSpeed": 3.44
+      "puckSpeed": 2.35
     },
     "pingPong": {
       "pass": true,
@@ -30,55 +30,55 @@
   "cabinets": {
     "spore-runner": {
       "ok": true,
-      "elapsed": 0.57
+      "elapsed": 0.3
     },
     "brick-blitz": {
       "ok": true,
-      "elapsed": 0.73
+      "elapsed": 0.38
     },
     "rock-drift": {
       "ok": true,
-      "elapsed": 0.53
+      "elapsed": 0.37
     },
     "orbit-siege": {
       "ok": true,
-      "elapsed": 0.55
+      "elapsed": 0.3
     },
     "swarm-strike": {
       "ok": true,
-      "elapsed": 0.98
+      "elapsed": 0.37
     },
     "sky-shield": {
       "ok": true,
-      "elapsed": 0.65
+      "elapsed": 0.35
     },
     "critter-crossing": {
       "ok": true,
-      "elapsed": 0.57
+      "elapsed": 0.35
     },
     "garden-wyrm": {
       "ok": true,
-      "elapsed": 0.53
+      "elapsed": 0.4
     },
     "pyramid-pogo": {
       "ok": true,
-      "elapsed": 0.38
+      "elapsed": 0.43
     },
     "burrow-blaster": {
       "ok": true,
-      "elapsed": 0.48
+      "elapsed": 0.35
     },
     "girder-gauntlet": {
       "ok": true,
-      "elapsed": 0.46
+      "elapsed": 0.4
     },
     "feather-fury": {
       "ok": true,
-      "elapsed": 0.48
+      "elapsed": 0.4
     },
     "sky-joust": {
       "ok": true,
-      "elapsed": 0.6
+      "elapsed": 0.4
     },
     "garden-of-doom": {
       "ok": true,
@@ -86,7 +86,7 @@
     },
     "whack-a-bot": {
       "ok": true,
-      "elapsed": 0.53
+      "elapsed": 0.45
     },
     "neon-pool": {
       "ok": true,
@@ -102,35 +102,35 @@
     },
     "cosmic-pinball": {
       "ok": true,
-      "elapsed": 0.55
+      "elapsed": 0.14
     },
     "skee-roll-blitz": {
       "ok": true,
-      "elapsed": 0.52
+      "elapsed": 0.24
     },
     "claw-crane-mania": {
       "ok": true,
-      "elapsed": 0.77
+      "elapsed": 0.28
     },
-    "turbo-drift-gp": {
+    "memory-matrix": {
       "ok": true,
-      "elapsed": 0.52
+      "elapsed": 0
     },
     "rhythm-beatdown": {
       "ok": true,
-      "elapsed": 0.81
+      "elapsed": 0.2
     },
     "target-gallery": {
       "ok": true,
-      "elapsed": 0.59
+      "elapsed": 0.24
     },
     "neon-bowling": {
       "ok": true,
-      "elapsed": 0.13
+      "elapsed": 0.2
     },
     "neon-shuffleboard": {
       "ok": true,
-      "elapsed": 0.57
+      "elapsed": 0.2
     }
   },
   "errors": []
