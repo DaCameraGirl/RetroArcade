@@ -207,3 +207,8 @@
 1. `npm test` plus the focused suites; `node tests/launch-contract-rules.mjs`; `node tools/build-offline-manifest.mjs --check`.
 2. Push the branch, wait for every Arcade QA job, then merge to `main`.
 3. After Pages builds, run `ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/live-30-gameplay-qa.mjs` and `ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/pwa-offline-qa.mjs`.
+
+### Production verification — merge 0c5287e (PR #11)
+- [x] Arcade QA CI on 6eaff29: every job green, including Release (30-game play + offline).
+- [x] Live site, tests/live-30-gameplay-qa.mjs: 30/30 pass (controls respond, results screen, Play Again resets, return to lobby, no page errors); 17/30 scored under scripted random input. Evidence: qa/live-30/.
+- [x] Live site, tests/pwa-offline-qa.mjs: PASS (worker active, Save for offline, offline entrance/product/arcade, game starts offline).
