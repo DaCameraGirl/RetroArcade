@@ -1697,7 +1697,8 @@ try {
     const game = window.arcadeQA.poolQa();
     document.querySelector('[data-smash]').click();
     const trace = [];
-    for (let i = 0; i < 600 && game.qa().state === 'playing'; i++) {
+    // The serve now has a visible toss before the ball is in play.
+    for (let i = 0; i < 900 && ['serve', 'playing'].includes(game.qa().state); i++) {
       game.update(.01);
       if (i % 25 === 0) trace.push(game.qa());
       if (game.qa().rally >= 2) break;

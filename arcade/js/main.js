@@ -7,6 +7,21 @@ import { UI } from './core/ui.js';
 import { createRoom } from './lobby/room.js';
 import { createPlayer } from './lobby/player.js';
 import { createGame } from './games/engine.js';
+// Every interactive station on the floor: cabinets, recreation tables, sports and wing facilities.
+// Put the player on a walkable spot beside a station where it is the nearest
+// interactive station (front first, then a widening ring around it).
+function standBy(c) {
+  const before = player.position.clone();
+  for (const r of [1.25, 1.6, 2.0, 2.4, 2.75]) {
+    for (let k = 0; k < 16; k++) {
+      const a = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8;
+      const spot = new THREE.Vector3(Math.sin(a) * r, 0, Math.cos(a) * r).applyQuaternion(c.group.quaternion).add(c.group.position);
+      if (player.teleport(spot.x, spot.z) && player.nearest(allStations()) === c) return true;
+    }
+  }
+  player.teleport(before.x, before.z);
+  return false;
+}const allStations = () => [...room.cabinets, ...(room.recTables || []), ...(room.sportsStations || []), ...(room.wingStations || [])];
 import { arcadeHDR, setAnisotropy } from './core/assets.js';
 import { GAMES, PRIZES, ACHIEVEMENTS, RESORT_AREAS, getDailyChallenge, getWeeklyChallenge } from './data.js';
 
@@ -253,7 +268,7 @@ function drawMinimap() {
 const raycaster = new THREE.Raycaster();
 const tapNdc = new THREE.Vector2();
 function findTappedStation(ndcX, ndcY) {
-  const stations = [...room.cabinets, ...(room.recTables || []), ...(room.sportsStations || []), ...(room.wingStations || [])];
+  const stations = allStations();
   tapNdc.set(ndcX, ndcY);
   raycaster.setFromCamera(tapNdc, player.camera);
   const hits = raycaster.intersectObjects(stations.map(s => s.group), true);
@@ -275,7 +290,7 @@ function frame(now) {
   Input.poll();
   if (mode === 'lobby' && !UI.open) {
     player.update(elapsed); room.update(time, player.position);
-    const near = player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []);
+    const near = player.nearest(allStations());
     const dPrize = player.position.distanceTo(new THREE.Vector3(3.5, 0, 9.2));
     const dJuke = player.position.distanceTo(new THREE.Vector3(-3.6, 0, 9.2));
     const dSnacks = player.position.distanceTo(new THREE.Vector3(7.7, 0, 10.1));
@@ -430,10 +445,10 @@ function boot() {
       UI.avatarMenu({ fromBoot: true, onSave: fromCasino ? () => { location.href = 'lounge.html'; } : begin });
     }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
-      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: (player.nearest(room.cabinets) || player.nearest(room.recTables || []) || player.nearest(room.sportsStations || []) || player.nearest(room.wingStations || []))?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: player.nearest(allStations())?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
       scene: () => (mode === 'playing' && game ? game.scene : room.scene), camera: () => (mode === 'playing' && game ? game.camera : player.camera), three: THREE, renderInfo: () => ({ ...renderer.renderer.info.render, programs: renderer.renderer.info.programs?.length, ...renderer.renderer.info.memory }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.recTables || []).find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
-      approach: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.recTables || []).find(t => t.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) { const front = new THREE.Vector3(0, 0, 1.25).applyQuaternion(c.group.quaternion).add(c.group.position); player.teleport(front.x, front.z); } },
+      approach: id => { const c = allStations().find(x => x.game.id === id); return c ? standBy(c) : false; },
       enterRecPool: () => { const c = (room.recTables || []).find(t => t.game.id === 'neon-pool'); if (c) enterCabinet(c); },
       poolQa: () => game,
       exit: exitCabinet, input: Input, finish: () => game && finishGame(game.qa().score), capture: () => game?.qaCapture?.(),

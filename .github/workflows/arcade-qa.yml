@@ -38,6 +38,34 @@ jobs:
           name: arcade-qa-evidence
           path: qa/mobile-evidence/
           if-no-files-found: ignore
+  production-overhaul:
+    name: Gameplay (production overhaul)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/bowling-scoring-rules.mjs
+      - run: node tests/classic-slot-lines-rules.mjs
+      - run: node tests/catalog-dedup-qa.mjs
+      - run: node tests/hoops-gameplay-qa.mjs
+      - run: node tests/bowling-gameplay-qa.mjs
+      - run: node tests/classic-slot-lines-qa.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-overhaul-evidence
+          path: |
+            qa/catalog/
+            qa/hoops/
+            qa/bowling/
+            qa/classic-slots/
+          if-no-files-found: ignore
   focused:
     name: Gameplay (${{ matrix.suite }})
     runs-on: ubuntu-latest

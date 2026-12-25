@@ -302,7 +302,7 @@ export function getWeeklyChallenge() {
 // ?area= arrivals (lounge.html?area=casino-observatory, ./?area=bowling). Positions are floor
 // points (x, y, z) on that area's page.
 export const RESORT_AREAS = [
-  { id: 'main', page: 'arcade', name: 'Main Arcade Hall', desc: '30 cabinets, the Prize Counter and the jukebox', pos: [3.5, 0, 7] },
+  { id: 'main', page: 'arcade', name: 'Main Arcade Hall', desc: '23 cabinets, the Prize Counter and the jukebox', pos: [3.5, 0, 7] },
   { id: 'bowling', page: 'arcade', name: 'Championship Bowling Alley', desc: 'Hardwood lanes, ten-frame scoring, AI and two-player', pos: [-6.5, 0, -13.6] },
   { id: 'motorsport', page: 'arcade', name: 'Motorsport Pavilion', desc: 'Apex Grand Prix circuits and racing cockpits', pos: [6.5, 0, -14.2] },
   { id: 'billiards', page: 'arcade', name: 'Executive Billiards Club', desc: '8-Ball and 9-Ball, table tennis and the lounge', pos: [12.5, 0, 1.5] },
