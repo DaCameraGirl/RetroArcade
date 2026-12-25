@@ -1,3 +1,4 @@
+const SLOW = process.env.CI ? 4 : 1;
 // Shared harness for gameplay QA: static server, Chrome via Playwright,
 // avatar boot, and enter/exit helpers built on window.arcadeQA.
 import { createRequire } from 'node:module';
@@ -35,25 +36,25 @@ export async function openArcade({ outDir, video = true, viewport = { width: 144
     page, base, errors, st,
     shot: name => page.screenshot({ path: path.join(outDir, name) }),
     async boot() {
-      await page.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-avatar').disabled, undefined, { timeout: 30000 });
+      await page.waitForFunction(() => !!window.arcadeQA && !document.querySelector('#boot-avatar').disabled, undefined, { timeout: 30000 * SLOW });
       await page.locator('#boot-avatar').click();
-      await page.waitForSelector('#av-preview', { timeout: 10000 });
+      await page.waitForSelector('#av-preview', { timeout: 10000 * SLOW });
       await page.locator('[data-a="save-play"]').click();
-      await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
+      await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 * SLOW });
     },
     async toLobby() {
       if ((await st()).mode !== 'lobby') {
         await page.evaluate(() => window.arcadeQA.exit());
-        await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 });
+        await page.waitForFunction(() => window.arcadeQA.state().mode === 'lobby', undefined, { timeout: 10000 * SLOW });
       }
     },
     async enter(id) {
       await h.toLobby();
       await page.evaluate(g => window.arcadeQA.enter(g), id);
-      await page.waitForFunction(g => window.arcadeQA.state().game?.id === g, id, { timeout: 15000 });
+      await page.waitForFunction(g => window.arcadeQA.state().game?.id === g, id, { timeout: 15000 * SLOW });
     },
     game: async () => (await st()).game,
-    waitGame: (fn, arg, timeout = 15000) => page.waitForFunction(([src, a]) => { const g = window.arcadeQA.state().game; return g && new Function('g', 'a', `return (${src})(g, a)`)(g, a); }, [fn.toString(), arg], { timeout }),
+    waitGame: (fn, arg, timeout = 15000 * SLOW) => page.waitForFunction(([src, a]) => { const g = window.arcadeQA.state().game; return g && new Function('g', 'a', `return (${src})(g, a)`)(g, a); }, [fn.toString(), arg], { timeout }),
     async close() { await context.close(); await browser.close(); server.close(); },
   };
   return h;
