@@ -148,6 +148,8 @@ try {
     const st = await page.evaluate(() => window.loungeQA.state());
     assert.equal(st.avatarVisible, true);
     stations[id] = { seated: true, ...(cabinetOutlines[id] ? { outline: cabinetOutlines[id] } : {}) };
+    // Classic machines open on max lines; these checks use the original single-line rule.
+    if (await page.locator('[data-a=lines]').count()) while ((await wallet()).lines !== 1) await page.locator('[data-a=lines]').click();
     if (GRAND_SLOTS.includes(id)) {
       await page.locator('.lounge-reel .reel-symbol').first().waitFor();
       await capture(page, `grand-slot-${id}`);
@@ -295,6 +297,8 @@ try {
   if (!rouletteOnly && !tablesOnly) {
     await takeSeat('diamond');
     await page.evaluate(() => { Math.random = () => .001; });
+    // Single-line play keeps this recovery check on the original 30x + jackpot payout.
+    while ((await wallet()).lines !== 1) await page.locator('[data-a=lines]').click();
     const preReload = await wallet();
     await page.locator('[data-a=spin]').click();
     const inFlight = await wallet();
