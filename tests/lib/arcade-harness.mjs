@@ -26,6 +26,7 @@ export async function openArcade({ outDir, video = true, viewport = { width: 144
   const browser = await chromium.launch({ executablePath: chromePath, headless: true, args: ['--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const context = await browser.newContext({ viewport, ...(video ? { recordVideo: { dir: path.join(outDir, 'videos'), size: { width: 1280, height: 720 } } } : {}), ...contextOptions });
   const page = await context.newPage();
+  page.setDefaultTimeout(30000 * SLOW);
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e));
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
