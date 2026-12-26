@@ -1,0 +1,87 @@
+{
+  "stats": {
+    "points": 8,
+    "playerPts": 6,
+    "aiPts": 2,
+    "maxRally": 4,
+    "aiReturns": 17,
+    "aiMishits": 5,
+    "aiLetOut": 0,
+    "endsByAiError": 6,
+    "playerHits": 16,
+    "shotTypes": {
+      "BACKHAND": 1,
+      "FOREHAND": 12,
+      "SERVE": 3
+    },
+    "aiTargetsX": [
+      3.16,
+      -2.39,
+      -2.21,
+      -1.87,
+      -3.38,
+      -3.89,
+      -3.37,
+      -1.28,
+      -1.14,
+      -2.93,
+      -2.07,
+      -0.29,
+      -3.36,
+      -3.04,
+      -2.41,
+      -3.33,
+      -2.12
+    ],
+    "difficulties": [
+      "easy"
+    ],
+    "final": {
+      "id": "grand-slam-tennis",
+      "score": 2225,
+      "aiPos": [
+        0.31110770838729235,
+        0,
+        -8.998214469522669
+      ],
+      "ball": [
+        -0.739199999999999,
+        0.27799999999999964,
+        3.25
+      ],
+      "ballVel": [
+        0.48,
+        -7.24,
+        12.5
+      ],
+      "lastHitter": "ai",
+      "bounceCount": 0,
+      "level": 1,
+      "pSets": 0,
+      "aSets": 0,
+      "pGames": 1,
+      "aGames": 0,
+      "setScores": [],
+      "pPts": 2,
+      "aPts": 1,
+      "tiePoints": 0,
+      "server": "ai",
+      "shotsFired": 18,
+      "rally": 0,
+      "mode": "match",
+      "difficulty": "easy",
+      "matchComplete": false,
+      "matchWon": false,
+      "player": [
+        -1.183955121124424,
+        0,
+        9.2
+      ],
+      "isMoving": false,
+      "serving": false,
+      "inPlay": true,
+      "lastShotType": "FOREHAND"
+    }
+  },
+  "errors": []
+}

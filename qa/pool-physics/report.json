@@ -1,0 +1,37 @@
+{
+  "report": {
+    "Straight-in shot pockets the object ball": {
+      "pass": true,
+      "detail": ""
+    },
+    "Tangent (cue-ball deflection) guide is shown on a cut": {
+      "pass": true,
+      "detail": ""
+    },
+    "Object ball leaves along the line of centres": {
+      "pass": true,
+      "detail": "got 30.0 expected 30.0"
+    },
+    "Stun cut separates the balls by about 90 degrees": {
+      "pass": true,
+      "detail": "sep=87.1"
+    },
+    "Cushion rebound loses speed": {
+      "pass": true,
+      "detail": "in≈15.46 out=9.58"
+    },
+    "Cue ball rolls out and stops": {
+      "pass": true,
+      "detail": "stopped after 5.632s"
+    },
+    "Ten aimed practice shots pocket balls": {
+      "pass": true,
+      "detail": "pocketed=7"
+    },
+    "No page errors": {
+      "pass": true,
+      "detail": ""
+    }
+  },
+  "errors": []
+}
