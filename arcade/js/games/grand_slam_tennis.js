@@ -543,6 +543,24 @@ export function createGrandSlamTennis(ctx) {
   document.body.appendChild(ui);
 
   let mode = 'match', difficulty = 'easy';
+  // Opponent skill per level: footspeed, reaction delay, chance to miss a hard ball, placement accuracy.
+  const AI_SKILL = {
+    easy:   { speed: 4.6, react: .22, miss: .11, aim: .45, pace: 11.8 },
+    medium: { speed: 6.3, react: .14, miss: .08, aim: .7,  pace: 14.0 },
+    hard:   { speed: 8.2, react: .08, miss: .035, aim: .9, pace: 16.4 },
+  };
+  let aiReact = 0, aiPlan = null;
+  // Where the ball will cross the opponent's hitting line, and where it would land.
+  function predictForAi() {
+    const g = 11.5, dy = Math.max(0, ballPos.y - BALL_R);
+    const tLand = (ballVel.y + Math.sqrt(Math.max(0, ballVel.y * ballVel.y + 2 * g * dy))) / g;
+    const landX = ballPos.x + ballVel.x * tLand, landZ = ballPos.z + ballVel.z * tLand;
+    const goesOut = Math.abs(landX) > 4.3 || landZ < -10.6;
+    // Meet the ball after its bounce, around the baseline-to-service-line depth.
+    const meetZ = clamp(landZ - 2.2, -10.8, -4.5);
+    const tMeet = ballVel.z < -0.1 ? (meetZ - ballPos.z) / ballVel.z : 0;
+    return { landX, landZ, goesOut, x: clamp(ballPos.x + ballVel.x * Math.max(0, tMeet), -4.8, 4.8), z: meetZ };
+  }
   let score = 0, shotsFired = 0, pPts = 0, aPts = 0, pGames = 0, aGames = 0, pSets = 0, aSets = 0, rally = 0;
   const setScores = [];
   let serving = true, server = 'player', inPlay = false, bounceCount = 0, lastHitter = 'player';
@@ -752,6 +770,11 @@ export function createGrandSlamTennis(ctx) {
       return;
     }
     pGames = 0; aGames = 0; pPts = 0; aPts = 0; tiePoints = 0;
+    // Win a set and the opponent steps up a level for the next one.
+    if (winner === 'player' && difficulty !== 'hard') {
+      difficulty = difficulty === 'easy' ? 'medium' : 'hard';
+      setCallout(`OPPONENT RAISES THEIR GAME · ${difficulty.toUpperCase()}`, '#d8bd72');
+    }
     resetPoint();
   }
 
@@ -772,7 +795,8 @@ export function createGrandSlamTennis(ctx) {
     restart() { clearAiServe(); startSession(); updateHud(); },
     dispose() { disposed = true; clearAiServe(); ui.remove(); fx.dispose(); disposeTree(scene); },
     qaAwardPoint: awardPoint,
-    qa: () => ({ id, score, level: pSets + aSets + 1, pSets, aSets, pGames, aGames, setScores: setScores.map(set => [...set]), pPts, aPts, tiePoints, server, shotsFired, rally, mode, difficulty, matchComplete, matchWon, player: pPos.toArray(), isMoving, serving, inPlay, lastShotType }),
+    qaAiPlan: () => aiPlan && { ...aiPlan },
+    qa: () => ({ id, score, aiPos: aPos.toArray(), ball: ballPos.toArray(), ballVel: ballVel.toArray(), lastHitter, bounceCount, level: pSets + aSets + 1, pSets, aSets, pGames, aGames, setScores: setScores.map(set => [...set]), pPts, aPts, tiePoints, server, shotsFired, rally, mode, difficulty, matchComplete, matchWon, player: pPos.toArray(), isMoving, serving, inPlay, lastShotType }),
     update(dt) {
       if (paused || matchComplete) return;
       dt = Math.min(dt, 0.04);
@@ -804,9 +828,16 @@ export function createGrandSlamTennis(ctx) {
       if (!aSwing) aSide = ballPos.x <= aPos.x + .1 ? 1 : -1;
 
       // Smooth damped AI footwork computed before updateAthlete so Running animation activates accurately
-      const aiSpeed = difficulty === 'easy' ? 4.4 : difficulty === 'medium' ? 6.2 : 8.2;
-      const aiTargetX = inPlay ? (ballVel.z < 0 ? clamp(ballPos.x, -4.6, 4.6) : 0) : (server === 'ai' ? -1.2 : 0);
-      const aiTargetZ = inPlay ? (ballVel.z < 0 && ballPos.z > -7 ? -7.5 : -9.2) : -9.2;
+      const skill = AI_SKILL[difficulty];
+      const aiSpeed = skill.speed;
+      // React after a short delay to each new shot, then run to the predicted meeting point;
+      // between shots recover toward the centre of the baseline, shading opposite the player.
+      if (inPlay && ballVel.z < 0) {
+        if (!aiPlan) { aiReact += dt; if (aiReact >= skill.react) aiPlan = predictForAi(); }
+      } else { aiPlan = null; aiReact = 0; }
+      const recoverX = clamp(-pPos.x * .25, -1.5, 1.5);
+      const aiTargetX = !inPlay ? (server === 'ai' ? -1.2 : 0) : aiPlan ? (aiPlan.goesOut ? aPos.x : aiPlan.x) : recoverX;
+      const aiTargetZ = !inPlay ? -9.2 : aiPlan ? (aiPlan.goesOut ? -9.6 : aiPlan.z) : -9.0;
       const aiDesVx = clamp((aiTargetX - aPos.x) * 5.2, -aiSpeed, aiSpeed);
       const aiDesVz = clamp((aiTargetZ - aPos.z) * 3.6, -aiSpeed * 0.75, aiSpeed * 0.75);
       aVel.x = THREE.MathUtils.damp(aVel.x, aiDesVx, 10, dt);
@@ -858,7 +889,9 @@ export function createGrandSlamTennis(ctx) {
         // Court bounce
         if (ballPos.y <= BALL_R) {
           ballPos.y = BALL_R;
-          ballVel.y = Math.abs(ballVel.y) * 0.78;
+          ballVel.y = Math.abs(ballVel.y) * 0.74;
+          // The court takes some pace and most of the sidespin out of the ball.
+          ballVel.x *= .86; ballVel.z *= .82; ballSpinX *= .4;
           bounceCount++;
           bounceMark(ballPos.x, ballPos.z);
           Audio.sfx('hit');
@@ -919,16 +952,31 @@ export function createGrandSlamTennis(ctx) {
         }
 
         // AI racket hit
-        if (ballVel.z < 0 && ballPos.distanceTo(new THREE.Vector3(aPos.x, 1.0, aPos.z)) < 1.55) {
+        const aiReach = Math.hypot(ballPos.x - aPos.x, ballPos.z - aPos.z);
+        if (ballVel.z < 0 && aiReach < 1.55 && ballPos.y > .25 && ballPos.y < 2.5 && !(aiPlan?.goesOut && bounceCount === 0)) {
+          // Hard, wide balls are harder to return; the opponent sometimes frames it into the net.
+          const pace = Math.hypot(ballVel.x, ballVel.z);
+          const stretch = clamp(aiReach / 1.55, 0, 1);
+          const missChance = skill.miss * (1 + stretch * .8 + Math.max(0, pace - 16) * .08);
           aSwing = 1;
           lastHitter = 'ai';
           bounceCount = 0;
-          const returnSpeed = difficulty === 'easy' ? 11.8 : difficulty === 'medium' ? 14.0 : 16.4;
-          ballVel.set(
-            clamp((Math.random() - 0.5) * 6.5 - aPos.x * 0.3, -4.2, 4.2),
-            5.0,
-            returnSpeed
-          );
+          aiPlan = null; aiReact = 0;
+          if (Math.random() < missChance) {
+            ballVel.set((Math.random() - .5) * 2, 1.2, 6.5);
+            setCallout('MISHIT', '#8fb3d9');
+          } else {
+            // Aim away from the player; better opponents find the lines and vary the depth.
+            const away = pPos.x > 0 ? -1 : 1;
+            const targetX = clamp(away * (1.4 + skill.aim * 2.2) + (Math.random() - .5) * (1 - skill.aim) * 5, -3.9, 3.9);
+            const deep = Math.random() < .35 + skill.aim * .4;
+            const targetZ = deep ? 8.4 + Math.random() * 1.6 : 5.2 + Math.random() * 1.6;
+            const lob = pPos.z < 4 && Math.random() < .3 * skill.aim;
+            const vz = lob ? skill.pace * .7 : skill.pace * (deep ? 1 : .86);
+            const tFlight = (targetZ - ballPos.z) / vz;
+            const vy = lob ? 8.2 : clamp((0.5 * 11.5 * tFlight * tFlight - ballPos.y + BALL_R) / tFlight, 3.2, 6.2);
+            ballVel.set(clamp((targetX - ballPos.x) / tFlight, -5, 5), vy, vz);
+          }
           Audio.sfx('hit');
         }
 
