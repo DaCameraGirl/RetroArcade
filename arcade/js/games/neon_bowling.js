@@ -760,6 +760,14 @@ export function createNeonBowling(ctx) {
     if (bowl === 'power') power = value;
   });
 
+  const onSpinKey = e => {
+    if (e.code !== 'BracketLeft' && e.code !== 'BracketRight') return;
+    if (rolling || over) return;
+    spin = clamp(spin + (e.code === 'BracketRight' ? 1 : -1), -5, 5);
+    renderOverlay();
+  };
+  window.addEventListener('keydown', onSpinKey);
+
   function reset() {
     aimX = 0;
     aimAngle = 0;
@@ -810,8 +818,11 @@ export function createNeonBowling(ctx) {
     launchSwing = bowler ? bowler.swingAngle : 0;
     launchElbow = bowler ? bowler.elbowAngle : -0.34;
     ballReleased = !deliveryByPlayer || !bowler?.hand;
-    const ang = customAngle ?? aimAngle;
     const pwr = customPower ?? power;
+    // Release timing: past 92% the arm muscles the ball and the line pulls; more spin magnifies it.
+    const overpower = Math.max(0, pwr - .92);
+    const pull = customAngle === undefined && overpower > 0 ? (Math.random() - .35) * overpower * (1.4 + Math.abs(spin) * .12) : 0;
+    const ang = (customAngle ?? aimAngle) + pull;
     const sp = customSpin ?? spin;
     bx = ax;
     bz = 5.95;
@@ -819,7 +830,7 @@ export function createNeonBowling(ctx) {
     vx = Math.sin(ang) * speed;
     vz = -Math.cos(ang) * speed;
     releaseSpin = sp;
-    lastDelivery = { release: ax, angle: ang, power: pwr, spin: sp, standing: standingBeforeRoll };
+    lastDelivery = { release: ax, angle: ang, power: pwr, spin: sp, pull, standing: standingBeforeRoll };
     Audio.sfx('jump');
     renderOverlay();
   }
@@ -961,7 +972,10 @@ export function createNeonBowling(ctx) {
   function strikePin(pin, ix, iz) {
     pin.vx += ix / PIN_MASS;
     pin.vz += iz / PIN_MASS;
-    if (pin.down || Math.hypot(pin.vx, pin.vz) < 1.15) return;
+    // A light knock leaves the pin wobbling; a second knock while it still rocks will topple it.
+    const hitSpeed = Math.hypot(ix, iz) / PIN_MASS;
+    pin.wobble = (pin.wobble || 0) + hitSpeed;
+    if (pin.down || (Math.hypot(pin.vx, pin.vz) < 1.7 && pin.wobble < 2.2)) return;
     pin.down = true;
     const heading = Math.atan2(pin.vx, pin.vz);
     pin.fallX = Math.cos(heading);
@@ -973,7 +987,7 @@ export function createNeonBowling(ctx) {
   function stepLane(dt, weight) {
     if (!inPit) {
       const skid = THREE.MathUtils.smoothstep(5.6 - bz, 3.4, 9.5);
-      if (!gutter) vx += releaseSpin * weight.hookMul * skid * .53 * dt;
+      if (!gutter) vx += releaseSpin * weight.hookMul * skid * .85 * dt;
       const speed = Math.hypot(vx, vz);
       const drag = Math.max(0, 1 - (.27 + skid * .12) * dt / Math.max(speed, .001));
       vx *= drag;
@@ -1011,8 +1025,10 @@ export function createNeonBowling(ctx) {
       const drag = Math.exp(-(pin.down ? 3.4 : 7.3) * dt);
       pin.vx *= drag;
       pin.vz *= drag;
-      if (!pin.down) continue;
-      pin.tilt = Math.min(Math.PI / 2, pin.tilt + dt * 6.8);
+      if (!pin.down) { pin.wobble = Math.max(0, (pin.wobble || 0) - dt * 2.2); continue; }
+      // Toppling accelerates like a falling rod rather than at a constant rate.
+      pin.tiltVel = (pin.tiltVel || 1.5) + dt * 22 * Math.cos(pin.tilt);
+      pin.tilt = Math.min(Math.PI / 2, pin.tilt + pin.tiltVel * dt);
     }
 
     for (let i = 0; i < pins.length; i++) {
@@ -1023,16 +1039,19 @@ export function createNeonBowling(ctx) {
         if (b.scored) continue;
         const dx = b.x - a.x, dz = b.z - a.z;
         const distance = Math.hypot(dx, dz);
-        if (distance >= 2 * PIN_RADIUS || distance < .0001) continue;
+        // A toppling pin's body sweeps outward, so it reaches neighbours a standing pin would miss.
+        const reach = pin => PIN_RADIUS + (pin.down ? (pin.tilt / (Math.PI / 2)) * .11 : 0);
+        const contact = reach(a) + reach(b);
+        if (distance >= contact || distance < .0001) continue;
         const nx = dx / distance, nz = dz / distance;
-        const overlap = (2 * PIN_RADIUS - distance) * .5;
+        const overlap = (contact - distance) * .5;
         a.x -= nx * overlap;
         a.z -= nz * overlap;
         b.x += nx * overlap;
         b.z += nz * overlap;
         const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
         if (closing <= 0) continue;
-        const impulse = 1.34 * PIN_MASS * closing / 2;
+        const impulse = 1.2 * PIN_MASS * closing / 2;
         strikePin(a, -impulse * nx, -impulse * nz);
         strikePin(b, impulse * nx, impulse * nz);
       }
@@ -1117,6 +1136,13 @@ export function createNeonBowling(ctx) {
         }
       } else {
         const a = Input.axis();
+        // Spin: ALT cycles hook presets (works on touch ALT and gamepad B/X); [ and ] step by one.
+        if (Input.pressed('alt')) {
+          const presets = [0, 2, 4, -2, -4];
+          spin = presets[(presets.indexOf(spin) + 1) % presets.length] ?? 0;
+          showCallout(spin === 0 ? 'STRAIGHT' : spin > 0 ? `HOOK RIGHT +${spin}` : `HOOK LEFT ${spin}`, '#8fb3d9');
+          renderOverlay();
+        }
         aimX = clamp(aimX + a.x * dt * 1.8, -0.92, 0.92);
         if (Input.pointer.moved && document.elementFromPoint(
           Input.pointer.x, Input.pointer.y
@@ -1218,7 +1244,7 @@ export function createNeonBowling(ctx) {
     pause() { paused = true; charging = false; autoApproaching = false; autoApproachTimer = 0; needsNeutral = true; overlay.style.display = 'none'; callout.hidden = true; },
     resume() { paused = false; overlay.style.display = 'block'; callout.hidden = false; },
     restart() { reset(); },
-    dispose() { avatarDisposed = true; removeResizeListener?.(); overlay.remove(); callout.remove(); fx.dispose(); disposeTree(scene); },
+    dispose() { window.removeEventListener('keydown', onSpinKey); avatarDisposed = true; removeResizeListener?.(); overlay.remove(); callout.remove(); fx.dispose(); disposeTree(scene); },
     qa() {
       return {
         id,
@@ -1248,6 +1274,10 @@ export function createNeonBowling(ctx) {
         elapsed,
       };
     },
+    qaSetup(o = {}) { if (o.aimX !== undefined) aimX = o.aimX; if (o.angle !== undefined) aimAngle = o.angle; if (o.power !== undefined) power = o.power; if (o.spin !== undefined) spin = o.spin; if (o.weight !== undefined) weightIdx = o.weight; renderOverlay(); },
+    qaLaunch() { launchBall(); return rolling; },
+    qaPins: () => pins.map(p => ({ x: p.x, z: p.z, down: p.down, scored: p.scored })),
+    qaBall: () => ({ bx, bz, vx, vz, gutter, spin, aimX, aimAngle, power }),
     qaRoll(pinfall) {
       if (!Number.isInteger(pinfall) || pinfall < 0 || pinfall > standingBeforeRoll ||
         rolling || autoApproaching || over || pinsetterTimer > 0 || players[activePlayer]?.isAI) return false;

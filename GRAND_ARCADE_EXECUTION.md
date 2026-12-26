@@ -234,3 +234,14 @@ Remaining from the directive:
 - Privacy policy draft and mobile release documents.
 - Add the four new suites to CI.
 - PR to `main`, full CI (about 90 minutes), merge, verify the live site.
+### Update 2026-12-25, 9 PM — session closed (bowling committed, not fully verified)
+- Bowling (`neon_bowling.js`):
+  - ALT cycles hook presets (Shift/X on keyboard, ALT on touch, B/X on gamepad); [ and ] adjust spin by one step.
+  - Over-92% power pulls the line.
+  - Pins wobble, topple faster as they fall and sweep into their neighbours.
+  - Higher topple threshold and weaker pin-to-pin transfer, plus a stronger hook.
+- Verified: `node tests/bowling-scoring-rules.mjs` passes. A line scan before the last hook change gave head-on 8 pins and pocket hits (x 0.06–0.16 m) strikes.
+- NOT verified: `tests/bowling-physics-qa.mjs` (spin hook, ALT spin cycling, adaptive 10-frame game, scoring cross-check). Its only run was interrupted when THE BEAST went unresponsive and disconnected, before any results. The hook strength (.85) was changed after the scan. The existing `bowling-gameplay-qa.mjs` has not been re-run against these changes.
+- PR #12: CI status not re-checked since the bowling commit. Not merged; the live site is still `0c5287e`.
+- Still to do: basketball; close-up hand check; lobby and cabinet visuals; touch, gamepad and offline emulation pass (physical devices not tested); add the new suites to CI; README banner and animations; privacy policy and store preparation (no submissions); merge, deploy, live 30-game regression and footage.
+- Local only, intentionally: `qa/**/videos/` recordings (gitignored), `qa/*.log` run logs, `qa/live-check.mjs`, `qa/live-home.png` (scratch).
