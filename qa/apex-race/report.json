@@ -1,0 +1,55 @@
+{
+  "report": {
+    "braking": {
+      "finished": true,
+      "place": 2,
+      "time": 44.49999999999876,
+      "bestLap": 13.733333333333595,
+      "wallHits": 0,
+      "maxSpeed": 34.329450085415644,
+      "maxSlip": 0.25279729289805586,
+      "slideFrames": 888,
+      "overtakes": 14,
+      "bestPosition": 1,
+      "ticks": 2670
+    },
+    "flatOut": {
+      "finished": true,
+      "place": 3,
+      "time": 50.383333333331755,
+      "bestLap": 14.516666666666968,
+      "wallHits": 68,
+      "maxSpeed": 35.6,
+      "maxSlip": 0.9577522623674645,
+      "slideFrames": 928,
+      "overtakes": 47,
+      "bestPosition": 1,
+      "ticks": 3023
+    },
+    "Braking driver finishes the 3-lap race": {
+      "pass": true,
+      "detail": "place=2 time=44.5"
+    },
+    "Car reaches racing speed on the straights": {
+      "pass": true,
+      "detail": "max=34.3"
+    },
+    "Overtakes happen in traffic": {
+      "pass": true,
+      "detail": "overtakes=14"
+    },
+    "Driving flat out into bends causes slides": {
+      "pass": true,
+      "detail": "flat=928 braking=888"
+    },
+    "Braking for corners is faster or cleaner than flat out": {
+      "pass": true,
+      "detail": "walls 0 vs 68, time 44.5 vs 50.4"
+    },
+    "No page errors": {
+      "pass": true,
+      "detail": ""
+    }
+  },
+  "errors": []
+}
