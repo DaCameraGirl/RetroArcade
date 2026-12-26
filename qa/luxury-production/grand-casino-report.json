@@ -67,7 +67,7 @@
       "wager": 20,
       "jackpot": 5001,
       "bonus": "scarab",
-      "bonusCredits": 120
+      "bonusCredits": 240
     },
     "ocean": {
       "seated": true,
@@ -144,7 +144,7 @@
       "wager": 20,
       "jackpot": 5001,
       "bonus": "pearl-dive",
-      "bonusCredits": 100
+      "bonusCredits": 220
     },
     "wild": {
       "seated": true,
@@ -221,7 +221,7 @@
       "wager": 20,
       "jackpot": 5001,
       "bonus": "jungle-trail",
-      "bonusCredits": 100
+      "bonusCredits": 200
     },
     "cosmic": {
       "seated": true,
@@ -296,9 +296,9 @@
         ]
       ],
       "wager": 25,
-      "jackpot": 5002,
+      "jackpot": 5001,
       "bonus": "orbit-pick",
-      "bonusCredits": 175
+      "bonusCredits": 300
     },
     "dragon": {
       "seated": true,
@@ -365,9 +365,9 @@
         ]
       ],
       "wager": 25,
-      "jackpot": 5002,
+      "jackpot": 5001,
       "bonus": "vault-keys",
-      "bonusCredits": 150
+      "bonusCredits": 325
     },
     "diamond": {
       "seated": true,
@@ -442,9 +442,9 @@
         ]
       ],
       "wager": 25,
-      "jackpot": 5002,
+      "jackpot": 5001,
       "bonus": "jewel-case",
-      "bonusCredits": 200
+      "bonusCredits": 350
     },
     "fruit": {
       "seated": true,
@@ -520,8 +520,8 @@
       ],
       "round": {
         "wager": 10,
-        "credits": 36919,
-        "result": "BONUS PRIZE · +40 fictional credits"
+        "credits": 63366,
+        "result": "BONUS PRIZE · +80 fictional credits"
       }
     },
     "neon": {
@@ -590,8 +590,8 @@
       ],
       "round": {
         "wager": 25,
-        "credits": 44397,
-        "result": "NEON 777 · paid 7,503"
+        "credits": 70343,
+        "result": "NEON 777 · paid 7,002"
       }
     },
     "haunt": {
@@ -676,7 +676,7 @@
       ],
       "round": {
         "wager": 20,
-        "credits": 51898,
+        "credits": 124124,
         "result": "Haunted bonus complete."
       }
     },
@@ -722,7 +722,7 @@
   "roulettePhone": {
     "pocket": 0,
     "return": 180,
-    "credits": 2320
+    "credits": 2304
   },
   "errors": []
 }
