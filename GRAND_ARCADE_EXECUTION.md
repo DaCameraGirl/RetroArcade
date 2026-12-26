@@ -212,3 +212,25 @@
 - [x] Arcade QA CI on 6eaff29: every job green, including Release (30-game play + offline).
 - [x] Live site, tests/live-30-gameplay-qa.mjs: 30/30 pass (controls respond, results screen, Play Again resets, return to lobby, no page errors); 17/30 scored under scripted random input. Evidence: qa/live-30/.
 - [x] Live site, tests/pwa-offline-qa.mjs: PASS (worker active, Save for offline, offline entrance/product/arcade, game starts offline).
+
+---
+
+## Checkpoint 2026-12-25 (evening) — final gameplay directive, in progress
+
+Branch `feat/final-gameplay-release` (pushed). Production is still `0c5287e` until this branch merges.
+
+Done and verified with bot-played sequences (headless Chromium, software WebGL):
+- Tennis (`01ddeb6`): predictive opponent, misses scale with pace and stretch, aimed returns, court friction, difficulty steps up after a won set. `tests/tennis-rally-qa.mjs`: 8/8.
+- Billiards (`227afc3`): exact time-of-contact collisions (a 30° cut previously left at 43°, now 30.0°), cue-ball tangent guide, rolling resistance, speed-dependent cushions. `tests/pool-physics-qa.mjs`: 8/8. `tests/pool-controls-qa.mjs` now uses the pull-back shot (a plain click only aims).
+- Apex GP (`0656687`): drag-shaped acceleration, traction and tyre scrub, glancing barrier impacts, graded AI corner braking. `tests/apex-race-qa.mjs`: braking driver 44.5 s / 0 wall hits vs flat out 50.4 s / 68. The existing APEX suite passes.
+- Ping-pong (`ffe5dc1`): predictive opponent with one misread per shot, smooth paddle acceleration, varied pace, open-side placement. `tests/pong-rally-qa.mjs`: 8/8, rallies up to 10.
+- Command Center: CC PR #8 merged (`64523f6`). The kiosk branch `fix/angela-cheetah-roaming` must merge CC `main` to show the tower link.
+
+Remaining from the directive:
+- Bowling and basketball refinement.
+- Close-up avatar hand inspection.
+- Lobby and cabinet visual pass.
+- Gamepad, touch and offline device pass (emulated only; there is no physical hardware).
+- Privacy policy draft and mobile release documents.
+- Add the four new suites to CI.
+- PR to `main`, full CI (about 90 minutes), merge, verify the live site.
