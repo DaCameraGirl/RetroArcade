@@ -256,6 +256,10 @@ export function createNeonPool(ctx) {
   const objLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.2)]);
   const objLine = new THREE.Line(objLineGeo, new THREE.LineBasicMaterial({ color: 0x8fb3d9, transparent: true, opacity: .75 }));
   objLine.visible = false; scene.add(objLine);
+  // Cue-ball path after contact: the tangent line (90 degrees from the object ball's path for a stun shot).
+  const tanLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
+  const tanLine = new THREE.Line(tanLineGeo, new THREE.LineDashedMaterial({ color: 0xe4e9ec, transparent: true, opacity: .55, dashSize: .05, gapSize: .035 }));
+  tanLine.visible = false; scene.add(tanLine);
 
   const placeRing = new THREE.Mesh(new THREE.RingGeometry(R * 1.15, R * 1.5, 24), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, toneMapped: false }));
   placeRing.rotation.x = -Math.PI / 2; placeRing.position.y = .02; placeRing.visible = false; scene.add(placeRing);
@@ -804,9 +808,20 @@ export function createNeonPool(ctx) {
         new THREE.Vector3(hitBall.mesh.position.x, R * 0.6, hitBall.mesh.position.z),
         new THREE.Vector3(hitBall.mesh.position.x + (nx / nlen) * 1.4, R * 0.6, hitBall.mesh.position.z + (nz / nlen) * 1.4),
       ]);
+      // Tangent direction: the component of the aim perpendicular to the contact normal, bent by draw/follow.
+      const ux = nx / nlen, uz = nz / nlen, along = dx * ux + dz * uz;
+      let tx = dx - along * ux + ux * spinY * along * .6, tz = dz - along * uz + uz * spinY * along * .6;
+      const tlen = Math.hypot(tx, tz);
+      if (tlen > .02) {
+        const len = clamp(tlen * 1.3, .25, 1.1);
+        tanLine.visible = true;
+        tanLine.geometry.setFromPoints([new THREE.Vector3(endX, R * 0.6, endZ), new THREE.Vector3(endX + tx / tlen * len, R * 0.6, endZ + tz / tlen * len)]);
+        tanLine.computeLineDistances();
+      } else tanLine.visible = false;
     } else {
       ghostBall.visible = false;
       objLine.visible = false;
+      tanLine.visible = false;
     }
   }
 
@@ -1111,7 +1126,7 @@ export function createNeonPool(ctx) {
 
     if (!isMoving && cue) {
       if (ballInHand) {
-        cueGroup.visible = false; aimLine.visible = false; ghostBall.visible = false; objLine.visible = false;
+        cueGroup.visible = false; aimLine.visible = false; ghostBall.visible = false; objLine.visible = false; tanLine.visible = false;
         placeRing.visible = true;
         placeRing.position.set(cue.mesh.position.x, .02, cue.mesh.position.z);
 
@@ -1176,7 +1191,7 @@ export function createNeonPool(ctx) {
         placeCue(cue.mesh.position, aimAngle, power * .45, turn === 1 || mode !== 'bot');
       }
     } else {
-      cueGroup.visible = false; aimLine.visible = false; ghostBall.visible = false; objLine.visible = false; placeRing.visible = false;
+      cueGroup.visible = false; aimLine.visible = false; ghostBall.visible = false; objLine.visible = false; tanLine.visible = false; placeRing.visible = false;
       if (strikeAnim > 0) {
         const t = 1 - strikeAnim / STRIKE_DUR;
         const startPull = strikeVel * 0.45;
@@ -1226,8 +1241,11 @@ export function createNeonPool(ctx) {
         b.mesh.rotation.x += (b.vz * subDt) / R;
         b.mesh.rotation.z -= (b.vx * subDt) / R;
 
-        const damp = Math.pow(.42, subDt);
+        // Cloth friction: a proportional drag plus a constant rolling resistance, so balls roll out and stop cleanly.
+        const damp = Math.pow(.45, subDt);
         b.vx *= damp; b.vz *= damp;
+        const sp = Math.hypot(b.vx, b.vz);
+        if (sp > 0) { const k = Math.max(0, sp - .25 * subDt) / sp; b.vx *= k; b.vz *= k; }
         if (Math.hypot(b.vx, b.vz) < .035) { b.vx = 0; b.vz = 0; }
 
         // Pocket detection first (so balls entering pocket mouths are never bounced by flat cushions)
@@ -1249,24 +1267,26 @@ export function createNeonPool(ctx) {
         const nearPocketMouth = POCKETS.some(([px, pz]) => Math.hypot(b.mesh.position.x - px, b.mesh.position.z - pz) < PR * 1.45);
         const pan = clamp(b.mesh.position.x / (TW / 2), -1, 1);
         const hitSpd = Math.hypot(b.vx, b.vz);
+        const cushE = .9 - Math.min(.14, hitSpd * .012); // harder hits compress the rubber more
+        const railGrip = .94;
         if (!nearPocketMouth) {
           if (b.mesh.position.x < -TW / 2 + R) {
-            b.mesh.position.x = -TW / 2 + R; b.vx = Math.abs(b.vx) * .84;
+            b.mesh.position.x = -TW / 2 + R; b.vx = Math.abs(b.vx) * cushE; b.vz *= railGrip;
             if (b.id === 0 && b.spinX) b.vz += b.spinX * 0.7;
             if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
           }
           if (b.mesh.position.x > TW / 2 - R) {
-            b.mesh.position.x = TW / 2 - R; b.vx = -Math.abs(b.vx) * .84;
+            b.mesh.position.x = TW / 2 - R; b.vx = -Math.abs(b.vx) * cushE; b.vz *= railGrip;
             if (b.id === 0 && b.spinX) b.vz -= b.spinX * 0.7;
             if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
           }
           if (b.mesh.position.z < -TD / 2 + R) {
-            b.mesh.position.z = -TD / 2 + R; b.vz = Math.abs(b.vz) * .84;
+            b.mesh.position.z = -TD / 2 + R; b.vz = Math.abs(b.vz) * cushE; b.vx *= railGrip;
             if (b.id === 0 && b.spinX) b.vx -= b.spinX * 0.7;
             if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
           }
           if (b.mesh.position.z > TD / 2 - R) {
-            b.mesh.position.z = TD / 2 - R; b.vz = -Math.abs(b.vz) * .84;
+            b.mesh.position.z = TD / 2 - R; b.vz = -Math.abs(b.vz) * cushE; b.vx *= railGrip;
             if (b.id === 0 && b.spinX) b.vx += b.spinX * 0.7;
             if (hitSpd > .5) Audio.sfx('poolCushion', { vol: clamp(hitSpd / 14, .12, .55), pan });
           }
@@ -1282,12 +1302,29 @@ export function createNeonPool(ctx) {
           const dz = b.mesh.position.z - a.mesh.position.z;
           const dist = Math.hypot(dx, dz);
           if (dist > 0 && dist < R * 2) {
-            const nx = dx / dist, nz = dz / dist;
-            const overlap = R * 2 - dist;
+            // Rewind both balls to the exact moment of contact so the line of centres (and so the cut
+            // angle) is not skewed by how far they overlapped within the sub-step.
+            const wx = b.vx - a.vx, wz = b.vz - a.vz, ww = wx * wx + wz * wz;
+            let back = 0;
+            if (ww > 1e-8) {
+              const dw = dx * wx + dz * wz, disc = dw * dw - ww * (dist * dist - 4 * R * R);
+              if (disc >= 0) back = clamp((-dw - Math.sqrt(disc)) / ww, -subDt * 1.5, 0);
+            }
+            a.mesh.position.x += a.vx * back; a.mesh.position.z += a.vz * back;
+            b.mesh.position.x += b.vx * back; b.mesh.position.z += b.vz * back;
+            let cx = b.mesh.position.x - a.mesh.position.x, cz = b.mesh.position.z - a.mesh.position.z;
+            const cd = Math.hypot(cx, cz) || dist;
+            const nx = cx / cd, nz = cz / cd;
+            const overlap = Math.max(0, R * 2 - cd);
             a.mesh.position.x -= nx * overlap * .5; a.mesh.position.z -= nz * overlap * .5;
             b.mesh.position.x += nx * overlap * .5; b.mesh.position.z += nz * overlap * .5;
+            const rewound = back;
             const dvx = a.vx - b.vx, dvz = a.vz - b.vz;
             const dot = dvx * nx + dvz * nz;
+            if (dot <= 0) {
+              a.mesh.position.x -= a.vx * rewound; a.mesh.position.z -= a.vz * rewound;
+              b.mesh.position.x -= b.vx * rewound; b.mesh.position.z -= b.vz * rewound;
+            }
             if (dot > 0) {
               if (a.id === 0 && firstHitId === null) firstHitId = b.id;
               else if (b.id === 0 && firstHitId === null) firstHitId = a.id;
@@ -1306,6 +1343,9 @@ export function createNeonPool(ctx) {
                 b.vz -= nz * b.spinY * dot * 0.45;
               }
 
+              // Replay the rewound fraction of the sub-step with the post-impact velocities.
+              a.mesh.position.x -= a.vx * rewound; a.mesh.position.z -= a.vz * rewound;
+              b.mesh.position.x -= b.vx * rewound; b.mesh.position.z -= b.vz * rewound;
               if (dot > 0.35) {
                 const pan = clamp(a.mesh.position.x / (TW / 2), -1, 1);
                 Audio.sfx('poolClack', { vol: clamp(dot / 14, .15, .65), pan, detune: .08 });
@@ -1342,8 +1382,10 @@ export function createNeonPool(ctx) {
       window.removeEventListener('pointermove', onTouchMove);
       window.removeEventListener('pointerup', onTouchEnd);
       window.removeEventListener('pointercancel', onTouchEnd);
-      ui.remove(); fx.dispose(); disposeTree(scene); ballGeo.dispose(); aimLineGeo.dispose(); objLineGeo.dispose();
+      ui.remove(); fx.dispose(); disposeTree(scene); ballGeo.dispose(); aimLineGeo.dispose(); objLineGeo.dispose(); tanLineGeo.dispose();
     },
+    qaTable: () => ({ TW, TD, R, PR, pockets: POCKETS.map(p => [...p]) }),
+    qaVel: () => balls.map(b => ({ id: b.id, vx: b.vx, vz: b.vz })),
     qaAim(angle, pwr = 0.85) { aimAngle = angle; power = pwr; computeAimPreview(); },
     qaPlaceBall(bid, x, z, active = true) {
       const b = balls.find(ball => ball.id === bid);
@@ -1358,7 +1400,7 @@ export function createNeonPool(ctx) {
         state, mode, ruleset, difficulty, camMode, assist, turn, p1Group, p2Group, isBreak, statusMsg,
         ballInHand, foulReason, winner, shotsFired, foulsCount,
         balls: balls.map(b => ({ id: b.id, active: b.active, x: b.mesh.position.x, z: b.mesh.position.z })),
-        spinX, spinY, power, aimAngle, aimLocked,
+        spinX, spinY, power, aimAngle, aimLocked, tangentGuide: tanLine.visible,
         remainingSolids: remainingInGroup('solids'), remainingStripes: remainingInGroup('stripes'),
         bullets: 0, player: balls[0]?.mesh.position.toArray() || [0, 0, 0], elapsed,
       };
