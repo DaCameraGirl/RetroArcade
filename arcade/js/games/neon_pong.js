@@ -444,6 +444,7 @@ export function createNeonPong(ctx) {
   let activeTouchId = null, touchLastX = 0, touchLastY = 0, touchDownTime = 0, touchTravel = 0;
   let pointerMode = 'mouse';
   let botServeTimer = 0, botReactTimer = 0, botTargetX = 0;
+  let botLastPace = 1, botShotId = -1, botMisread = 0, botVx = 0;
   let statusMsg = '', winner = 0, matchScore = 0, elapsed = 0, shotsFired = 0, rally = 0;
   let selectedPaddle = Save.settings.pongPaddle || 'neon-cyan';
   let selectedArena = Save.settings.pongArena || 'neon-arena';
@@ -827,13 +828,20 @@ export function createNeonPong(ctx) {
 
       // Bot AI tracking (steady rally partner in tutorial mode)
       const prof = mode === 'tutorial' ? BOT_PROFILES.medium : BOT_PROFILES[difficulty];
+      // Read each incoming shot once (after the reaction delay) with one consistent misjudgement,
+      // predicting where it arrives including the sidespin curve; recover to the centre between shots.
       botReactTimer -= dt;
-      if (botReactTimer <= 0) {
-        botReactTimer = mode === 'tutorial' ? 0.05 : prof.reaction;
-        const aimNoise = mode === 'tutorial' ? 0 : (Math.random() - .5) * prof.error;
-        botTargetX = clamp((vz < 0 ? bx + vx * 0.14 : 0) + aimNoise, -TW / 2 + .3, TW / 2 - .3);
-      }
-      p2.position.x += clamp(botTargetX - p2.position.x, -dt * prof.speed, dt * prof.speed);
+      if (vz < 0 && state === 'playing') {
+        if (botShotId !== shotsFired) { botShotId = shotsFired; botReactTimer = mode === 'tutorial' ? 0.05 : prof.reaction; botMisread = mode === 'tutorial' ? 0 : (Math.random() - .5) * prof.error; }
+        if (botReactTimer <= 0) {
+          const tArr = Math.max(0, (p2.position.z - bz) / vz);
+          botTargetX = clamp(bx + vx * tArr + .5 * spinX * 1.35 * tArr * tArr + botMisread, -TW / 2 + .3, TW / 2 - .3);
+        }
+      } else if (state === 'playing') botTargetX = THREE.MathUtils.damp(botTargetX, 0, 2.5, dt);
+      const botStep = botTargetX - p2.position.x;
+      // Accelerate toward the target instead of snapping, so the opponent reads as a player moving.
+      botVx = THREE.MathUtils.damp(botVx, clamp(botStep * 9, -prof.speed, prof.speed), 14, dt);
+      p2.position.x = clamp(p2.position.x + botVx * dt, -TW / 2 - .2, TW / 2 + .2);
     }
 
     // Smooth vertical paddle tracking within [0.38, 1.02]
@@ -1083,9 +1091,18 @@ export function createNeonPong(ctx) {
     // Paddle 2 / Bot hit
     if (lastHitter === 1 && bounceCountOnSide > 0 && vz < 0 && Math.abs(bz - p2.position.z) < .26 && Math.abs(bx - p2.position.x) < (mode === '2p' ? .38 + BALL_R : prof.hitRadius) && Math.abs(by - p2.position.y) < .48) {
       const smash = mode === 'bot' ? (by > .58 && Math.random() < prof.smashProb) : (p2SmashCD > 0 || p2Vz > 1.8);
-      const spd = (smash ? 13.5 : 10.2 + prof.ballSpeed * .12) + Math.min(1.6, rally * .09);
+      // Bots vary pace (drives, rolls and the odd soft block) and aim toward the open side of the table.
+      const botPlay = mode === 'bot' || mode === 'tutorial';
+      const paceRoll = Math.random();
+      const paceMul = !botPlay || smash ? 1 : paceRoll < .2 ? .82 : paceRoll > .8 ? 1.1 : 1;
+      const spd = ((smash ? 13.5 : 10.2 + prof.ballSpeed * .12) + Math.min(1.6, rally * .09)) * paceMul;
       vz = spd;
-      vx = clamp((bx - p2.position.x) * 4.2 + p2Vx * 0.22, -5.0, 5.0);
+      const openSide = p1.position.x > 0 ? -1 : 1;
+      const skill = 1 - prof.error; // 0.42 easy .. 0.97 expert
+      vx = botPlay && mode !== 'tutorial'
+        ? clamp(openSide * (1.2 + skill * 2.6) * (0.6 + Math.random() * .6) + (bx - p2.position.x) * 2.2, -5.0, 5.0)
+        : clamp((bx - p2.position.x) * 4.2 + p2Vx * 0.22, -5.0, 5.0);
+      botLastPace = paceMul;
       spinX = mode === 'bot' || mode === 'tutorial' ? (Math.random() - .5) * prof.spinAmt : clamp(p2Vx * 0.18, -2.5, 2.5);
       spinY = smash ? 1.9 : 0.7;
       vy = returnLift(2.65);
@@ -1135,7 +1152,7 @@ export function createNeonPong(ctx) {
       return {
         id, score: winner === 1 ? matchScore : (p1Games * 400 + p1Pts * 40), lives: 1, level: 1,
         state, mode, difficulty, bestOf, server, p1Pts, p2Pts, p1Games, p2Games, winner,
-        shotsFired, rally, spinX, spinY, bounces: bounceCountOnSide, ball: [bx, by, bz], bullets: 0, player: p1.position.toArray(), elapsed,
+        shotsFired, rally, spinX, spinY, vel: [vx, vy, vz], botX: p2.position.x, botTargetX, botLastPace, server, lastHitter, bounces: bounceCountOnSide, ball: [bx, by, bz], bullets: 0, player: p1.position.toArray(), elapsed,
       };
     },
   };
