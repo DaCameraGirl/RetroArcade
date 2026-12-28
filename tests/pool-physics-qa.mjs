@@ -68,12 +68,13 @@ try {
   const clearTable = async keep => page.evaluate(([keep]) => { const q = window.arcadeQA.poolQa(); for (let i = 1; i <= 15; i++) if (!keep.includes(i)) q.qaPlaceBall(i, 0, 0, false); }, [keep]);
   const place = (id, x, z) => page.evaluate(([id, x, z]) => window.arcadeQA.poolQa().qaPlaceBall(id, x, z, true), [id, x, z]);
   const aim = (a, p) => page.evaluate(([a, p]) => window.arcadeQA.poolQa().qaAim(a, p), [a, p]);
+  const SLOW = process.env.CI ? 4 : 1;
   const fire = async () => {
     const n = (await g()).shotsFired;
     await page.keyboard.press('Space');
-    await page.waitForFunction(n => window.arcadeQA.state().game.shotsFired > n, n, { timeout: 15000 });
+    await page.waitForFunction(n => window.arcadeQA.state().game.shotsFired > n, n, { timeout: 15000 * SLOW });
     // Wait for the 0.28s cue pull-back animation to launch the cue ball before settle() checks velocities.
-    await page.waitForFunction(() => window.arcadeQA.poolQa().qaVel().some(b => Math.hypot(b.vx, b.vz) > .05), undefined, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => window.arcadeQA.poolQa().qaVel().some(b => Math.hypot(b.vx, b.vz) > .05), undefined, { timeout: 15000 * SLOW }).catch(() => {});
   };
   const angleTo = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
   // Sample velocities right after contact.
@@ -123,7 +124,7 @@ try {
   let pocketedTotal = 0;
   for (let shot = 0; shot < 10; shot++) {
     s = await g();
-    if (s.ballInHand) { await page.keyboard.press('Space'); await page.waitForTimeout(200); s = await g(); }
+    if (s.ballInHand) { await page.keyboard.press('Space'); await page.waitForFunction(() => !window.arcadeQA.state().game.ballInHand, undefined, { timeout: 15000 * SLOW }).catch(() => {}); s = await g(); }
     const cue = s.balls[0];
     let best = null;
     for (const b of s.balls.filter(b => b.id && b.active)) for (const [px, pz] of T.pockets) {

@@ -545,7 +545,7 @@ export function createGrandSlamTennis(ctx) {
   let mode = 'match', difficulty = 'easy';
   // Opponent skill per level: footspeed, reaction delay, chance to miss a hard ball, placement accuracy.
   const AI_SKILL = {
-    easy:   { speed: 4.6, react: .22, miss: .11, aim: .45, pace: 11.8 },
+    easy:   { speed: 4.6, react: .22, miss: .075, aim: .45, pace: 11.8 },
     medium: { speed: 6.3, react: .14, miss: .08, aim: .7,  pace: 14.0 },
     hard:   { speed: 8.2, react: .08, miss: .035, aim: .9, pace: 16.4 },
   };
@@ -957,7 +957,7 @@ export function createGrandSlamTennis(ctx) {
           // Hard, wide balls are harder to return; the opponent sometimes frames it into the net.
           const pace = Math.hypot(ballVel.x, ballVel.z);
           const stretch = clamp(aiReach / 1.55, 0, 1);
-          const missChance = skill.miss * (1 + stretch * .8 + Math.max(0, pace - 16) * .08);
+          const missChance = Math.min(.24, skill.miss * (1 + stretch * .8 + Math.max(0, pace - 16) * .08));
           aSwing = 1;
           lastHitter = 'ai';
           bounceCount = 0;

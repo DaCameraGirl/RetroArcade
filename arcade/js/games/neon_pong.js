@@ -30,7 +30,7 @@ const ARENAS = [
 
 const BOT_PROFILES = {
   easy:   { label: 'Easy',   speed: 2.9, reaction: 0.30, error: 0.58, smashProb: 0.03, spinAmt: 0.2, ballSpeed: 5.4, hitRadius: 0.72 },
-  medium: { label: 'Medium', speed: 5.4, reaction: 0.13, error: 0.24, smashProb: 0.20, spinAmt: 0.85, ballSpeed: 6.3, hitRadius: 0.65 },
+  medium: { label: 'Medium', speed: 6.0, reaction: 0.11, error: 0.20, smashProb: 0.20, spinAmt: 0.85, ballSpeed: 6.3, hitRadius: 0.68 },
   hard:   { label: 'Hard',   speed: 7.5, reaction: 0.06, error: 0.10, smashProb: 0.42, spinAmt: 1.5, ballSpeed: 7.0, hitRadius: 0.62 },
   expert: { label: 'Expert', speed: 9.6, reaction: 0.02, error: 0.03, smashProb: 0.65, spinAmt: 2.2, ballSpeed: 7.6, hitRadius: 0.60 },
 };
