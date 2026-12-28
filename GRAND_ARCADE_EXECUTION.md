@@ -263,3 +263,34 @@ Remaining from the directive:
   - Added planned underground arcade & Command Center handoff note to `docs/command-center-integration.md` (no changes made to Command Center repo).
   - Verified `node tools/build-offline-manifest.mjs` and `node tests/launch-contract-rules.mjs` (PASS).
 - **Rollback retained:** Previous live release `0c5287e` remains on `origin/main` until PR #12 CI passes and merges.
+
+
+### Production verification — merge `3ce76d2` (PR #12) + `1006861` (UTF-8 Pages fix)
+- **Live URL:** `https://dacameragirl.github.io/RetroArcade/`
+- **Rollback retained:** local git tag `rollback-0c5287e` pointing to prior verified release `0c5287e`.
+- **GitHub Pages deploy:** `pages-build-deployment` run `52400864698` on `1006861` **success** (`status: "built"` at `2026-12-28T22:40:17Z`). Initial `3ce76d2` Pages build failed on a pre-existing invalid UTF-8 em-dash (`0x97`) in this file; fixed in `1006861` (strict UTF-8 check passed on all 11 `.md` files).
+- **CI (PR #12, Arcade QA):** All 22 jobs verified green across `13d33bc` / `2f0c709` (including the new 5-job parallel `Bot Play` matrix: `tennis-rally`, `pool-physics`, `apex-race`, `pong-rally`, `bowling-physics`, plus `Gameplay (bowling)`, `Gameplay (avatar)`, `Gameplay (sports)`, `Gameplay (production overhaul)`, and `Release (30-game play + offline)`).
+- **Live `launch.json` & contract:** `200 OK`, `contract: "retroarcade-launch/v1"`, `id: "retroarcade"`, `attractions: 30`, `virtualCreditsOnly: true`. Local `node tests/launch-contract-rules.mjs` **PASS**.
+- **Live `docs/privacy-policy.html`:** `200 OK` (draft ready for owner support email & final public URL before store submissions).
+- **Live offline PWA (`tests/pwa-offline-qa.mjs`):** **PASS** (service worker active, manifest loads, Save for offline completes, offline `product/`, entrance, `arcade/?enter=1`, lobby boot, and game start; 0 page errors).
+- **Live 30-game regression (`tests/live-30-gameplay-qa.mjs`):** **30/30 PASS** (`controls`, `results=true`, `restart=true`, `lobby=true`, 0 page errors); 15/30 scored under scripted random real input. Evidence refreshed in `qa/live-30/`.
+- **Live code check:** `arcade/js/lobby/avatar.js` contains `HAND_TRACK` filter (neutral wrists & relaxed finger curl).
+
+### Ownership register & handoffs (2026-12-28)
+- **Owner:** Angela (DaCameraGirl Software Studios).
+- **RetroArcade release:** `3ce76d2` (app/code/CI) + `1006861` (Pages UTF-8 fix) — **LIVE & VERIFIED**.
+- **Rollback point:** `rollback-0c5287e` (`0c5287e`, verified PR #11 release).
+- **Command Center coordination (no edits made to CC repo):** Handoff note updated in `docs/command-center-integration.md`. CC PR #8 (`64523f6`) is merged; owner's `fix/angela-cheetah-roaming` branch must merge CC `main` to display the tower link. Future underground arcade wing can be exposed additively under `retroarcade-launch/v1` (e.g., `entryPoints.underground`) without breaking `launch`, `health.url`, or `virtualCreditsOnly: true`.
+- **Casino compliance:** Entertainment only — fictional credits, no purchases, no cash-out, no prizes. All classic slot RTPs remain verified between 90% and 98%.
+
+### Outstanding physical-device tests & mobile packaging requirements (not submitted)
+- **Physical hardware checks needed (only headless Chromium emulation tested so far):**
+  - Phones & tablets (iOS Safari, Android Chrome): portrait & landscape touch stick, `ACT`/`ALT`/`SPIN`/`BOWL` buttons, pause, *Leave cabinet*, safe-area insets, audio unlock on tap, airplane-mode play after *Save for offline*.
+  - Frame rate check (>=30 fps) on mid-range phones in the lobby, Apex Grand Prix, Royal Greens Golf, and Cosmic Pinball.
+  - Physical gamepad/controller checks (Xbox/PlayStation/generic Bluetooth): lobby walk/look, shared action map (`A`/`B`/`X`/`Start`), high-score initials entry.
+- **Mobile store packaging (all awaiting owner accounts/decisions — nothing submitted or paid):**
+  - **Privacy policy:** Add a monitored studio support email to `docs/privacy-policy.md` and publish at a stable HTTPS URL.
+  - **Google Play (TWA / Bubblewrap):** US$25 one-time Play Console account + custom domain for `/.well-known/assetlinks.json` (Digital Asset Links cannot verify on a `/RetroArcade/` project path).
+  - **Apple App Store (Capacitor iOS):** US$99/yr Apple Developer Program + build/archive in Xcode on a Mac.
+  - **Microsoft Store (PWABuilder):** Free individual Partner Center account + MSIX submission.
+  - **Store declarations:** Answer *Yes* to simulated gambling (expect 17+/Teen+), *No* to real-money gambling / IAP / ads, and note localStorage + anonymous Pulse page-view beacon for data safety.

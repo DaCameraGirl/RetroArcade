@@ -1,10 +1,10 @@
 {
   "target": "https://dacameragirl.github.io/RetroArcade/",
-  "started": "2026-12-25T23:15:44.848Z",
+  "started": "2026-12-28T22:43:49.452Z",
   "games": {
     "neon-hoops": {
       "pass": true,
-      "controlsChanged": 10,
+      "controlsChanged": 11,
       "sampleChanges": [
         "lives",
         "shotsFired",
@@ -23,17 +23,17 @@
     },
     "grand-slam-tennis": {
       "pass": true,
-      "controlsChanged": 9,
+      "controlsChanged": 17,
       "sampleChanges": [
-        "score",
-        "shotsFired",
-        "rally",
-        "player[0]",
-        "player[2]",
-        "isMoving"
+        "aiPos[0]",
+        "aiPos[2]",
+        "ball[0]",
+        "ball[1]",
+        "ball[2]",
+        "ballVel[0]"
       ],
-      "scoreDuringPlay": 35,
-      "scored": true,
+      "scoreDuringPlay": 0,
+      "scored": false,
       "resultsShown": true,
       "restarted": true,
       "scoreAfterRestart": 0,
@@ -42,7 +42,7 @@
     },
     "neon-bowling": {
       "pass": true,
-      "controlsChanged": 14,
+      "controlsChanged": 16,
       "sampleChanges": [
         "shotsFired",
         "playerDeliveries",
@@ -70,7 +70,7 @@
         "feedback",
         "counts.perfect"
       ],
-      "scoreDuringPlay": 845,
+      "scoreDuringPlay": 1175,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -99,14 +99,17 @@
     },
     "royal-greens-golf": {
       "pass": true,
-      "controlsChanged": 3,
+      "controlsChanged": 7,
       "sampleChanges": [
+        "score",
+        "level",
         "strokes",
-        "shotsFired",
-        "moving"
+        "totalStrokes",
+        "totalPar",
+        "shotsFired"
       ],
-      "scoreDuringPlay": 0,
-      "scored": false,
+      "scoreDuringPlay": 80,
+      "scored": true,
       "resultsShown": true,
       "restarted": true,
       "scoreAfterRestart": 0,
@@ -115,7 +118,7 @@
     },
     "neon-pool": {
       "pass": true,
-      "controlsChanged": 41,
+      "controlsChanged": 35,
       "sampleChanges": [
         "turn",
         "isBreak",
@@ -153,14 +156,14 @@
     },
     "neon-pong": {
       "pass": true,
-      "controlsChanged": 8,
+      "controlsChanged": 19,
       "sampleChanges": [
-        "server",
+        "state",
         "p2Pts",
         "shotsFired",
-        "ball[0]",
-        "ball[2]",
-        "player[0]"
+        "rally",
+        "spinX",
+        "spinY"
       ],
       "scoreDuringPlay": 0,
       "scored": false,
@@ -190,14 +193,14 @@
     },
     "skee-roll-blitz": {
       "pass": true,
-      "controlsChanged": 15,
+      "controlsChanged": 17,
       "sampleChanges": [
         "lives",
         "state",
         "shotsFired",
         "player[0]",
-        "player[2]",
-        "aim.targetX"
+        "player[1]",
+        "player[2]"
       ],
       "scoreDuringPlay": 0,
       "scored": false,
@@ -245,14 +248,14 @@
     },
     "apex-gp": {
       "pass": true,
-      "controlsChanged": 9,
+      "controlsChanged": 15,
       "sampleChanges": [
         "state",
         "boardingAvatar",
         "speed",
         "steering",
-        "heading",
-        "sampleIndex"
+        "slip",
+        "position"
       ],
       "scoreDuringPlay": 12,
       "scored": true,
@@ -264,7 +267,7 @@
     },
     "target-gallery": {
       "pass": true,
-      "controlsChanged": 28,
+      "controlsChanged": 27,
       "sampleChanges": [
         "score",
         "shotsFired",
@@ -311,7 +314,7 @@
         "balls",
         "shotsFired"
       ],
-      "scoreDuringPlay": 360,
+      "scoreDuringPlay": 500,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -321,16 +324,16 @@
     },
     "rock-drift": {
       "pass": true,
-      "controlsChanged": 6,
+      "controlsChanged": 9,
       "sampleChanges": [
         "score",
         "lives",
-        "state",
         "enemies",
+        "bullets",
         "shotsFired",
-        "saucerShotsFired"
+        "saucers"
       ],
-      "scoreDuringPlay": 750,
+      "scoreDuringPlay": 1200,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -344,12 +347,12 @@
       "sampleChanges": [
         "score",
         "enemies",
-        "bullets",
         "enemyBullets",
         "shotsFired",
-        "player[0]"
+        "player[0]",
+        "mysteryAlert"
       ],
-      "scoreDuringPlay": 50,
+      "scoreDuringPlay": 225,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -368,7 +371,7 @@
         "enemyBullets",
         "shotsFired"
       ],
-      "scoreDuringPlay": 915,
+      "scoreDuringPlay": 1060,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -378,17 +381,16 @@
     },
     "sky-shield": {
       "pass": true,
-      "controlsChanged": 7,
+      "controlsChanged": 5,
       "sampleChanges": [
-        "score",
         "shotsFired",
         "missiles",
         "blasts",
-        "intercepted",
-        "ammo[0]"
+        "ammo[0]",
+        "ammo[1]"
       ],
-      "scoreDuringPlay": 80,
-      "scored": true,
+      "scoreDuringPlay": 0,
+      "scored": false,
       "resultsShown": true,
       "restarted": true,
       "scoreAfterRestart": 0,
@@ -397,12 +399,10 @@
     },
     "critter-crossing": {
       "pass": true,
-      "controlsChanged": 5,
+      "controlsChanged": 3,
       "sampleChanges": [
         "lives",
-        "state",
-        "player[1]",
-        "player[2]",
+        "rides",
         "shotsFired"
       ],
       "scoreDuringPlay": 0,
@@ -415,7 +415,7 @@
     },
     "garden-wyrm": {
       "pass": true,
-      "controlsChanged": 7,
+      "controlsChanged": 6,
       "sampleChanges": [
         "score",
         "player[0]",
@@ -424,7 +424,7 @@
         "splits",
         "segments"
       ],
-      "scoreDuringPlay": 100,
+      "scoreDuringPlay": 110,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -442,7 +442,7 @@
         "enemies",
         "pogoHops"
       ],
-      "scoreDuringPlay": 650,
+      "scoreDuringPlay": 700,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -461,7 +461,7 @@
         "player[0]",
         "player[2]"
       ],
-      "scoreDuringPlay": 40,
+      "scoreDuringPlay": 55,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -490,16 +490,16 @@
     },
     "feather-fury": {
       "pass": true,
-      "controlsChanged": 7,
+      "controlsChanged": 8,
       "sampleChanges": [
         "score",
         "lives",
         "blocks",
         "sig",
         "shotsFired",
-        "aimAngle"
+        "bullets"
       ],
-      "scoreDuringPlay": 120,
+      "scoreDuringPlay": 170,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -509,16 +509,15 @@
     },
     "sky-joust": {
       "pass": true,
-      "controlsChanged": 5,
+      "controlsChanged": 4,
       "sampleChanges": [
-        "score",
-        "lives",
-        "state",
+        "enemies",
         "shotsFired",
+        "player[0]",
         "player[1]"
       ],
-      "scoreDuringPlay": 175,
-      "scored": true,
+      "scoreDuringPlay": 0,
+      "scored": false,
       "resultsShown": true,
       "restarted": true,
       "scoreAfterRestart": 0,
@@ -541,16 +540,16 @@
     },
     "whack-a-bot": {
       "pass": true,
-      "controlsChanged": 9,
+      "controlsChanged": 6,
       "sampleChanges": [
         "score",
-        "lives",
-        "activeBots",
-        "retracting",
         "shotsFired",
-        "whacks"
+        "whacks",
+        "player[0]",
+        "player[2]",
+        "lastSwing"
       ],
-      "scoreDuringPlay": 350,
+      "scoreDuringPlay": 100,
       "scored": true,
       "resultsShown": true,
       "restarted": true,
@@ -562,9 +561,9 @@
   "errors": [],
   "pass": true,
   "scored": [
-    "grand-slam-tennis",
     "rhythm-beatdown",
     "claw-crane-mania",
+    "royal-greens-golf",
     "apex-gp",
     "target-gallery",
     "spore-runner",
@@ -572,12 +571,10 @@
     "rock-drift",
     "orbit-siege",
     "swarm-strike",
-    "sky-shield",
     "garden-wyrm",
     "pyramid-pogo",
     "burrow-blaster",
     "feather-fury",
-    "sky-joust",
     "whack-a-bot"
   ]
 }
