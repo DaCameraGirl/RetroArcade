@@ -77,7 +77,7 @@
 
 ### Batch 7 — Dedicated Exotic 3D Slot Salon (24 Total Slot Machines) & Bowling Balance (Verified)
 - [x] **Dedicated Exotic 3D Slot Salon Wing** (`room.js`, `player.js`, `main.js`, `data.js`):
-  - Spacious 22m × 16m luxury north wing (`x = -11..11, z = -28..-12`) with 3.8m brass-cased promenade archway (`x = -7.6..-3.8`) and `Exotic Slot Salon` plaque
+  - Spacious 22m �— 16m luxury north wing (`x = -11..11, z = -28..-12`) with 3.8m brass-cased promenade archway (`x = -7.6..-3.8`) and `Exotic Slot Salon` plaque
   - Coffered ceiling, ivory marble perimeter, emerald/champagne royal carpet, moulded silk boiserie, central octagonal velvet banquette & urn pedestal, crystal chandelier, focused light pools (culled in `lite()`)
   - Seamless walk collision (`exoticRoom` bounds + jambs + `rayBoundsLimit` camera bounds), central ottoman collider, `casino-exotic` directory & resort map navigation
   - Proximity-based cabinet animation culling (`room.update(time, viewerPos)`) for mobile performance
@@ -122,7 +122,7 @@
   - Disabled `castShadow`/`receiveShadow` on tiny decorative exotic topper meshes
   - Reduced redundant Exotic Salon SpotLights from 4 → 1 focal Imperial Showcase pool
   - Disabled PointLights on all non-atrium chandeliers (`i !== 0`) in `lite()` mobile mode
-  - Lowered shared topiary sphere subdivision from `3` → `2` (4× fewer triangles per foliage ball)
+  - Lowered shared topiary sphere subdivision from `3` → `2` (4�— fewer triangles per foliage ball)
 - [x] **Championship Bowling** (`neon_bowling.js`): wired `EQUIPMENT_GRIPS.bowling` → `relaxed` finger release, elbow/forearm flexion synchronized with approach/release/follow-through
 - [x] **Skee-Roll Blitz** (`skee_roll_blitz.js`): wired `EQUIPMENT_GRIPS.bowling` → `relaxed` finger release, elbow flexion, left-arm balance, and torso lean
 - [x] **Cosmic Pinball** (`cosmic_pinball.js`): wired `EQUIPMENT_GRIPS.paddle` ↔ `relaxed` onto operator flipper hands
@@ -141,9 +141,9 @@
 
 ### Batch 13 — Casino Furniture Collisions, Draw-Call Profiling & Action QA (Verified)
 - [x] **Casino Furniture Collision Boxes** (`arcade/js/lounge/main.js`): added collision bounds for all 4 Grand Bar stools (`z = -8.85`) and all 9 decorative urn planters (3 Exotic Salon, 4 Atrium, 2 Slot Lounge) so walking avatars never clip through furniture
-- [x] **Actual Casino Draw-Call & Triangle Profiling** (`preset: 'Low'`, SwiftShader `1280×720`, `ERRORS: 0`):
+- [x] **Actual Casino Draw-Call & Triangle Profiling** (`preset: 'Low'`, SwiftShader `1280�—720`, `ERRORS: 0`):
   - **Atrium:** `programs=32, calls=1653, triangles=569,781`
-  - **Exotic 3D Slot Salon (9 unique animated cabinets):** `programs=32, calls=453, triangles=275,396` (3.6× fewer draw calls and ~52% fewer triangles than the atrium)
+  - **Exotic 3D Slot Salon (9 unique animated cabinets):** `programs=32, calls=453, triangles=275,396` (3.6�— fewer draw calls and ~52% fewer triangles than the atrium)
 - [x] **Batch 3 & 4 Action QA** (`tests/batch3-4-qa.mjs`) **PASSED (`0 ERRORS`)**: `neon-air-hockey`, `skee-roll-blitz`, `cosmic-pinball`, `rhythm-beatdown`, `whack-a-bot`, `apex-gp`, `turbo-drift-gp` (`shots=1 score=28`), `neon-shuffleboard`
 
 ### Batch 14 — Casino Atrium Draw-Call Consolidation (Verified)
@@ -191,7 +191,7 @@
 - [x] Owner approved going live; PR #10 merged to `main` (`f8adc3c`) on 2026-12-25
 
 ### Production release — 2026-12-25 (owner-authorized)
-- [x] Classic slots rebuilt on `arcade/js/lounge/slot-math.js`. Every cell of the 3×3 window is an independent weighted draw. There are per-symbol paytables shown in-game, hidden-prize pick bonuses with a full reveal, and Midnight Manor gives 10 haunted spins. Return is 92–98% virtual credits on all 21 machines (`tests/classic-slot-math-rules.mjs`: exact enumeration plus 200,000-spin session simulations). Before this it was 170–510%.
+- [x] Classic slots rebuilt on `arcade/js/lounge/slot-math.js`. Every cell of the 3�—3 window is an independent weighted draw. There are per-symbol paytables shown in-game, hidden-prize pick bonuses with a full reveal, and Midnight Manor gives 10 haunted spins. Return is 92–98% virtual credits on all 21 machines (`tests/classic-slot-math-rules.mjs`: exact enumeration plus 200,000-spin session simulations). Before this it was 170–510%.
 - [x] Memory Matrix luxury pass (sapphire glass tiles, champagne inlays, jewel-tone lighting, success and mistake effects).
 - [x] Installable offline PWA: `manifest.webmanifest`, `icons/`, `sw.js`, `pwa.js`, `offline-manifest.json` (`node tools/build-offline-manifest.mjs`; CI fails if it is stale). Verified by `tests/pwa-offline-qa.mjs`.
 - [x] Product page `product/`.
@@ -208,7 +208,7 @@
 2. Push the branch, wait for every Arcade QA job, then merge to `main`.
 3. After Pages builds, run `ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/live-30-gameplay-qa.mjs` and `ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/pwa-offline-qa.mjs`.
 
-### Production verification � merge 0c5287e (PR #11)
+### Production verification — merge 0c5287e (PR #11)
 - [x] Arcade QA CI on 6eaff29: every job green, including Release (30-game play + offline).
 - [x] Live site, tests/live-30-gameplay-qa.mjs: 30/30 pass (controls respond, results screen, Play Again resets, return to lobby, no page errors); 17/30 scored under scripted random input. Evidence: qa/live-30/.
 - [x] Live site, tests/pwa-offline-qa.mjs: PASS (worker active, Save for offline, offline entrance/product/arcade, game starts offline).
