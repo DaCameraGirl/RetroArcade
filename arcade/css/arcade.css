@@ -73,7 +73,9 @@ button { font-family:inherit; cursor:pointer; }
 #stick { pointer-events:auto; position:absolute; left:max(18px, env(safe-area-inset-left)); bottom:max(18px, env(safe-area-inset-bottom)); width:140px; height:140px; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.02)); border:2px solid rgba(63,246,255,.45); }
 #stick-knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ff7bd0, #a0156a); box-shadow:0 0 14px var(--pink); }
 #look-zone { pointer-events:auto; position:absolute; right:0; top:0; width:55%; height:100%; }
-.tbtn { pointer-events:auto; position:absolute; width:72px; height:72px; border-radius:50%; border:3px solid #000; font-family:'Pixel',monospace; font-size:16px; color:#fff; box-shadow:0 0 14px rgba(255,255,255,.25); opacity:.85; }
+.tbtn { pointer-events:auto; position:absolute; width:72px; height:72px; border-radius:50%; border:3px solid #000; font-family:'Pixel',monospace; font-size:16px; color:#fff; box-shadow:0 0 14px rgba(255,255,255,.25); opacity:.85; padding:0 3px; line-height:1.05; overflow:hidden; white-space:nowrap; }
+.tbtn.tbtn--word { font-size:9px; letter-spacing:0; }
+.tbtn.tbtn--long { font-size:8px; }
 #btn-a { right:max(22px, env(safe-area-inset-right)); bottom:max(30px, env(safe-area-inset-bottom)); background:radial-gradient(circle at 35% 30%, #ff6b6b, #a11); }
 #btn-b { right:calc(max(22px, env(safe-area-inset-right)) + 86px); bottom:max(16px, env(safe-area-inset-bottom)); background:radial-gradient(circle at 35% 30%, #6bb6ff, #1350a1); }
 #btn-use { right:max(22px, env(safe-area-inset-right)); bottom:130px; background:radial-gradient(circle at 35% 30%, #ffe86b, #a18311); color:#000; font-size:11px; }
@@ -253,6 +255,7 @@ body.touch #btn-use { bottom:max(22px, env(safe-area-inset-bottom)); right:max(1
 body.touch #gh-lives { top:max(54px, calc(env(safe-area-inset-top) + 46px)); left:max(12px, env(safe-area-inset-left)); bottom:auto; }
 body.touch #gh-help { top:max(54px, calc(env(safe-area-inset-top) + 46px)); right:max(64px, calc(env(safe-area-inset-right) + 54px)); bottom:auto; min-height:44px; padding:8px 10px; font-size:9px; display:inline-flex; align-items:center; }
 body.touch #gh-controls { top:max(106px, calc(env(safe-area-inset-top) + 98px)); bottom:auto; right:max(12px, env(safe-area-inset-right)); left:max(12px, env(safe-area-inset-left)); max-width:none; }
+body.touch #toasts { top:max(106px, calc(env(safe-area-inset-top) + 98px)); max-width:calc(100vw - 24px); }
 body.touch #minimap { top:max(98px, calc(env(safe-area-inset-top) + 90px)); right:max(10px, env(safe-area-inset-right)); bottom:auto; width:88px; height:88px; }
 body.touch #prompt { top:46%; white-space:normal; font-size:11px; line-height:1.5; padding:12px 14px; background:rgba(10,0,25,.96); }
 body.touch .game-top-bar { top:max(100px, calc(env(safe-area-inset-top) + 92px)) !important; max-width:calc(100vw - 20px) !important; }
@@ -309,6 +312,8 @@ body.touch #feather-dock { top:max(100px, calc(env(safe-area-inset-top) + 92px))
   #stick { width:112px; height:112px; left:max(10px, env(safe-area-inset-left)); bottom:max(12px, env(safe-area-inset-bottom)); }
   #stick-knob { width:46px; height:46px; margin:-23px; }
   .tbtn { width:58px; height:58px; font-size:14px; }
+  .tbtn.tbtn--word { font-size:8px; }
+  .tbtn.tbtn--long { font-size:7px; }
   #btn-a { right:max(12px, env(safe-area-inset-right)); bottom:max(18px, env(safe-area-inset-bottom)); }
   #btn-b { right:calc(max(12px, env(safe-area-inset-right)) + 70px); bottom:max(12px, env(safe-area-inset-bottom)); }
   body.touch #btn-use { width:68px; height:68px; right:max(12px, env(safe-area-inset-right)); bottom:max(16px, env(safe-area-inset-bottom)); }
@@ -333,6 +338,8 @@ body.touch #feather-dock { top:max(100px, calc(env(safe-area-inset-top) + 92px))
   #stick { width:104px; height:104px; left:max(10px, env(safe-area-inset-left)); bottom:max(10px, env(safe-area-inset-bottom)); }
   #stick-knob { width:42px; height:42px; margin:-21px; }
   .tbtn { width:54px; height:54px; font-size:13px; }
+  .tbtn.tbtn--word { font-size:7.5px; }
+  .tbtn.tbtn--long { font-size:6.5px; }
   #btn-a { right:max(12px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); }
   #btn-b { right:calc(max(12px, env(safe-area-inset-right)) + 64px); bottom:max(10px, env(safe-area-inset-bottom)); }
   body.touch #btn-use { width:62px; height:62px; right:max(12px, env(safe-area-inset-right)); bottom:max(12px, env(safe-area-inset-bottom)); }

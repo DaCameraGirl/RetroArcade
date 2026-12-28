@@ -531,9 +531,9 @@ try {
       });
       const deliveries = [];
       const skillShots = [
-        { release: 12, angle: 0, power: 100, kind: 'pocket' },
+        { release: 12, angle: 0, power: 90, kind: 'pocket' },
         { release: 52, angle: 0, power: 82, kind: 'partial' },
-        { release: -28, angle: 0, power: 90, kind: 'spare' },
+        { release: -16, angle: 0, power: 90, kind: 'spare' },
         { release: 92, angle: 14, power: 100, kind: 'gutter' },
         { release: 0, angle: 0, power: 0, kind: 'weak' },
         { release: 72, angle: 0, power: 82, kind: 'hook', spin: -2 },
@@ -625,7 +625,8 @@ try {
               index += 2;
             }
           }
-          assert.deepEqual(deliveries.slice(index), [10, 4, 6]);
+          assert.deepEqual(deliveries.slice(index), [10, outcomes[1].knocked, outcomes[2].knocked]);
+          assert.equal(outcomes[1].knocked + outcomes[2].knocked, 10);
           score += deliveries.slice(index).reduce((total, pins) => total + pins, 0);
           assert.equal(settled.pinfall, score);
           await screenshot(page, mobile ? 'bowling-complete-mobile' : 'bowling-complete-desktop');

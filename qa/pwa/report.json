@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:52135/RetroArcade/",
+  "base": "https://dacameragirl.github.io/RetroArcade/",
   "saveStatus": "Saved. RetroArcade Grand now works offline on this device.",
   "errors": [],
   "pass": true

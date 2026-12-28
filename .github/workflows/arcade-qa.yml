@@ -149,3 +149,27 @@ jobs:
           name: arcade-${{ matrix.suite }}-evidence
           path: qa/ci-focused/
           if-no-files-found: ignore
+
+  bot-play:
+    name: Bot Play (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [tennis-rally, pool-physics, apex-race, pong-rally, bowling-physics]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/${{ matrix.suite }}-qa.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-${{ matrix.suite }}-evidence
+          path: qa/${{ matrix.suite }}/
+          if-no-files-found: ignore

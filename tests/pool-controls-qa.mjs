@@ -56,7 +56,10 @@ try {
   const slider = await qa();
   assert(Math.abs(slider.aimAngle - locked.aimAngle) < 0.001 && Math.abs(slider.power - 0.55) < 0.01,
     'Power slider changed locked aim or did not update power');
-  await page.mouse.click(x, y);
+  // Shots are pull-back-and-release (a plain click only aims), matching the on-screen hint.
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x, y + i * 18);
+  await page.mouse.up();
   await page.waitForFunction(() => window.arcadeQA.state().game?.shotsFired === 1);
   await page.waitForTimeout(200);
   const shot = await qa();

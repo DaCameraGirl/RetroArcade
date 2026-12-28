@@ -56,3 +56,14 @@ should treat any response other than 200 with `contract === 'retroarcade-launch/
 Only additive changes are allowed within v1. Removing or renaming a field, or changing what
 `launch` opens, requires `retroarcade-launch/v2`, published alongside v1 until the Command
 Center has moved.
+
+
+## Planned underground arcade & owner handoff
+
+- **Current status:** Command Center PR #8 is merged (`64523f6`). To show the tower link on the
+  kiosk, the owner's `fix/angela-cheetah-roaming` branch needs to merge Command Center `main`.
+  RetroArcade agents do not modify the Command Center repository directly.
+- **Underground arcade readiness:** When the underground arcade wing is published, it can be
+  exposed additively under `retroarcade-launch/v1` (e.g., adding `entryPoints.underground` and
+  updating `attractions` in `launch.json`) while keeping `launch`, `health.url`, `id`, and
+  `virtualCreditsOnly: true` unchanged.

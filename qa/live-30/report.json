@@ -1,0 +1,583 @@
+{
+  "target": "https://dacameragirl.github.io/RetroArcade/",
+  "started": "2026-12-25T23:15:44.848Z",
+  "games": {
+    "neon-hoops": {
+      "pass": true,
+      "controlsChanged": 10,
+      "sampleChanges": [
+        "lives",
+        "shotsFired",
+        "state",
+        "ball[0]",
+        "ball[1]",
+        "ball[2]"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "grand-slam-tennis": {
+      "pass": true,
+      "controlsChanged": 9,
+      "sampleChanges": [
+        "score",
+        "shotsFired",
+        "rally",
+        "player[0]",
+        "player[2]",
+        "isMoving"
+      ],
+      "scoreDuringPlay": 35,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "neon-bowling": {
+      "pass": true,
+      "controlsChanged": 14,
+      "sampleChanges": [
+        "shotsFired",
+        "playerDeliveries",
+        "inPit",
+        "player[0]",
+        "rolls[0]",
+        "lastDelivery.release"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "rhythm-beatdown": {
+      "pass": true,
+      "controlsChanged": 13,
+      "sampleChanges": [
+        "score",
+        "level",
+        "shotsFired",
+        "maxCombo",
+        "feedback",
+        "counts.perfect"
+      ],
+      "scoreDuringPlay": 845,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "claw-crane-mania": {
+      "pass": true,
+      "controlsChanged": 8,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "shotsFired",
+        "phase",
+        "player[0]",
+        "player[2]"
+      ],
+      "scoreDuringPlay": 200,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "royal-greens-golf": {
+      "pass": true,
+      "controlsChanged": 3,
+      "sampleChanges": [
+        "strokes",
+        "shotsFired",
+        "moving"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "neon-pool": {
+      "pass": true,
+      "controlsChanged": 41,
+      "sampleChanges": [
+        "turn",
+        "isBreak",
+        "statusMsg",
+        "shotsFired",
+        "foulsCount",
+        "balls[0].active"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "neon-air-hockey": {
+      "pass": true,
+      "controlsChanged": 6,
+      "sampleChanges": [
+        "lives",
+        "p2Goals",
+        "puckSpeed",
+        "shotsFired",
+        "player[0]",
+        "player[2]"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "neon-pong": {
+      "pass": true,
+      "controlsChanged": 8,
+      "sampleChanges": [
+        "server",
+        "p2Pts",
+        "shotsFired",
+        "ball[0]",
+        "ball[2]",
+        "player[0]"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "neon-shuffleboard": {
+      "pass": true,
+      "controlsChanged": 5,
+      "sampleChanges": [
+        "turn",
+        "pucksLeft",
+        "ready",
+        "shotsFired",
+        "player[0]"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "skee-roll-blitz": {
+      "pass": true,
+      "controlsChanged": 15,
+      "sampleChanges": [
+        "lives",
+        "state",
+        "shotsFired",
+        "player[0]",
+        "player[2]",
+        "aim.targetX"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "cosmic-pinball": {
+      "pass": true,
+      "controlsChanged": 8,
+      "sampleChanges": [
+        "shotsFired",
+        "inPlunger",
+        "flippers[0]",
+        "velocity[0]",
+        "velocity[1]",
+        "player[0]"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "memory-matrix": {
+      "pass": true,
+      "controlsChanged": 4,
+      "sampleChanges": [
+        "lives",
+        "mistakes",
+        "cursor[0]",
+        "cursor[1]"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "apex-gp": {
+      "pass": true,
+      "controlsChanged": 9,
+      "sampleChanges": [
+        "state",
+        "boardingAvatar",
+        "speed",
+        "steering",
+        "heading",
+        "sampleIndex"
+      ],
+      "scoreDuringPlay": 12,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "target-gallery": {
+      "pass": true,
+      "controlsChanged": 28,
+      "sampleChanges": [
+        "score",
+        "shotsFired",
+        "player[0]",
+        "player[1]",
+        "player[2]",
+        "bestStreak"
+      ],
+      "scoreDuringPlay": 150,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "spore-runner": {
+      "pass": true,
+      "controlsChanged": 13,
+      "sampleChanges": [
+        "score",
+        "rivals[0].cell",
+        "rivals[1].cell",
+        "rivals[2].cell",
+        "rivals[3].cell",
+        "remaining"
+      ],
+      "scoreDuringPlay": 40,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "brick-blitz": {
+      "pass": true,
+      "controlsChanged": 8,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "state",
+        "bricks",
+        "balls",
+        "shotsFired"
+      ],
+      "scoreDuringPlay": 360,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "rock-drift": {
+      "pass": true,
+      "controlsChanged": 6,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "state",
+        "enemies",
+        "shotsFired",
+        "saucerShotsFired"
+      ],
+      "scoreDuringPlay": 750,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "orbit-siege": {
+      "pass": true,
+      "controlsChanged": 6,
+      "sampleChanges": [
+        "score",
+        "enemies",
+        "bullets",
+        "enemyBullets",
+        "shotsFired",
+        "player[0]"
+      ],
+      "scoreDuringPlay": 50,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "swarm-strike": {
+      "pass": true,
+      "controlsChanged": 11,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "enemies",
+        "bullets",
+        "enemyBullets",
+        "shotsFired"
+      ],
+      "scoreDuringPlay": 915,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "sky-shield": {
+      "pass": true,
+      "controlsChanged": 7,
+      "sampleChanges": [
+        "score",
+        "shotsFired",
+        "missiles",
+        "blasts",
+        "intercepted",
+        "ammo[0]"
+      ],
+      "scoreDuringPlay": 80,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "critter-crossing": {
+      "pass": true,
+      "controlsChanged": 5,
+      "sampleChanges": [
+        "lives",
+        "state",
+        "player[1]",
+        "player[2]",
+        "shotsFired"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "garden-wyrm": {
+      "pass": true,
+      "controlsChanged": 7,
+      "sampleChanges": [
+        "score",
+        "player[0]",
+        "player[2]",
+        "shotsFired",
+        "splits",
+        "segments"
+      ],
+      "scoreDuringPlay": 100,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "pyramid-pogo": {
+      "pass": true,
+      "controlsChanged": 5,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "state",
+        "enemies",
+        "pogoHops"
+      ],
+      "scoreDuringPlay": 650,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 50,
+      "backInLobby": true,
+      "errors": []
+    },
+    "burrow-blaster": {
+      "pass": true,
+      "controlsChanged": 6,
+      "sampleChanges": [
+        "score",
+        "shotsFired",
+        "tunnelsDug",
+        "soilCells",
+        "player[0]",
+        "player[2]"
+      ],
+      "scoreDuringPlay": 40,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "girder-gauntlet": {
+      "pass": true,
+      "controlsChanged": 6,
+      "sampleChanges": [
+        "player[0]",
+        "player[1]",
+        "shotsFired",
+        "jumpCount",
+        "climbDistance",
+        "barrels"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "feather-fury": {
+      "pass": true,
+      "controlsChanged": 7,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "blocks",
+        "sig",
+        "shotsFired",
+        "aimAngle"
+      ],
+      "scoreDuringPlay": 120,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "sky-joust": {
+      "pass": true,
+      "controlsChanged": 5,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "state",
+        "shotsFired",
+        "player[1]"
+      ],
+      "scoreDuringPlay": 175,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "garden-of-doom": {
+      "pass": true,
+      "controlsChanged": 1,
+      "sampleChanges": [
+        "state"
+      ],
+      "scoreDuringPlay": 0,
+      "scored": false,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    },
+    "whack-a-bot": {
+      "pass": true,
+      "controlsChanged": 9,
+      "sampleChanges": [
+        "score",
+        "lives",
+        "activeBots",
+        "retracting",
+        "shotsFired",
+        "whacks"
+      ],
+      "scoreDuringPlay": 350,
+      "scored": true,
+      "resultsShown": true,
+      "restarted": true,
+      "scoreAfterRestart": 0,
+      "backInLobby": true,
+      "errors": []
+    }
+  },
+  "errors": [],
+  "pass": true,
+  "scored": [
+    "grand-slam-tennis",
+    "rhythm-beatdown",
+    "claw-crane-mania",
+    "apex-gp",
+    "target-gallery",
+    "spore-runner",
+    "brick-blitz",
+    "rock-drift",
+    "orbit-siege",
+    "swarm-strike",
+    "sky-shield",
+    "garden-wyrm",
+    "pyramid-pogo",
+    "burrow-blaster",
+    "feather-fury",
+    "sky-joust",
+    "whack-a-bot"
+  ]
+}

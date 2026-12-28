@@ -1061,7 +1061,8 @@ export function createApexGP(ctx) {
     // Gentle competitive pacing relative to player
     const gap = (cars[0].progress - c.progress) / nLen;
     const paceMod = difficulty === 'rookie' ? 1.0 : clamp(1.0 + gap * 0.18, 0.92, 1.08);
-    const cornerThrottle = Math.abs(curve) > 0.45 ? 0.72 : (Math.abs(diff) > 0.45 ? 0.76 : 0.98);
+    // Brake for the bend ahead in proportion to how sharp it is, and lift while the nose is still off line.
+    const cornerThrottle = clamp(1 - Math.abs(curve) * .55, .62, 1) * clamp(1 - Math.max(0, Math.abs(diff) - .2) * .5, .7, 1);
     const steerIn = clamp(diff * 2.05, -1, 1);
 
     let boosting = false;
@@ -1180,7 +1181,9 @@ export function createApexGP(ctx) {
       }
 
       const topSpd = c.spec.maxSpd * (boosting ? 1.28 : 1.0) * (drafting ? 1.07 : 1.0);
-      if (throttle > 0.05) c.speed = Math.min(topSpd, c.speed + c.spec.accel * throttle * dt);
+      // Acceleration falls away toward top speed (drag), so launches feel strong and the last few km/h take time.
+      const dragFade = 1 - .62 * clamp(c.speed / topSpd, 0, 1) ** 2;
+      if (throttle > 0.05) c.speed = Math.min(topSpd, c.speed + c.spec.accel * throttle * dragFade * dt);
       else if (throttle < -0.05) {
         const deceleration = c.speed > 0 ? c.spec.brake : 18;
         c.speed = Math.max(c.speed > 0 ? 0 : -10, c.speed + deceleration * throttle * dt);
@@ -1194,8 +1197,17 @@ export function createApexGP(ctx) {
       c.angle += c.steer * c.spec.turn * steerFactor * dt;
 
       const fxDir = -Math.sin(c.angle), fzDir = -Math.cos(c.angle);
-      c.vx = THREE.MathUtils.lerp(c.vx, fxDir * c.speed, c.spec.grip * dt * 8.5);
-      c.vz = THREE.MathUtils.lerp(c.vz, fzDir * c.speed, c.spec.grip * dt * 8.5);
+      // Traction: grip fades with speed and steering lock, more under hard braking or full throttle
+      // mid-corner, so the car can slide wide if it is driven too hard into a bend.
+      const load = clamp(speed / c.spec.maxSpd, 0, 1.3);
+      const tractionUse = Math.abs(c.steer) * load + (throttle < -0.3 ? .35 : throttle > .8 ? .2 : 0) * load * Math.abs(c.steer) * 1.5;
+      const gripNow = c.spec.grip * clamp(1 - Math.max(0, tractionUse - .45) * .9, .45, 1);
+      c.vx = THREE.MathUtils.lerp(c.vx, fxDir * c.speed, gripNow * dt * 8.5);
+      c.vz = THREE.MathUtils.lerp(c.vz, fzDir * c.speed, gripNow * dt * 8.5);
+      // Tyre scrub: sliding sideways costs speed.
+      const vLen = Math.hypot(c.vx, c.vz);
+      c.slip = vLen > 2 ? Math.abs(c.vx * fzDir - c.vz * fxDir) / vLen : 0;
+      if (c.slip > .08) c.speed *= 1 - Math.min(.5, (c.slip - .08) * 1.6) * dt;
       c.mesh.position.x += c.vx * dt;
       c.mesh.position.z += c.vz * dt;
       c.mesh.rotation.y = c.angle;
@@ -1237,7 +1249,20 @@ export function createApexGP(ctx) {
         const rlen = Math.hypot(rx, rz) || 1;
         c.mesh.position.x = sp.x - (rx / rlen) * halfW;
         c.mesh.position.z = sp.z - (rz / rlen) * halfW;
-        c.speed *= 0.84;
+        // Barrier: cancel the velocity into the wall, keep a scraping slide along it, and lose speed by impact angle.
+        const wnx = rx / rlen, wnz = rz / rlen; // points back toward the racing line
+        const into = -(c.vx * wnx + c.vz * wnz);
+        if (into > 0) {
+          const impact = into / (Math.hypot(c.vx, c.vz) || 1);
+          c.vx += wnx * into * 1.25; c.vz += wnz * into * 1.25;
+          c.speed *= 1 - clamp(.08 + impact * .55, .08, .6);
+          c.wallHits = (c.wallHits || 0) + 1;
+          if (c.isPlayer && impact > .35) Audio.sfx('hit', { vol: clamp(impact, .2, .6) });
+        } else c.speed *= 1 - .6 * dt;
+        // Turn the nose toward the wall's direction so the car glances off rather than sticking.
+        const along = Math.atan2(-c.vx, -c.vz);
+        let dA = along - c.angle; while (dA > Math.PI) dA -= Math.PI * 2; while (dA < -Math.PI) dA += Math.PI * 2;
+        c.angle += clamp(dA, -.6, .6) * Math.min(1, dt * 6);
         if (c.isPlayer && Math.abs(c.speed) > 8) fx.burst(c.mesh.position, 0xd8bd72, 4);
       }
 
@@ -1360,7 +1385,8 @@ export function createApexGP(ctx) {
         previewLoaded: state === 'menu' && !!previewRig?.bodyGroup,
         camMode,
         state, rigLoaded: !!p?.rig.bodyGroup, boardingAvatar: !!driverAvatar,
-        speed: p?.speed ?? 0, steering: p?.steer ?? 0,
+        speed: p?.speed ?? 0, steering: p?.steer ?? 0, slip: p?.slip ?? 0, wallHits: p?.wallHits ?? 0, position: p ? racePosition(p) : 0, lap: p?.lap ?? 0,
+        aiProgress: cars.slice(1).map(c => c.progress), playerProgress: p?.progress ?? 0,
         heading: p?.angle ?? 0, sampleIndex: p?.sampleIdx ?? 0,
         finishPlace: p?.finishPlace ?? 0, bestLap, champRound, champPoints,
         shotsFired,

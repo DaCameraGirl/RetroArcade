@@ -1,0 +1,75 @@
+{
+  "report": {
+    "stats": {
+      "points": 11,
+      "p1Won": 3,
+      "botWon": 8,
+      "maxRally": 10,
+      "rallies": [
+        2,
+        4,
+        3,
+        4,
+        3,
+        1,
+        10,
+        10,
+        1,
+        8,
+        1
+      ],
+      "botReturns": 24,
+      "paces": {
+        "1": 13,
+        "1.1": 5,
+        "0.82": 6
+      },
+      "returnDirs": {
+        "left": 9,
+        "right": 15
+      },
+      "maxBotJump": 0.2679894258621626,
+      "playerHits": 23,
+      "final": {
+        "p1Pts": 3,
+        "p2Pts": 8,
+        "p1Games": 0,
+        "p2Games": 0,
+        "state": "playing"
+      }
+    },
+    "Points completed by real play": {
+      "pass": true,
+      "detail": "points=11"
+    },
+    "Player returns with the paddle": {
+      "pass": true,
+      "detail": "hits=23"
+    },
+    "Sustained rallies (6+ shots)": {
+      "pass": true,
+      "detail": "max=10"
+    },
+    "Both sides win points": {
+      "pass": true,
+      "detail": "3-8"
+    },
+    "Opponent varies pace": {
+      "pass": true,
+      "detail": "{\"1\":13,\"1.1\":5,\"0.82\":6}"
+    },
+    "Opponent places returns to both sides": {
+      "pass": true,
+      "detail": "{\"left\":9,\"right\":15}"
+    },
+    "Opponent paddle moves smoothly (no teleporting)": {
+      "pass": true,
+      "detail": "max jump 0.268 m/frame"
+    },
+    "No page errors": {
+      "pass": true,
+      "detail": ""
+    }
+  },
+  "errors": []
+}

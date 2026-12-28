@@ -1,6 +1,48 @@
 {
   "settings": {},
   "gameplay": {
+    "apexVehicleBalance": {
+      "valkyrie": {
+        "id": "valkyrie",
+        "launch": 20.606614665579354,
+        "braking": 11.000000000000014
+      },
+      "formula": {
+        "id": "formula",
+        "launch": 20.878415295557915,
+        "braking": 11.666666666666664
+      },
+      "interceptor": {
+        "id": "interceptor",
+        "launch": 19.64422213524553,
+        "braking": 10
+      },
+      "titan": {
+        "id": "titan",
+        "launch": 22.105081574030145,
+        "braking": 11.333333333333329
+      },
+      "diablo": {
+        "id": "diablo",
+        "launch": 20.187717130975912,
+        "braking": 9.666666666666664
+      },
+      "trident": {
+        "id": "trident",
+        "launch": 20.560552452235367,
+        "braking": 10.666666666666679
+      },
+      "stuttgart": {
+        "id": "stuttgart",
+        "launch": 21.551285178253565,
+        "braking": 11.166666666666671
+      },
+      "hellfire": {
+        "id": "hellfire",
+        "launch": 23.056086002242882,
+        "braking": 9.333333333333309
+      }
+    },
     "apexTimeTrial": {
       "state": {
         "id": "apex-gp",
@@ -10,13 +52,20 @@
         "mode": "timetrial",
         "circuit": "harbor",
         "vehicle": "valkyrie",
+        "previewLoaded": false,
         "camMode": "chase",
         "state": "over",
         "rigLoaded": true,
         "boardingAvatar": false,
-        "speed": 14.930574066477707,
-        "steering": 0.00019267697591635434,
-        "heading": 17.403804326958273,
+        "speed": 14.721436286935095,
+        "steering": 0.000035971139303639084,
+        "slip": 0.00009489616322099742,
+        "wallHits": 0,
+        "position": 1,
+        "lap": 4,
+        "aiProgress": [],
+        "playerProgress": 660,
+        "heading": 17.381878017797657,
         "sampleIndex": 0,
         "finishPlace": 1,
         "bestLap": 21.283333333333406,
@@ -24,18 +73,18 @@
         "champPoints": 0,
         "shotsFired": 0,
         "player": [
-          -0.6236154881429581,
+          -0.535111892209511,
           0.02,
-          42.63678414538303
+          42.768520395872144
         ],
-        "elapsed": 64.81036666666428
+        "elapsed": 64.67323333333094
       },
       "lapTimes": [
-        22.21036666666669,
-        43.49369999999882,
-        64.81036666666428
+        22.03990000000003,
+        43.38989999999882,
+        64.67323333333094
       ],
-      "fastest": 15.336695615842634
+      "fastest": 15.329201031563553
     },
     "apexChampionship": [
       {
@@ -45,18 +94,18 @@
       },
       {
         "circuit": "canyon",
-        "place": 3,
-        "points": 30
+        "place": 4,
+        "points": 20
       },
       {
         "circuit": "speedway",
         "place": 4,
-        "points": 40
+        "points": 30
       },
       {
         "circuit": "alpine",
-        "place": 3,
-        "points": 60
+        "place": 4,
+        "points": 40
       }
     ],
     "apexMobile": {

@@ -56,7 +56,7 @@ const TOUCH_LABELS = {
   // Initial 5 overhauled games
   'neon-hoops':        { a: 'SHOOT', b: 'SPRINT', stick: true },
   'grand-slam-tennis': { a: 'SWING', b: 'LOB', stick: true },
-  'neon-bowling':      { a: 'BOWL', b: 'ALT', stick: true },
+  'neon-bowling':      { a: 'BOWL', b: 'SPIN', stick: true },
   'claw-crane-mania':  { a: 'DROP', b: 'CAM', stick: true },
   'rhythm-beatdown':   { a: '', b: '', stick: false },
   // Batch 1 (sports & table)
@@ -93,8 +93,8 @@ const TOUCH_LABELS = {
 function applyTouchLabels(gameId) {
   const cfg = TOUCH_LABELS[gameId] || { a: 'ACT', b: 'ALT', stick: true };
   const btnA = $('btn-a'), btnB = $('btn-b'), stick = $('stick');
-  if (btnA) { btnA.textContent = cfg.a || 'A'; btnA.style.display = cfg.a ? '' : 'none'; }
-  if (btnB) { btnB.textContent = cfg.b || 'B'; btnB.style.display = cfg.b ? '' : 'none'; }
+  if (btnA) { const l = cfg.a || 'A'; btnA.textContent = l; btnA.style.display = cfg.a ? '' : 'none'; btnA.classList.toggle('tbtn--word', l.length > 2); btnA.classList.toggle('tbtn--long', l.length >= 6); }
+  if (btnB) { const l = cfg.b || 'B'; btnB.textContent = l; btnB.style.display = cfg.b ? '' : 'none'; btnB.classList.toggle('tbtn--word', l.length > 2); btnB.classList.toggle('tbtn--long', l.length >= 6); }
   if (stick) stick.style.display = cfg.stick === false ? 'none' : '';
 }
 function switchHud() {
