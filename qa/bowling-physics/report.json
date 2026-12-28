@@ -1,0 +1,72 @@
+{
+  "report": {
+    "Spin hooks the ball across the lane": {
+      "pass": true,
+      "detail": "straight 0.28 vs hooked 0.03"
+    },
+    "ALT input cycles spin presets": {
+      "pass": true,
+      "detail": "0 -> 2"
+    },
+    "game": {
+      "rolls": [
+        10,
+        9,
+        1,
+        9,
+        1,
+        8,
+        2,
+        8,
+        2,
+        8,
+        2,
+        8,
+        2,
+        10,
+        9,
+        1,
+        8,
+        2,
+        8
+      ],
+      "total": 187,
+      "pinfall": 187,
+      "firstBalls": [
+        10,
+        9,
+        9,
+        8,
+        8,
+        8,
+        8,
+        10,
+        9,
+        8,
+        8
+      ],
+      "strikes": 2
+    },
+    "Full 10-frame game completes": {
+      "pass": true,
+      "detail": "frames=10"
+    },
+    "Game score matches ten-pin rules": {
+      "pass": true,
+      "detail": "rules 187 vs game 187"
+    },
+    "Pocket hits produce strikes": {
+      "pass": true,
+      "detail": "strikes=2"
+    },
+    "Not every ball is a strike (pin action varies)": {
+      "pass": true,
+      "detail": "[10,9,9,8,8,8,8,10,9,8,8]"
+    },
+    "No page errors": {
+      "pass": true,
+      "detail": ""
+    }
+  },
+  "errors": []
+}

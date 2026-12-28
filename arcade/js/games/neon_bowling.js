@@ -819,9 +819,9 @@ export function createNeonBowling(ctx) {
     launchElbow = bowler ? bowler.elbowAngle : -0.34;
     ballReleased = !deliveryByPlayer || !bowler?.hand;
     const pwr = customPower ?? power;
-    // Release timing: past 92% the arm muscles the ball and the line pulls; more spin magnifies it.
+    // Release timing: past 92% the arm muscles the ball and the line pulls subtly; more spin magnifies it.
     const overpower = Math.max(0, pwr - .92);
-    const pull = customAngle === undefined && overpower > 0 ? (Math.random() - .35) * overpower * (1.4 + Math.abs(spin) * .12) : 0;
+    const pull = customAngle === undefined && overpower > 0 ? (Math.random() - .4) * overpower * (.28 + Math.abs(spin) * .04) : 0;
     const ang = (customAngle ?? aimAngle) + pull;
     const sp = customSpin ?? spin;
     bx = ax;
@@ -948,6 +948,7 @@ export function createNeonBowling(ctx) {
         }
       }
       over = true;
+      rolling = false;
       renderOverlay();
       ctx.gameOver(arcadeScore);
       return;

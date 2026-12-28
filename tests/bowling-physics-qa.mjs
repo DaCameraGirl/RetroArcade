@@ -63,7 +63,7 @@ try {
     let atPins = null; const before = window.arcadeQA.state().game.rolls.length;
     const f = () => { const b = q.qaBall(); if (atPins === null && b.bz < -4.3) atPins = b.bx;
       const g = window.arcadeQA.state().game;
-      if (!g.rolling) return res({ atPins, knocked: g.lastDelivery?.knocked, gutter: g.lastDelivery?.gutter, pull: g.lastDelivery?.pull, rolls: g.rolls, remaining: g.lastDelivery?.remaining });
+      if (!g.rolling || g.over) return res({ atPins, knocked: g.lastDelivery?.knocked, gutter: g.lastDelivery?.gutter, pull: g.lastDelivery?.pull, rolls: g.rolls, remaining: g.lastDelivery?.remaining });
       requestAnimationFrame(f); }; requestAnimationFrame(f);
   }), o));
   await ready();

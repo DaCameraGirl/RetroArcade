@@ -44,7 +44,8 @@ Live site: https://dacameragirl.github.io/RetroArcade/. GitHub Pages serves `mai
   input; `ARCADE_URL=local` serves the checkout, otherwise it tests the live site),
   `node tests/pwa-offline-qa.mjs`, plus the focused suites selected by `ARCADE_QA_*_ONLY`
   (see `.github/workflows/arcade-qa.yml`). Bot-played gameplay suites: `tests/tennis-rally-qa.mjs`,
-  `tests/pool-physics-qa.mjs`, `tests/apex-race-qa.mjs`, `tests/pong-rally-qa.mjs` (not yet in CI).
+  `tests/pool-physics-qa.mjs`, `tests/apex-race-qa.mjs`, `tests/pong-rally-qa.mjs`,
+  `tests/bowling-physics-qa.mjs` (all in CI `bot-play` matrix).
 - CI (Arcade QA) runs on pull requests to `main`. The full run takes about 90 minutes because
   software WebGL is slow; test waits scale by `SLOW = process.env.CI ? 4 : 1`.
 
@@ -54,6 +55,6 @@ Live site: https://dacameragirl.github.io/RetroArcade/. GitHub Pages serves `mai
 - The 30-game test plays with scripted random input. It proves controls respond and that the
   results, restart and lobby-return paths work. Skilled play is covered only by the dedicated
   suites (hoops, bowling, tennis, golf, pool entry, skee aim, apex, pinball, spore, garden, slots).
-- Avatar hands: relaxed finger curl and 0.82 scale applied; not yet inspected at close range.
+- Avatar hands: relaxed finger curl and neutral wrists enforced by filtering baked MakeHuman hand/wrist tracks; visually verified on male and female previews (`qa/hands/`).
 - Current progress and the remaining queue: the last checkpoint in `GRAND_ARCADE_EXECUTION.md`.
 - Store packages are not built. The Play Store package needs a custom domain for Digital Asset Links.

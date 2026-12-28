@@ -630,6 +630,11 @@ export async function loadCustomAvatar(raw = {}) {
   if (head) attachHeadGear(root, head, cfg);
   attachBodyJewelry(root, cfg);
 
+  const HAND_TRACK = /^(?:Left|Right)Hand(?:Thumb|Index|Middle|Ring|Pinky)?\d?\.quaternion$/;
+  root.userData.animations = (root.userData.animations || []).map(clip => {
+    const tracks = clip.tracks.filter(t => !HAND_TRACK.test(t.name));
+    return tracks.length === clip.tracks.length ? clip : new THREE.AnimationClip(clip.name, clip.duration, tracks);
+  });
   for (const side of ['Left', 'Right']) {
     const hand = avatarBone(root, side + 'Hand', 'Palm' + (side === 'Left' ? '.L' : '.R'));
     if (hand) hand.scale.setScalar(0.82);

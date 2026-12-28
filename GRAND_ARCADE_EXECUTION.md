@@ -245,3 +245,21 @@ Remaining from the directive:
 - PR #12: CI status not re-checked since the bowling commit. Not merged; the live site is still `0c5287e`.
 - Still to do: basketball; close-up hand check; lobby and cabinet visuals; touch, gamepad and offline emulation pass (physical devices not tested); add the new suites to CI; README banner and animations; privacy policy and store preparation (no submissions); merge, deploy, live 30-game regression and footage.
 - Local only, intentionally: `qa/**/videos/` recordings (gitignored), `qa/*.log` run logs, `qa/live-check.mjs`, `qa/live-home.png` (scratch).
+### Update 2026-12-28 — bowling fix, avatar hands, touch HUD, CI bot-play matrix, docs
+- **Bowling (`neon_bowling.js`, `tests/arcade3d-luxury-production-qa.mjs`, `tests/bowling-physics-qa.mjs`):**
+  - Diagnosed PR #12 `Gameplay (bowling)` failure (`6 !== 7`): extreme overpower pull (up to ~0.073 rad at 100% power) and tighter pin carry leaving pin #2 on the old `-28` spare line.
+  - Toned overpower pull down to a realistic slight tug (`0.28 + |spin| * 0.04`), cleared `rolling = false` when the 10th frame finishes, and aligned the QA test's pocket (`power: 90`), spare (`release: -16`), and 10th-frame assertion (`[10, outcomes[1].knocked, outcomes[2].knocked]` summing to 10).
+  - Verified: `ARCADE_QA_BOWLING_ONLY=1 node tests/arcade3d-luxury-production-qa.mjs` passes (desktop & mobile) and `node tests/bowling-physics-qa.mjs` passes (7/7: full 10-frame adaptive game scored 187, exact match to ten-pin rules, 2 strikes, spin hook 0.28 -> 0.03, ALT spin cycling, 0 page errors).
+- **Avatar hands (`arcade/js/lobby/avatar.js`):**
+  - Root cause: every MakeHuman animation clip baked a 31-76 deg outward wrist bend and locked all 30 finger bones straight open, overwriting `poseAvatarFingers(..., RELAXED_GRIP)` every frame.
+  - Filtered baked `LeftHand`/`RightHand` and finger quaternion tracks inside `loadCustomAvatar` (via `root.userData.animations`). Visually verified neutral wrists and relaxed curl on `qa/hands/female-body.png` and `qa/hands/male-body.png`.
+- **Touch & HUD polish (`arcade/js/main.js`, `arcade/css/arcade.css`):**
+  - Scaled multi-character word labels (`tbtn--word` / `tbtn--long`) cleanly inside circular touch buttons (`#btn-a`/`#btn-b`), renamed bowling's `b` button from `ALT` to `SPIN`, and moved `body.touch #toasts` below `CONTROLS (H)`.
+  - Visually verified `SPIN` and `BOWL` on `qa/luxury-production/bowling-single-touch-delivery.png`.
+- **CI (`.github/workflows/arcade-qa.yml`):**
+  - Added parallel `bot-play` matrix running `tennis-rally`, `pool-physics`, `apex-race`, `pong-rally`, and `bowling-physics`.
+- **Docs & release readiness:**
+  - Drafted `docs/privacy-policy.md` and linked it from `docs/mobile-release.md`.
+  - Added planned underground arcade & Command Center handoff note to `docs/command-center-integration.md` (no changes made to Command Center repo).
+  - Verified `node tools/build-offline-manifest.mjs` and `node tests/launch-contract-rules.mjs` (PASS).
+- **Rollback retained:** Previous live release `0c5287e` remains on `origin/main` until PR #12 CI passes and merges.

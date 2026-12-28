@@ -42,8 +42,9 @@ not been submitted.
   are no in-app purchases and no ads.
 - **Data safety / privacy nutrition label:** progress, settings and credits stay in the
   browser's local storage on the device. The studio's Pulse beacon records anonymous page views
-  (no accounts, no advertising IDs). A privacy policy URL is required. The owner needs to publish
-  one before submitting.
+  (no accounts, no advertising IDs). A privacy policy URL is required. A draft is ready in
+  [`docs/privacy-policy.md`](privacy-policy.md) — add a studio support email and publish it at a
+  stable HTTPS URL before submitting.
 - **Target audience:** not designed for children. Choose 18+ (or 17+) as the target age group
   because of the simulated casino.
 
