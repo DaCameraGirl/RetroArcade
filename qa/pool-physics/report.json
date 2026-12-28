@@ -18,15 +18,15 @@
     },
     "Cushion rebound loses speed": {
       "pass": true,
-      "detail": "in≈15.46 out=9.58"
+      "detail": "in≈14.84 out=9.58"
     },
     "Cue ball rolls out and stops": {
       "pass": true,
-      "detail": "stopped after 5.632s"
+      "detail": "stopped after 4.948s"
     },
     "Ten aimed practice shots pocket balls": {
       "pass": true,
-      "detail": "pocketed=7"
+      "detail": "pocketed=9"
     },
     "No page errors": {
       "pass": true,
