@@ -77,7 +77,9 @@ try {
   const headOn = [];
   // 3. Spin control from the shared action map (ALT = Shift on keyboard, B/X on gamepad, ALT on touch).
   const spinBefore = (await page.evaluate(() => window.arcadeQA.poolQa().qaBall())).spin;
-  await page.keyboard.press('ShiftLeft'); await page.waitForTimeout(150);
+  await page.keyboard.down('ShiftLeft');
+  await page.waitForFunction(prev => window.arcadeQA.poolQa().qaBall().spin !== prev, spinBefore, { timeout: 10000 }).catch(() => {});
+  await page.keyboard.up('ShiftLeft');
   const spinAfter = (await page.evaluate(() => window.arcadeQA.poolQa().qaBall())).spin;
   check('ALT input cycles spin presets', spinAfter !== spinBefore, `${spinBefore} -> ${spinAfter}`);
   // 4. Full game: an adaptive bowler corrects its line from where each first ball crossed the head pin.

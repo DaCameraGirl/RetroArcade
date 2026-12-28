@@ -92,7 +92,8 @@ try {
       if (!/MISHIT/.test(document.querySelector('#gt-callout')?.textContent || '')) s._m = false;
       // Movement toward the ball's predicted position at the player's depth.
       let tx = 0, tz = 9.6;
-      if (g.inPlay && vz > 0) { const t = Math.max(0, (pz - .4 - bz) / vz); tx = bx + vx * t - .45; }
+      // Track incoming ball once it crosses the far half (human-like reaction instead of reading off the opponent's strings).
+      if (g.inPlay && vz > 0 && bz > -3) { const t = Math.max(0, (pz - .4 - bz) / vz); tx = bx + vx * t - .45; }
       hold('KeyA', tx < px - .25); hold('KeyD', tx > px + .25);
       hold('KeyW', tz < pz - .4); hold('KeyS', tz > pz + .4);
       swingCooldown--;

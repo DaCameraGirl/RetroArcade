@@ -139,7 +139,9 @@ try {
     const before = s.balls.filter(b => b.active && b.id).length;
     await aim(best.a, best.p); await fire(); await settle();
     s = await g();
-    pocketedTotal += before - s.balls.filter(b => b.active && b.id).length;
+    const after = s.balls.filter(b => b.active && b.id).length;
+    // Pocketing the 8-ball in practice auto re-racks all 15 balls; count the 8-ball rather than subtracting -7.
+    pocketedTotal += after > before && s.shotsFired === 0 ? 1 : Math.max(0, before - after);
   }
   await page.screenshot({ path: path.join(OUT_DIR, 'practice-after-10.png') });
   check('Ten aimed practice shots pocket balls', pocketedTotal >= 3, `pocketed=${pocketedTotal}`);
