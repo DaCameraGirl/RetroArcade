@@ -42,12 +42,13 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 const baseUrl = `http://127.0.0.1:${port}/arcade/?qa=1`;
 
-const PLAY_MS = Number(process.env.ARCADE_QA_PLAY_MS || 90000);
+const SLOW = process.env.CI ? 4 : 1;
+const PLAY_MS = Number(process.env.ARCADE_QA_PLAY_MS || 90000) * SLOW;
 const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = []; let failed = 0; const report = {};
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ` (${detail})` : ''}`); report[name] = { pass: !!cond, detail }; if (!cond) failed++; };
 try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: path.join(OUT_DIR, 'videos'), size: { width: 1280, height: 720 } } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: process.env.CI ? undefined : { dir: path.join(OUT_DIR, 'videos'), size: { width: 1280, height: 720 } } });
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
@@ -65,7 +66,8 @@ try {
     let prev = window.arcadeQA.state().game, serveCd = 0; const t0 = performance.now();
     const tick = () => {
       const g = window.arcadeQA.state().game;
-      if (!g || g.state === 'over' || performance.now() - t0 > ms) { ['KeyA', 'KeyD', 'Space'].forEach(c => hold(c, false)); s.final = { p1Pts: g?.p1Pts, p2Pts: g?.p2Pts, p1Games: g?.p1Games, p2Games: g?.p2Games, state: g?.state }; resolve(s); return; }
+      const done = s.points >= 8 && s.playerHits >= 8 && s.maxRally >= 6 && s.p1Won >= 1 && s.botWon >= 1 && Object.keys(s.paces).length >= 2 && s.returnDirs.left >= 2 && s.returnDirs.right >= 2;
+      if (!g || g.state === 'over' || done || performance.now() - t0 > ms) { ['KeyA', 'KeyD', 'Space'].forEach(c => hold(c, false)); s.final = { p1Pts: g?.p1Pts, p2Pts: g?.p2Pts, p1Games: g?.p1Games, p2Games: g?.p2Games, state: g?.state }; resolve(s); return; }
       const [bx, , bz] = g.ball, [vx, , vz] = g.vel, [px, , pz] = g.player;
       if (g.lastHitter === 2 && prev.lastHitter !== 2 && g.state === 'playing' && prev.state === 'playing') { s.botReturns++; s.paces[g.botLastPace] = (s.paces[g.botLastPace] || 0) + 1; s.returnDirs[vx < 0 ? 'left' : 'right']++; }
       if (g.lastHitter === 1 && prev.lastHitter === 2 && g.state === 'playing') s.playerHits++;

@@ -42,13 +42,14 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 const baseUrl = `http://127.0.0.1:${port}/arcade/?qa=1`;
 
-const PLAY_MS = Number(process.env.ARCADE_QA_PLAY_MS || 120000);
+const SLOW = process.env.CI ? 4 : 1;
+const PLAY_MS = Number(process.env.ARCADE_QA_PLAY_MS || 120000) * SLOW;
 const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 let failed = 0;
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ` (${detail})` : ''}`); if (!cond) failed++; };
 try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: path.join(OUT_DIR, 'videos'), size: { width: 1280, height: 720 } } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: process.env.CI ? undefined : { dir: path.join(OUT_DIR, 'videos'), size: { width: 1280, height: 720 } } });
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
@@ -67,7 +68,9 @@ try {
     const t0 = performance.now();
     const tick = () => {
       const g = window.arcadeQA.state().game;
-      if (!g || g.matchComplete || performance.now() - t0 > ms) {
+      const spread = s.aiTargetsX.length ? Math.max(...s.aiTargetsX) - Math.min(...s.aiTargetsX) : 0;
+      const done = s.points >= 6 && s.playerHits >= 8 && s.aiReturns >= 6 && s.maxRally >= 3 && s.playerPts >= 1 && s.aiPts >= 1 && spread >= 3;
+      if (!g || g.matchComplete || done || performance.now() - t0 > ms) {
         ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space'].forEach(c => hold(c, false));
         s.final = g; s.difficulties = [...s.difficulties]; resolve(s); return;
       }

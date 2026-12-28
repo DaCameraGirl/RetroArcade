@@ -47,7 +47,7 @@ const errors = []; let failed = 0; const report = {};
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ` (${detail})` : ''}`); report[name] = { pass: !!cond, detail }; if (!cond) failed++; };
 const deg = r => r * 180 / Math.PI;
 try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: path.join(OUT_DIR, 'videos'), size: { width: 1280, height: 720 } } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: process.env.CI ? undefined : { dir: path.join(OUT_DIR, 'videos'), size: { width: 1280, height: 720 } } });
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
@@ -68,7 +68,13 @@ try {
   const clearTable = async keep => page.evaluate(([keep]) => { const q = window.arcadeQA.poolQa(); for (let i = 1; i <= 15; i++) if (!keep.includes(i)) q.qaPlaceBall(i, 0, 0, false); }, [keep]);
   const place = (id, x, z) => page.evaluate(([id, x, z]) => window.arcadeQA.poolQa().qaPlaceBall(id, x, z, true), [id, x, z]);
   const aim = (a, p) => page.evaluate(([a, p]) => window.arcadeQA.poolQa().qaAim(a, p), [a, p]);
-  const fire = async () => { const n = (await g()).shotsFired; await page.keyboard.press('Space'); await page.waitForFunction(n => window.arcadeQA.state().game.shotsFired > n, n, { timeout: 10000 }); };
+  const fire = async () => {
+    const n = (await g()).shotsFired;
+    await page.keyboard.press('Space');
+    await page.waitForFunction(n => window.arcadeQA.state().game.shotsFired > n, n, { timeout: 15000 });
+    // Wait for the 0.28s cue pull-back animation to launch the cue ball before settle() checks velocities.
+    await page.waitForFunction(() => window.arcadeQA.poolQa().qaVel().some(b => Math.hypot(b.vx, b.vz) > .05), undefined, { timeout: 15000 }).catch(() => {});
+  };
   const angleTo = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
   // Sample velocities right after contact.
   const watchContact = () => page.evaluate(() => new Promise(res => { const q = window.arcadeQA.poolQa(); let n = 0; const f = () => { const v = q.qaVel(); const ob = v.find(b => b.id === 1); if ((ob && Math.hypot(ob.vx, ob.vz) > .05) || n++ > 600) { requestAnimationFrame(() => res(q.qaVel())); return; } requestAnimationFrame(f); }; f(); }));

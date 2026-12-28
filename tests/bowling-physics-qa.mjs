@@ -47,7 +47,7 @@ const errors = []; let failed = 0; const report = {};
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ` (${detail})` : ''}`); report[name] = { pass: !!cond, detail }; if (!cond) failed++; };
 const SCAN = process.env.BOWL_SCAN === '1';
 try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: SCAN ? undefined : { dir: path.join(OUT_DIR, 'videos'), size: { width: 1280, height: 720 } } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: SCAN || process.env.CI ? undefined : { dir: path.join(OUT_DIR, 'videos'), size: { width: 1280, height: 720 } } });
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });

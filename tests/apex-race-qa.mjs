@@ -60,7 +60,7 @@ try {
     const { poolQa, input } = window.arcadeQA; const game = poolQa(); const track = game.qaTrack();
     const axis = (a, on) => on ? input.press(a) : input.release(a);
     input.clear(); game.qaStartRace('race');
-    let s = game.qa(); let maxSpeed = 0, maxSlip = 0, slideFrames = 0, ticks = 0, minPos = 9, overtakes = 0, lastPos = s.position;
+    let s = game.qa(); let maxSpeed = 0, maxSlip = 0, slideFrames = 0, heavySlideFrames = 0, ticks = 0, minPos = 9, overtakes = 0, lastPos = s.position;
     const headingTo = (i) => { const [x, , z] = s.player; const [ax, az] = track[i % track.length]; const h = Math.atan2(x - ax, z - az) - s.heading; return Math.atan2(Math.sin(h), Math.cos(h)); };
     try {
       for (; ticks < 20000 && s.state === 'racing'; ticks++) {
@@ -72,11 +72,11 @@ try {
         axis('up', s.speed < cornerSpeed); axis('down', brake && s.speed > cornerSpeed + 3);
         game.update(1 / 60); input.endFrame();
         s = game.qa();
-        maxSpeed = Math.max(maxSpeed, s.speed); maxSlip = Math.max(maxSlip, s.slip); if (s.slip > .12) slideFrames++;
+        maxSpeed = Math.max(maxSpeed, s.speed); maxSlip = Math.max(maxSlip, s.slip); if (s.slip > .12) slideFrames++; if (s.slip > .30) heavySlideFrames++;
         if (s.position < lastPos) overtakes++; lastPos = s.position; minPos = Math.min(minPos, s.position);
       }
     } finally { input.clear(); }
-    return { finished: s.state !== 'racing', place: s.finishPlace, time: s.elapsed, bestLap: s.bestLap, wallHits: s.wallHits, maxSpeed, maxSlip, slideFrames, overtakes, bestPosition: minPos, ticks };
+    return { finished: s.state !== 'racing', place: s.finishPlace, time: s.elapsed, bestLap: s.bestLap, wallHits: s.wallHits, maxSpeed, maxSlip, slideFrames, heavySlideFrames, overtakes, bestPosition: minPos, ticks };
   }, brakeForCorners);
   const braking = await race(true);
   await page.screenshot({ path: path.join(OUT_DIR, 'race-finish.png') });
@@ -87,7 +87,7 @@ try {
   check('Braking driver finishes the 3-lap race', braking.finished && braking.place >= 1, `place=${braking.place} time=${braking.time?.toFixed(1)}`);
   check('Car reaches racing speed on the straights', braking.maxSpeed > 28, `max=${braking.maxSpeed.toFixed(1)}`);
   check('Overtakes happen in traffic', braking.overtakes >= 1, `overtakes=${braking.overtakes}`);
-  check('Driving flat out into bends causes slides', flatOut.slideFrames > braking.slideFrames, `flat=${flatOut.slideFrames} braking=${braking.slideFrames}`);
+  check('Driving flat out into bends causes slides', flatOut.heavySlideFrames > braking.heavySlideFrames && flatOut.maxSlip > braking.maxSlip * 1.5, `heavy flat=${flatOut.heavySlideFrames} braking=${braking.heavySlideFrames}, maxSlip ${flatOut.maxSlip.toFixed(2)} vs ${braking.maxSlip.toFixed(2)}`);
   check('Braking for corners is faster or cleaner than flat out', braking.wallHits < flatOut.wallHits || (flatOut.finished && braking.time < flatOut.time), `walls ${braking.wallHits} vs ${flatOut.wallHits}, time ${braking.time.toFixed(1)} vs ${flatOut.time.toFixed(1)}`);
   check('No page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   await context.close();
