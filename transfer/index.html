@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Your saved progress | RetroArcade Grand</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1430;color:#eef1f7;font:18px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:620px;padding:32px 22px}h1{font:600 clamp(30px,6vw,44px)/1.15 Georgia,serif;margin:0 0 12px}
+[hidden]{display:none!important}.row{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+button,.b,label.b{font:600 17px/1.2 inherit;font-family:inherit;padding:14px 20px;border-radius:8px;border:1px solid #e3c27a;background:transparent;color:#e3c27a;cursor:pointer;text-decoration:none;display:inline-block}
+.main{background:#e3c27a;color:#10131f}:focus-visible,input:focus-visible+label{outline:3px solid #fff;outline-offset:3px}
+#message{min-height:3.2em}.bad{color:#ffb4a8}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}small{color:#b8c2da}
+</style>
+</head>
+<body>
+<main>
+<h1>Your saved progress</h1>
+<p id="message" role="status">Looking for saved progress.</p>
+<div class="row">
+<button id="move" class="main" hidden>Take my progress to the new address</button>
+<button id="find" class="main" hidden>Find my progress from the old address</button>
+<button id="import" class="main" hidden>Bring in my progress</button>
+<button id="keep" hidden>Keep what is here</button>
+<a id="play" class="b main" href="../" hidden>Play</a>
+<button id="undo" hidden>Undo</button>
+</div>
+<div class="row">
+<button id="save" hidden>Save a copy to a file</button>
+<input id="file" type="file" accept="application/json,.json"><label class="b" for="file">Load from a file</label>
+</div>
+<p><small>Scores, achievements, tickets and settings stay in your browser. They are not sent to a server.</small></p>
+</main>
+<script type="module" src="page.mjs"></script>
+</body>
+</html>

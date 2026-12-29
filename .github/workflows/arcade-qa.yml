@@ -17,6 +17,7 @@ on:
       - 'launch.json'
       - 'offline-manifest.json'
       - 'tools/**'
+      - 'transfer/**'
   push:
     branches: [main]
     paths:
@@ -35,6 +36,7 @@ on:
       - 'launch.json'
       - 'offline-manifest.json'
       - 'tools/**'
+      - 'transfer/**'
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -66,6 +68,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: node --test tests/save-transfer.test.mjs
       - run: node tests/bowling-scoring-rules.mjs
       - run: node tests/classic-slot-lines-rules.mjs
       - run: node tests/classic-slot-math-rules.mjs
