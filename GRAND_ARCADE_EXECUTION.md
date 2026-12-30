@@ -4,7 +4,7 @@
 **PR:** #10 (`https://github.com/DaCameraGirl/RetroArcade/pull/10`)  
 **Base Commit:** `b21d96e`  
 **Last Pulled Checkpoint:** `24b37d6` (follows `c9add74`)  
-**Production:** GitHub Pages serves `main` at https://dacameragirl.github.io/RetroArcade/. The owner authorized merging verified work to `main` on 2026-12-25. Still ask first for: purchases, domain or DNS changes, app-store submissions or declarations, and changes to other repositories beyond small reviewed PRs.
+**Production:** GitHub Pages serves `main` at https://arcade.dacameragirlstudios.com/. The owner authorized merging verified work to `main` on 2026-12-25. Still ask first for: purchases, domain or DNS changes, app-store submissions or declarations, and changes to other repositories beyond small reviewed PRs.
 
 ---
 
@@ -206,7 +206,7 @@
 ### Release routine
 1. `npm test` plus the focused suites; `node tests/launch-contract-rules.mjs`; `node tools/build-offline-manifest.mjs --check`.
 2. Push the branch, wait for every Arcade QA job, then merge to `main`.
-3. After Pages builds, run `ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/live-30-gameplay-qa.mjs` and `ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/pwa-offline-qa.mjs`.
+3. After Pages builds, run `ARCADE_URL=https://arcade.dacameragirlstudios.com/ node tests/live-30-gameplay-qa.mjs` and `ARCADE_URL=https://arcade.dacameragirlstudios.com/ node tests/pwa-offline-qa.mjs`.
 
 ### Production verification — merge 0c5287e (PR #11)
 - [x] Arcade QA CI on 6eaff29: every job green, including Release (30-game play + offline).
@@ -266,7 +266,7 @@ Remaining from the directive:
 
 
 ### Production verification — merge `3ce76d2` (PR #12) + `1006861` (UTF-8 Pages fix)
-- **Live URL:** `https://dacameragirl.github.io/RetroArcade/`
+- **Live URL:** `https://arcade.dacameragirlstudios.com/`
 - **Rollback retained:** local git tag `rollback-0c5287e` pointing to prior verified release `0c5287e`.
 - **GitHub Pages deploy:** `pages-build-deployment` run `52400864698` on `1006861` **success** (`status: "built"` at `2026-12-28T22:40:17Z`). Initial `3ce76d2` Pages build failed on a pre-existing invalid UTF-8 em-dash (`0x97`) in this file; fixed in `1006861` (strict UTF-8 check passed on all 11 `.md` files).
 - **CI (PR #12, Arcade QA):** All 22 jobs verified green across `13d33bc` / `2f0c709` (including the new 5-job parallel `Bot Play` matrix: `tennis-rally`, `pool-physics`, `apex-race`, `pong-rally`, `bowling-physics`, plus `Gameplay (bowling)`, `Gameplay (avatar)`, `Gameplay (sports)`, `Gameplay (production overhaul)`, and `Release (30-game play + offline)`).

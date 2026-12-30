@@ -1,7 +1,7 @@
 # RetroArcade Grand — instructions for agents
 
-Live site: https://dacameragirl.github.io/RetroArcade/. GitHub Pages serves `main`; a merge to
-`main` deploys. Owner: Angela (DaCameraGirl Software Studios).
+Live site: https://arcade.dacameragirlstudios.com/. GitHub Pages serves `main`; a merge to
+`main` deploys. `CNAME` holds the custom domain: never delete it. Owner: Angela (DaCameraGirl Software Studios).
 
 ## Rules
 - Preserve the luxury look: midnight blue, sapphire, silver and champagne gold. No neon redesigns,
@@ -57,4 +57,4 @@ Live site: https://dacameragirl.github.io/RetroArcade/. GitHub Pages serves `mai
   suites (hoops, bowling, tennis, golf, pool entry, skee aim, apex, pinball, spore, garden, slots).
 - Avatar hands: relaxed finger curl and neutral wrists enforced by filtering baked MakeHuman hand/wrist tracks; visually verified on male and female previews (`qa/hands/`).
 - Current progress and the remaining queue: the last checkpoint in `GRAND_ARCADE_EXECUTION.md`.
-- Store packages are not built. The Play Store package needs a custom domain for Digital Asset Links.
+- Store packages are not built. The site is at a domain root, so Digital Asset Links can now be served.

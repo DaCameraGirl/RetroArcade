@@ -8,7 +8,7 @@ catalog, tiles and kiosk behavior. Neither side changes the other's internals.
 
 A static file is published with every GitHub Pages release:
 
-`https://dacameragirl.github.io/RetroArcade/launch.json`
+`https://arcade.dacameragirlstudios.com/launch.json`
 
 | Field | Meaning | Stability |
 |---|---|---|
@@ -41,7 +41,7 @@ In `web/src/components/studio-applications.ts`, the RetroArcade catalog entry ca
 ```ts
 { id: 'retroarcade', label: 'RetroArcade', aliases: ['retroarcade'],
   artwork: '/studio/year-in-review/retroarcade.webp',
-  launch: 'https://dacameragirl.github.io/RetroArcade/arcade/?enter=1&source=command-center',
+  launch: 'https://arcade.dacameragirlstudios.com/arcade/?enter=1&source=command-center',
   description: 'RetroArcade Grand: a walkable 3D arcade resort with 30 attractions.' },
 ```
 

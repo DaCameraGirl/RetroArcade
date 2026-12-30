@@ -58,11 +58,10 @@ not been submitted.
 
 ### Build steps once accounts exist
 
-1. **Google Play (TWA):** `npx @bubblewrap/cli init --manifest https://dacameragirl.github.io/RetroArcade/manifest.webmanifest`,
-   then `bubblewrap build`. Publish the generated `assetlinks.json`. GitHub Pages serves a
-   project site under `/RetroArcade/`, so Digital Asset Links needs `/.well-known/` on a domain
-   root, which means a custom domain. The owner has said Cloudflare and the domain come later.
-   Until then, the Play package cannot verify, and Android players should use the installable
+1. **Google Play (TWA):** `npx @bubblewrap/cli init --manifest https://arcade.dacameragirlstudios.com/manifest.webmanifest`,
+   then `bubblewrap build`. Publish the generated `assetlinks.json`. The site is at the
+   root of its own domain, so `/.well-known/assetlinks.json` can be served from this repository
+   once the package's signing key exists. Until then, Android players should use the installable
    web app.
 2. **iOS (Capacitor):** `npm i @capacitor/core @capacitor/ios`, `npx cap init "RetroArcade Grand" com.dacameragirl.retroarcade --web-dir .`,
    `npx cap add ios`, open in Xcode, set the signing team, then archive. Lock orientation to

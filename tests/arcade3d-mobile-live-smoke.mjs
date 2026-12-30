@@ -4,7 +4,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const base = (process.argv[2] || 'https://dacameragirl.github.io/RetroArcade').replace(/\/$/, '');
+const base = (process.argv[2] || 'https://arcade.dacameragirlstudios.com').replace(/\/$/, '');
 const chromePath = process.env.ARCADE_CHROME || (process.platform === 'win32' && existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
 const browser = await chromium.launch({
   executablePath: chromePath,

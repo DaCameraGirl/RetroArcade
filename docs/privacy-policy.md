@@ -2,7 +2,7 @@
 
 **Effective date:** Draft — pending owner review and publication before any app-store submission.  
 **Publisher:** DaCameraGirl Software Studios  
-**Live site:** https://dacameragirl.github.io/RetroArcade/  
+**Live site:** https://arcade.dacameragirlstudios.com/  
 **Repository:** https://github.com/DaCameraGirl/RetroArcade
 
 ## Overview
