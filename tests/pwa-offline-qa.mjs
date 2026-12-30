@@ -2,7 +2,7 @@
 // "Save for offline" downloads everything, and with the network cut the
 // product page, entrance and arcade still load and a game can be entered.
 //   node tests/pwa-offline-qa.mjs                  (serves this checkout)
-//   ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/pwa-offline-qa.mjs
+//   ARCADE_URL=https://arcade.dacameragirlstudios.com/ node tests/pwa-offline-qa.mjs
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';

@@ -7,7 +7,7 @@
 // use the results screen's PLAY AGAIN button and confirm the round reset,
 // then use the results screen's exit button and confirm the lobby returns.
 //
-//   ARCADE_URL=https://dacameragirl.github.io/RetroArcade/ node tests/live-30-gameplay-qa.mjs
+//   ARCADE_URL=https://arcade.dacameragirlstudios.com/ node tests/live-30-gameplay-qa.mjs
 //   ARCADE_URL=local node tests/live-30-gameplay-qa.mjs   (serves this checkout)
 import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { openArcade } from './lib/arcade-harness.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const LIVE = 'https://dacameragirl.github.io/RetroArcade/';
+const LIVE = 'https://arcade.dacameragirlstudios.com/';
 const target = process.env.ARCADE_URL || LIVE;
 const OUT = path.resolve(process.env.ARCADE_QA_OUT || 'qa/live-30');
 const ONLY = (process.env.ARCADE_QA_GAMES || '').split(',').filter(Boolean);

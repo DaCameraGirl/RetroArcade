@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 let fails = 0;
 const ok = (name, cond, detail = '') => { if (!cond) fails++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${cond ? '' : ' ' + detail}`); };
-const SITE = 'https://dacameragirl.github.io/RetroArcade/';
+const SITE = 'https://arcade.dacameragirlstudios.com/';
 const local = url => url.startsWith(SITE) ? url.slice(SITE.length).split(/[?#]/)[0] || 'index.html' : null;
 const exists = p => { const f = path.join(root, p.endsWith('/') || p === '' ? p + 'index.html' : p); return fs.existsSync(f); };
 
@@ -22,6 +22,8 @@ for (const [name, url] of Object.entries({ launch: c.launch, home: c.home, artwo
 ok('health check expects the contract', c.health.expect.status === 200 && c.health.expect.contract === c.contract);
 ok('virtual credits only', c.virtualCreditsOnly === true);
 ok('30 attractions', c.attractions === 30);
+
+ok('CNAME matches the published address', `https://${read('CNAME').trim()}/` === SITE);
 
 // Web app manifest.
 const m = JSON.parse(read('manifest.webmanifest'));

@@ -73,7 +73,7 @@ Klondike, Tri-Peaks, FreeCell, and Pyramid use card-table rules inside the full-
 
 ## 🚀 Play Now
 
-The [public site](https://dacameragirl.github.io/RetroArcade/) serves the approved `main` branch.
+The [public site](https://arcade.dacameragirlstudios.com/) serves the approved `main` branch.
 
 To run the Grand review branch locally, serve the repository over HTTP.
 ```bash
