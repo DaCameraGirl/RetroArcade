@@ -1,6 +1,6 @@
-"""Moves a real save between two separate addresses in a browser. Run: python tests/save-transfer-browser.py
+"""Moves a real save between two separate addresses in a browser. Run: python tests/save-transfer-browser.py [chromium|firefox|webkit]
 Serves this checkout twice (127.0.0.1 and localhost are different origins). Closes everything it starts."""
-import functools, http.server, json, pathlib, tempfile, threading, urllib.parse
+import functools, http.server, json, pathlib, sys, tempfile, threading, urllib.parse
 from playwright.sync_api import sync_playwright
 
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
@@ -25,7 +25,7 @@ a, b = serve(), serve()
 OLD, NEW = f"http://127.0.0.1:{a.server_port}", f"http://localhost:{b.server_port}"
 try:
     with sync_playwright() as p:
-        br = p.chromium.launch()
+        br = getattr(p, sys.argv[1] if len(sys.argv) > 1 else "chromium").launch()
         for width in (1440, 390):
             ctx = br.new_context(viewport={"width": width, "height": 900}); ctx.set_default_timeout(10000); pg = ctx.new_page()
             errors = []; pg.on("pageerror", lambda e: errors.append(str(e)))

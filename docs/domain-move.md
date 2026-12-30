@@ -23,4 +23,4 @@ Not moved: the offline download (it downloads again) and the anonymous "seen bef
 6. Undo if needed: remove `CNAME` and the custom domain. The old address returns with its saves as they were. Progress made at the new address in between stays there and can be carried back with the file copy.
 
 ## Checks
-`node --test tests/save-transfer.test.mjs` and `python tests/save-transfer-browser.py`. The browser test covers Chromium, with the old address redirecting as GitHub does. Not yet run: Firefox, Safari, a phone, the real addresses.
+`node --test tests/save-transfer.test.mjs` and `python tests/save-transfer-browser.py`. The browser test passes in Chromium, Firefox and WebKit (the Safari engine), with the old address redirecting as GitHub does. Not yet run: a real iPhone or Android phone, the real addresses.
