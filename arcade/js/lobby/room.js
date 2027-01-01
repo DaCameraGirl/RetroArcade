@@ -750,6 +750,7 @@ export function createRoom({ touchLighting = false } = {}) {
   const lightPool = createLightPool(scene, collectPointLights(scene));
   const viewer = new THREE.Vector3();
   let lastT = 0, nextCab = 0, lastVideo = -1, frameNo = 0;
+  let exposure = 1;
   const setEnv = mode => {
     const [color, ambient, direct] = mode === 'day' ? ['#434c60', 1.65, 1.0]
       : mode === 'night' ? ['#101520', .83, .38]
@@ -761,8 +762,10 @@ export function createRoom({ touchLighting = false } = {}) {
     hemi.groundColor.setHex(brighter ? 0x58677e : 0x384359);
     hemi.intensity = ambient + (brighter ? .85 : 0);
     fill.intensity = direct;
+    exposure = brighter ? 1.8 : 1;
   };
   return { scene, cabinets, recTables, sportsStations, wingStations, addPrize, setEnv, batched,
+    get exposure() { return exposure; },
     setLightBudget(n) { lightPool.setBudget(n); },
     update(time, viewerPos = null) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time; frameNo++;
