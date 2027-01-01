@@ -152,7 +152,7 @@ function sportsBanquettes(scene, metal, trim) {
   scene.add(cushions, backs);
 }
 
-export function createRoom() {
+export function createRoom({ touchLighting = false } = {}) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#151b29');
   scene.fog = new THREE.FogExp2('#151b29', 0.013);
   const hemi = new THREE.HemisphereLight(0xe9f2ff, 0x384359, 1.28);
@@ -750,16 +750,22 @@ export function createRoom() {
   const lightPool = createLightPool(scene, collectPointLights(scene));
   const viewer = new THREE.Vector3();
   let lastT = 0, nextCab = 0, lastVideo = -1, frameNo = 0;
+  let exposure = 1;
   const setEnv = mode => {
     const [color, ambient, direct] = mode === 'day' ? ['#434c60', 1.65, 1.0]
       : mode === 'night' ? ['#101520', .83, .38]
         : ['#151b29', 1.28, .76];
+    // Lift the ambient fill on touch screens without increasing the light budget.
+    const brighter = touchLighting && mode !== 'night';
     scene.background.set(color);
     scene.fog.color.set(color);
-    hemi.intensity = ambient;
+    hemi.groundColor.setHex(brighter ? 0x58677e : 0x384359);
+    hemi.intensity = ambient + (brighter ? .85 : 0);
     fill.intensity = direct;
+    exposure = brighter ? 1.8 : 1;
   };
   return { scene, cabinets, recTables, sportsStations, wingStations, addPrize, setEnv, batched,
+    get exposure() { return exposure; },
     setLightBudget(n) { lightPool.setBudget(n); },
     update(time, viewerPos = null) {
       const dt = Math.min(.05, Math.max(0, time - lastT)); lastT = time; frameNo++;

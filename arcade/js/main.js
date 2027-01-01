@@ -349,7 +349,11 @@ function frame(now) {
     camera.fov = responsiveFov(camera.userData.baseFov, camera.aspect, mode === 'playing' ? 1.25 : 1.0, mode === 'playing' ? 102 : 86);
   }
   camera.updateProjectionMatrix();
-  if (!window.arcadeQA?.skipRender) { renderer.frame(scene, camera, time); renderer.measure(dt * 1000); }
+  if (!window.arcadeQA?.skipRender) {
+    renderer.renderer.toneMappingExposure = scene === room.scene ? room.exposure : 1;
+    renderer.frame(scene, camera, time);
+    renderer.measure(dt * 1000);
+  }
   Input.endFrame();
 }
 function ensureHdrEnv() {
@@ -367,9 +371,12 @@ function ensureHdrEnv() {
 function boot() {
   if (!webglAvailable()) { show('boot', false); show('nogl', true); return; }
   try {
-    setAnisotropy(isTouch() ? 1 : 4);
-    renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
-    room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets, { startX: 3.5, startZ: 6.25 });
+    const touch = isTouch();
+    setAnisotropy(touch ? 1 : 4);
+    renderer = createRenderer(canvas, Save.settings.preset || (touch ? 'Low' : 'Medium'));
+    room = createRoom({ touchLighting: touch });
+    room.setEnv(Save.settings.envMode);
+    player = createPlayer(room.scene, room.cabinets, { startX: 3.5, startZ: 6.25 });
     ensureHdrEnv();
     room.setLightBudget(renderer.preset.lights);
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,
@@ -445,7 +452,7 @@ function boot() {
       UI.avatarMenu({ fromBoot: true, onSave: fromCasino ? () => { location.href = 'lounge.html'; } : begin });
     }
     if (new URLSearchParams(location.search).has('qa')) window.arcadeQA = {
-      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: player.nearest(allStations())?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, info: { ...renderer.renderer.info.memory } } }),
+      state: () => ({ mode, paused, game: game?.qa() || null, lobbyPosition: player.position.toArray(), lobbyLook: player.look, cameraPosition: player.camera.position.toArray(), avatarVisible: player.avatar.visible, animState: player.animState, modelReady: player.modelReady, nearest: player.nearest(allStations())?.game.id || null, audio: Audio.qa(), renderer: { ...renderer.stats, dpr: renderer.dpr, exposure: renderer.renderer.toneMappingExposure, info: { ...renderer.renderer.info.memory } } }),
       scene: () => (mode === 'playing' && game ? game.scene : room.scene), camera: () => (mode === 'playing' && game ? game.camera : player.camera), three: THREE, renderInfo: () => ({ ...renderer.renderer.info.render, programs: renderer.renderer.info.programs?.length, ...renderer.renderer.info.memory }),
       start: begin, enter: id => { const c = room.cabinets.find(c => c.game.id === id) || (room.recTables || []).find(c => c.game.id === id) || (room.sportsStations || []).find(c => c.game.id === id) || (room.wingStations || []).find(c => c.game.id === id); if (c) enterCabinet(c); },
       approach: id => { const c = allStations().find(x => x.game.id === id); return c ? standBy(c) : false; },

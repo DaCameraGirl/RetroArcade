@@ -331,6 +331,23 @@ try {
   assert((await page.locator('#modal-box').innerText()).length > 100, 'How to Play instructions are missing');
   await page.locator('#modal [data-a="back"]').tap();
   await page.locator('#modal [data-a="settings"]').tap();
+  const lightingOptions = page.locator('#modal [data-seg="env"]');
+  const readLobbyLighting = () => page.evaluate(() => {
+    const lights = window.arcadeQA.scene().children.filter(child => child.isLight);
+    return { ambient: lights.find(light => light.isHemisphereLight).intensity, lightCount: lights.length };
+  });
+  assert(await lightingOptions.locator('[data-v="warm"]').getAttribute('aria-pressed') === 'true', 'Warm must be selected by default');
+  const warm = await readLobbyLighting();
+  assert(warm.ambient > 2, 'Warm lighting must use the brighter fill on phones');
+  await page.waitForFunction(() => window.arcadeQA.state().renderer.exposure > 1);
+  await lightingOptions.locator('[data-v="day"]').tap();
+  const day = await readLobbyLighting();
+  await lightingOptions.locator('[data-v="night"]').tap();
+  const night = await readLobbyLighting();
+  assert(day.ambient > warm.ambient && night.ambient < warm.ambient, 'Day and Night must change the floor lighting');
+  await page.waitForFunction(() => window.arcadeQA.state().renderer.exposure === 1);
+  assert(day.lightCount === warm.lightCount && night.lightCount === warm.lightCount, 'Lighting changes must keep the mobile light budget');
+  await lightingOptions.locator('[data-v="warm"]').tap();
   await page.locator('#modal [data-a="back"]').tap();
   const walletBefore = await page.evaluate(async () => {
     const { Save } = await import('/arcade/js/core/save.js');
@@ -362,6 +379,7 @@ try {
     await page.setViewportSize(gc.vp);
     await page.evaluate(id => window.arcadeQA.enter(id), gc.id);
     await page.waitForFunction(id => window.arcadeQA.state().game?.id === id, gc.id, { timeout: 30000 });
+    await page.waitForFunction(() => window.arcadeQA.state().renderer.exposure === 1);
     await page.waitForTimeout(300);
     if (gc.id === 'neon-bowling') {
       assert((await page.locator('#gh-title').textContent()) === 'CHAMPIONSHIP BOWLING', 'Bowling HUD retained the previous cabinet title');
