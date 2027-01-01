@@ -367,9 +367,12 @@ function ensureHdrEnv() {
 function boot() {
   if (!webglAvailable()) { show('boot', false); show('nogl', true); return; }
   try {
-    setAnisotropy(isTouch() ? 1 : 4);
-    renderer = createRenderer(canvas, Save.settings.preset || (isTouch() ? 'Low' : 'Medium'));
-    room = createRoom(); room.setEnv(Save.settings.envMode); player = createPlayer(room.scene, room.cabinets, { startX: 3.5, startZ: 6.25 });
+    const touch = isTouch();
+    setAnisotropy(touch ? 1 : 4);
+    renderer = createRenderer(canvas, Save.settings.preset || (touch ? 'Low' : 'Medium'));
+    room = createRoom({ touchLighting: touch });
+    room.setEnv(Save.settings.envMode);
+    player = createPlayer(room.scene, room.cabinets, { startX: 3.5, startZ: 6.25 });
     ensureHdrEnv();
     room.setLightBudget(renderer.preset.lights);
     UI.app = { renderer, lobbyResume() {}, playJukebox, achieve, syncMuteBtn,

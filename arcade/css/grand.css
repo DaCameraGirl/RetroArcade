@@ -83,8 +83,9 @@
 }
 @media (max-width: 620px) {
   .grand-hero, .grand-boot {
-    background: linear-gradient(90deg, #0c1018ed, #0c10186b), var(--grand-art) 64% center / cover;
+    background: linear-gradient(90deg, #0c1018c2, #0c101890 45%, #0c10182b), var(--grand-art) 64% center / cover;
   }
+  .grand-intro, .grand-boot .boot-inner { text-shadow: 0 1px 4px #0c1018; }
   .grand-actions { margin-block: 20px; }
   .grand-boot h1 { margin-bottom: 15px; }
 }
